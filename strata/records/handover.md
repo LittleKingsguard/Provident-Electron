@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 30): under its 60-line ceiling; **`S-26` LANDED**, and **`S-27`'s shape is DECIDED (`D-328`)** — a `demo-contents` placeholder in the stage; its design is owed
+# handover — 2026-11-28 (rev 30): under its 60-line ceiling; **`S-26` LANDED**, and **`S-27`'s shape is DECIDED (`D-328`) AND ITS DESIGN FILED** — a `demo-contents` placeholder in the stage; the landing is next
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -6,8 +6,7 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
-count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand
-(`provident-storeroom ^2.0.0`, lock 2.0.1; `provident-ssr ^0.6.0`); the demo bundle is regenerated (`D-118`).
+count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (`provident-storeroom ^2.0.0`, lock 2.0.1; `provident-ssr ^0.6.0`); the demo bundle is regenerated (`D-118`).
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
@@ -52,9 +51,10 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `S-27`'s **design page first** (`docs/L3/demo-contents/` does not exist), then its landing on `D-328`'s shape — the two pages under the authored
-`demo-contents` placeholder, `pane-a` moving with the gutter card; then `S-28`; beside them `AN-37`…`AN-40`, the move sources and the standing rulings.
+**Next, in order:** `S-27`'s **landing** on the filed design — the two pages under the authored `demo-contents` placeholder, `pane-a` moving with the gutter card. **A first
+attempt measured 168 reds over 34 files** and stays OFF main on `s27-wip`: the demo contents carry the theme/echo/counter/tabs wirings, whose boot reads must be re-ordered
+first. Then `S-28`; beside them `AN-37`…`AN-40`, the move sources and the standing rulings.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 30): S-26 landed with its three defects; S-27's shape decided by D-328 and its design page owed; S-28 and the four ANs named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 31): S-27's design filed, the landing's measured 168-red attempt named and kept off main on `s27-wip`, S-28 and the ANs named"}]}
 ```

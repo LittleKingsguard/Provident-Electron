@@ -93,8 +93,9 @@
 - **`AN-40` — `S-27`'S CONTRIBUTION HAS NO ID-BEARING PARENT AT THIS HEAD, AND THE USER HAS DECIDED ITS SHAPE — MEASURED, 2026-11-28**: the demo contents
   (`tabs-landing-page` with the `h1` and the four cards, `tabs-error-page`) are the stage's children, the stage authors **no id** by design (`D-177`/`D-185`), and
   `Runtime.contribute` resolves a parent **by id** — so `S-27` cannot land as a pure move. **`D-328` records the user's decision**: an authored `demo-contents`
-  placeholder in the stage, the module contributing the two pages under it, the stage keeping no id. **THE LANDING IS OWED WITH ITS DESIGN**: `docs/L3/demo-contents/`
-  does not exist, and the pane `pane-a`'s declaration moves with the gutter card (`DECLARED_PANE_IDS` loses `DEFAULT_PANE_ID`). **THE CASCADE IS MEASURED**: the stage
+  placeholder in the stage, the module contributing the two pages under it, the stage keeping no id. **THE DESIGN IS FILED** (`docs/L3/demo-contents/` rev 1) **AND THE LANDING IS OWED**: a first attempt measured **168 reds over 34 files** — not counts alone: the demo
+  contents carry the theme/echo/counter/tabs wirings, whose boot reads resolve ids before the module composes, so a re-ordering pass precedes the census re-grains. The
+  attempt is kept OFF `main` on the local `s27-wip` branch; `pane-a`'s declaration moves with the gutter card (`DECLARED_PANE_IDS` loses `DEFAULT_PANE_ID`). **THE CASCADE IS MEASURED**: the stage
   pane's node, head, body, collapse, grip and four drops leave the foundation's tables; theme-control's authored census takes the demo subtree; `AL-1`/`AL-2`/`AL-8`/`AL-10`/`AL-12`,
   `gutter*`, the focus/tabs page rows and `preview-seat` re-read.
 - **`AN-35` — `S-19`'S OWED INSTANTIATION IS A ROW WRITE, AND THE ROW'S THREE MEMBERS HAVE NO SOURCE — MEASURED, 2026-11-28**: the record's own commit runs `order-names-its-tabs`' `'seat'` repair, which *"APPENDS the id it found a row under"* (`src/main/tabs-record/index.ts:78-86`), so an `order` append with no row is the repair's to undo and `templateKeysInOrder` is a READING of the expectation, not a write. **AND THE ROW IT NEEDS IS JUDGED IN THREE PLACES THE TEMPLATE DOES NOT DESCRIBE**: `tab-has-title`, `tab-has-content`, `tab-has-lastActiveAt`. **TWO SHAPES, NEITHER TAKEN**: **(a)** the grammar gains `title`/`content` (a design rev of `tab-template.md` and of `S-19`'s cell — the fourth and fifth members `S-17`'s count did not anticipate); **(b)** the owner DERIVES them (a title from the key, a content from the stage page, a `lastActiveAt` at admission) — a convention that must be stated as one, never implied. **THE LANDING STOPS HERE AND SAYS SO**: a row guessed from a key would satisfy three constraints and tell the user a title nobody authored, which is `D-129`'s second-authority class. **`S-26` is therefore blocked on a DECISION and not only on work**, and the decision is this page's to record before any code. |
@@ -163,5 +164,5 @@
 7. **`AN-1`/`AN-2`/`AN-17`/`AN-18`/`AN-19`** — re-measure at the next pin, or leave named with their owners.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-cleanup.md","d":"D-319","why":"rev 62 \u2014 `CH-50` (S-26 landed: the module, the three defects, the censuses) and `AN-40` (S-27's measured gap, D-328's decided shape, and the landing's cascade)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-cleanup.md","d":"D-319","why":"rev 63 \u2014 AN-40 amended: S-27's design filed, the first landing attempt's 168-red measurement and the s27-wip branch named"}]}
 ```
