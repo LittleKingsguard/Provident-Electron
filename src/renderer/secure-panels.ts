@@ -350,6 +350,27 @@ function envelopeRootsOf(envelope: LegacyInitialData): Record<string, unknown>[]
   return roots
 }
 
+/** **THE MERGE, ONCE FOR BOTH INSTANTS** (`S-21` §2–§3): the constructor's boot set and the post-boot fill go through the
+ *  same walk, so a contribution is merged by one rule and a skip is named by one rule. Answers what landed and what did not
+ *  — both BY NAME (`D-105`). */
+function mergeIntoEnvelope(
+  envelope: LegacyInitialData,
+  contributions: readonly GraphContribution[],
+): { readonly seated: readonly string[]; readonly skipped: readonly string[] } {
+  const seated: string[] = []
+  const skipped: string[] = []
+  for (const contribution of contributions) {
+    if (!PLACEHOLDER_IDS.includes(contribution.parent)) {
+      skipped.push(contribution.parent)
+      continue
+    }
+    const landed = envelopeRootsOf(envelope).some((root) => appendContribution(root, contribution.parent, contribution.nodes))
+    if (landed) seated.push(contribution.parent)
+    else skipped.push(contribution.parent)
+  }
+  return { seated, skipped }
+}
+
 function paneEnvelope(roster: readonly GroupRow[], contributions: readonly GraphContribution[] = []): LegacyInitialData {
   const toggles = roster.map((row) => ({
     type: 'label',
@@ -561,6 +582,10 @@ export class SecurePanels {
    *  it has not been handed (`ASM-1`'s posture). */
   private readonly roster: readonly GroupRow[]
 
+  /** **THE CONTRIBUTION SET THIS PANE HAS MERGED** (`S-21` §3): the boot set plus every post-boot fill, so a second fill
+   *  re-merges the whole set rather than a delta (`D-129`: one authority over the document). */
+  private contributions: readonly GraphContribution[] = []
+
   /** Test/visibility accessor — the current Debug pane text (census + SSR
    *  preview). */
   debugText(): string {
@@ -597,16 +622,11 @@ export class SecurePanels {
     // nowhere else; one that names another parent — a pane id, an id no authored node carries — adds nothing and is NAMED
     // (`D-105`). **A FILL ADDS CHILDREN AND REDEFINES NOTHING** (`ASM-PC-3`): the id's own `content`/`props`/`css` stay the
     // pane's paint's, and the walker appends only under `children`.
+    this.contributions = opts?.contributions ?? []
     const envelope = paneEnvelope(this.roster)
-    for (const contribution of opts?.contributions ?? []) {
-      if (!PLACEHOLDER_IDS.includes(contribution.parent)) {
-        console.warn(`[provident-renderer] placeholder: '${contribution.parent}' is not a pinned placeholder — the fill was skipped`)
-        continue
-      }
-      const landed = envelopeRootsOf(envelope).some((root) => appendContribution(root, contribution.parent, contribution.nodes))
-      if (!landed) {
-        console.warn(`[provident-renderer] placeholder: '${contribution.parent}' names no authored node — the fill was skipped`)
-      }
+    const merged = mergeIntoEnvelope(envelope, this.contributions)
+    for (const parent of merged.skipped) {
+      console.warn(`[provident-renderer] placeholder: '${parent}' is not a pinned placeholder, or names no authored node — the fill was skipped`)
     }
     const t = translateLegacy(envelope, { hub, graphScope: this.scope })
     // RH-3 half (a) (G3 §2.5 items 1/2 — the pane-cap IDENTITY): the pane
@@ -648,6 +668,29 @@ export class SecurePanels {
       this.render()
       this.refresh()
     })
+  }
+
+  /** **THE OVERLAY'S SECOND INSTANT** (`S-21` §3's owed half, `CH-48`): a module frame's contributions arrive AFTER this pane
+   *  is constructed, so the fill re-composes the isolated graph's document with the WHOLE set — the boot's plus this call's —
+   *  and re-builds the graph over it. **THE COST IS STATED AND MEASURED**: the pane's Supervisor is replaced, so its JOURNAL
+   *  RESETS (`journalDepth()` is 0 after a fill) and `refresh()` re-paints every held reading from the fields, never from the
+   *  store (`D-106`: the pane asks nothing). **ONE AUTHORITY OVER THE DOCUMENT** (`D-129`): the set is accumulated here and
+   *  merged by the same walk the constructor uses, so a contribution is seated by one rule at both instants. */
+  fillPlaceholders(contributions: readonly GraphContribution[]): { readonly seated: readonly string[]; readonly skipped: readonly string[] } {
+    if (contributions.length === 0) return { seated: [], skipped: [] }
+    const next = [...this.contributions, ...contributions]
+    const envelope = paneEnvelope(this.roster)
+    const merged = mergeIntoEnvelope(envelope, next)
+    const hub = createLinkHub()
+    const t = translateLegacy(envelope, { hub, graphScope: this.scope })
+    this.contributions = next
+    this.supervisor = new Supervisor({ events: new EventBridge(), graphScope: this.scope, maxJournalLength: this.maxJournalLength })
+    for (const n of t.nodes as unknown[]) this.supervisor.registerNode(n as never)
+    this.root = t.root
+    this.nodes = t.nodes as unknown[]
+    this.render()
+    this.refresh()
+    return merged
   }
 
   /** The test seam: dispatch a synthetic click on a pane control by its

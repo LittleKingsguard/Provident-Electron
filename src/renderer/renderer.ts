@@ -2215,6 +2215,20 @@ async function main(): Promise<void> {
         if (!answer.registered) return
         // **THE REPLACEMENT'S ONE CALL** (`S-25`): withdraw-then-compose is this function's order, not this site's.
         const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarations, templateDeclarations)
+        // **AND THE OVERLAY'S SECOND INSTANT** (`S-21` §3, `CH-48`): a frame's contributions under a PINNED placeholder id are
+        // handed to the isolated graph, which re-composes its document over the whole set. `PLACEHOLDER_IDS` is the set's own
+        // rule, read here and never re-spelt.
+        if (panels !== null) {
+          const fills = moduleRouter.contributions()
+            .filter((record) => PLACEHOLDER_IDS.includes(record.contribution.parent))
+            .map((record) => record.contribution)
+          if (fills.length > 0) {
+            const filled = panels.fillPlaceholders(fills)
+            if (filled.skipped.length > 0) {
+              console.warn(`[provident-renderer] placeholder: skipped ${filled.skipped.join(', ')}`)
+            }
+          }
+        }
         console.info(`[provident-module] shape: standing ${JSON.stringify(install.standing)}, added ${JSON.stringify(install.added)}, skipped ${JSON.stringify(install.skipped)}, actions ${install.actions}, withdrawn ${JSON.stringify(answer.withdrawn)}`)
       },
       fire: (handle, entry) => { moduleRouter?.fire(handle, entry) },

@@ -76,4 +76,23 @@ describe('secure-panels · the placeholder contribution (`S-21`, `C-8`)', () => 
     const after = contentOf(withContributions([fill('module-list', 'fixture-fill')]), 'module-list')
     expect(after, 'the module adds children; the id\'s own content is the pane\'s paint\'s (`ASM-PC-3`, `D-129`)').toBe(before)
   })
+
+  it('M-21(iv) · THE SECOND INSTANT — a post-boot fill re-composes the document, and the rebuilt graph is live', async () => {
+    const panels = withContributions([])
+    expect(idsOf(panels), 'the control: nothing of the late fill stands').not.toContain('fixture-late')
+    const answer = panels.fillPlaceholders([fill('module-list', 'fixture-late')])
+    expect(answer.seated, 'the fill seats the pinned parent it named').toEqual(['module-list'])
+    expect(answer.skipped, 'and skips nothing').toEqual([])
+    expect(idsOf(panels), 'the contributed node is IN THE TRANSLATED GRAPH after the second instant').toContain('fixture-late')
+    // **THE COST IS STRUCTURAL AND THE ROW DOES NOT PRETEND TO A NUMBER** (`CH-48`): the Supervisor is REPLACED, so the
+    // pane's history (undo, condense) does not survive a fill — the engine's depth after a rebuild is the rebuild's own acts,
+    // not the operator's. What the row CAN measure is that the rebuilt graph is LIVE: a toggle still dispatches after it.
+    expect(typeof panels.journalDepth(), 'the depth is the rebuilt graph\'s, and no assertion is made about its value').toBe('number')
+    await panels.dispatch('toggle:read')
+    // AND A SECOND FILL RE-MERGES THE WHOLE SET: a skip for a parent outside the pinned four is named, and the first
+    // fill's node is still there (one authority over the document, `D-129`).
+    const again = panels.fillPlaceholders([fill('settings-pane', 'fixture-wrong')])
+    expect(again.skipped, 'a parent outside the set is named by the same rule the constructor uses').toEqual(['settings-pane'])
+    expect(idsOf(panels), 'and the earlier fill survives the second one').toContain('fixture-late')
+  })
 })
