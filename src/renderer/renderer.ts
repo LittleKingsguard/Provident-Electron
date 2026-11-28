@@ -3102,7 +3102,7 @@ function startAddTab(runtime: Runtime): { readonly nodeId: string | null; readon
  *  module boundary. **THE PAIRING IS THE ENVELOPE'S OWN ID CONVENTION AND IS DERIVED INSIDE THIS FILE**: a drop is
  *  `${gripId}-${zone}` (`demo-envelope.ts`'s `paneMoveGripNodeOf`), and both ends of that spelling stand in this file as
  *  literals — so pairing a grip with its four drops by prefix derives nothing this file does not already state. */
-const PANE_MOVE_GRIP_IDS: readonly string[] = ['gutter-grab', 'inspector-grab']
+const PANE_MOVE_GRIP_IDS: readonly string[] = ['inspector-grab']
 
 /** **THE DISTANCE THE POINTER MUST TRAVEL BEFORE A PRESS IS A DRAG RATHER THAN A CLICK** (`D-245`'s instrument: a real
  *  pointer, one sample per move). **IT IS THE ONE THING THAT KEEPS A CLICK A CLICK**: pressing a grip reveals its four
@@ -3120,7 +3120,6 @@ const PANE_MOVE_ARM_DISTANCE = 4
  *  resolves each of them to the NODE id the graph minted (a node id is not a `props.id`: `addTabNodeId`'s lesson), and
  *  a drop naming a pane or a zone the record does not declare is REFUSED BY THE STORE rather than dropped here (§3). */
 const PANE_MOVE_DROP_IDS: readonly string[] = [
-  'gutter-grab-top', 'gutter-grab-bottom', 'gutter-grab-left', 'gutter-grab-right',
   'inspector-grab-top', 'inspector-grab-bottom', 'inspector-grab-left', 'inspector-grab-right',
 ]
 
@@ -5352,7 +5351,6 @@ function paneFillAxisOf(zone: unknown): { readonly fill: 'width' | 'height'; rea
  *  — and every MODULE pane answers from `composedPanes` below, one fallback and no third table (`S-18` §3). A declared
  *  foundation pane with no entry would write nothing and be reported `absent` (`PM-1`, gating, reds BY NAME). */
 const PANE_NODE_IDS: readonly { readonly paneId: string; readonly nodeId: string }[] = [
-  { paneId: DEFAULT_PANE_ID, nodeId: 'gutter-pane' }, // the STAGE pane: the record's id is the COMPOSITION's, the node's the ENVELOPE's (`D-138`)
   { paneId: INSPECTOR_PANE_ID, nodeId: 'pane-inspector' }, // the SECOND PANE IN A ZONE, and likewise measured-equal and declared
 ]
 
@@ -5376,7 +5374,6 @@ export function nodeIdForPane(paneId: string): string | null {
  *  a MODULE pane answers from `composedPanes`' own `headId` (the declaration's `head`, `S-17`): a declared pane with no
  *  head row would be a pane whose indicator has nowhere to stand. */
 const PANE_HEAD_IDS: readonly { readonly paneId: string; readonly headId: string }[] = [
-  { paneId: DEFAULT_PANE_ID, headId: 'gutter-head' },
   { paneId: INSPECTOR_PANE_ID, headId: 'inspector-head' },
 ]
 
@@ -5400,7 +5397,6 @@ export function headIdForPane(paneId: string): string | null {
  *  inside it again. The three ids are LITERALS on both sides (`app-envelope` spells them, this map spells them, the equality
  *  is a row's — `D-41`, `D-188` debt 2). */
 const PANE_BODY_IDS: readonly { readonly paneId: string; readonly bodyId: string }[] = [
-  { paneId: DEFAULT_PANE_ID, bodyId: 'gutter-body' },
   { paneId: INSPECTOR_PANE_ID, bodyId: 'inspector-body' },
 ]
 
@@ -5414,7 +5410,7 @@ export function bodyIdForPane(paneId: string): string | null {
 /** **THE THREE COLLAPSE CONTROLS' AUTHORED IDS — one per pane, LITERALS at both ends** (`app-envelope` rev 2 §2: `menus-collapse`,
  *  `inspector-collapse`, `gutter-collapse`). The wiring needs them as a census to install the act on each, and no entry
  *  carries a RECORD id: that operand is read OFF EACH NODE's `props.pane` at press time (`installPaneCollapse`, `C2`). */
-const PANE_COLLAPSE_IDS: readonly string[] = ['inspector-collapse', 'gutter-collapse']
+const PANE_COLLAPSE_IDS: readonly string[] = ['inspector-collapse']
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE COMPOSED OVERLAY (`S-18`, `docs/L3/renderer-wiring/composed-census.md` §2) — NO SIXTH MAP
