@@ -1,8 +1,8 @@
 # L3 — `module-system`: component-scoped replacement — before a compile, and the fact where it stops
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` (`U6`'s `S-25`) · **Branch:** `main` · **Rev:** 1 — **NEW, AND IT IS THE SPLIT `D-1` ASKS FOR AT THE CEILING**: `design.md` stands at **148/150** and `signatures.md` at **149/150**, so `S-25`'s cells are stated HERE and neither page is appended to (`D-1`, `D-2`, `AN-15`)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` (`U6`'s `S-25`) · **Branch:** `main` · **Rev:** 2 — **LANDED, AND THE ORDER WAS ALREADY THE CHANNEL'S** (`CH-46`): `replaceModule` stands in `src/renderer/renderer.ts` with `ModuleShapeInstall.withdrawn`, and the channel's `evaluate` calls it instead of performing withdraw-then-compose inline — so the step's contract is named where it was only implied. `M-25` files THREE arms: the fourth is the bound's STATEMENT and the page says so. Rev 1 was **NEW, AND IT IS THE SPLIT `D-1` ASKS FOR AT THE CEILING**: `design.md` stands at **148/150** and `signatures.md` at **149/150**, so `S-25`'s cells are stated HERE and neither page is appended to (`D-1`, `D-2`, `AN-15`)
 - **Inputs:** `docs/L1/modularity.md` §3 `S-25`, §4 `C-7`/`C-13`, §5 `C4` (iv) and the four `H-` rows, §6 `M-25`; `src/renderer/runtime.ts` (`contribute`, `withdraw` — `D-318`); `docs/L3/renderer-wiring/module-shape.md`; `strata/records/modularity-handoffs.md` (the dispositions, L0's)
-- **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (`D-3`) · **Status:** DESIGN — `S-25` is OWED to L4 and lands in `U6`'s sub-unit; no `src/**` byte carries it, so `M-25` stays reserved and red for the absence it names (`D-40`)
+- **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (`D-3`) · **Status:** LANDED (`CH-46`) — `replaceModule` and the answer's `withdrawn` member stand, `M-25`'s three arms are green, and **the bound is stated and not tested** (§5)
 
 ## 1. The subject, and the sentence that bounds it
 
@@ -35,7 +35,7 @@
 
 ## 5. The battery — `M-25`
 
-- **`M-25` IS RESERVED AND FILED WITH `S-25`** in `tests/integration/module-system/replacement.test.ts` (that module's map row claims the directory), RED until this design lands (`L1` §6, `D-40`). **ITS GRAIN IS INTEGRATION** by `D-324`: the runtime, a contribution and a withdrawal are one process's facts.
+- **`M-25` IS FILED AND GREEN** (`CH-46`) in `tests/integration/module-system/replacement.test.ts`, **THREE arms** — the fourth is §5's stated bound and the page does not file a row for it. **ITS GRAIN IS INTEGRATION** by `D-324`: the runtime, a contribution and a withdrawal are one process's facts.
 - **ARM (i) — WITHDRAW THEN COMPOSE, AND THE NEW FOREST WINS**: a module contributes a node, is replaced by one with the same parent and a different id; after the turn the old id is ABSENT and the new one stands — **the arm a compose-first implementation reds on**, because its new ids would be skipped (`D-318`).
 - **ARM (ii) — ONE MODULE'S IDS AND NO OTHER'S**: a second module's nodes are untouched by the first's replacement — the `component-scoped` claim, measured.
 - **ARM (iii) — THE ANSWER NAMES BOTH HALVES**: `withdrawn` and `added` are both read off one answer, so a caller cannot see half a replacement (`D-70`).
@@ -57,5 +57,5 @@
 - **THE COMPILED-SUBTREE LIMIT IS THE PACKAGE'S** and this page records it; a future release that ships an inverse changes `H-1`'s record and not this page.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/replacement.md","d":"D-306","why":"this page, rev 1 NEW \u2014 S-25 split by owner at the ceiling: replaceModule as withdraw-then-compose for ONE module between compiles, the compiled-subtree limit stated as the package's FACT and not a request, the handoff dispositions recorded by L0 and pointed at with no new filing, M-25's four arms with the bound deliberately untested, four assumptions and four debts; no src byte"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/replacement.md","d":"D-306","why":"this page, rev 2 \u2014 `S-25` LANDED: `replaceModule` with the answer's `withdrawn` member, the channel's `evaluate` calling it instead of performing the pair inline, and `M-25`'s three arms with the bound stated"},{"path":"src/renderer/renderer.ts","d":"D-306","why":"`replaceModule` (withdraw then compose, one module per call, the compiled-subtree bound documented as the package's fact), `ModuleShapeInstall.withdrawn`, and the channel's `evaluate` calling the one entry","by":"L4"},{"path":"tests/integration/module-system/replacement.test.ts","d":"D-306","why":"`M-25` FILED and green over the REAL Runtime: withdraw-then-compose measured on the document, one module's ids only, and a first install as the same call with an empty withdrawal","by":"L4"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-306","why":"the bundle is a BUILD PRODUCT (`D-118`) and inlines `renderer.ts`; regenerated by its own `build.mjs` (45 inputs)","by":"L4"}]}
 ```

@@ -1,4 +1,4 @@
-# handover — 2026-11-27 (rev 22): under its 60-line ceiling; `U6` DESIGNED COMPLETE and `OWED-7` closed — `S-25` is its last landing, then `U7`
+# handover — 2026-11-28 (rev 23): under its 60-line ceiling; `U2`…`U6` ARE LANDED — `U7`'s acceptance is all that remains
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -37,9 +37,9 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 - **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
   placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
-- **`U6`: `S-22`/`S-23`/`S-24` LANDED, `S-25` DESIGNED** (`CH-43`, `CH-44`, `CH-45`, `RG-23`): the classification and its index, the inverse table, the move that performs the difference — and
-  replacement as withdraw-then-compose for one module before a compile, with the compiled-subtree limit recorded as the PACKAGE'S FACT. **`OWED-7` IS CLOSED**: the four handoff dispositions are in
-  `strata/records/modularity-handoffs.md`, each closed rather than filed. **`S-25`'s landing is `U6`'s last step**; then `U7`'s acceptance.
+- **`U6` IS LANDED COMPLETE** (`CH-43`, `CH-44`, `CH-45`, `CH-46`): the classification and its index, the inverse table, the move that performs the difference, and component-scoped
+  replacement as withdraw-then-compose for one module — with the compiled-subtree limit documented as the PACKAGE'S FACT. **`OWED-7` closed** (`modularity-handoffs.md`). **What remains is
+  `U7`'s acceptance** (`S-26` menus pane, `S-27` demo contents, `S-28` the first subtraction) — last, on your ordering.
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
   says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
   `mcp-server.ts:818` say so); **`app-shell`'s L2 rev** for the boot census route (`D-316`).
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 22): `S-25` designed (`RG-23`), `OWED-7` closed with the four dispositions in the record, the compiled-subtree fact stated, and `S-25`'s landing named as U6's last step"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 23, 2026-11-28): `U2`\u2026`U6` landed, `OWED-7` closed, `S-25`'s bound recorded as the package's fact, and `U7` named as all that remains"}]}
 ```

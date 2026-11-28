@@ -2213,8 +2213,8 @@ async function main(): Promise<void> {
         // whose `withdraw` takes the AUTHORED nodes back before the new contribution composes (`S-20`, `D-317`).
         const answer = moduleRouter.registerModule(frame.module, frame.client)
         if (!answer.registered) return
-        if (answer.withdrawn.length > 0) runtime.withdraw(answer.withdrawn)
-        const install = startModuleShape(runtime, moduleRouter, frame.module, paneDeclarations, templateDeclarations)
+        // **THE REPLACEMENT'S ONE CALL** (`S-25`): withdraw-then-compose is this function's order, not this site's.
+        const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarations, templateDeclarations)
         console.info(`[provident-module] shape: standing ${JSON.stringify(install.standing)}, added ${JSON.stringify(install.added)}, skipped ${JSON.stringify(install.skipped)}, actions ${install.actions}, withdrawn ${JSON.stringify(answer.withdrawn)}`)
       },
       fire: (handle, entry) => { moduleRouter?.fire(handle, entry) },
@@ -2302,6 +2302,10 @@ export interface ModuleShapeInstall {
   readonly added: readonly string[]
   readonly skipped: readonly string[]
   readonly actions: number
+  /** **THE REPLACEMENT'S OTHER HALF** (`S-25`, `docs/L3/module-system/replacement.md` §2): the ids the module's PREVIOUS
+   *  forest carried, withdrawn before this composition. Empty on a first install, which is what makes one answer name both
+   *  halves of a replacement (`D-70`). */
+  readonly withdrawn: readonly string[]
 }
 
 /** THE ONE ENTRY: compose, install, and re-drive the paints when anything was added. Called from the channel client's
@@ -2340,7 +2344,7 @@ export function startModuleShape(
     }
   }
   if (composed.changed) reDriveModuleShapePaints(runtime)
-  return { standing: [...router.modules()], added: composed.added, skipped: composed.skipped, actions }
+  return { standing: [...router.modules()], added: composed.added, skipped: composed.skipped, actions, withdrawn: [] }
 }
 
 /** THE GRAPH HALF: the contributions whose authored nodes are not yet in the live graph, in the router's order, merged by
@@ -2414,6 +2418,25 @@ export function installModuleActions(runtime: Runtime, router: CapabilityRouter,
 
 /** THE RE-DRIVE (`S-20`, `D-317`): the same two drivers the boot's read and the deliveries call, over the readings the
  *  realm already holds. A realm that has read nothing yet drives nothing (`D-127`'s standard). */
+/** **COMPONENT-SCOPED REPLACEMENT — WITHDRAW FIRST, THEN COMPOSE** (`S-25`, `C4` (iv), `D-318`; `replacement.md` §2): the
+ *  ids the module's PREVIOUS forest carried come from the router's own `registerModule` answer (`{registered, withdrawn}`),
+ *  and they leave the document BEFORE the new forest merges — a contribution merged first would leave two forests owning the
+ *  same ids, and the runtime's id check would SKIP the new one rather than replace it. **ONE MODULE PER CALL**: a caller
+ *  replacing several calls it several times in the resolver's order, so the composition's own order is never a second sort
+ *  (`D-304`). **A COMPILED SUBTREE HAS NO INVERSE** — that is the package's FACT and not a behaviour this function claims
+ *  (`replacement.md` §1, `H-1`'s discharge at `D-314`). */
+export function replaceModule(
+  runtime: Runtime,
+  router: CapabilityRouter,
+  module: string,
+  withdrawn: readonly string[],
+  paneDeclarations: readonly { readonly module: string; readonly pane: PaneDeclaration }[] = [],
+  templates: readonly TabTemplateDeclaration[] = [],
+): ModuleShapeInstall {
+  if (withdrawn.length > 0) runtime.withdraw(withdrawn)
+  return { ...startModuleShape(runtime, router, module, paneDeclarations, templates), withdrawn }
+}
+
 function reDriveModuleShapePaints(runtime: Runtime): void {
   if (tabsClientReading !== null) holdTabsReading(tabsClientReading, runtime)
   driveLayoutRegions(getViewClient().reading(), runtime)
