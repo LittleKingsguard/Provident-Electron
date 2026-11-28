@@ -1,4 +1,4 @@
-# handover — 2026-11-27 (rev 11): under its 60-line ceiling; `U2` is complete and `U5`'s composed half is landed — what is left is the tab-template half, `U6` and `U7`
+# handover — 2026-11-27 (rev 12): under its 60-line ceiling; `U2` complete, `U5` designed to its tab-template point — `S-19` next to land, then `S-20`/`S-21`
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -35,9 +35,9 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 ## What is open, named not hidden
 
-- **`U2` IS COMPLETE AND `U5`'S COMPOSED HALF IS LANDED** (`CH-37`, `CH-39`): `S-17` typed and parsed the pane declaration (`M-17`), and `S-18` built the composed
-  overlay — five answers off each module's own contribution, the two grown censuses with the `<gripId>-<zone>` drop spelling, `foundation ?? composed`, the re-run guard, `M-18` green.  **What remains of `U5` is the TAB-TEMPLATE half** (`S-19`/`S-20`) and the overlay's placeholder route (`S-21`).
-- **`U6`**: `S-22` (coeffects — carried, judged by nobody), `S-24` (activate/deactivate by classification), `S-25`
+- **`U2` IS COMPLETE; `U5` HAS `S-17`/`S-18` LANDED AND `S-19` DESIGNED** (`CH-37`, `CH-39`, `RG-19`): the composed census answers a module pane's five
+  ids, and the tab-template point is designed — a key, an own-address constraint, a subscription at `['tabs']` and an action NAME as the stage, with the record's six and
+  `order` unmoved and the OWNER instantiating the key (`ASM-TT-1`). **`S-19` is the next landing**; then `S-20` (stage paint), `S-21` (placeholders), `U6`, `U7`.
   (component-scoped replacement). **`U7`** (`S-26`…`S-28`, acceptance; no `src/modules/`) is **last**, on the user's ordering.
 - **Reserved**: `M-16` (mode adoption's e2e), `M-18` (the composed pane census, now ungated on `U5`), `M-29` (parity, on an absent WASM host).
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 11): `U2` complete, `S-17`/`S-18` landed (`CH-37`, `CH-39`) with `M-17`/`M-18` green, and the rest of `U5` named (the tab-template half and `S-21`)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 12): `U2` complete, `S-17`/`S-18` landed, `S-19` designed (`RG-19`) with the owner-instantiates rule, and the remainder of `U5` named"}]}
 ```

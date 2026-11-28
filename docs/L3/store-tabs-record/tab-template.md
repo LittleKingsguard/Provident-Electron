@@ -1,0 +1,64 @@
+# L3 — `store-tabs-record`: the tab-template point — four declarations, one owner, and the record's six unmoved
+
+- **Layer:** L3 · **Module:** `store-tabs-record` · **Unit:** `modularity` (`U5`'s `S-19`) · **Branch:** `main` · **Rev:** 1 — **NEW, AND IT IS THE SPLIT `D-1` ASKS FOR AT THE CEILING**: `design.md` stands at **147/150** and `signatures.md` at **150/150**, so `S-19`'s cells are stated HERE and neither page is appended to (`D-1`, `D-2`, `AN-15`)
+- **Inputs:** `docs/L1/modularity.md` §3 `S-19`/`S-20`, §4 `C-3`/`C-5`, §6 `M-19`, findings 18; `docs/L3/store-tabs-record/design.md` §1–§5; `src/main/tabs-record/index.ts` by site (`tabsConstraintDeclarations`, `tabsDeclaredRoots`, `createTabsDelivery`); `docs/L3/module-system/pane-declaration{,-signatures}.md` rev 2 (the placed-declaration idiom)
+- **Write scope:** `docs/L3/store-tabs-record/` (brief §3); `src/**` read-only at this layer (`D-3`) · **Status:** DESIGN — `S-19` is OWED to L4 and lands in `U5`'s sub-unit; no `src/**` byte carries it, so `M-19` stays reserved and red for the absence it names (`D-40`)
+
+## 1. The subject, and the one thing it must not buy
+
+- **THE TEMPLATE POINT IS `C-5`'S BOUNDARY WRITTEN AS FOUR DECLARATIONS** (`S-19`; §4 `C-5`, findings 18): a module's tab template declares **a key**, **a constraint at its own address**, **a two-half listener at the crossing's `['tabs']`**, and **a stage builder**. The first is the module's, the second is an ownership under a key nobody else holds, the third is a **subscription** and not an ownership, and the fourth is what the active tab's page renders (`S-20`).
+- **THE RECORD'S SIX DECLARATIONS AND ITS `order` SEAT DO NOT MOVE** (`S-19`'s own words): `tabsConstraintDeclarations` still answers six, all at `TABS_RECORD_ADDRESS` (`tabs-must-stand`, `order-names-its-tabs`, the active-seat judgement, and the three per-tab shape judgements), and `order` stays the record's member. **A template NEVER WRITES `order`** — `C-5` refuses a module that owns a foundation root or a leaf under one, and `['tabs', 'order']` is exactly that leaf.
+- **SO THE RECORD'S OWNER INSTANTIATES, AND THE TEMPLATE ONLY DECLARES** (`ASM-TT-1`): the admitted template's key is appended to `order` by `store-tabs-record`'s own repair/creation pass — the module contributes the fact and the owner performs the write, which is the same two-instant shape `S-7`'s `standMissingFamilies()` took for the pane family (`D-322`'s rule: a consumer that must WRITE needs an additive pass, not a thunk).
+
+## 2. Structure — the four members, and where each stands
+
+| Member | Kind | What it is, and what it may not be |
+|---|---|---|
+| `key` | **the template's own noun** · required, non-empty | The tab key it instantiates. **MINTED IN THE MODULE'S OWN NAMESPACE**: a key equal to one of the record's own seats, or a key already admitted from another module, is refused BY NAME (§3). The record's `order` gains it through the owner's pass, never through a module write |
+| `constraint` | **an `S-1` declaration PLACED on the key** | `{address, id, constraint}` at an address **under the template's own key** (`['tabs', <key>, …]`) and nowhere else: the id is the template's, the address is its own, and the pair is the store's own shape, adopted (`S-17`'s `PaneConstraintDeclaration`, one domain over). **A constraint at `TABS_RECORD_ADDRESS` is the record's and would be refused** |
+| `listener` | **a SUBSCRIPTION at the crossing's address** | `ModuleListenerDeclaration` at `['tabs']` — the crossing's own root. **A subscriber is not an owner** (`C-5`): it adds no registration and no inverse, and the record's fan-out hands it the delivered address and takes no answer (`C-3`) |
+| `stage` | **a stage builder NAME** | The name of a contributed action (`ActionRecord.fn`, `C-10`) that builds the active tab's page. **A NAME AND NOT SOURCE TEXT**: the action table is the one host-side name→function table, and a template that carried a body would be the second door `C-10` refuses. `S-20` paints from it; this page declares it |
+
+- **THE FOUR ARE ONE DECLARATION AND NOT FOUR**: a template is admitted whole or refused by name — a key with no stage is a tab a person can open and cannot see, and a stage with no key is a builder nothing addresses (`D-105`'s value-and-subject rule, applied to a compound).
+- **WHAT IT IS NOT**: not a tab ROW (that is the record's), not a pane (§`S-17`'s grammar is the app graph's), and not a route — no MCP tool, no bridge member and no IPC channel is added (`D-18`).
+
+## 3. The admission, and the refusals
+
+- **THE POINT IS ADMISSION-TIME AND THE ANSWER IS A VALUE** (`D-315`, `D-105`): a source's `capabilities.templates` is parsed by shape where the module is installed (the `panesOf` idiom, `S-17`), and **the address-owning rules are judged where the record and the other templates can be asked** — the same parse/admission split `D-323` records, applied to this domain.
+- **THE REFUSALS, EACH A NAME AND A SUBJECT**: `template-key-undeclared` (no `key`), `template-key-owned` (a key the record's seats or another admitted template already hold), `template-constraint-not-own` (a constraint address outside the template's own key), `template-listener-not-crossing` (a listener address that would own rather than subscribe — `C-5`'s rule), `template-stage-unresolved` (a `stage` no action table publishes). **The first four stand in the parse or the admission; the last needs the router's actions and stands at composition.**
+- **A DUPLICATE KEY IS ONE REFUSAL AND NOT TWO** (`D-129`): the admission names it once; a second net in the parser would refuse one fault twice.
+
+## 4. What does not move, said as the row that proves it
+
+- **`tabsConstraintDeclarations` STILL RETURNS SIX, ALL AT `TABS_RECORD_ADDRESS`** — a template's constraint stands at its own key and is never gathered into that batch. The boot's one `constraints:` list therefore does not grow (`main.ts`'s batch); `M-19` reads the six by name.
+- **`order` IS STILL THE RECORD'S, AND STILL JUDGED BY `order-names-its-tabs`** — the owner's instantiation appends the template's key, so the record's own constraint keeps naming every tab it holds, template-born or not.
+- **`createTabsDelivery`'S HANDOFF IS UNCHANGED** (`C-3`, `D-307`): `handlers`/`notify` still hand each subscriber the delivered address, containment stays per entry, and a template's listener is one more entry on the same fan-out — no second registration path.
+- **`tabsDeclaredRoots()` STILL ANSWERS ONE ROOT** at the record's tier: a template's constraint under its own key is a leaf of that root, so no second root is declared and the `data.*` surface's "which tier does this root use" answer is unmoved.
+
+## 5. The battery — `M-19`
+
+- **`M-19` IS RESERVED AND FILED WITH `S-19`** in `tests/integration/store-tabs-record/tab-template.test.ts` (this module's map row claims the directory), RED until this design lands (`L1` §6, `D-40`). **ITS GRAIN IS INTEGRATION** by `D-324`: a template is a census row plus an admission plus the owner's pass, all in one process; a boot cannot seed the template where a boot-constructed registry would read it.
+- **ARM (i) — THE FOUR MEMBERS CROSS AND THE SIX DO NOT MOVE**: a parsed template answers its four members; `tabsConstraintDeclarations` still answers the same six ids in the same order, and `tabsDeclaredRoots()` still answers one root.
+- **ARM (ii) — THE OWNER INSTANTIATES AND THE MODULE NEVER WRITES `order`**: after the owner's pass, `order` names the template's key; a template whose `constraint.address` sits at `TABS_RECORD_ADDRESS` is refused by name, and `order` is unchanged by that refusal.
+- **ARM (iii) — A SUBSCRIBER IS NOT AN OWNER**: a template's listener at `['tabs']` is delivered through the ONE fan-out (`handlers`/`notify`) and adds no registration and no inverse; a listener addressed anywhere else is refused as `template-listener-not-crossing`.
+- **ARM (iv) — A NAME, NOT A BODY**: a `stage` naming an action the router publishes resolves; one naming nothing is refused `template-stage-unresolved` and the template is not admitted.
+- **WHAT NO ROW HERE CAN SEE**: the painted stage (`S-20`'s) and the record's own live deliveries — a green here is the declaration's and the owner's, never the surface's (brief §6, `D-27`).
+
+## 6. Assumptions, each with the alternative it rejected
+
+- **`ASM-TT-1` — the record's owner instantiates a template's key into `order`; the module never writes it.** Rejected: the module writing `['tabs','order']` (it would own a foundation leaf, `C-5`'s own refusal); a template key outside `order` (the record's `order-names-its-tabs` would red, and a tab no order names is a tab a person cannot reach).
+- **`ASM-TT-2` — the four members are ONE declaration, admitted whole.** Rejected: four independent declarations (a key without a stage is an unreachable tab, and their admission order would decide which half stands).
+- **`ASM-TT-3` — the stage is an ACTION NAME and never a body.** Rejected: source text in a declaration (`C-10`'s second door); a subtree contributed directly (it would put the template's content in the app graph, which is `S-17`'s pane domain and not this one).
+- **`ASM-TT-4` — a template's constraint is a leaf under its own key, and the record's six stay six.** Rejected: gathering templates into the record's batch (the boot's list would grow per module, and the record's `order`/active judgements would judge values they do not own).
+- **`ASM-TT-5` — the parse/admission split is `S-17`'s, reused.** Rejected: a second admission idiom (two spellings of one rule, `D-129`).
+
+## 7. Debts this page does not discharge
+
+- **`docs/L2/store-tabs-record/interface.md` rev is OWED** (`D-1`'s split rule): its §1–§4 state the record's six and no template point, and they must say so in their own words.
+- **`src/shared/types.ts` is `ipc-contract`'s**: `ModuleCapabilities.templates?` and `TabTemplateDeclaration` are declared there and carried by this page.
+- **`S-20`'s stage paint is `renderer-wiring`'s** and consumes `stage`; this page declares the name and paints nothing.
+- **`M-19`'s file is the landing act's**; `M-20` is `S-20`'s and this page does not claim it.
+
+```boundary-declared
+{"unit":"modularity","layer":"L3","module":"store-tabs-record","writes":[{"path":"docs/L3/store-tabs-record/tab-template.md","d":"D-306","why":"this page, rev 1 NEW \u2014 S-19 split by owner at the ceiling: the four members with C-5's ownership rule (key, own-address constraint, a subscription at ['tabs'], an action NAME as the stage), the owner-instantiates rule (ASM-TT-1) so order stays the record's, the parse/admission refusals, what does not move (six declarations, order, the fan-out, one root), M-19's four arms, five assumptions and four debts; no src byte"}]}
+```
