@@ -9,7 +9,7 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand
 (`provident-storeroom ^2.0.0`, lock 2.0.1; `provident-ssr ^0.6.0`); the demo bundle is regenerated (`D-118`).
 
-## The readings (clean tree at `cce224b`; the commits since touch this page and the corpus only)
+## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
 `typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,151 passed / 2 skipped of 3,153 over 181 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
