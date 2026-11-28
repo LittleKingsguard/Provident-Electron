@@ -27,15 +27,15 @@ afterEach(() => {
 })
 
 /** A store whose `put` records — the two verbs the seeder narrows to, and nothing wider. */
-const storeWith = (held: readonly string[] = []): SeedStore & { readonly written: Map<string, { version: string; source: string }> } => {
-  const written = new Map<string, { version: string; source: string }>()
+const storeWith = (held: readonly string[] = []): SeedStore & { readonly written: Map<string, { version: string; source: string; capabilities?: Record<string, unknown> }> } => {
+  const written = new Map<string, { version: string; source: string; capabilities?: Record<string, unknown> }>()
   const rows = new Set(held)
   return {
     written,
     get: (name) => (rows.has(name) ? { name } : undefined),
     put: (record) => {
       if (rows.has(record.name)) throw new Error(`seed: '${record.name}' already stands`)
-      written.set(record.name, { version: record.version, source: record.source })
+      written.set(record.name, { version: record.version, source: record.source, ...(record.capabilities === undefined ? {} : { capabilities: record.capabilities as Record<string, unknown> }) })
       rows.add(record.name)
       return record
     },
@@ -45,6 +45,11 @@ const storeWith = (held: readonly string[] = []): SeedStore & { readonly written
 const artifact = (name: string, version = '1.0.0'): { name: string; source: string } => ({
   name,
   source: JSON.stringify({ name, version, capabilities: {} }),
+})
+/** A built artifact whose declared surface is not empty — the shape a real module's manifest carries. */
+const artifactWith = (name: string, capabilities: Record<string, unknown>): { name: string; source: string } => ({
+  name,
+  source: JSON.stringify({ name, version: '1.0.0', capabilities }),
 })
 
 describe('module-system · the census seed (`S-26` shape (a), `D-326`)', () => {
@@ -56,6 +61,7 @@ describe('module-system · the census seed (`S-26` shape (a), `D-326`)', () => {
     expect(store.written.get('new-module'), 'the version comes from the manifest, not a default').toEqual({
       version: '2.1.0',
       source: expect.stringContaining('"new-module"') as unknown as string,
+      capabilities: {},
     })
     expect([...store.written.keys()], 'and the held module is not in the write set').toEqual(['new-module'])
   })
@@ -82,6 +88,25 @@ describe('module-system · the census seed (`S-26` shape (a), `D-326`)', () => {
       { name: 'not-a-manifest', reason: 'artifact-not-a-manifest' },
     ])
     expect(answer.seeded, 'and the sound artifact beside them still seeded').toEqual(['good'])
+  })
+
+  it('M-26-SEED(v) · THE DECLARED SURFACE RIDES THE ROW — a seeded row without it is a pane main and the renderer cannot read', () => {
+    // **THE DEFECT THIS ARM WAS WRITTEN FOR, MEASURED AT `S-26`'S FIRST BOOT**: the seeder wrote `{name, version, source}`
+    // and no `capabilities`, so the census row carried no pane declaration, main's registry composed nothing for it, and
+    // `pane-menus`' record was never minted — the live leg's `AL-8` read a family of two. `S-8` says the row carries the
+    // DECLARED SURFACE; this arm is that sentence at the seed.
+    const store = storeWith()
+    const panes = [{ paneId: 'pane-fixture', head: 'fixture-head', body: 'fixture-body' }]
+    expect(seedModuleCensus(store, [artifactWith('menus', { panes })]).seeded).toEqual(['menus'])
+    expect(store.written.get('menus')?.capabilities, 'the manifest\'s own `capabilities` object, whole, on the row').toEqual({ panes })
+    // AND A MANIFEST WITH NO MEMBER WRITES NONE — absent stays absent, never an empty object invented here.
+    const bare = storeWith()
+    seedModuleCensus(bare, [artifact('bare')])
+    expect(bare.written.get('bare'), '`capabilities: {}` is the artifact\'s own member; a missing one is `undefined`').toEqual({
+      version: '1.0.0',
+      source: expect.stringContaining('"bare"') as unknown as string,
+      capabilities: {},
+    })
   })
 
   it('M-26-SEED(iv) · THE ARTIFACT READER — a missing directory is lawful and empty; a present one reads `*.json` in order', () => {

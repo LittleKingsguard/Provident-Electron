@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 45
-// @body-sha256 4d7267051d11441546aa45b0073bf23efc955e5e340746bcfbd04d5678f52d45
+// @body-sha256 d46fd57cb0c0a28354b74990201a736674b4093d5d0457ab1db417095f1c49cc
 // @source b9d0892225756daaaef6b40b5cf27eb1aa69c19e3b96252aa57d085797204324 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -38,13 +38,13 @@
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source eabf4c62fe382ad327e362872700106e460c15ebda1608142104025366069be8 src/renderer/module-client.ts
-// @source fb1f4518d11f21bf8ec558efc6714294f81955a7ae429835a493317c2af6af98 src/renderer/renderer.ts
+// @source 8c616b05e96894936880ff67ddc5c7f0c49bf40012426dc7dea1aaf3535bd39b src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source e4da16ed72afbf63708cbe7cf56e75eeb572179f35c449212f3e698078b4b3ff src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
-// @source d5633074121b32e8700ab228aeca808225f4387de163c0c8128e5dafd018e49d src/shared/demo-envelope.ts
+// @source e0a9c18fcb1d464061127302b259f043cd1d4cd8c7960576b0b5757de29cc6f9 src/shared/demo-envelope.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
@@ -52,7 +52,7 @@
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source 7337051c34ab078c70b24ca8ff8d2cb0fe3ec10df5b4548fc4203c87d8cf02dc src/shared/types.ts
-// @source 6b239396e62f09b55499ceb19d0318298b01d725eb736851b6a49e0314b2cb39 src/shared/view-shape.ts
+// @source 144764eb33f28172b8f20d06d132b7de3e87a3191639d5c0a79b43eca0a55428 src/shared/view-shape.ts
 // @end-sources
 // src/shared/gesture-session.ts
 var POINTER_TYPES = Object.freeze({
@@ -1268,7 +1268,17 @@ function adjustableFigureOf(pane) {
 function createPaneDrag(backing, source2) {
   const backingRecord = backing ?? null;
   const view = backingRecord?.view ?? null;
-  const ghostTarget = backingRecord?.ghostTarget ?? null;
+  const ghostTargetOf = () => {
+    const held = backingRecord?.ghostTarget;
+    if (typeof held === "function") {
+      try {
+        return held();
+      } catch {
+        return null;
+      }
+    }
+    return held ?? null;
+  };
   const headElementOf = (paneId) => {
     const resolve = backingRecord?.headElementOf;
     if (typeof resolve !== "function") return null;
@@ -1460,7 +1470,7 @@ function createPaneDrag(backing, source2) {
   let ghostEpoch = 0;
   const clearGhost = () => {
     try {
-      const holder = ghostTarget;
+      const holder = ghostTargetOf();
       if (holder === null || holder === void 0) return;
       if (typeof holder.removeAttribute !== "function") return;
       holder.removeAttribute.call(holder, "data-ghost");
@@ -1492,7 +1502,7 @@ function createPaneDrag(backing, source2) {
         clearGhost();
         return;
       }
-      const holder = ghostTarget;
+      const holder = ghostTargetOf();
       if (holder === null || holder === void 0 || typeof holder.setAttribute !== "function") return;
       holder.setAttribute.call(holder, "data-ghost", "temp");
     } catch {

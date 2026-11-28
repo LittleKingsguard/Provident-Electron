@@ -524,29 +524,6 @@ const overlayPaneStyle: Record<string, string> = { display: 'block' }
  *  uses.** It writes the CALLER'S verb token into the authored state node and interprets nothing: no transition,
  *  no state word of its own, no attribute. The WIRING is what transitions (`overlayTransition`) and what applies
  *  (`overlayInertDeclaration`); this body records the act and nothing else. */
-/** **THE TOGGLE BODY READS THE STATE AND WRITES THE TARGET — IT DOES NOT REPEAT A VERB** (`D-131`, `D-126`'s finding
- *  `F2`). The opener's handler used to write the literal `toggle` on every click, so an agent's SECOND
- *  `provident.dispatch` at that control found the carrier holding the word it already held, and the wiring's `changed`
- *  guard — rightly — refused to ask the store the same question twice. The store's pane was left open and the act was
- *  silently dropped. **The carrier is kept TRUTHFUL BY THE DELIVERY** (the consumer writes the store's own word into it on
- *  every delivery), so reading it is reading the PANE'S STATE, and the body writes the state the click ASKS FOR: `close`
- *  when the pane is up and `open` when it is not. The carrier therefore MOVES on every click that would change something,
- *  and a click that would change nothing reads the same word twice and still writes it — the guard stays the only judge. */
-function overlayToggleBody(): string {
-  return `function (ctx) {
-  const all = ctx.tree.allNodes();
-  const node = all.find(function (n) { return n && n.props && n.props.id === '${OVERLAY_STATE_ID}'; });
-  if (!node) return;
-  let held = '';
-  try {
-    const states = ctx.tree.getState(node.id);
-    const first = states && states.length ? states[0] : null;
-    held = first && first.content != null ? String(first.content) : '';
-  } catch (ignored) { return; }
-  try { ctx.clientAPI.apply(node.id, [{ targetProp: 'content', mode: 'replace', value: held === 'open' ? '${OVERLAY_VERB_CLOSE}' : '${OVERLAY_VERB_OPEN}' }]); } catch (e) { void e; }
-}`
-}
-
 function overlayVerbBody(verb: string): string {
   return `function (ctx) {
   const all = ctx.tree.allNodes();
@@ -574,20 +551,8 @@ function overlayVerbBody(verb: string): string {
 // `overflow` and `-webkit-app-region` are layout and compositor behaviour, invisible to a rendered read.
 // ---------------------------------------------------------------------------
 
-/** **THE ELEVEN ADMITTED MENU ITEMS' ONE SHARED BODY — authored once and REFERENCED ELEVEN TIMES**
- *  (`D-126`'s discipline against a body repeated eleven times, `D-177`'s cut list). It writes NOTHING, and
- *  that is the whole claim: the node it stands on is `list_targets`-visible and
- *  `provident.dispatch`-reachable exactly as every other authored element is — **REACHABILITY AND NO
- *  ROUTE**. An authored body can reach no record and no main-process command, so the role's journey to
- *  `main` is `renderer-wiring`'s `startMenusItems` and `app-shell`'s ONE route, on the CLICK path
- *  (design §8 (iv), `D-181`). A body that fabricated the route's answer here would be a writer of the
- *  receipt the menus turn owns (`D-129`). */
-const MENUS_ITEM_BODY = `function (ctx) {
-  void ctx;
-}`
-
 /** **THE ADD-A-TAB CONTROL'S AUTHORED BODY — A DECLARED NO-OP, AND THE MENUS' ITEM BODY IS ITS PRECEDENT**
- *  (`D-209`'s path, followed and not joined by a second one). An authored body is a STRING compiled in the
+ *  (`D-209`'s path, followed and not joined by a second one; the menus pane's item body, now the module's, is the precedent). An authored body is a STRING compiled in the
  *  renderer's global scope, so it can reach no record and no main-process command: it exists to keep the node
  *  `list_targets`-visible and `provident.dispatch`-reachable with the handler NAME the wiring appends over.
  *  **`renderer-wiring`'s `installAddTabHandler` REPLACES this entry under the SAME `(name, event)` pair** with a
@@ -857,9 +822,7 @@ function zoneStripNodeOf (id: string, style: Record<string, string>): Record<str
  *  **THE IDS FOLLOW THE CORPUS'S OWN CONVENTIONS**: `<affordance-region>-<verb>` for a handle, as
  *  `gutter-horizontal`/`menus-vertical` carry `<region>-<axis>` and the strips carry `zone-<id>-<orientation>`; and
  *  `<grip>-<zone>` for a drop, because a drop's whole meaning IS its destination. */
-const MENUS_GRAB_ID = 'menus-grab'
 const GUTTER_GRAB_ID = 'gutter-grab'
-const MENUS_PANE_RECORD_ID = 'pane-menus'
 const GUTTER_PANE_RECORD_ID = 'pane-a'
 /** **THE SECOND PANE IN A ZONE — ITS RECORD ID, ITS GRIP, ITS RESIZE STRIP AND ITS NAME** (the user's second change
  *  verbatim: *"Add additional demo panes so that this can be tested with pane rearrangement in a zone"*).
@@ -974,11 +937,10 @@ function paneMoveDropNodeOf (id: string, paneId: string, zone: string): Record<s
  *  this is an authored presentational label whose absence is already spelled (`attr()` on a missing attribute is `''`).
  *  **A `::before` NAMING THE PANE NODE WOULD HAVE NEEDED THIS ATTRIBUTE ANYWAY AND COULD NOT SIT ON THE ROW**: a column flex
  *  container lays a `::before` out as its FIRST item, i.e. the name above the grip and in a row of its own.
- *  **THREE GRIPS, THREE NAMES, AND NO NEW PUBLISHED NAME**: these constants are PRIVATE (`MENUS_GRAB_ID`'s own standing,
+ *  **TWO GRIPS IN THIS FILE, TWO NAMES, AND NO NEW PUBLISHED NAME** — THE MENUS PANE'S NAME LEFT WITH ITS PANE (`S-26`): these constants are PRIVATE (`MENUS_GRAB_ID`'s own standing,
  *  `§7`'s *"no export joins the published surface"*), so the `19` names the map carries are unmoved and the sheet reads the
  *  value off the ATTRIBUTE rather than off a module. Reader: `src/renderer/index.html`'s `.pane-head` rules and the rendered
  *  markup. */
-const MENUS_PANE_NAME = 'Menus'
 const GUTTER_PANE_NAME = 'Stage'
 /** **THE SECOND ZONE-RESIDENT PANE'S DISPLAY NAME** — `props.name` on its grip, read by the same `attr(name)` header rule
  *  (`D-257`), and a private literal like the other two so the published surface is unmoved. **A PANE NAME HAS NO SOURCE
@@ -1016,23 +978,7 @@ function paneMoveGripNodeOf (id: string, paneId: string, name: string, style: Re
   }
 }
 
-/** **THE MENUS PANE'S MOVE GRIP — `D-246`'S PIN IS GONE WITH ITS CAUSE, AND THE LANE WENT WITH IT** (`app-envelope` rev 2
- *  §3). The grip stood `float: left; position: sticky; left: -0.875rem` because it was a control INSIDE a scroller
- *  (`D-243`'s `overflow-x: auto`) and had no sibling box to stand in (the strips' `D-244` fix was refused: the pane's own
- *  `css.style` is painted WHOLE, so no `position` survives on it). **THE HEAD ROW IS THAT SIBLING BOX NOW**
- *  (`menus-head`, below): it is a row NODE the paint never writes, it is the pane's fixed first item and the box that makes
- *  the stacking context in the sheet (`position: relative; z-index: 1` — a RANK, not a pin: `D-270`), and this grip is its
- *  FIRST FLEX ITEM — so the pin, the float and the negative inset are all DELETED, and the lane the
- *  inset bought (`#pane-menus`' `padding-left: 0.875rem` and this node's `margin-left: -0.875rem`) is returned to the
- *  content in the same edit. **WHAT STAYS IS THE AFFORDANCE'S OWN BOX**: `cursor: grab` and the `14px` thickness —
- *  `OWED-1`'s measured handle box, and no figure of the record's (`D-194`). The four drops are `position: fixed`, so
- *  nothing about them depended on this node's positioning. */
-const menusGrabStyle: Record<string, string> = {
-  cursor: 'grab',
-  width: '14px',
-  height: '14px',
-}
-/** **THE GUTTER PANE'S MOVE GRIP — THE SAME TWO DECLARATIONS, AND ITS TWO AUTHORED POSITIONING MEMBERS ARE DELETED** (`app-envelope` rev 2 §3). `position: relative` was the containing block the four `position: absolute` drops were
+/** **THE GUTTER PANE'S MOVE GRIP — THE MENUS GRIP'S TWO DECLARATIONS, AND ITS TWO AUTHORED POSITIONING MEMBERS ARE DELETED** (`app-envelope` rev 2 §3). `position: relative` was the containing block the four `position: absolute` drops were
  *  placed against and `align-self: flex-start` stated where the grip sat in the pane's own flow; **both were there to beat
  *  a row that did not exist**, and the head row is now the positioned box that makes the stacking context the drops are
  *  confined to (`D-261`'s rank, moved one node out). A control that authored its own `position` is what the sheet's
@@ -1065,10 +1011,8 @@ const gutterGrabStyle: Record<string, string> = {
  *  no element and can receive no click, so the control that is PRESSED must be a node, while the INDICATOR (read and never
  *  pressed) may be the `::after` (`app-envelope` rev 2 §5). As the grip's SIBLING this control is inside neither arm: the
  *  grip's `:focus-within` cannot see it and no drag listener can reach it. */
-const MENUS_HEAD_ID = 'menus-head'
 const INSPECTOR_HEAD_ID = 'inspector-head'
 const GUTTER_HEAD_ID = 'gutter-head'
-const MENUS_COLLAPSE_ID = 'menus-collapse'
 const INSPECTOR_COLLAPSE_ID = 'inspector-collapse'
 const GUTTER_COLLAPSE_ID = 'gutter-collapse'
 /** **THE INSPECTOR'S BODY — THE ONE AUTHORED BODY THAT USED TO BE ITS PANE'S `content`, NOW A NODE** (`A-14`): a `div` with
@@ -1101,12 +1045,11 @@ const INSPECTOR_BODY_ID = 'inspector-body'
  *  **A BODY IS EXPRESSIBLE FOR EVERY PANE THIS ENVELOPE AUTHORS, AND THAT IS SAID RATHER THAN ASSUMED**: each pane's content
  *  is authored in THIS literal, beside its own head, so the box that holds it is authored in the same place. **NOTHING IS
  *  LEFT WITH ITS HEAD INSIDE A SCROLLER** — no pane keeps its body in its own `content` either (`A-14`'s rule, which this
- *  one generalises): `#pane-menus`'s body is `menus-body`, `#pane-inspector`'s is `inspector-body` and `#gutter-pane`'s is
- *  `gutter-body`. **AND BECAUSE OF THAT NO OPAQUE HEAD BAND IS AUTHORED**: an opaque fill on `.pane-head` would be the
+ *  one generalises): `#pane-inspector`'s body is `inspector-body` and `#gutter-pane`'s is `gutter-body`
+ *  (`#pane-menus`'s `menus-body` is the module's now, `S-26`). **AND BECAUSE OF THAT NO OPAQUE HEAD BAND IS AUTHORED**: an opaque fill on `.pane-head` would be the
  *  remedy for a head that overlaps content — a symptom, not a cause — and with the row outside the scroller there is
  *  nothing for it to hide. Reader: `renderer.ts`'s `PANE_BODY_IDS` (the paint's second node per pane), the sheet's
  *  `.pane-body` block, and the rendered markup. */
-const MENUS_BODY_ID = 'menus-body'
 const GUTTER_BODY_ID = 'gutter-body'
 const PANE_COLLAPSE_HANDLER_NAME = 'pane-collapse'
 const PANE_COLLAPSE_BODY = `function (ctx) {
@@ -1125,7 +1068,7 @@ function paneCollapseNodeOf (id: string, paneId: string): Record<string, unknown
  *  panes so that this can be tested with pane rearrangement in a zone"*, so the pane that proves the arrangement must be a
  *  pane the EXISTING machinery already knows how to paint, drag, resize and relocate: in the `top` zone, at its own stored
  *  width, filling the zone's height as a RELATION and scrolling the axis it adjusts. **SO ITS AUTHORED `css` IS
- *  `menusPaneStyle`'S ONE REMAINING DECLARATION AND NOTHING MORE** — the fill, and no `overflow` since `D-270` moved the
+ *  THE MENUS PANE'S ONE REMAINING DECLARATION AND NOTHING MORE** (that pane's style now stands in its module, `S-26`) — the fill, and no `overflow` since `D-270` moved the
  *  scroll onto the body — the paint replaces the whole value on the first delivery
  *  (`D-240`, `D-243`) and states the recorded figure there, so an authored figure here would be `D-129`'s second
  *  authority. **ITS BODY IS ITS OWN PLACEHOLDER AND NEVER ITS NAME** — the user's report answered rather than worked
@@ -1172,26 +1115,6 @@ const inspectorGrabStyle: Record<string, string> = {
  *  equality is `PS-1`'s row. */
 const inspectorHandleStyle: Record<string, string> = { cursor: 'col-resize', width: '14px' }
 
-/** **THE MENUS PANE** (`D-187`'s invariant, `D-192`'s column, `D-191`'s wire): a COLUMN in the top zone at
- *  its own stored width — it FILLS the zone's height as a RELATION (`height: '100%'`, never a figure) and it
- *  ADJUSTS its width. **ITS WIDTH IS NOT AUTHORED**: the paint writes it from
- *  `['panes', 'pane-menus', 'width']`, the member its `zone` makes adjustable (`D-186`, `D-189`).
- *  **AND IT NO LONGER AUTHORS ITS SCROLL** (`D-270`): `overflow-x: auto` here is what made the pane the scroll container
- *  and the head row its child, so the axis the pane adjusts scrolls inside `menus-body` now and the pane states no
- *  `overflow` at all. What the pane still owns is the column itself — `display: flex; flex-direction: column`, keyed on the
- *  head row in the sheet — with the head as its fixed first item and the body as its flexible second.
- *  **AND ONE CONSEQUENCE THAT IS NOT A FIGURE**: the top zone authors no height either, so on a first
- *  boot the strip's height is its CONTENT's until the paint's first `['zones', 'top', 'size']` write fixes
- *  it. Nothing is authored to paper over it — a fallback would be right on one boot and false on the next
- *  (`D-174`). */
-const menusPaneStyle: Record<string, string> = { height: '100%' }
-/** **THE MENUS PANE'S HANDLE AT THE PANE'S LEFT EDGE** (`C-13`, `D-189`, `D-192`): the horizontal pane's
- *  adjustable axis is its WIDTH, so its bar stands vertical at the left edge and its cursor is
- *  `col-resize`. **THE THICKNESS IS THE STRIP'S, ON THE AXIS THE STRIP SPANS — `14px`**, the demo page's
- *  one measured handle box (OWED-1's proposal, taken as the user's ruling; `D-194`). A strip of zero
- *  thickness is an element that cannot be pressed at all, which is what makes the figure structural rather
- *  than cosmetic. */
-const menusHandleStyle: Record<string, string> = { cursor: 'col-resize', width: '14px' }
 /** **THE FOUR MENUS AND THEIR ITEMS** (`D-180`, `D-181`, `D-177`'s static enumeration): the menu is a `div`
  *  whose `content` is the MEASURED name, the item a `div` whose `content` is its label and whose
  *  `props.role` is the role the menus turn reads OFF THE NODE. There are FOUR menus and EIGHTEEN items —
@@ -1345,275 +1268,6 @@ export function demoEnvelope() {
                 // zone takes or sheds it with nothing written. The zone is still an ELEMENT: it renders with its children.
                 component: zoneFormatProviderOf('top'),
                 children: [
-                  // ---- THE MENUS PANE (`S-9`, `D-186`, `D-187`, `D-191`, `D-192`) -------------------
-                  // A **COLUMN in the top zone at its own stored width**: it fills the zone's HEIGHT
-                  // (a RELATION, `height: '100%'`), adjusts its WIDTH, and scrolls the axis it adjusts
-                  // (`overflow-x`), so twelve characters too many scroll rather than clip. **ITS WIDTH IS
-                  // NOT AUTHORED** — the paint writes it from `['panes', 'pane-menus', 'width']`, the member
-                  // its `zone` makes adjustable (`D-186`, `D-189`, `D-191`). Readers: that paint (`AL-10`) and
-                  // the menus turn, which attaches the items (`AL-6`, `AL-7`).
-                  {
-                    type: 'div',
-                    css: { id: 'pane-menus', style: menusPaneStyle },
-                    props: { id: 'pane-menus' },
-                    // THE PANE'S HALF OF THE BINDING: it CONSUMES whichever zone stands nearest above it into its own
-                    // `css.classes` — so its sidebar form, its grip's edge and the menus' stack follow the POSITION the
-                    // engine resolved, never an attribute the paint would have to rewrite (`D-265`).
-                    component: zoneFormatConsumerOf(),
-                    children: [
-                      // (a0) **THE PANE'S HEAD ROW — THE PANE'S FIRST CHILD, HOLDING THE GRIP AND THE COLLAPSE
-                      // CONTROL ALONG ONE ROW** (`app-envelope` rev 2 §2, `A-11`). **IT EXISTS BECAUSE THE TWO
-                      // CONTROLS HAVE TO STAND BESIDE EACH OTHER AND THE PANE IS A FLEX COLUMN**: two siblings of the
-                      // pane are laid out DOWN it, so only a box of its own can lay them along the row — and the box
-                      // must be a NODE the paint never writes, which is why it authors no `style` (the sheet's
-                      // `.pane-head` block owns the box). **THE GRIP IS ITS FIRST CHILD AND `AL-1`'S ORDER IS UNMOVED**
-                      // — the handle still stands inside `#pane-menus` and before the first `menus-menu`. Its `props.id`
-                      // is a LITERAL on both sides (`renderer.ts`'s `PANE_HEAD_IDS` spells the same string; the
-                      // equality is a row's, `D-41`, `D-188` debt 2).
-                      // **AND THE ROW IS NOT PINNED ANY MORE, BECAUSE THE SCROLL LEFT IT** (`D-270`): `D-269` made this
-                      // row `position: sticky` with both insets to hold it against the pane's own scroller — and a sticky
-                      // row inside a scroller still TRAVELS with the content it heads and still spends its `14px` inside
-                      // `scrollHeight`, which is the scrollbar the user reported on a pane with nothing to scroll. The
-                      // scroll is `menus-body`'s (the pane's SECOND child, below), so this row is a flex item that no
-                      // scroll can reach and the insets are deleted with their cause.
-                      {
-                        type: 'div',
-                        css: { id: MENUS_HEAD_ID, classes: ['pane-head'] },
-                        props: { id: MENUS_HEAD_ID },
-                        children: [
-                          // (a0-1) **THE PANE-MOVE GRIP AND ITS FOUR ZONE DROPS** (`MENUS_GRAB_ID`, the relocation's
-                          // second affordance — `docs/L3/renderer-wiring/design-pane-relocation.md` rev 1 §1, §7).
-                          // **IT AUTHORS NO ACT AND NO FIGURE**: a press on it only focuses it, and the sheet's
-                          // press-revealed drops are what the drag resolves against (`props.tabindex`, *"NO STATE, NO
-                          // TOGGLE AND NO NEW RECORD"*). Its `props.pane` operand is the RECORD's id, spelled as
-                          // written in `shared/view-shape.ts` and NOT this node's own id (`PANE_NODE_IDS`' two-name
-                          // reason, `D-194`). Reader: `renderer.ts`'s `startPaneMove` census, and the rendered markup.
-                          paneMoveGripNodeOf(MENUS_GRAB_ID, MENUS_PANE_RECORD_ID, MENUS_PANE_NAME, menusGrabStyle),
-                          // (a0-2) **THE COLLAPSE CONTROL** (`MENUS_COLLAPSE_ID`) — a NODE and never a pseudo-element,
-                          // because a press on any `.pane-grab` DESCENDANT arms the drag and reveals four zone windows
-                          // (`installPaneMoveDrag`, `D-260`), and a pseudo renders no element and can receive no click.
-                          // As this grip's SIBLING it is inside neither arm. Its `props.pane` is the record id its act
-                          // addresses, read OFF THE NODE by `renderer.ts`'s `installPaneCollapse`. Reader: that act and
-                          // the sheet's `::before` glyph keyed on the pane's painted `[collapsed]`.
-                          paneCollapseNodeOf(MENUS_COLLAPSE_ID, MENUS_PANE_RECORD_ID),
-                        ],
-                      },
-                      // (b0) **THE PANE'S BODY — THE ONLY SCROLLING BOX IN THE PANE, AND THE HEAD ROW IS OUTSIDE IT**
-                      // (`MENUS_BODY_ID`): the pane is a flex COLUMN, the head is `flex: 0 0 auto` and this node carries the
-                      // scroll the record gives the axis the pane adjusts (`flex: 1 1 auto; min-height: 0; min-width: 0`). **THE
-                      // SCROLL CANNOT BE THE PANE'S ANY MORE**: a `position: sticky` head inside a scroller travels with the
-                      // content it was meant to head AND contributes its own `14px` to that scroller's `scrollHeight`, which is
-                      // a scrollbar on a pane with nothing to scroll. So every authored child the pane used to hold — the strip,
-                      // the four menus, the receipt — stands HERE, and the pane holds only the head and this box. The record's
-                      // fill and figure stay the PANE's (`D-243`); only the scroll moves. Reader: `renderer.ts`'s pane arm and
-                      // its preview, both through `panePaintOf`.
-                      {
-                        type: 'div',
-                        css: { id: MENUS_BODY_ID, classes: ['pane-body'] },
-                        props: { id: MENUS_BODY_ID },
-                        children: [
-                          // (a) THE HANDLE (`MENUS_AFFORDANCE_ID`, §3 above) — THE GUTTER HANDLE'S OWN SHAPE: a
-                          // real, pressable `14px` strip at the pane's LEFT EDGE, the edge its ADJUSTABLE axis
-                          // (the width) can move, and it crosses no axis (`C-13`, `D-189`, `D-192`). Its shared
-                          // `pointerdown` body keeps the node `list_targets`-visible and
-                          // `provident.dispatch`-reachable and writes nothing; **no composition carries the
-                          // gesture** (the tree's one drag composition is bound to `DEFAULT_PANE_ID`), so no row
-                          // drives it and no row reads the edge — `AL-1` measures its PRESENCE under this id.
-                          // **IT STANDS IN THE BODY AND NOT IN THE PANE** (`D-270`): the pane is the head row plus this
-                          // box, so the strip is one level down with the menus it flanks — still inside `#pane-menus`,
-                          // still before the first `menus-menu` (`AL-1`), and still pinned against the very scrollport it
-                          // now shares (`position: sticky` is the sheet's, relative to THIS box's content instead of the
-                          // pane's — the same relationship, one box in).
-                          {
-                            type: 'div',
-                            css: { id: MENUS_AFFORDANCE_ID, classes: ['gutter-handle'], style: menusHandleStyle },
-                            props: { id: MENUS_AFFORDANCE_ID, axis: MENUS_AFFORDANCE_ID },
-                            content: '',
-                            handlers: [{ name: 'menus-drag', event: 'pointerdown', body: GUTTER_DRAG_BODY }],
-                          },
-                          // (b) THE FOUR MENUS AND THEIR EIGHTEEN ITEMS (`D-180`, `D-181`, `D-188`) — a STATIC
-                          // enumeration, and a static node is exactly what makes an authored label lawful
-                          // (`D-177`). Each item carries its `props.role` so the menus turn reads the role OFF
-                          // THE NODE and never from a table of its own; **NO ITEM CARRIES `props.disabled`**: the seven
-                          // the route refuses an agent are STYLED ENABLED because they WORK for a person (`D-232`'s
-                          // trusted path), and the unbypassable guard is `main`'s admitted set (`D-181`, `D-196`).
-                          // Readers: the menus turn, `AL-6`, `AL-7`.
-                          // **AND THE MENUS CARRY NINETEEN `.menu-item` NODES — THE EIGHTEEN ROLES AND THE OVERLAY'S
-                          // OPENER** (the user's ruling; `(b-1)` below). The EIGHTEEN are the route's and are unmoved;
-                          // the NINETEENTH is this app's own act and carries NO role, which is what keeps the route's
-                          // two sets at eighteen and leaves the menus turn's per-item read answering `no role` there
-                          // instead of inventing one. `AL-6`'s count is therefore NINETEEN and its ROLE census is
-                          // still eighteen — a re-grain of the row, not of the menus.
-                          //
-                          // **AND EACH MENU CARRIES `props.tabindex: '0'`, WHICH IS THE DROP-DOWN'S WHOLE MECHANISM.** The paint
-                          // writes `props.*` as attributes, so this is the bare `tabindex="0"` the page sheet keys on: a menu NAME
-                          // becomes focusable, `:focus-within` IS THE CLICK (a click focuses, a click elsewhere blurs), and
-                          // `src/renderer/index.html` hides `.menus-menu > .menu-item` until then. **NO STATE, NO TOGGLE AND NO NEW
-                          // RECORD** — the four names stand in a horizontal strip, a name's items drop VERTICALLY below it on a
-                          // click, and the items remain in the markup (hidden by CSS, never deleted): `provident.dispatch`,
-                          // `list_targets`, `get_rendered_html` and `get_markdown` all still see all nineteen, the opener
-                          // included. It is also the honest control for a keyboard user: `Tab` reaches each name and the items
-                          // open on focus. **NOTHING HERE IS A FIGURE OR A LABEL**: the prop adds no node, no class, no content and
-                          // no handler, and every role, label and mark below is the landed text, unchanged.
-                          {
-                            type: 'div',
-                            css: { classes: ['menus-menu'] },
-                            props: { tabindex: '0' },
-                            content: 'File',
-                            children: [
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'quit' },
-                                content: 'Quit',
-                              },
-                            ],
-                          },
-                          {
-                            type: 'div',
-                            css: { classes: ['menus-menu'] },
-                            props: { tabindex: '0' },
-                            content: 'Edit',
-                            children: [
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'undo' },
-                                content: 'Undo', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'redo' },
-                                content: 'Redo', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'cut' },
-                                content: 'Cut', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'copy' },
-                                content: 'Copy', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'paste' },
-                                content: 'Paste', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'delete' },
-                                content: 'Delete', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'selectall' },
-                                content: 'Select All', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                            ],
-                          },
-                          {
-                            type: 'div',
-                            css: { classes: ['menus-menu'] },
-                            props: { tabindex: '0' },
-                            content: 'View',
-                            children: [
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'reload' },
-                                content: 'Reload',
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'forcereload' },
-                                content: 'Force Reload',
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'toggledevtools' },
-                                content: 'Toggle Developer Tools',
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'resetzoom' },
-                                content: 'Actual Size', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'zoomin' },
-                                content: 'Zoom In', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'zoomout' },
-                                content: 'Zoom Out', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'togglefullscreen' },
-                                content: 'Toggle Full Screen', handlers: [{ name: 'menu-item', event: 'click', body: MENUS_ITEM_BODY }],
-                              },
-                              // ---- (b-1) **THE OVERLAY'S OPENER, ON THE USER'S RULING** — *"Make the 'Security &
-                              // settings' button an element under the View menu instead"* — and it is the view's
-                              // EIGHTH item, LAST, because the user's sentence puts it UNDER the menu and a menu's
-                              // existing order is not this change's to move.
-                              // **IT IS A `.menu-item` WITH NO `props.role`, AND THAT ABSENCE IS DELIBERATE RATHER
-                              // THAN AN OMISSION.** The eighteen items' roles are the Electron template's own words
-                              // (`D-180`, `D-181`) and there is no role word for "open this app's modal": a role here
-                              // would be a nineteenth entry in the route's two sets, would have to be admitted or
-                              // refused by `main`, and would put an overlay act on the agent's menu surface. The
-                              // opener is NOT a menu role — it is this app's own act, carried by its own authored
-                              // `overlay-open` body, exactly as it was when it stood at the root's end.
-                              // **WHAT THE MENUS TURN DOES WITH AN ITEM THAT HAS NO ROLE, SAID PLAINLY**: the turn's
-                              // census keys on the CLASS (`renderer.ts`'s `menuItemNodeIds`, `D-181`/`D-209`), so this
-                              // node IS given the wiring-installed `menu-item`/`click` body — and that body reads
-                              // `props.role` OFF THE NODE at click time (`D-129`'s no-captured-role rule), finds none,
-                              // and answers `menu-item: no role` having written nothing to the receipt carrier and
-                              // asked the route nothing. **THE INSTALL IS APPEND-WITH-OVERRIDE PER `(name, event)`**
-                              // (`node.js`'s pass-1 merge, measured), and this node's authored pair is
-                              // `('overlay-open', 'click')` — a DIFFERENT name — so the authored body SURVIVES beside
-                              // it and BOTH run on a click: the menus body no-ops, the overlay body opens the modal.
-                              // That is why the shape is safe; a `props.role` would be the unsafe one.
-                              // **IT IS A `div` AND NOT THE `button` IT WAS**: the sheet hides and places the menu's
-                              // lanes on `.menu-item` (`.menus-menu > .menu-item { display: none }` until the menu is
-                              // `:focus-within`, then one fixed row each), and a `<button>` would take Chromium's own
-                              // UA box — border, font, background — into a lane authored for a `div`, beside seven
-                              // siblings that are `div`s. **ITS `overlay-open` CLASS IS KEPT AS THE PRESS HOOK AND NOT
-                              // AS A LOOK**: `.btn` is deliberately NOT on this node, a menu lane not being a button.
-                              // **AND ITS VISIBILITY IS THE DROP-DOWN'S** (`D-232` §3): it is in the markup at every
-                              // moment — `list_targets`, `provident.dispatch`, `get_rendered_html` and `get_markdown`
-                              // all see it — and the sheet shows it only while the `View` menu holds focus. That is
-                              // exactly what the user asked for, and it is also the one thing a person loses: a
-                              // press that used to be ONE click on an always-visible control is now TWO (open `View`,
-                              // then pick the item), and nothing on the surface advertises the modal behind a menu.
-                              {
-                                type: 'div',
-                                css: { id: OVERLAY_OPEN_ID, classes: ['menu-item', 'overlay-open'] },
-                                props: { id: OVERLAY_OPEN_ID },
-                                content: 'Security & settings…',
-                                handlers: [{ name: 'overlay-open', event: 'click', body: overlayToggleBody() }],
-                              },
-                            ],
-                          },
-                          {
-                            type: 'div',
-                            css: { classes: ['menus-menu'] },
-                            props: { tabindex: '0' },
-                            content: 'Window',
-                            children: [
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'minimize' },
-                                content: 'Minimize',
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'zoom' },
-                                content: 'Zoom',
-                              },
-                              {
-                                type: 'div', css: { classes: ['menu-item'] }, props: { role: 'close' },
-                                content: 'Close',
-                              },
-                            ],
-                          },
-                          // (c) THE RECEIPT CARRIER (`MENUS_RECEIPT_ID`) — **NO `content`**: what stands
-                          // between a boot and the first answer is EMPTY, never a figure and never a placeholder
-                          // word (`D-129`, `D-174`). Reader: the menus turn writes the route's answer into it
-                          // (`AL-7`). **The carrier is a NODE because the write is a `state-slice` content write
-                          // on an authored id** — an authored body can reach no route, so the click path is where
-                          // the answer comes from (design §8 (iv)).
-                          {
-                            type: 'div',
-                            css: { id: MENUS_RECEIPT_ID },
-                            props: { id: MENUS_RECEIPT_ID },
-                          },
-                        ],
-                      },
-                    ],
-                  },
                   // ── THE `top` ZONE'S SECOND PANE (`INSPECTOR_PANE_RECORD_ID`) ─────────────────────────
                   // **THE USER'S SECOND CHANGE, AND THE WHOLE OF WHY IT EXISTS**: *"Add additional demo panes so that this
                   // can be tested with pane rearrangement in a zone"* — a zone holding ONE pane can exercise no

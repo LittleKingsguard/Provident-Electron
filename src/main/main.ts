@@ -34,7 +34,7 @@ import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // composition hands the resolver instead of spelling a number (`docs/L2/module-system/interface.md` §8, §11; L1 §4 `C-11`).
 import {appVersion, type Activation, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
-import {IPC_CHANNEL_MESSAGE, IPC_CHANNEL_REQUEST, type ChannelTransportMain, type StoreRequest} from '../shared/module-channels.js'
+import {IPC_CHANNEL_MESSAGE, IPC_CHANNEL_REQUEST, type ChannelMessage, type ChannelTransportMain, type StoreRequest} from '../shared/module-channels.js'
 import {SecurityGate, composedGroupRule, foundationGroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
@@ -510,8 +510,23 @@ async function main(): Promise<void> {
   // answers the client act's request over the ONE member — no `RpcMethod`, no second route (`C-15`, `D-307`).
   let moduleBindings: () => readonly Activation[] = (): readonly Activation[] => []
   let channelWindow: BrowserWindow | null = null
+  /** **THE CHANNEL'S MESSAGES ARE HELD UNTIL THE REALM'S CHANNEL LISTENER STANDS** (`S-26`'s measured race): the boot
+   *  census activates before the page loads, so a module's registration frame pushed at activation was DISCARDED, and a
+   *  write whose delivery landed between the renderer's channel start and `IPC_READY` reached a realm with no client half
+   *  registered — five entries fired into nothing. **ORDER IS THE WHOLE OF THE FIX**: the queue keeps the order main
+   *  pushed in (a registration before its deliveries), and the flush at `IPC_READY` runs BEFORE the census re-send, so a
+   *  held registration is evaluated first and a held delivery finds the body it names. After the flush every push is the
+   *  bare send it always was. */
+  let channelArmed = false
+  const channelPending: ChannelMessage[] = []
   const moduleTransport: ChannelTransportMain = {
-    push: (message): void => { channelWindow?.webContents.send(IPC_CHANNEL_MESSAGE, message) },
+    push: (message): void => {
+      if (!channelArmed) {
+        channelPending.push(message)
+        return
+      }
+      channelWindow?.webContents.send(IPC_CHANNEL_MESSAGE, message)
+    },
     onRequest: (handler): void => {
       ipcMain.handle(IPC_CHANNEL_REQUEST, async (_event, request: StoreRequest) => handler(request))
     },
@@ -1201,6 +1216,9 @@ async function main(): Promise<void> {
     // paint's turn finds a held tabs reading rather than `null`.
     tabsDeliveries.arm()
     viewDeliveries.arm()
+    // `S-26` — THE MODULE CHANNEL'S HELD MESSAGES, IN MAIN'S OWN ORDER, BEFORE THE CENSUS RE-SEND BELOW.
+    channelArmed = true
+    for (const message of channelPending.splice(0)) channelWindow?.webContents.send(IPC_CHANNEL_MESSAGE, message)
     // `A-6` — the secure crossing's two pending sets, beside the two arms and after `markReady()` (rationale outside the body).
     moduleChanged.flush()
     securityChanged.flush()

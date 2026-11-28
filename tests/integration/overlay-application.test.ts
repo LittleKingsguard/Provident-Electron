@@ -42,6 +42,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { Runtime } from '../../src/renderer/runtime.js'
+import menusModule from '../../src/modules/menus/index.js'
 import {
   demoEnvelope,
   APP_ROOT_ID,
@@ -98,6 +99,17 @@ interface WalkedNode {
   readonly node: Record<string, unknown>
   readonly ancestors: readonly Record<string, unknown>[]
 }
+/** **THE MENUS PANE'S CONTRIBUTION** (`S-26`): the module's client carries its forest as JSON, and these rows boot the
+ *  app WITHOUT the channel — so the forest is merged here, through the runtime's own `contribute`, exactly as the
+ *  composition does at a module's frame (`S-20`). The opener this file reads is a node of THAT forest now.
+ *  `OVERLAY_OPEN_ID`'s parent changed and the node did not (`ASM-MM-4`). */
+const menusContribution = ((): { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] } => {
+  const client = menusModule.client
+  const start = client.indexOf('ctx.graph(') + 'ctx.graph('.length
+  const end = client.lastIndexOf(');')
+  return JSON.parse(client.slice(start, end)) as { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }
+})()
+
 function walkEnvelope(): readonly WalkedNode[] {
   const out: WalkedNode[] = []
   const root = demoEnvelope().template.root as unknown as Record<string, unknown>
@@ -109,6 +121,13 @@ function walkEnvelope(): readonly WalkedNode[] {
     if (!Array.isArray(kids)) continue
     for (const kid of kids as Record<string, unknown>[]) {
       queue.push({ node: kid, ancestors: [...entry.ancestors, entry.node] })
+    }
+    // **AND THE COMPOSED FOREST** (`S-26`): a module's nodes join this walk under their contribution's parent, which is
+    // what the runtime's merge does — so a node that moved out of the envelope is still read where it RENDERS.
+    if (propsIdOf(entry.node) === menusContribution.parent) {
+      for (const kid of menusContribution.nodes) {
+        queue.push({ node: kid, ancestors: [...entry.ancestors, entry.node] })
+      }
     }
   }
   return out
@@ -148,6 +167,7 @@ function realm(): Realm {
   const mount = mountEl()
   const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
   runtime.bootstrap()
+  runtime.contribute([menusContribution])
   const asks: boolean[] = []
   let delivered: boolean | null = null
   const pane: RealmCrossing = {

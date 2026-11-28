@@ -125,13 +125,14 @@ describe('central-data · persistence and the profile\'s bytes', () => {
     // **AND THE MEASURED DEFAULT FAMILY, WHOLE, AT BOTH AXIS MEMBERS OF EVERY DECLARED PANE** (`D-189`, `D-192`): the
     // split renamed `pane-a`'s `size` to `height` and minted its `width` from the same measured figure, and the family
     // widened to the menus pane, whose record carries its `zone` instead of a stored clamp (`D-183`, `D-186`) — **and then
-    // to the SECOND ZONE-RESIDENT PANE `pane-inspector`, in the SAME zone and with the SAME shape**, so
-    // `DECLARED_PANE_IDS` is THREE and this image names all three. A repair that stopped writing one of them reds HERE,
-    // in the boot's own bytes, before any caller act can hide the omission behind a read.
-    expect(image['panes'], 'and the measured default family, whole: the three DECLARED panes — the stage pane with its pair and the two zone-resident panes with their zone — each at the figure and the pair the tree states (D-87)').toEqual({
+    // to the SECOND ZONE-RESIDENT PANE `pane-inspector`, in the SAME zone and with the SAME shape**. **AND FROM `S-26`
+    // THE FOUNDATION'S SET IS TWO**: `pane-menus` is declared by its MODULE, and this construction stands before the
+    // registry and before the second repair pass — so the CREATION instant writes the foundation's two and the module's
+    // pane is `standMissingFamilies`' (`AN-31`'s fix (a), the same split the row above reads). A repair that stopped
+    // writing a foundation pane reds HERE, in the boot's own bytes, before any caller act can hide the omission.
+    expect(image['panes'], 'the measured default family at the CREATION instant: the foundation\'s two declared panes — the stage pane with its pair and the zone-resident one with its zone').toEqual({
       'pane-a': { width: 100, height: 100, bounds: { min: 0, max: 200 } },
       'pane-inspector': { width: 100, height: 100, zone: 'top' },
-      'pane-menus': { width: 100, height: 100, zone: 'top' },
     })
     expect(statSync(profilePath).size, 'and the file stands at the byte length that value serialises to, before any caller act (the length is derived, not pinned: the stamp is a clock reading)').toBe(readFileSync(profilePath, 'utf8').length)
     expect(statSync(profilePath).size, 'which is not zero: the boot’s own save is the difference this row exists to state').toBeGreaterThan(0)

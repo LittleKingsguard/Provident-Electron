@@ -79,6 +79,7 @@ import {
   DECLARED_ZONE_IDS,
   DEFAULT_PANE_ID,
   DEFAULT_PANE_SIZE,
+  INSPECTOR_PANE_ID,
   MENUS_PANE_ID,
   viewThemePlaceholder,
 } from '../../../src/shared/view-shape.js'
@@ -364,10 +365,12 @@ const ZONE_CONTROL_ZONES: Readonly<Record<string, string>> = {
   'right-collapse': 'right',
 }
 
-/** The three authored PANE controls and the record ids they name (`PANE_COLLAPSE_IDS`, `installPaneCollapse`'s `X0`). */
+/** The FOUNDATION's pane controls and the record ids they name (`PANE_COLLAPSE_IDS`, `installPaneCollapse`'s `X0`); *
+ *  the menus pane's control left with its module at `S-26`. */
 const PANE_CONTROL_PANES: Readonly<Record<string, string>> = {
-  'menus-collapse': MENUS_PANE_ID,
-  'inspector-collapse': 'pane-inspector',
+  // `S-26` moved the menus pane into its module, so its control is not in this envelope; the inspector's is the SAME
+  // branch — a zone-resident pane's control inside a collapsed zone — on a node the foundation still authors.
+  'inspector-collapse': INSPECTOR_PANE_ID,
   'gutter-collapse': DEFAULT_PANE_ID,
 }
 
@@ -828,9 +831,9 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     // ─── (a) THE PANE'S ZONE IS COLLAPSED: the press belongs to the ZONE ──────────────────────────────────────────────────
     adoptShape({
       zones: [zoneRecord('top', { size: 140, collapsed: true })],
-      panes: [paneGeometry(MENUS_PANE_ID, { zone: 'top' })],
+      panes: [paneGeometry(INSPECTOR_PANE_ID, { zone: 'top' })],
     })
-    harness.press('menus-collapse')
+    harness.press('inspector-collapse')
     await settled()
     expect(
       harness.writes,
@@ -844,9 +847,9 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     // ─── (b) THE ZONE IS EXPANDED: the press is the pane's own ───────────────────────────────────────────────────────────
     adoptShape({
       zones: [zoneRecord('top', { size: 140, collapsed: false })],
-      panes: [paneGeometry(MENUS_PANE_ID, { zone: 'top', collapsed: true })],
+      panes: [paneGeometry(INSPECTOR_PANE_ID, { zone: 'top', collapsed: true })],
     })
-    harness.press('menus-collapse')
+    harness.press('inspector-collapse')
     await settled()
     expect(
       harness.writes,
@@ -855,7 +858,7 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     expect(
       harness.writes[1],
       "ZC-5 — `{ path: ['panes', 'pane-menus', 'collapsed'], tier: 'file', value: false }`: the NEGATED record value (`X2`: `standing.collapsed !== true`) at the pane family's own tier — and NONE at `['zones', …]`, because this press spoke about the pane and not about the zone",
-    ).toEqual({ path: ['panes', MENUS_PANE_ID, 'collapsed'], tier: 'file', value: false })
+    ).toEqual({ path: ['panes', INSPECTOR_PANE_ID, 'collapsed'], tier: 'file', value: false })
 
     // ─── (c) THE TWO ARMS ARE ONE WRITE EACH AND NEVER A PAIR ─────────────────────────────────────────────────────────────
     expect(

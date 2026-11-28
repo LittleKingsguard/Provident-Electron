@@ -156,7 +156,7 @@ const PRE_CENSUS = 18 // §3.5 X-1 — the filing-time authored census
  *  a reader does not read the headstone as a re-opening — so a count that moves for an
  *  UNDECLARED reason — an element authored into the envelope by nothing at all — reddens here as well as at the figure.
  *  THE AS-FILED FORM (`18 -> 23`, then `-> 25`) stays visible above and beside. */
-const POST_CENSUS = 109 // as filed `23`; `25` at T2; `38` at D-113; `73` at the carrier's landing; `75` at the name node's; `79` once the four zone strips landed; `89` once the two move grips and their eight drops landed; `97` while the SECOND ZONE-RESIDENT PANE's subtree stood beside the relocation GHOST; `96` once the ghost was DELETED WHOLE with its ordinal term; `103` once the PANE CONTROL BAR landed its three head rows, three collapse controls and one body; `105` once TWO MORE PANE BODIES landed (`D-270`); measured `109` = 18 + 5 + 2 + 13 + 35 + 1 + 1 + 4 + 10 + 7 + 9 + 4 (the NINTH term's `7` = the SECOND ZONE-RESIDENT PANE `pane-inspector`'s subtree, the TENTH STANDING term's `9` = the PANE CONTROL BAR's three `pane-head` rows, three `pane-collapse` controls and **THREE `<pane>-body` nodes**, and the ELEVENTH STANDING term's `4` = the FOUR ZONE COLLAPSE CONTROLS `top-collapse`/`bottom-collapse`/`left-collapse`/`right-collapse`, each its zone's FOLLOWING sibling, so `105 + 4 = 109`) — **the ORDINAL tenth term's `1` is GONE WITH ITS NODE, because `#pane-ghost` was DELETED WHOLE when the drag preview became the real panes re-arranged through the engine's `move` op** (see the headstone below: the ghost drew a picture of what the panes themselves now stand in)
+const POST_CENSUS = 75 // **`S-26`'s subtraction: THE MENUS PANE'S 34 AUTHORED OBJECTS LEFT WITH THE PANE** (`S-26`, `D-326`) — the pane `1` + its handle `1` + the four menus `4` + the nineteen items `19` + the receipt carrier `1` (the inventory's `26`), the pane's grip `1` and four drops `4`, its head row `1`, its collapse control `1` and its body box `1` — and the SIX terms below are re-read to say so, term by term, so the sum still names every part. `109` was the previous head; as filed `23`; `25` at T2; `38` at D-113; `73` at the carrier's landing; `75` at the name node's; `79` once the four zone strips landed; `89` once the two move grips and their eight drops landed; `97` while the SECOND ZONE-RESIDENT PANE's subtree stood beside the relocation GHOST; `96` once the ghost was DELETED WHOLE with its ordinal term; `103` once the PANE CONTROL BAR landed its three head rows, three collapse controls and one body; `105` once TWO MORE PANE BODIES landed (`D-270`); measured `109` = 18 + 5 + 2 + 13 + 35 + 1 + 1 + 4 + 10 + 7 + 9 + 4 (the NINTH term's `7` = the SECOND ZONE-RESIDENT PANE `pane-inspector`'s subtree, the TENTH STANDING term's `9` = the PANE CONTROL BAR's three `pane-head` rows, three `pane-collapse` controls and **THREE `<pane>-body` nodes**, and the ELEVENTH STANDING term's `4` = the FOUR ZONE COLLAPSE CONTROLS `top-collapse`/`bottom-collapse`/`left-collapse`/`right-collapse`, each its zone's FOLLOWING sibling, so `105 + 4 = 109`) — **the ORDINAL tenth term's `1` is GONE WITH ITS NODE, because `#pane-ghost` was DELETED WHOLE when the drag preview became the real panes re-arranged through the engine's `move` op** (see the headstone below: the ghost drew a picture of what the panes themselves now stand in)
 const CENSUS_DELTA = 5 // the theme card's own FIVE authored nodes (UNMOVED by this re-grain)
 /** **THE OVERLAY'S DECLARED AUTHORED-OBJECT DELTA** (`D-113`) — the thirteen nodes named in the block above. */
 const OVERLAY_AUTHORED_DELTA = 13
@@ -214,7 +214,7 @@ const LAYOUT_MEASURED_CARRIER_DELTA = 1 // `layout-measured`, the stage's last c
  *  interface inventory's **THIRTY-FOUR** authored skeleton nodes — the top-bar, the tabs row, the row prototype, the four
  *  zone nodes, the arrangement container, the stage, the menus pane, its handle, the four menus, the eighteen items and
  *  the receipt carrier, node for node. Rev 6 moves none of them (`A-8`: *"NOTHING ELSE MOVES"*). */
-const INTERFACE_INVENTORY_NODE_DELTA = 34 // the interface inventory's THIRTY-FOUR authored nodes (design rev 5 §2)
+const INTERFACE_INVENTORY_NODE_DELTA = 8 // the interface inventory's nodes THIS ENVELOPE STILL AUTHORS: the `34` of design rev 5 §2 less the menus pane's own `26` (the pane, its handle, the four menus, the nineteen items and the receipt carrier), which left with the pane at `S-26`
 /** **THE FOURTH DECLARED TERM ITSELF — THE SUM OF ITS TWO NAMED COMPONENTS**, never a bare figure (`D-26`, `D-43`):
  *  the interface inventory's `34` PLUS the layout's measured-figures carrier's `1` = **`35`**, which is what the census
  *  rows add — beside `18 + 5 + 2 + 13` and beside the fifth and sixth terms' `1` each below — to read `75`. The `34 → 35`
@@ -353,8 +353,8 @@ const ZONE_STRIP_NODE_IDS = ['zone-top-horizontal', 'zone-bottom-horizontal', 'z
  *  and the two group sums (`2` grips, `8` drops) plus the drops' `props.pane`/`props.zone` and the grips'
  *  `props.tabindex` rows are what stop the `10` from becoming a slack figure or a re-parented node from passing as a
  *  drop. */
-const PANE_GRAB_AUTHORED_DELTA = 2 // the two pane-move grips — one authored node per pane, `props.tabindex: '0'`
-const PANE_MOVE_DROP_AUTHORED_DELTA = 8 // the eight zone drops — four per grip, one per declared zone
+const PANE_GRAB_AUTHORED_DELTA = 1 // THE FOUNDATION'S pane-move grips — `menus-grab` left with its pane at `S-26`; one authored node per remaining pane, `props.tabindex: '0'`
+const PANE_MOVE_DROP_AUTHORED_DELTA = 4 // the four zone drops of the FOUNDATION's grip — `menus-grab`'s four left with its pane at `S-26`; one per declared zone
 /** **THE EIGHTH DECLARED TERM ITSELF — THE SUM OF ITS TWO NAMED GROUPS**, never a bare figure (`D-26`, `D-43`):
  *  the two grips' `2` PLUS the eight drops' `8` = **`10`**, which is what every census row adds beside the first seven
  *  terms. The two groups stay separately visible so a moved part reddens the figure AND the sum, and `2 + 8 = 10` is
@@ -366,17 +366,13 @@ const PANE_MOVE_AUTHORED_DELTA = PANE_GRAB_AUTHORED_DELTA + PANE_MOVE_DROP_AUTHO
  *  AUTHORED TREE. The wiring spells the drops again in its own census (`renderer.ts`'s `PANE_MOVE_DROP_IDS`), and that
  *  equality is a ROW of `renderer-wiring`'s, never a derivation. **AND A GRIP'S ONE PROP IS `props.tabindex: '0'`** — the
  *  whole arming mechanism, which a grip that lost it would keep in the census while ceasing to work. */
-const PANE_GRAB_NODE_IDS = ['menus-grab', 'gutter-grab'] as const
+const PANE_GRAB_NODE_IDS = ['gutter-grab'] as const // `menus-grab` left with its pane at `S-26`; this term is the FOUNDATION's
 /** **THE EIGHTH TERM'S EIGHT DROP NODES, EACH WITH ITS GRIP, ITS RECORD PANE AND ITS DECLARED ZONE — ALL LITERALS.**
  *  The zone is carried per row rather than derived from the id's suffix: a drop whose id and whose `props.zone` were
  *  renamed TOGETHER would keep a derived expectation standing while moving a destination, and a destination is the whole
  *  meaning of a drop (`design-pane-relocation.md` §2). `props.pane` is the RECORD id and never the node id (`pane-a` is
  *  the record key whose node is `#gutter-pane`, `D-194`), which is why it is spelled here beside the node ids. */
 const PANE_MOVE_DROPS: ReadonlyArray<{ id: string; grip: string; pane: string; zone: string }> = [
-  { id: 'menus-grab-top', grip: 'menus-grab', pane: 'pane-menus', zone: 'top' },
-  { id: 'menus-grab-bottom', grip: 'menus-grab', pane: 'pane-menus', zone: 'bottom' },
-  { id: 'menus-grab-left', grip: 'menus-grab', pane: 'pane-menus', zone: 'left' },
-  { id: 'menus-grab-right', grip: 'menus-grab', pane: 'pane-menus', zone: 'right' },
   { id: 'gutter-grab-top', grip: 'gutter-grab', pane: 'pane-a', zone: 'top' },
   { id: 'gutter-grab-bottom', grip: 'gutter-grab', pane: 'pane-a', zone: 'bottom' },
   { id: 'gutter-grab-left', grip: 'gutter-grab', pane: 'pane-a', zone: 'left' },
@@ -558,9 +554,9 @@ const RETIRED_PANE_GHOST_NODE_ID = 'pane-ghost' // RETIRED — the node is ABSEN
  *  the GRIP'S SIBLINGS AND NEVER ITS DESCENDANTS** — the design's first guardrail (`§1`, `§8`): a `pointerdown` on any
  *  descendant of `.pane-grab` bubbles to the grip's own drag listener and arms the pane-move session, so a collapse control
  *  nested inside the grip would arm a drag and paint four zone windows from ONE click, while every census figure stood. */
-const PANE_HEAD_AUTHORED_DELTA = 3 // the three head rows — one authored node per pane, `css.classes: ['pane-head']`
-const PANE_COLLAPSE_AUTHORED_DELTA = 3 // the three collapse controls — one per pane, `props.pane` + `tabindex: '0'` + one pair
-const PANE_BODY_AUTHORED_DELTA = 3 // the THREE pane bodies (`7 -> 9` at `D-270`) — one per pane, `css.classes: ['pane-body']`
+const PANE_HEAD_AUTHORED_DELTA = 2 // the foundation's head rows — `menus-head` left with its pane at `S-26`; one authored node per remaining pane, `css.classes: ['pane-head']`
+const PANE_COLLAPSE_AUTHORED_DELTA = 2 // the foundation's collapse controls — `menus-collapse` left with its pane at `S-26`; one per remaining pane, `props.pane` + `tabindex: '0'` + one pair
+const PANE_BODY_AUTHORED_DELTA = 2 // the foundation's pane bodies (`7 -> 9` at `D-270` for three) — `menus-body` left with its pane at `S-26`; one per remaining pane, `css.classes: ['pane-body']`
 /** **THE TENTH STANDING TERM ITSELF — THE SUM OF ITS THREE NAMED KINDS**, never a bare figure (`D-26`, `D-43`): the three
  *  heads' `3` PLUS the three controls' `3` PLUS the three bodies' `3` = **`9`**, which is what every census row adds beside
  *  the first nine terms. The kinds stay separately visible so a moved part reddens the figure AND the sum, and `3 + 3 + 3 =
@@ -572,7 +568,7 @@ const PANE_CONTROL_BAR_AUTHORED_DELTA =
  *  siblings are private by design — `design-pane-control-bar.md` §6: *"DO NOT EXPORT THE SEVEN IDS"*, a rule `D-270` extends to
  *  the two bodies it adds — so an import here
  *  would measure the import). */
-const PANE_HEAD_NODE_IDS = ['menus-head', 'inspector-head', 'gutter-head'] as const
+const PANE_HEAD_NODE_IDS = ['inspector-head', 'gutter-head'] as const // `menus-head` left with its pane at `S-26`
 /** **THE TENTH STANDING TERM'S THREE COLLAPSE CONTROLS, EACH WITH THE RECORD PANE ITS `props.pane` NAMES** — the eighth
  *  term's drop table one node kind over, and literal on the same grounds. **THE PANE IS CARRIED PER ROW RATHER THAN DERIVED
  *  FROM THE ID**: `menus-collapse` → `pane-menus` and `inspector-collapse` → `pane-inspector` happen to share a stem while the
@@ -580,7 +576,6 @@ const PANE_HEAD_NODE_IDS = ['menus-head', 'inspector-head', 'gutter-head'] as co
  *  `D-194`), so a derived expectation would be right twice and wrong once — which is exactly the reading that keeps a
  *  renamed-on-both-sides destination standing while moving an act. */
 const PANE_COLLAPSE_NODES: ReadonlyArray<{ id: string; pane: string; grip: string; head: string }> = [
-  { id: 'menus-collapse', pane: 'pane-menus', grip: 'menus-grab', head: 'menus-head' },
   { id: 'inspector-collapse', pane: 'pane-inspector', grip: 'inspector-grab', head: 'inspector-head' },
   { id: 'gutter-collapse', pane: 'pane-a', grip: 'gutter-grab', head: 'gutter-head' },
 ]
@@ -605,7 +600,6 @@ const PANE_COLLAPSE_HANDLER_EVENT = 'click'
 const INSPECTOR_BODY_NODE_ID = 'inspector-body'
 const INSPECTOR_BODY_PLACEHOLDER = 'No selection'
 const PANE_BODY_NODES: ReadonlyArray<{ id: string; pane: string; paneNode: string; head: string; placeholder: string | null }> = [
-  { id: 'menus-body', pane: 'pane-menus', paneNode: 'pane-menus', head: 'menus-head', placeholder: null },
   { id: INSPECTOR_BODY_NODE_ID, pane: 'pane-inspector', paneNode: INSPECTOR_PANE_NODE_ID, head: 'inspector-head', placeholder: INSPECTOR_BODY_PLACEHOLDER },
   { id: 'gutter-body', pane: 'pane-a', paneNode: 'gutter-pane', head: 'gutter-head', placeholder: null },
 ]
@@ -1461,7 +1455,7 @@ describe('§3.1 M-* — valid / happy states', () => {
     ).toBe(STATE_ID)
   })
 
-  it('M-2 (§2.1 item 1, §3.5 X-1/X-2) — the AUTHORED object census moves 18 -> 109 (AS FILED 18 -> 23; 25 at T2; 38 at D-113; 72 once the interface inventory landed; 73 once the layout\'s measured-figures carrier landed; 74 once the add-tab control landed; 75 once the application\'s name node landed; 79 once the four zone strips landed; 89 once the two pane-move grips and their eight zone drops landed; 97 once the SECOND ZONE-RESIDENT PANE and its grip, four drops and strip landed, and the relocation ghost beside them; 96 once the GHOST WAS DELETED WHOLE with its ordinal TENTH term, since the drag preview now RE-ARRANGES THE REAL PANES through the engine and the panes themselves stand in the insertion slot; 103 once the PANE CONTROL BAR landed its three head rows, three collapse controls and one inspector body, the TENTH STANDING term; 105 once TWO MORE PANE BODIES landed — menus-body and gutter-body — when D-270 moved each pane\'s scroll off the pane and onto a body node, so the TENTH STANDING term grew 7 -> 9 and the figure moved by exactly 103 + 2; 109 once the FOUR ZONE COLLAPSE CONTROLS landed as the ELEVENTH STANDING term, each its zone\'s FOLLOWING sibling), and it is the authored noun', () => {
+  it('M-2 (§2.1 item 1, §3.5 X-1/X-2) — the AUTHORED object census moves 18 -> 75 (AS FILED 18 -> 23; 25 at T2; 38 at D-113; 72 once the interface inventory landed; 73 once the layout\'s measured-figures carrier landed; 74 once the add-tab control landed; 75 once the application\'s name node landed; 79 once the four zone strips landed; 89 once the two pane-move grips and their eight zone drops landed; 97 once the SECOND ZONE-RESIDENT PANE and its grip, four drops and strip landed, and the relocation ghost beside them; 96 once the GHOST WAS DELETED WHOLE with its ordinal TENTH term, since the drag preview now RE-ARRANGES THE REAL PANES through the engine and the panes themselves stand in the insertion slot; 103 once the PANE CONTROL BAR landed its three head rows, three collapse controls and one inspector body, the TENTH STANDING term; 105 once TWO MORE PANE BODIES landed — menus-body and gutter-body — when D-270 moved each pane\'s scroll off the pane and onto a body node, so the TENTH STANDING term grew 7 -> 9 and the figure moved by exactly 103 + 2; 109 once the FOUR ZONE COLLAPSE CONTROLS landed as the ELEVENTH STANDING term, each its zone\'s FOLLOWING sibling), and it is the authored noun', () => {
     const measured = authoredCensus()
     expect(
       measured,
@@ -2237,7 +2231,7 @@ describe('§3.3 I-* — invariants that hold in every state', () => {
     }
   })
 
-  it('I-10 (§3.5 X-1/X-2, §5.U U-7) — the AUTHORED census is reconciled as 109, the TENTH STANDING term is 9 and the ELEVENTH STANDING term is 4 (AS FILED 23; 25 at T2; 38 at D-113; 72 once the interface inventory landed; 73 once the layout\'s measured-figures carrier landed; 74 once the add-tab control landed; 75 once the application\'s name node landed; 79 once the four zone strips landed; 89 once the two pane-move grips and their eight zone drops landed; 97 once the second zone-resident pane and the relocation ghost landed; 96 once the ghost was DELETED WHOLE with its ordinal tenth term; 103 once the PANE CONTROL BAR landed its three head rows, three collapse controls and one inspector body as the TENTH STANDING term; 105 once TWO MORE PANE BODIES landed — menus-body and gutter-body — when D-270 moved each pane\'s scroll off the pane and onto a body node, so that term grew 7 -> 9 = 3 heads + 3 controls + 3 bodies; 109 once the FOUR ZONE COLLAPSE CONTROLS landed as the ELEVENTH STANDING term = 4, one per declared zone, each its zone\'s FOLLOWING sibling), and no live reading is claimed here', () => {
+  it('I-10 (§3.5 X-1/X-2, §5.U U-7) — the AUTHORED census is reconciled as 75, the TENTH STANDING term is 9 and the ELEVENTH STANDING term is 4 (AS FILED 23; 25 at T2; 38 at D-113; 72 once the interface inventory landed; 73 once the layout\'s measured-figures carrier landed; 74 once the add-tab control landed; 75 once the application\'s name node landed; 79 once the four zone strips landed; 89 once the two pane-move grips and their eight zone drops landed; 97 once the second zone-resident pane and the relocation ghost landed; 96 once the ghost was DELETED WHOLE with its ordinal tenth term; 103 once the PANE CONTROL BAR landed its three head rows, three collapse controls and one inspector body as the TENTH STANDING term; 105 once TWO MORE PANE BODIES landed — menus-body and gutter-body — when D-270 moved each pane\'s scroll off the pane and onto a body node, so that term grew 7 -> 9 = 3 heads + 3 controls + 3 bodies; 109 once the FOUR ZONE COLLAPSE CONTROLS landed as the ELEVENTH STANDING term = 4, one per declared zone, each its zone\'s FOLLOWING sibling), and no live reading is claimed here', () => {
     const authored = authoredCensus()
     expect(
       authored,
@@ -2445,7 +2439,7 @@ describe('§3.4 R-* — the static rows', () => {
 // §3.5 — the EXISTENCE rows, each with its probe
 // ===========================================================================
 describe('§3.5 X-* — the existence rows', () => {
-  it('X-1 (§2.1 item 1) — the authored census: 18 at filing time, 109 at this head (AS FILED 23 once the card landed; 25 at T2; 38 at D-113; 72 once the interface inventory landed; 73 once the layout\'s measured-figures carrier landed; 74 once the add-tab control landed; 75 once the application\'s name node landed; 79 once the four zone strips landed; 89 once the two pane-move grips and their eight zone drops landed; 97 once the second zone-resident pane and the relocation ghost landed; 96 once the relocation ghost was DELETED WHOLE with its ordinal tenth term; 103 once the PANE CONTROL BAR landed its three head rows, three collapse controls and one inspector body as the TENTH STANDING term; 105 once TWO MORE PANE BODIES landed — menus-body and gutter-body — when D-270 moved each pane\'s scroll off the pane and onto a body node, so that term grew 7 -> 9 = 3 heads + 3 controls + 3 bodies; 109 once the FOUR ZONE COLLAPSE CONTROLS landed as the ELEVENTH STANDING term = 4, one per declared zone, each its zone\'s FOLLOWING sibling)', () => {
+  it('X-1 (§2.1 item 1) — the authored census: 18 at filing time, 75 at this head (AS FILED 23 once the card landed; 25 at T2; 38 at D-113; 72 once the interface inventory landed; 73 once the layout\'s measured-figures carrier landed; 74 once the add-tab control landed; 75 once the application\'s name node landed; 79 once the four zone strips landed; 89 once the two pane-move grips and their eight zone drops landed; 97 once the second zone-resident pane and the relocation ghost landed; 96 once the relocation ghost was DELETED WHOLE with its ordinal tenth term; 103 once the PANE CONTROL BAR landed its three head rows, three collapse controls and one inspector body as the TENTH STANDING term; 105 once TWO MORE PANE BODIES landed — menus-body and gutter-body — when D-270 moved each pane\'s scroll off the pane and onto a body node, so that term grew 7 -> 9 = 3 heads + 3 controls + 3 bodies; 109 once the FOUR ZONE COLLAPSE CONTROLS landed as the ELEVENTH STANDING term = 4, one per declared zone, each its zone\'s FOLLOWING sibling)', () => {
     const spec = sourceOrEmpty(SPEC_PATH)
     expect(
       spec.includes('`18`') && spec.includes('`23`'),

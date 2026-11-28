@@ -17,9 +17,11 @@ import type { CapabilityRouter } from '../../../src/renderer/extensions.js'
 import { replaceModule } from '../../../src/renderer/renderer.js'
 import type { GraphContribution } from '../../../src/shared/module-contract.js'
 
-/** One contributed forest with a single id-bearing node under a real authored parent. */
+/** One contributed forest with a single id-bearing node under a real authored parent — `pane-inspector`, the `top` zone's
+ *  other pane since `S-26` moved `pane-menus` into its module (a fixture naming a moved node's address is a fixture that
+ *  tests the absence, not the composition). */
 const forest = (id: string): GraphContribution => ({
-  parent: 'pane-menus',
+  parent: 'pane-inspector',
   nodes: [{ type: 'div', css: { id }, props: { id } }],
 })
 

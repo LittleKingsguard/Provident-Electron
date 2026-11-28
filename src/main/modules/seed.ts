@@ -10,10 +10,20 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
+import type { ModuleCapabilities } from '../../shared/types.js'
+
 /** The two verbs the seeder needs, narrowed from the store's literal so a row can drive a fake. */
 export interface SeedStore {
   readonly get: (name: string) => unknown
-  readonly put: (record: { readonly name: string; readonly version: string; readonly source: string }) => unknown
+  readonly put: (record: {
+    readonly name: string
+    readonly version: string
+    readonly source: string
+    /** **THE CENSUS ROW CARRIES THE DECLARED SURFACE** (`S-8`): a seeded row without it is a module main's registry and
+     *  the renderer's roster cannot read a pane, a group or a placeholder from — measured at `S-26`'s first boot, where
+     *  the pane record was never minted. */
+    readonly capabilities?: ModuleCapabilities
+  }) => unknown
 }
 
 /** One built artifact: its name (the file's base) and the manifest text the loader will parse. */
@@ -39,6 +49,7 @@ export function seedModuleCensus(store: SeedStore, artifacts: readonly ModuleArt
       continue
     }
     let version = '0.0.0'
+    let capabilities: ModuleCapabilities | undefined
     try {
       const parsed: unknown = JSON.parse(artifact.source)
       if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -47,12 +58,16 @@ export function seedModuleCensus(store: SeedStore, artifacts: readonly ModuleArt
       }
       const held = (parsed as { version?: unknown }).version
       if (typeof held === 'string' && held !== '') version = held
+      const surface = (parsed as { capabilities?: unknown }).capabilities
+      if (surface !== null && typeof surface === 'object' && !Array.isArray(surface)) {
+        capabilities = surface as ModuleCapabilities
+      }
     } catch {
       refused.push({ name: artifact.name, reason: 'artifact-unparsable' })
       continue
     }
     try {
-      store.put({ name: artifact.name, version, source: artifact.source })
+      store.put({ name: artifact.name, version, source: artifact.source, capabilities })
       seeded.push(artifact.name)
     } catch (error) {
       refused.push({ name: artifact.name, reason: error instanceof Error ? error.message : String(error) })

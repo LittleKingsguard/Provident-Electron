@@ -81,12 +81,28 @@ import { createViewClient } from '../../../src/renderer/view-client.js'
 import type { Runtime } from '../../../src/renderer/runtime.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID } from '../../../src/shared/view-shape.js'
 import { demoEnvelope, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID } from '../../../src/shared/demo-envelope.js'
+import menusModule from '../../../src/modules/menus/index.js'
 
 /** **THE CENSUS'S TWO SIDES, BOTH DERIVED AND NEITHER A LITERAL.** The envelope's authored handle nodes are read off
  *  `demoEnvelope()`'s own DATA at module load, once, so `PS-1` compares the wiring's declaration against the tree a boot
  *  renders rather than against a second hand-kept copy of the same names — a copy would agree with a wrong list, which is
  *  `PM-1`'s idiom and its reason. */
-const ENVELOPE_NODES: readonly unknown[] = envelopeNodesOf(demoEnvelope())
+/** **THE MENUS PANE'S AUTHORED NODES, WHICH ARE THE MODULE'S NOW** (`S-26`): the census's second side is the AUTHORING's,
+ *  and one of its two handles — `menus-vertical` — is authored in the module's contribution. The forest is carried as JSON
+ *  in the client half, so it is read here exactly as the composition reads it. **THE ROW'S SUBJECT IS UNMOVED**: every
+ *  declared handle resolves against the tree a boot renders, whichever author stands behind the node. */
+const MENUS_NODES: readonly unknown[] = envelopeNodesOf(JSON.parse(((): string => {
+  const client = menusModule.client
+  return client.slice(client.indexOf('ctx.graph(') + 'ctx.graph('.length, client.lastIndexOf(');'))
+})()))
+/** **THE COMPOSED PANE DOMAIN, FOR THE FOURTH CENSUS ARM**: the foundation's declared panes plus the module's own
+ *  declarations — the registry's answer, derived from the declarations rather than spelled a second time. */
+const DECLARED_PANE_DOMAIN: readonly string[] = [
+  ...DECLARED_PANE_IDS,
+  ...(menusModule.capabilities.panes ?? []).map((pane) => pane.paneId),
+]
+
+const ENVELOPE_NODES: readonly unknown[] = [...envelopeNodesOf(demoEnvelope()), ...MENUS_NODES]
 
 /** Every node id the envelope authors (`css.id` and `props.id`, deduplicated) — **THE GRAPH THIS FILE'S STUB ANSWERS FOR**:
  *  an id here is an element a boot renders, an id it does not carry is an element no boot renders. Read once and shared by
@@ -182,7 +198,7 @@ function handleCensusDivergences(
     if (times > 1) out.push(`${id} — declared by ${String(times)} entries: one authored handle with two entries is two affordances on ONE element, and a SET comparison cannot see it`)
   }
   for (const handle of declared) {
-    const domain = handle.subject === 'zone' ? DECLARED_ZONE_IDS : DECLARED_PANE_IDS
+    const domain = handle.subject === 'zone' ? DECLARED_ZONE_IDS : DECLARED_PANE_DOMAIN
     if (domain.includes(handle.paneId)) continue
     out.push(`${handle.handleId} — declared as a ${handle.subject} handle addressing \`${handle.paneId}\`, which its kind's declared id domain (${JSON.stringify([...domain])}) does not carry: a ${handle.subject} entry outside that domain addresses a record the family does not declare`)
   }
@@ -462,7 +478,7 @@ describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven 
       'PS-1 — and the returned `attached` IS the FIRST entry\'s reading, as the return contract declares, so the member every existing reader trusts still names the stage handle (the constant `GESTURE_KEY` used to spell)',
     ).toBe(live.started.attached)
 
-    // ─── (b) THE GRAPH READ: THE TARGET ONCE, THEN EVERY DECLARED HANDLE, IN DECLARATION ORDER ──────────────────────────
+    // ─── (b) THE GRAPH READ: EVERY DECLARED HANDLE WITH ITS OWN TARGET, IN DECLARATION ORDER ────────────────────────────
     // The expected side is DERIVED from the declaration and never spelled here. It is not vacuous: `resolved` is the
     // runtime's log of what was ASKED, `handles` is the wiring's report of what it DECLARED, and the two are produced by
     // different turns — so a handle declared and never resolved, resolved twice, or resolved in another order each red
@@ -470,7 +486,10 @@ describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven 
     expect(
       live.resolved,
       'PS-1 — the elements the wiring resolves are the graph read, by id and in the order the closure takes them — the composition\'s ONE target first, then one read per declared handle — never a selector and never a created element',
-    ).toEqual([GUTTER_TARGET_ID, ...declared.map((handle) => handle.handleId)])
+    // **THE TARGET IS RESOLVED PER HANDLE SINCE `S-26`**: a module's composition re-loads the authored page, so each
+    // affordance instance is built with the element that stands NOW — the module's own contract says its target is never
+    // re-resolved, so the WIRING resolves it per instance. Derived from the declaration, never spelled here.
+    ).toEqual(declared.flatMap((handle) => [handle.handleId, GUTTER_TARGET_ID]))
 
     // ─── (c) EVERY DECLARED HANDLE, BY NAME: ASKED, ANSWERED AN ELEMENT, AND ATTACHED ──────────────────────────────────
     for (const handle of declared) {
@@ -513,7 +532,7 @@ describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven 
       'PS-1 — **the declaration reports BOTH subject kinds, and each entry says which one it is** (`PaneGestureReading`\'s `subject`): the census below measures the envelope\'s two kinds of handle, so a list that declared only one of them would agree with half its own tree',
     ).toEqual(['pane', 'zone'])
     for (const handle of declared) {
-      const domain = handle.subject === 'zone' ? DECLARED_ZONE_IDS : DECLARED_PANE_IDS
+      const domain = handle.subject === 'zone' ? DECLARED_ZONE_IDS : DECLARED_PANE_DOMAIN
       expect(
         [...domain],
         `PS-1 — the ${handle.subject} handle ${handle.handleId} addresses \`${handle.paneId}\`, which its kind's declared id domain (${JSON.stringify([...domain])}) carries: a ${handle.subject} entry outside it addresses a record that family does not declare`,

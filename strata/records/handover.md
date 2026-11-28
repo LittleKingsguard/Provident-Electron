@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 28): under its 60-line ceiling; the module HOME is decided and landed (`D-326`) — `S-26`/`S-27`/`S-28` are authoring moves now
+# handover — 2026-11-28 (rev 29): under its 60-line ceiling; **`S-26` IS LANDED** — the menus pane is a module, and the conversion found three defects its machinery needed
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -11,15 +11,14 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree at `cce224b`; the commits since touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,101 passed / 2 skipped of 3,103 over 169 files**, all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `D-317(a)`…`(c)` with `M-14`/`M-15`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,151 passed / 2 skipped of 3,153 over 181 files**, all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
 
 - **`U1` the executor and both halves**: manifest, `entry` at activation, admission by value, the resolver, the ONE `invoke`
   door, the published tools, the client source as `C-15`'s frame. `M-1`…`M-5`, `MS-9`, `I-9`, `M-30`.
-- **`U3` the channel**: the store facade and binding, the two-kind message and settled turn, the realm end's per-entry
-  fan-out and async client proxy, the ELEVENTH bridge member. `MC-1`…`MC-13`, `CH-1`…`CH-6`.
+- **`U3` the channel**: the store facade and binding, the two-kind message and settled turn, the realm end's per-entry fan-out and async client proxy, the ELEVENTH bridge member. `MC-1`…`MC-13`, `CH-1`…`CH-6`.
 - **`U4`/`U5` the pre-build, compile and composition** (`D-317`): contributions merge before `translateLegacy`; `applyCommand`
   honours `getCompileMode()`; the runtime stores its document, gains `contribute`, and `startModuleShape` installs each
   `ActionRecord.fn` by NAME through one `state-slice` on `handlers` (per module, `AN-7`), re-driving the paints. `M-14`/`M-15`, `RW-M1`…`RW-M6`.
@@ -37,9 +36,10 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 - **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
   placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
-- **`U6` LANDED; `S-26`'s BLOCKS CLEARED; THE MODULE HOME DECIDED AND LANDED** (`CH-47`, `CH-48`, `CH-49`, `D-326`): `src/modules/<name>/index.ts` default-exports the
-  manifest, `scripts/build-modules.mjs` emits `dist/modules/<name>.json`, and the boot seeds the census idempotently before the read. **`S-26`/`S-27`/`S-28` are pure authoring moves now**,
-  with one hazard recorded (`admitSource` refuses the bare token `window`); the move sources (`S-24` §3) remain named and unraised.
+- **`U6` LANDED; `S-26` LANDED — THE MENUS PANE IS A MODULE** (`CH-47`…`CH-50`, `D-326`/`D-327`): the pane's whole authored forest is `src/modules/menus/index.ts`, the
+  foundation declares neither the pane nor its nodes, `M-26` compares the pre-move set by name in both directions, and `AL-*` still reads the same surface. **THREE DEFECTS THE
+  LANDING FOUND, EACH FIXED AND PINNED**: the seed carried no `capabilities`; `contribute`'s re-load detached every boot-time listener (re-bound per element, `D-327`); and the
+  channel's registration/delivery order across `IPC_READY` lost five entries (`M-11`) — main now holds and flushes in order. **`S-27`/`S-28` remain; the move sources (`S-24` §3) are named and unraised.**
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
   says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
   `mcp-server.ts:818` say so); **`app-shell`'s L2 rev** for the boot census route (`D-316`).
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `U2`'s L4 renderer half — `S-18`'s one census read and mount move, then `S-10`'s roster (`M-10`) and the five census maps (`M-18`);
-then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
+**Next, in order:** `S-27` (the demo contents become a module — same home, same shape), then `S-28` (the first subtraction, with `POST_CENSUS`/`AL-6`/`AL-7`
+re-read); beside them the three ANs this landing named (`AN-37`…`AN-39`), the move sources, and the standing rulings (the cap, the sink, `app-shell`'s boot-route rev).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 28): the module home decided and landed (D-326, CH-49), U7 reduced to authoring moves, the EISDIR defect and the window-token hazard recorded, and the move sources still named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 29): S-26 landed with its three defects and fixes, the readings re-taken, S-27/S-28 and the three ANs named"}]}
 ```

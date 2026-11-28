@@ -78,8 +78,8 @@ afterEach(() => {
 describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer-wiring/composed-census.md`)', () => {
   it('M-18(i) · A MODULE PANE RESOLVES ALL FIVE ANSWERS — the container by ancestry, the head and body by declaration, the collapse and grip under the head', () => {
     const forest = paneForest('pane-module', 'top')
-    const runtime = boot({ parent: 'pane-menus', nodes: [forest] })
-    const census = composePaneCensus(routerOver({ parent: 'pane-menus', nodes: [forest] }), [{ module: 'fixture-module', pane: declaration('pane-module') }])
+    const runtime = boot({ parent: 'pane-inspector', nodes: [forest] })
+    const census = composePaneCensus(routerOver({ parent: 'pane-inspector', nodes: [forest] }), [{ module: 'fixture-module', pane: declaration('pane-module') }])
     expect(census.refused, 'a pane whose five answers resolve is not refused by name').toEqual([])
     expect(census.added, 'and it is named as added, which is what the install re-run keys on').toEqual(['pane-module'])
     expect(composedPaneCensus().get('pane-module'), 'the five answers, and the container is the head\'s nearest `props.pane` ancestor').toEqual({
@@ -96,8 +96,8 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(bodyIdForPane('pane-module')).toBe('pane-module-body')
     // THE TWO CENSUS ACTS COUNT IT: the collapse install walks the grown census, and the move census finds the grip and the
     // drop named `<grip>-<zone>` (the envelope's own convention, `paneMoveGripNodeOf`).
-    expect(installPaneCollapse(runtime).controls, 'the foundation\'s three controls plus the module\'s one').toBe(4)
-    expect(startPaneMove(runtime).grips, 'and the foundation\'s three grips plus the module\'s one').toBe(4)
+    expect(installPaneCollapse(runtime).controls, 'the foundation\'s two controls plus the module\'s one (`S-26` retired the menus pane\'s)').toBe(3)
+    expect(startPaneMove(runtime).grips, 'and the foundation\'s two grips plus the module\'s one').toBe(3)
   })
 
   it('M-18(ii) · THE FOUNDATION\'S LITERALS ARE UNMOVED AND WIN — a contribution\'s node naming `pane-a` does not displace `gutter-pane`', () => {

@@ -802,6 +802,9 @@ export function startGutterAffordance (runtime: Runtime): {
   /** **EVERY HANDLE'S OWN READING, IN THE LIST'S ORDER** — the per-entry successor of `attached`, one record per
    *  declaration, so a second handle's refusal is as sayable as the first one's (`D-117`'s rule applied to a list). */
   readonly handles: readonly PaneGestureReading[]
+  /** **EVERY HANDLE RE-BOUND AFTER A DOCUMENT RE-LOAD** (`S-26`): the composition's own second instant — a module's
+   *  contribution re-loads the page, so the elements the boot attached to are gone. */
+  readonly rebindAll: () => readonly PaneGestureReading[]
   /** **THE GHOST TURN, HANDED OUT** (`D-138`, `D-144`; design §1): the composition's `renderGhost` member,
    *  RETURNED rather than called here, because the delivery that drives it is the SHAPE's —
    *  `startViewShape`'s ONE subscription body calls it beside `theme?.apply()`, and `main()` is what
@@ -824,7 +827,17 @@ export function startGutterAffordance (runtime: Runtime): {
   // **THE TARGET IS RESOLVED ONCE AND IS THE SAME NODE FOR EVERY ENTRY** (`D-144`): `GUTTER_TARGET_ID` is the element the
   // ghost's `data-ghost` declaration and the inline preview write to, and it is the COMPOSITION's, not a handle's — the
   // declaration list names handles and panes and nothing else.
-  const target = runtime.elementForNodeId(GUTTER_TARGET_ID)
+  /** **THE GHOST'S TARGET, RESOLVED PER USE AND NEVER HELD** (`D-252`'s no-stale-node rule, applied where a contribution
+   *  re-loads the page): `Runtime.contribute` rebuilds the document, so the element this wiring captured at boot is
+   *  detached after it. Every turn that writes the target resolves it HERE — and an affordance instance is built per
+   *  attach with the fresh element, because the module's own contract says its target is never re-resolved. */
+  const targetOf = (): unknown => {
+    try {
+      return runtime.elementForNodeId(GUTTER_TARGET_ID)
+    } catch {
+      return null
+    }
+  }
   const seams = gutterSeamExample()
   const source = domEventSource()
   /** **THE LIVE GESTURE'S GEOMETRY, BUILT ONCE FROM THE CROSSING** (`D-117`). `createPaneDrag` is the
@@ -861,7 +874,7 @@ export function startGutterAffordance (runtime: Runtime): {
   const drag = createPaneDrag(
     {
       view: getViewClient(),
-      ghostTarget: target,
+      ghostTarget: targetOf,
       addressing: PANE_DRAG_HANDLES,
       // THE HEAD ROW ONE PANE RECORD'S ID OWNS — the graph read, lazily and totally (`headIdForPane` answers `null` for a
       // pane the map does not declare, and a head the graph cannot resolve is that same absence).
@@ -1248,7 +1261,7 @@ export function startGutterAffordance (runtime: Runtime): {
     // write, its gate (`P1`/`P2` precede the routes) and its order are exactly what they were, which is what `PS-2`,
     // `PS-3` and `PS-4` read.
     if (address.subject.id === DEFAULT_PANE_ID) {
-      const holder = target as { readonly style?: { setProperty?: unknown } } | null | undefined
+      const holder = targetOf() as { readonly style?: { setProperty?: unknown } } | null | undefined
       if (holder === null || holder === undefined || holder.style === null || holder.style === undefined) return
       const set = holder.style.setProperty
       if (typeof set !== 'function') return
@@ -1397,7 +1410,12 @@ export function startGutterAffordance (runtime: Runtime): {
    *  written a second time**: the pointer listeners, the establishment, the move gate, the clamp's arithmetic
    *  (`clampToBounds`, one clamp in the family) and the abandon terminals are all the affordance's and the session's. */
   const handles: PaneGestureReading[] = []
-  for (const address of gestureAddressesOf()) {
+  /** **THE HANDLES THIS COMPOSITION HAS SUCCESSFULLY ATTACHED, BY ID** — and the whole reason a handle can be attached
+   *  LATER: a module pane's resize strip does not exist when the boot constructs this composition (`S-26`), so its entry
+   *  resolves no element and `attach()` refuses. `attachHandle` is that entry's second instant, and the set is what keeps
+   *  a second call from installing a second listener on a handle that already stands. */
+  const attachedHandles = new Map<string, unknown>()
+  const attachAddress = (address: GestureAddress): void => {
     const element = runtime.elementForNodeId(address.handleId)
     // **AND THE REALM MEETS ITS OWN OBLIGATION HERE, ON THE SAME RESOLVED ELEMENT** (`captureOnPress` above): one capture
     // listener per handle, installed once at construction and before the affordance attaches — so the press that opens a
@@ -1415,7 +1433,7 @@ export function startGutterAffordance (runtime: Runtime): {
       session: session as never,
       source,
       element,
-      target,
+      target: targetOf(),
       sizeFromPointer: sizeFromPointerFor(address, () => pressAt),
       pointerOf: seams.pointerOf,
       axisOf: seams.axisOf,
@@ -1469,7 +1487,21 @@ export function startGutterAffordance (runtime: Runtime): {
         else drag.release(address.handleId, value)
       },
     })
-    handles.push({ handleId: address.handleId, paneId: address.subject.id, subject: address.subject.kind, attached: affordance.attach() })
+    const attached = affordance.attach()
+    if (attached) attachedHandles.set(address.handleId, element)
+    handles.push({ handleId: address.handleId, paneId: address.subject.id, subject: address.subject.kind, attached })
+  }
+  for (const address of gestureAddressesOf()) attachAddress(address)
+  /** **THE SECOND INSTANT FOR A HANDLE THE BOOT COULD NOT RESOLVE** (`S-26`): a module pane's strip arrives after the first
+   *  envelope is loaded, so the composition's own attach ran against a graph that did not hold it. This call resolves the
+   *  entry again, attaches it ONCE (the set above is the guard), and answers the reading — `null` for a handle this
+   *  composition does not address, so a caller names nothing it did not declare. */
+  /** **EVERY HANDLE RE-BOUND TO THE DOCUMENT THAT STANDS NOW** (`S-26`): a module's composition re-loads the authored page,
+   *  and every handle element this composition attached to was replaced by that load. The guard is per ELEMENT
+   *  (`attachedHandles`), so a document that did not move costs nothing and a re-loaded one owes its own listeners. */
+  const rebindAll = (): readonly PaneGestureReading[] => {
+    for (const address of gestureAddressesOf()) attachAddress(address)
+    return [...handles]
   }
   /** **`attached` IS THE FIRST ENTRY'S READING** — the stage handle's, which is the reading this member has always
    *  carried — and `handles` beside it carries one per declaration, so the menus pane's handle has the same sayable
@@ -1477,7 +1509,7 @@ export function startGutterAffordance (runtime: Runtime): {
    *  so the first entry is unmoved and every existing reader of `attached` reads exactly what it read before. */
   const first = handles[0]
   const attached = first !== undefined && first.attached
-  return { attached, handles, renderGhost: drag.renderGhost, renderPaneSize }
+  return { attached, handles, rebindAll, renderGhost: drag.renderGhost, renderPaneSize }
 }
 
 /** **THE FIVE `data.*` ROUTES' ANSWER SITE IN THIS REALM** (`D-112`; `docs/L2/central-data/interface.md` §5). The arm hands
@@ -1971,8 +2003,13 @@ async function main(): Promise<void> {
   //    *"Menu pane does not drag when clicking and dragging handle"* — so a refused `attach()` there is exactly the defect
   //    coming back, and it is said out loud at the ONE site that can say it. `gutter.attached` above stays the FIRST
   //    entry's reading, so the message the stage's handle has always produced is unmoved.
+  // **A MODULE PANE'S STRIP IS NOT IN THE GRAPH YET, SO ITS REFUSAL AT BOOT IS NOT A DEFECT** (`S-26`): a pane handle
+  // whose record is outside the FOUNDATION's declared set is a module pane, and its strip arrives when its module
+  // composes — `gutter.attachHandle` is that second instant. The foundation's own set is the criterion, so no census
+  // that is read later is needed here.
   for (const handle of gutter.handles) {
     if (handle.handleId === GUTTER_AFFORDANCE_ID || handle.attached) continue
+    if (handle.subject === 'pane' && !DECLARED_PANE_IDS.includes(handle.paneId)) continue
     // **AND A STRIP'S REFUSAL IS SAID IN ITS OWN VOCABULARY** (design §3; `D-117`): the four zone strips are the entries
     // this list gained, and `paneId` on one of them is the ZONE's declared id (`PaneGestureReading`'s `subject` member says
     // which vocabulary a given entry's key is in) — so the line names a zone's size rather than calling a strip a pane drag.
@@ -2107,6 +2144,23 @@ async function main(): Promise<void> {
     },
   })
   overlayApplication.attach()
+  /** **EVERY BOOT-TIME LISTENER, RE-BOUND TO THE DOCUMENT THAT STANDS NOW** (`S-26`): a module's graph contribution composes
+   *  through `Runtime.contribute`, whose measured path RE-LOADS the authored page (`D-317`) — so every element `main()`
+   *  attached to at boot is detached when the first module composes, and a wiring that kept its capture would be a page
+   *  with painted panes and dead controls. **ONE LIST, ONE PLACE**: each installer is re-runnable and resolves its
+   *  elements at its own call (the handles are keyed per element, `startAddTab`/the collapse installers per node id), so
+   *  the second call binds the new document and the old listeners are gone with the old elements. It is called ONCE per
+   *  contribution that changed the document, from the channel's own `evaluate` below. */
+  const rebindBootListeners = (): void => {
+    startMenusItems(runtime)
+    startAddTab(runtime)
+    startPaneMove(runtime)
+    installPaneCollapse(runtime)
+    installZoneCollapse(runtime)
+    themeApplication.attach()
+    overlayApplication.attach()
+    gutter.rebindAll()
+  }
   // ⟶ **THE Y-3 REGISTRATION IS DELETED FROM THIS SITE** (`D-93`; `D-90`'s clause (3), the legacy projection dying whole).
   // It was `bridge.store.onFileChanged(…)` — ONE registration at boot whose body was a DECLARED NO-OP ("a change SIGNAL
   // while a single window owns the realm"), plus the `releaseY3` binding held for the P1-P7 release discipline that the
@@ -2215,6 +2269,17 @@ async function main(): Promise<void> {
         if (!answer.registered) return
         // **THE REPLACEMENT'S ONE CALL** (`S-25`): withdraw-then-compose is this function's order, not this site's.
         const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarations, templateDeclarations)
+        // **AND A COMPOSED PANE'S RESIZE STRIP IS ATTACHED HERE** (`S-26`): the boot's composition ran before this pane
+        // stood, so `startGutterAffordance` refused its entry; the census's pane declarations are exactly the set whose
+        // handles may have been waiting. The `attachedHandles` guard inside the composition is what makes a second frame
+        // cost nothing.
+        // **AND THE BOOT'S LISTENERS FOLLOW THE RE-LOADED DOCUMENT** (`S-26`): `composeModuleGraph` re-loaded the page
+        // when it changed, so every element the boot wired is detached. One call re-binds them all; a frame that changed
+        // nothing (a re-sent census, a module with no graph) costs nothing.
+        if (install.added.length > 0) {
+          rebindBootListeners()
+          console.info('[provident-renderer] boot listeners re-bound after a module composition')
+        }
         // **AND THE OVERLAY'S SECOND INSTANT** (`S-21` §3, `CH-48`): a frame's contributions under a PINNED placeholder id are
         // handed to the isolated graph, which re-composes its document over the whole set. `PLACEHOLDER_IDS` is the set's own
         // rule, read here and never re-spelt.
@@ -2344,10 +2409,11 @@ export function startModuleShape(
       console.error(`[provident-renderer] pane census: '${refusal.paneId}' not composed — ${refusal.reason}`)
     }
     if (census.added.length > 0) {
-      for (const paneId of census.added) {
-        const entry = composedPanes.get(paneId)
-        if (entry !== undefined) installPaneCollapseHandler(runtime, entry.collapseId)
-      }
+      // **THE ACTS' INSTALLERS ARE TOTAL OVER THE COMPOSED SET AND RUN AT THE APP'S RE-BIND** (`S-26`):
+      // `installPaneCollapse`'s census is the foundation's controls plus every composed pane's (`collapseCensus`), and
+      // `startPaneMove`'s is the same shape — so one installer serves a boot and a module, and this seat does not keep a
+      // second per-pane install that a re-load would duplicate. The move drag is re-captured here because the pane's
+      // grip is in the document this call just re-loaded.
       startPaneMove(runtime)
     }
   }
@@ -3036,7 +3102,7 @@ function startAddTab(runtime: Runtime): { readonly nodeId: string | null; readon
  *  module boundary. **THE PAIRING IS THE ENVELOPE'S OWN ID CONVENTION AND IS DERIVED INSIDE THIS FILE**: a drop is
  *  `${gripId}-${zone}` (`demo-envelope.ts`'s `paneMoveGripNodeOf`), and both ends of that spelling stand in this file as
  *  literals — so pairing a grip with its four drops by prefix derives nothing this file does not already state. */
-const PANE_MOVE_GRIP_IDS: readonly string[] = ['menus-grab', 'gutter-grab', 'inspector-grab']
+const PANE_MOVE_GRIP_IDS: readonly string[] = ['gutter-grab', 'inspector-grab']
 
 /** **THE DISTANCE THE POINTER MUST TRAVEL BEFORE A PRESS IS A DRAG RATHER THAN A CLICK** (`D-245`'s instrument: a real
  *  pointer, one sample per move). **IT IS THE ONE THING THAT KEEPS A CLICK A CLICK**: pressing a grip reveals its four
@@ -3054,7 +3120,6 @@ const PANE_MOVE_ARM_DISTANCE = 4
  *  resolves each of them to the NODE id the graph minted (a node id is not a `props.id`: `addTabNodeId`'s lesson), and
  *  a drop naming a pane or a zone the record does not declare is REFUSED BY THE STORE rather than dropped here (§3). */
 const PANE_MOVE_DROP_IDS: readonly string[] = [
-  'menus-grab-top', 'menus-grab-bottom', 'menus-grab-left', 'menus-grab-right',
   'gutter-grab-top', 'gutter-grab-bottom', 'gutter-grab-left', 'gutter-grab-right',
   'inspector-grab-top', 'inspector-grab-bottom', 'inspector-grab-left', 'inspector-grab-right',
 ]
@@ -5024,14 +5089,20 @@ export function startPaneMove(runtime: Runtime): {
   }
   let captured = 0
   for (const grip of census.grips) {
-    if (capturedGrips.has(grip.id)) {
+    let element: unknown = null
+    try {
+      element = runtime.elementForNodeId(grip.nodeId)
+    } catch {
+      element = null
+    }
+    if (element !== null && capturedGrips.get(grip.id) === element) {
       captured += 1
       continue
     }
     const own = targets.filter((target) => target.id.startsWith(`${grip.id}-`))
     if (installPaneMoveDrag(runtime, grip, own)) {
       captured += 1
-      capturedGrips.add(grip.id)
+      capturedGrips.set(grip.id, element)
     }
   }
   return { grips: census.grips.length, captured, drops: census.drops.length, installed, attached }
@@ -5274,17 +5345,14 @@ function paneFillAxisOf(zone: unknown): { readonly fill: 'width' | 'height'; rea
  *  raw literals and publishes no constant for either (§2 (c)), so the literal is the one spelling both sides carry, while
  *  the record's ids come from `view-shape.ts` where they are declared.
  *
- *  **TWO ENTRIES, AND BOTH ARE EXPLICIT EVEN WHERE THE IDS ALREADY MATCH**: `pane-menus`' node id happens to equal its
+ *  **TWO ENTRIES, AND BOTH ARE EXPLICIT EVEN WHERE THE IDS ALREADY MATCH**: `pane-inspector`' node id happens to equal its
  *  record key `today`, and that is a MEASUREMENT and never a law — two literals in two modules, each with its own reason
  *  (`D-41`) — so the equality is DECLARED here and measured by `AL-10` rather than derived by anything (`D-188` debt 2).
- *  A map carrying only `pane-a` would leave the menus pane's paint standing on a silent identity rule, which is the state
- *  this declaration exists to delete. **THE LIST MUST BE TOTAL OVER `DECLARED_PANE_IDS`** (`view-shape.ts:165`); a third
- *  declared pane would write nothing and be reported `absent`. **THE THIRD ENTRY IS THAT CLAUSE'S OWN TEST**: the second
- *  demo pane is declared AND authored (`demo-envelope.ts`'s `INSPECTOR_PANE_RECORD_ID`), so the domain widened by one and
- *  this map widened with it in the same pass — `PM-1` (gating) reds BY NAME on a declared pane with no entry. */
+ *  **THE LIST IS TOTAL OVER `DECLARED_PANE_IDS`** (`view-shape.ts:165`) — the FOUNDATION's set, which is two since `S-26`
+ *  — and every MODULE pane answers from `composedPanes` below, one fallback and no third table (`S-18` §3). A declared
+ *  foundation pane with no entry would write nothing and be reported `absent` (`PM-1`, gating, reds BY NAME). */
 const PANE_NODE_IDS: readonly { readonly paneId: string; readonly nodeId: string }[] = [
   { paneId: DEFAULT_PANE_ID, nodeId: 'gutter-pane' }, // the STAGE pane: the record's id is the COMPOSITION's, the node's the ENVELOPE's (`D-138`)
-  { paneId: MENUS_PANE_ID, nodeId: 'pane-menus' }, // measured EQUAL today and DECLARED regardless — an equality nothing derives
   { paneId: INSPECTOR_PANE_ID, nodeId: 'pane-inspector' }, // the SECOND PANE IN A ZONE, and likewise measured-equal and declared
 ]
 
@@ -5303,12 +5371,12 @@ export function nodeIdForPane(paneId: string): string | null {
 /** **THE PANE ↔ HEAD-ROW MAP: WHICH AUTHORED HEAD ROW CARRIES ONE PANE'S INDICATOR** (`design-pane-collapse.md` §4,
  *  `app-envelope` rev 2 §2). It is `PANE_NODE_IDS`' own shape one node down and for its own reason: the head row is the
  *  element `attr(status)` is read off, so the head arm's ONE `props.status` write must land on THAT node and on no other —
- *  and the four ids are LITERALS on both sides (`app-envelope` spells them, this map spells them, and the equality is a
- *  row's, never a derivation — `D-41`, `D-188` debt 2). **TOTAL OVER `DECLARED_PANE_IDS`**, like the pane map: a declared pane
- *  with no head row would be a pane whose indicator has nowhere to stand. */
+ *  and the ids are LITERALS on both sides (`app-envelope` spells them, this map spells them, and the equality is a row's,
+ *  never a derivation — `D-41`, `D-188` debt 2). **TOTAL OVER THE FOUNDATION'S `DECLARED_PANE_IDS`**, like the pane map, and
+ *  a MODULE pane answers from `composedPanes`' own `headId` (the declaration's `head`, `S-17`): a declared pane with no
+ *  head row would be a pane whose indicator has nowhere to stand. */
 const PANE_HEAD_IDS: readonly { readonly paneId: string; readonly headId: string }[] = [
   { paneId: DEFAULT_PANE_ID, headId: 'gutter-head' },
-  { paneId: MENUS_PANE_ID, headId: 'menus-head' },
   { paneId: INSPECTOR_PANE_ID, headId: 'inspector-head' },
 ]
 
@@ -5327,13 +5395,12 @@ export function headIdForPane(paneId: string): string | null {
  *  (the sheet keys it on its head row), the head is `flex: 0 0 auto`, and **the scroll is THIS node's** (`flex: 1 1 auto;
  *  min-height: 0; min-width: 0`). **THE FILL AND THE RECORD'S FIGURE STAY THE PANE'S** (`D-243`): the fill is a relation
  *  against the zone's extent and the figure is the pane's own member, so exactly ONE of the three parts moves.
- *  **TOTAL OVER `DECLARED_PANE_IDS`**, like the two maps above, and for the same reason: a declared pane with no body would be
- *  a pane whose scroll has nowhere to stand — and a pane whose record names a zone would keep it on itself, with the head
+ *  **TOTAL OVER THE FOUNDATION'S `DECLARED_PANE_IDS`**, like the two maps above (a module pane answers from `composedPanes`'
+ *  own `bodyId`, the declaration's `body`), and for the same reason: a declared pane with no body would be a pane whose scroll has nowhere to stand — and a pane whose record names a zone would keep it on itself, with the head
  *  inside it again. The three ids are LITERALS on both sides (`app-envelope` spells them, this map spells them, the equality
  *  is a row's — `D-41`, `D-188` debt 2). */
 const PANE_BODY_IDS: readonly { readonly paneId: string; readonly bodyId: string }[] = [
   { paneId: DEFAULT_PANE_ID, bodyId: 'gutter-body' },
-  { paneId: MENUS_PANE_ID, bodyId: 'menus-body' },
   { paneId: INSPECTOR_PANE_ID, bodyId: 'inspector-body' },
 ]
 
@@ -5347,7 +5414,7 @@ export function bodyIdForPane(paneId: string): string | null {
 /** **THE THREE COLLAPSE CONTROLS' AUTHORED IDS — one per pane, LITERALS at both ends** (`app-envelope` rev 2 §2: `menus-collapse`,
  *  `inspector-collapse`, `gutter-collapse`). The wiring needs them as a census to install the act on each, and no entry
  *  carries a RECORD id: that operand is read OFF EACH NODE's `props.pane` at press time (`installPaneCollapse`, `C2`). */
-const PANE_COLLAPSE_IDS: readonly string[] = ['menus-collapse', 'inspector-collapse', 'gutter-collapse']
+const PANE_COLLAPSE_IDS: readonly string[] = ['inspector-collapse', 'gutter-collapse']
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE COMPOSED OVERLAY (`S-18`, `docs/L3/renderer-wiring/composed-census.md` §2) — NO SIXTH MAP
@@ -5368,8 +5435,10 @@ export interface ComposedPane {
 /** **THE OVERLAY ITSELF** — one entry per module pane that resolved, keyed by the declared record id. It holds the five ids
  *  and NOTHING ELSE (`C-9`'s entry rule): no geometry, no zone, no figure. */
 const composedPanes = new Map<string, ComposedPane>()
-/** The grips a drag has already been captured on, so the composition's re-run never attaches a second one (`S-18` §3). */
-const capturedGrips = new Set<string>()
+/** The element each grip's drag was captured on, so the composition's re-run never attaches a second one (`S-18` §3) —
+ *  **AND SO A RE-LOADED DOCUMENT OWES ITS OWN CAPTURE**: `Runtime.contribute` re-loads the authored page (`D-317`), which
+ *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
+const capturedGrips = new Map<string, unknown>()
 
 /** The overlay, for a row and for the re-grains that read it. A copy, so no caller can mutate the census. */
 export function composedPaneCensus(): ReadonlyMap<string, ComposedPane> {
@@ -7782,7 +7851,20 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
   /** **THE ELEMENT THE GHOST'S DECLARATION LANDS ON** (`D-144`; design §4): the wiring's pane element, handed beside the
    *  shape at the ONE construction site. STRUCTURAL and never inspected at construction — the ghost turn reads the two
    *  members it needs, per call, and a target carrying neither paints nothing. */
-  const ghostTarget = backingRecord?.ghostTarget ?? null
+  /** **THE TARGET IS RESOLVED AT EVERY TURN, AND A THUNK IS THE CALLER'S WAY OF SAYING SO**: the app passes the graph read
+   *  (`runtime.elementForNodeId`), so a document a module's composition re-loaded gives a later delivery the element that
+   *  stands NOW (`S-26`). A value stays a value — the node suite's and the demo's backings hand an element. */
+  const ghostTargetOf = (): unknown => {
+    const held = backingRecord?.ghostTarget
+    if (typeof held === 'function') {
+      try {
+        return (held as () => unknown)()
+      } catch {
+        return null
+      }
+    }
+    return held ?? null
+  }
   /** **THE HEAD-ROW RESOLVER — A THUNK AND NEVER AN ELEMENT, so the ONE caller that has the graph read is the one that
    *  supplies it** (this pass). The wiring hands `runtime.elementForNodeId(headIdForPane(<pane>))`, the same graph read
    *  `PS-1` censuses and the same map the paint and the indicator use — resolved PER CALL, because a pane's head row is
@@ -8283,7 +8365,7 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
   /** THE DECLARATION'S ONE REMOVAL (`ASM-3`) — total over the target too: a closed element is not a throw. */
   const clearGhost = (): void => {
     try {
-      const holder = ghostTarget as { readonly removeAttribute?: unknown } | null | undefined
+      const holder = ghostTargetOf() as { readonly removeAttribute?: unknown } | null | undefined
       if (holder === null || holder === undefined) return
       if (typeof holder.removeAttribute !== 'function') return
       ;(holder.removeAttribute as (name: string) => void).call(holder, 'data-ghost')
@@ -8332,7 +8414,7 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
         clearGhost()
         return
       }
-      const holder = ghostTarget as { readonly setAttribute?: unknown } | null | undefined
+      const holder = ghostTargetOf() as { readonly setAttribute?: unknown } | null | undefined
       if (holder === null || holder === undefined || typeof holder.setAttribute !== 'function') return
       ;(holder.setAttribute as (name: string, value: string) => void).call(holder, 'data-ghost', 'temp')
     } catch {

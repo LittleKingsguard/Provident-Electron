@@ -1569,6 +1569,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   //    list does not name STILL fails the row (the positive control two paragraphs down drives one).** */
   'src/renderer/view-client.ts', // `strata/decisions.md` D-88/D-89 — the shape's client, the sibling's own artifact
   'src/main/view-record/index.ts', // `strata/decisions.md` D-87/D-89 — the crossing's two declarations, the same sibling's
+  // **ADDED 2026-11-28 (THE `F-9(b)` REPAIR, `S-26`/`D-326`)**: the `modularity` unit's module census seed — a seeded row
+  // must carry its manifest's `capabilities`, found at `S-26`'s first boot. A later unit's declared artifact, excluded BY
+  // NAME as `view-client.ts` above; the DENIED predicate and the `src/renderer/**` positive control are untouched.
+  'src/main/modules/seed.ts', // `strata/decisions.md` D-326 — `M-26-SEED`, the module census's seed
   // **⟶ ADDED 2026-11-03 (THE `F-9(b)` REPAIR, RE-GRAINED BY `D-93`): THE PURGE PASS'S OWN RENDERER PATHS.** The pass that
   //    deletes the renderer's frozen graph store (`strata/decisions.md` `D-78`/`D-93`) writes exactly five paths under
   //    `src/renderer/`: the four it DELETES (`store-core-graph.ts`, `store-graph-references.ts`, and the two store-shaped

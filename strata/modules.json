@@ -198,11 +198,7 @@
         "src/modules/menus/",
         "tests/integration/menus-module/"
       ],
-      "endpoints": 13,
-      "planned": [
-        "src/modules/menus/",
-        "tests/integration/menus-module/"
-      ]
+      "endpoints": 13
     },
     {
       "name": "demo-contents",
