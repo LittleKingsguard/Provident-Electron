@@ -9,10 +9,13 @@
 // registration twice. `removeListener` THROWS on every arm that is not a real removal (`index.d.ts:1326`), so **THE THROW IS
 // CONTAINED AS A VALUE** here (`D-105`): a deactivation that runs twice, or after a partial teardown, answers `refused` and
 // changes nothing.
-import { storeCreate } from 'provident-storeroom'
-
-/** The instance's own type, exactly as `tabs-record` spells it — `storeCreate` is the factory and this file adds no name. */
-type Store = ReturnType<typeof storeCreate>
+/** **THE TWO MEMBERS THIS FILE CALLS, STRUCTURAL AND UNIMPORTED** (`S-23` §3, and `central-data`'s `S-9` census): the package
+ *  is imported in exactly THREE files by that row's count, and this is not a fourth — the verbs are narrowed to their shape,
+ *  so no value of the store reaches this module and no new import site exists. */
+export interface StoreVerbs {
+  readonly unlisten: (handle: string) => unknown
+  readonly removeConstraint: (pair: unknown) => unknown
+}
 
 /** ONE REGISTRATION'S INVERSE: the handle the authority minted, the verb's kind, and the subject a refusal names. */
 export interface RegistrationInverse {
@@ -86,7 +89,7 @@ export function releaseAll(table: InverseTable, module: string, verbs: InverseVe
 
 /** **THE STORE'S OWN VERBS, AND NO NEW ONE** (`S-23` §3): a listener's withdrawal is `unlisten` (the `listen` pair's
  *  inverse) and a pair's is `removeConstraint`. The narrowing keeps the two the table calls and nothing else. */
-export function verbsOf(store: Pick<Store, 'unlisten' | 'removeConstraint'>): InverseVerbs {
+export function verbsOf(store: StoreVerbs): InverseVerbs {
   return {
     listener: (handle) => {
       store.unlisten(handle)
