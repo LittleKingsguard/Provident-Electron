@@ -79,6 +79,19 @@ export function admitTabTemplates(
 
 /** The owner's instantiation: append the admitted keys in admission order, never re-order (`ASM-TT-1`). */
 export function templateKeysInOrder(order: readonly string[], keys: readonly string[]): readonly string[]
+
+/** **THE OWNER'S ADDITIVE PASS** (`CH-47`, `AN-35`'s shape (a)): seat each admitted template by writing its ROW (the record's
+ *  own repair orders it), register its constraint, and answer every refusal as a value — including a refused registration. */
+export function standTabTemplates(
+  store: Store,
+  templates: readonly TabTemplateDeclaration[],
+): {
+  readonly admitted: readonly string[]
+  readonly refused: readonly TabTemplateRefusal[]
+  readonly seated: readonly string[]
+  readonly registered: number
+  readonly constraintRefusals: readonly { readonly subject: string; readonly reason: string }[]
+}
 ```
 
 ## 8. Debts this page does not discharge
