@@ -272,6 +272,11 @@ export interface ModuleCapabilities {
  *  admitted whole — a key with no stage is a tab a person can open and cannot see, and a stage with no key is a builder
  *  nothing addresses (`D-105`'s value-and-subject rule applied to a compound). */
 export interface TabTemplateDeclaration {
+  /** **THE TAB'S OWN TEXT, AND ITS DECLARER'S** (`AN-35`'s shape (a), `C-9`'s label rule one row over): the tab's LABEL is
+   *  AUTHORED and never derived from a key, because a label nobody wrote is the second authority `D-129` forbids. */
+  readonly label: string
+  /** The tab's `target` — the content reference, authored by the same hand: the row's `tab-has-content` judgement reads it. */
+  readonly target: string
   /** THE TAB KEY IT INSTANTIATES, minted in the module's own namespace. **IT IS NEVER WRITTEN INTO `order` BY THE MODULE**:
    *  `['tabs', 'order']` is the record's leaf (`C-5`), so the record's own owner appends the key (`ASM-TT-1`). */
   readonly key: string

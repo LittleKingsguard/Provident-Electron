@@ -49,7 +49,7 @@ import {TOOL_GROUP_IDS} from '../shared/types.js'
 // of this file moves: it constructs no store, spells no `provident-*.json` literal for one, and reaches the
 // record only through the surface's own read/commit (the arrangement the operator's store already uses).
 import {createTabsSurface} from './tabs-surface/index.js'
-import {createTabsDelivery, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
+import {createTabsDelivery, standTabTemplates, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
 import {createProfileStore} from './storeroom.js'
 import {PROFILE_FILE_NAME} from './data/store.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
@@ -776,6 +776,18 @@ async function main(): Promise<void> {
   // **THE SECOND INSTANT OF THE VIEW REPAIR** (`AN-31`'s fix (a)): the creation's pass wrote the foundation's records inside
   // `createProfileStore`; this pass mints the records the composed set names and the families still lack — the module panes
   // and zones the census declared — and it adds nothing where nothing is missing. A value is logged, never thrown (`D-105`).
+  // **THE TAB-TEMPLATE POINT'S OWNER PASS** (`S-19`'s owed call site, `AN-35`'s shape (a)): a template's key is seated by
+  // writing its ROW, and `order-names-its-tabs`' `'seat'` repair does the ordering — so the module contributes the facts and
+  // this module performs the write (`ASM-TT-1`). Its constraints are registered through the store's own `addConstraint`
+  // (`S-23`'s inverse). A value is logged, never thrown (`D-105`).
+  const tabTemplates = bootCensus.flatMap((record) => record.capabilities?.templates ?? [])
+  if (tabTemplates.length > 0) {
+    const templates = standTabTemplates(appStore, tabTemplates)
+    for (const refusal of templates.refused) {
+      console.error(`[provident-main] tab template: '${refusal.subject}' refused — ${refusal.reason}`)
+    }
+    if (templates.seated.length > 0) console.error(`[provident-main] tab template: seated ${templates.seated.join(', ')}`)
+  }
   const viewStand = viewSurface.standMissingFamilies()
   for (const [family, answer] of [['panes', viewStand.panes], ['zones', viewStand.zones]] as const) {
     if (answer.status === 'absent' && answer.added.length === 0) continue

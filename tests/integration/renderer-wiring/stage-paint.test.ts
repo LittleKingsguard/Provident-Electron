@@ -36,7 +36,7 @@ const recordingRuntime = (): { readonly runtime: never; readonly calls: Recorded
 const routerWith = (stages: readonly { readonly name: string; readonly answer: () => unknown }[]): CapabilityRouter =>
   ({ actions: () => stages.map((stage) => ({ module: 'fixture-module', name: stage.name, fn: stage.answer })) }) as unknown as CapabilityRouter
 
-const template = (key: string, stage: string): TabTemplateDeclaration => ({ key, stage })
+const template = (key: string, stage: string): TabTemplateDeclaration => ({ key, stage, label: `label of ${key}`, target: `target of ${key}` })
 
 /** A committed reading with exactly one active row — the shape `driveStageDisplay` reads. */
 const readingWith = (activeIds: readonly string[]): TabsClientReading =>

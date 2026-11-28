@@ -450,16 +450,16 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
       // here and admitted by `admitTabTemplates` where the record's seats, the crossing's address and the realm's action
       // names can be asked (`D-323`'s parse/admission split). A template with no key or no stage is refused BY NAME and
       // the module still installs (`ASM-TT-2`: a template is admitted whole, and half of one is nothing).
-      const templatesOf = (v: unknown): { templates: TabTemplateDeclaration[]; refused: { reason: 'template-key-undeclared' | 'template-stage-unresolved'; subject: string }[] } => {
+      const templatesOf = (v: unknown): { templates: TabTemplateDeclaration[]; refused: { reason: 'template-key-undeclared' | 'template-stage-unresolved' | 'template-row-unstated'; subject: string }[] } => {
         const templates: TabTemplateDeclaration[] = []
-        const refused: { reason: 'template-key-undeclared' | 'template-stage-unresolved'; subject: string }[] = []
+        const refused: { reason: 'template-key-undeclared' | 'template-stage-unresolved' | 'template-row-unstated'; subject: string }[] = []
         if (!Array.isArray(v)) return { templates, refused }
         for (const entry of v) {
           if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
             refused.push({ reason: 'template-key-undeclared', subject: '(non-object)' })
             continue
           }
-          const held = entry as { key?: unknown; stage?: unknown; constraint?: unknown; listener?: unknown }
+          const held = entry as { key?: unknown; stage?: unknown; label?: unknown; target?: unknown; constraint?: unknown; listener?: unknown }
           const key = typeof held.key === 'string' && held.key !== '' ? held.key : ''
           if (key === '') {
             refused.push({ reason: 'template-key-undeclared', subject: '(no key)' })
@@ -469,7 +469,14 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
             refused.push({ reason: 'template-stage-unresolved', subject: key })
             continue
           }
-          const template: { key: string; stage: string; constraint?: PaneConstraintDeclaration; listener?: ModuleListenerDeclaration } = { key, stage: held.stage }
+          // **THE ROW'S OWN TWO MEMBERS ARE REQUIRED** (`AN-35`: the record seats a tab by its ROW, and the row is judged
+          // on `label`/`target`): a template that states neither is refused BY NAME rather than minted with a guess.
+          // **AND THE GRAMMAR USES THE ROW'S OWN WORDS** — `label` and `target` — so no second vocabulary exists.
+          if (typeof held.label !== 'string' || held.label === '' || typeof held.target !== 'string' || held.target === '') {
+            refused.push({ reason: 'template-row-unstated', subject: key })
+            continue
+          }
+          const template: { key: string; stage: string; label: string; target: string; constraint?: PaneConstraintDeclaration; listener?: ModuleListenerDeclaration } = { key, stage: held.stage, label: held.label, target: held.target }
           const constraint = constraintsOf(held.constraint === undefined ? undefined : [held.constraint])
           const listener = listenersOf(held.listener === undefined ? undefined : [held.listener])
           if (constraint !== undefined && constraint.length > 0) template.constraint = constraint[0]

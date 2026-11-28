@@ -51,7 +51,7 @@
 // @source 9279f38ee2954ee9f5f87cf60a32ba5ae48546ba40375b06656281ce57bccee5 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
-// @source a59acb3313aaad6c2aa5469987b9d642db0bd1e9d2559fbf587b2bead4a7003f src/shared/types.ts
+// @source 7337051c34ab078c70b24ca8ff8d2cb0fe3ec10df5b4548fc4203c87d8cf02dc src/shared/types.ts
 // @source 6b239396e62f09b55499ceb19d0318298b01d725eb736851b6a49e0314b2cb39 src/shared/view-shape.ts
 // @end-sources
 // src/shared/gesture-session.ts

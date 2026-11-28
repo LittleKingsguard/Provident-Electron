@@ -16,7 +16,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { handleModuleTool } from '../../../src/main/mcp-server'
-import { admitTabTemplates, TABS_RECORD_ADDRESS, templateKeysInOrder, tabsConstraintDeclarations, tabsDeclaredRoots } from '../../../src/main/tabs-record/index.js'
+import { admitTabTemplates, standTabTemplates, TABS_RECORD_ADDRESS, templateKeysInOrder, tabsConstraintDeclarations, tabsDeclaredRoots } from '../../../src/main/tabs-record/index.js'
+import { createProfileStore } from '../../../src/main/storeroom'
 import { createModuleRegistry } from '../../module-registry-fixture.js'
 
 const dirs: string[] = []
@@ -38,7 +39,9 @@ const sourceWith = (templates: unknown): string => JSON.stringify({
 /** One sound template: a key, an own-address pair, a crossing subscription and a stage name. */
 const sound = {
   key: 'fixture-tab',
-  constraint: { address: ['tabs', 'fixture-tab', 'title'], id: 'fixture-title', constraint: { kind: 'string' } },
+  label: 'Fixture tab',
+  target: 'fixture-content',
+  constraint: { address: ['tabs', 'fixture-tab', 'label'], id: 'fixture-label', constraint: { kind: 'string' } },
   listener: { address: ['tabs'], main: 'on-tabs' },
   stage: 'fixture-stage',
 }
@@ -56,7 +59,7 @@ describe('store-tabs-record · the tab-template point (`S-19`, `C-5`)', () => {
     expect(templates[0], 'its four members are carried: key, the pair, the listener, the stage NAME').toMatchObject({
       key: 'fixture-tab',
       stage: 'fixture-stage',
-      constraint: { address: ['tabs', 'fixture-tab', 'title'], id: 'fixture-title' },
+      constraint: { address: ['tabs', 'fixture-tab', 'label'], id: 'fixture-label' },
       listener: { address: ['tabs'], main: 'on-tabs' },
     })
     // AND THE RECORD ITS OWN ANSWERS ARE UNMOVED — the row that makes the rest worth reading.
@@ -104,5 +107,37 @@ describe('store-tabs-record · the tab-template point (`S-19`, `C-5`)', () => {
     const unknown = admitTabTemplates([sound], { published: ['other-stage'] })
     expect(unknown.admitted).toEqual([])
     expect(unknown.refused, 'a stage nobody publishes is refused by name at composition').toEqual([{ status: 'refused', reason: 'template-stage-unresolved', subject: 'fixture-tab' }])
+  })
+
+  it('M-19(v) · THE OWNER SEATS THE ROW, AND `order` FOLLOWS THE RECORD\'S OWN REPAIR — the `AN-35` shape (a) landed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'provident-tab-owner-'))
+    dirs.push(dir)
+    const store = createProfileStore({
+      filePath: join(dir, 'provident-profile.json'),
+      constraints: tabsConstraintDeclarations(() => null).map((entry) => ({ address: entry.address, id: entry.id, constraint: entry.constraint })) as never,
+      listeners: [],
+    })
+    const before = store.read(TABS_RECORD_ADDRESS, 'file') as unknown as { order?: string[] }
+    // **THE CONSTRAINT'S BODY IS A FUNCTION IN-PROCESS AND CANNOT CROSS THE WIRE** (`AN-36`): a manifest is JSON, so the
+    // parse can carry only a shape. This arm therefore hands the owner a template it built HERE, with a real `Constraint`.
+    const ownerTemplate = { ...sound, constraint: { address: ['tabs', 'fixture-tab', 'label'] as (string | number)[], id: 'fixture-label', constraint: () => true } }
+    const answer = standTabTemplates(store as never, [ownerTemplate])
+    expect(answer.refused, 'a sound template is admitted by the owner').toEqual([])
+    expect(answer.seated, 'and its key is SEATED as a row, not appended to `order` alone').toEqual(['fixture-tab'])
+    const after = store.read(TABS_RECORD_ADDRESS, 'file') as unknown as Record<string, unknown>
+    expect(after['fixture-tab'], 'the row carries the DECLARATION\'s own text and the owner\'s clock reading').toMatchObject({
+      id: 'fixture-tab',
+      label: 'Fixture tab',
+      target: 'fixture-content',
+      active: false,
+    })
+    expect(typeof (after['fixture-tab'] as { lastActiveAt?: unknown }).lastActiveAt, 'and a timestamp no declarer authored').toBe('string')
+    expect(after['order'], '`order` names it — the seat the record\'s own constraint judges').toContain('fixture-tab')
+    expect(answer.constraintRefusals, `the registration's own sentence, surfaced rather than swallowed: ${JSON.stringify(answer.constraintRefusals)}`).toEqual([])
+    expect(answer.registered, 'and the template\'s own constraint was registered post-boot').toBe(1)
+    const again = standTabTemplates(store as never, [ownerTemplate])
+    expect(again.seated, 'a second pass over the same template seats nothing').toEqual([])
+    expect(again.registered, 'and registers nothing twice').toBe(1)
+    expect((store.read(TABS_RECORD_ADDRESS, 'file') as unknown as { order?: string[] }).order, 'the order is unmoved by the second pass').toEqual([...(before.order ?? []), 'fixture-tab'])
   })
 })

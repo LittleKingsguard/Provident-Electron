@@ -1511,6 +1511,61 @@ export function templateKeysInOrder(order: readonly string[], keys: readonly str
   return next
 }
 
+/** **THE OWNER'S ADDITIVE PASS** (`S-19`'s owed call site, `AN-35`'s shape (a); `tab-template.md` rev 4): a template's key is
+ *  seated by **its ROW**, because the record's own commit runs `order-names-its-tabs`' `'seat'` repair — *"appends the id it
+ *  found a row under"* — so an `order` append with no row is the repair's to undo. **THE ROW'S TWO AUTHORED MEMBERS COME FROM
+ *  THE DECLARATION** (`label` and `target`, the row's own words) and its `lastActiveAt` is the OWNER'S clock reading at
+ *  admission — a timestamp is a fact and not authored text (`C-9`). **A CONSTRAINT IS REGISTERED POST-BOOT** through the
+ *  store's own `addConstraint` (the inverse `S-23` holds), and a refusal is a value (`D-105`). */
+export function standTabTemplates(
+  store: Store,
+  templates: readonly TabTemplateDeclaration[],
+): {
+  readonly admitted: readonly string[]
+  readonly refused: readonly TabTemplateRefusal[]
+  readonly seated: readonly string[]
+  readonly registered: number
+  /** **A REFUSED REGISTRATION IS A VALUE TOO** (`D-105`): the store's own sentence, never a swallowed throw. */
+  readonly constraintRefusals: readonly { readonly subject: string; readonly reason: string }[]
+} {
+  const admission = admitTabTemplates(templates)
+  const admitted: string[] = []
+  const seated: string[] = []
+  let registered = 0
+  const constraintRefusals: { subject: string; reason: string }[] = []
+  const held = store.read(TABS_RECORD_ADDRESS, TABS_RECORD_TIER) as unknown
+  const record: Record<string, unknown> = held !== null && typeof held === 'object' && !Array.isArray(held) ? { ...(held as Record<string, unknown>) } : {}
+  const order = Array.isArray(record['order']) ? (record['order'] as unknown[]).filter((id): id is string => typeof id === 'string') : []
+  for (const template of admission.admitted) {
+    admitted.push(template.key)
+    const stands = record[template.key] !== null && typeof record[template.key] === 'object' && !Array.isArray(record[template.key])
+    if (!stands) {
+      record[template.key] = {
+        id: template.key,
+        target: template.target,
+        label: template.label,
+        active: false,
+        lastActiveAt: new Date().toISOString(),
+      }
+      seated.push(template.key)
+    }
+    if (template.constraint !== undefined) {
+      try {
+        store.addConstraint({ address: template.constraint.address, id: template.constraint.id }, template.constraint.constraint as never)
+        registered += 1
+      } catch (error) {
+        // A REFUSED REGISTRATION IS THE STORE'S AND IS NOT RE-WORDED: the key still stands, and the sentence travels.
+        constraintRefusals.push({ subject: template.key, reason: error instanceof Error ? error.message : String(error) })
+      }
+    }
+  }
+  if (seated.length > 0) {
+    record['order'] = templateKeysInOrder(order, seated)
+    store.write(TABS_RECORD_ADDRESS, TABS_RECORD_TIER, record)
+  }
+  return { admitted, refused: admission.refused, seated, registered, constraintRefusals }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE DELIVERY — BUILT BEFORE THE STORE, ADOPTED BY IT (`D-219`; `docs/L3/store-tabs-record/delivery.md` §1–§3)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
