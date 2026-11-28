@@ -47,6 +47,7 @@ import { getViewClient, startThemeApplication, themeWiringRole } from '../src/re
 import { createViewClient, type ViewClient, type ViewClientBridge } from '../src/renderer/view-client.js'
 import { createProfileStore } from '../src/main/storeroom.js'
 import { createViewDelivery, createViewRecord, viewConstraintDeclarations, type ViewDelivery, type ViewRecordStore } from '../src/main/view-record/index.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
@@ -157,7 +158,7 @@ const settle = async (): Promise<void> => {
 }
 
 function boot(): Runtime {
-  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
   runtime.bootstrap()
   return runtime
 }
@@ -466,7 +467,7 @@ describe('D-126 · the appearance act, from a REAL CLICK to the store and back',
   // ─────────────────────────────────────────────────────────────────────────
   it('A-4 — **TOTALITY AND DERIVATION**: a realm whose envelope authors no derivable control answers `{attached: 0}` and throws nothing, and the ids the turn attaches to are DERIVED from the authored envelope rather than spelled at the wiring — so the renderer never carries a second spelling of `theme-dark`/`theme-light` that a rename would leave staling', async () => {
     // (a) THE DERIVATION IS REAL: the ids the role derives are the envelope's own, read here from the authored bytes.
-    const envelope = demoEnvelope()
+    const envelope = demoEnvelopeWithContents()
     const found: string[] = []
     const walk = (node: unknown): void => {
       const asRecord = node as Record<string, unknown> | undefined

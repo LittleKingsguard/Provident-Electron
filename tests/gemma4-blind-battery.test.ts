@@ -15,6 +15,7 @@ import {
 } from '../tests/fixtures/handlers-scenarios-data.mjs';
 import { SecurePanels } from '../src/renderer/secure-panels.js';
 import { paneRegistry } from './integration/secure-panels/foundation-registry.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 // THE FILE'S OWN BUDGET (`AN-18`, `AN-27`): every row here loads a depth-12 cycle envelope, and the harness's 5 s DEFAULT
 // is a budget mismatch rather than a claim — under a full parallel suite the load alone crosses it while the assertions
@@ -47,14 +48,14 @@ describe('Gemma4 Blind Battery', () => {
 
   beforeEach(() => {
     mount = mountEl();
-    runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() });
+    runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() });
     runtime.bootstrap();
   });
 
   describe('Part 1 — Runtime host capabilities', () => {
     it('S1. loadEnvelope census', () => {
       // PREDICTION: PASS. Census.inTree > 1, registered >= inTree.
-      const census = runtime.loadEnvelope(demoEnvelope());
+      const census = runtime.loadEnvelope(demoEnvelopeWithContents());
       expect(census.inTree).toBeGreaterThan(1);
       expect(census.registered).toBeGreaterThanOrEqual(census.inTree);
     });
@@ -104,7 +105,7 @@ describe('Gemma4 Blind Battery', () => {
 
     it('S3. loadDoc snapshot-parity', () => {
       // PREDICTION: PASS. census.inTree > 1 and renders counter.
-      const t = translateLegacy(demoEnvelope());
+      const t = translateLegacy(demoEnvelopeWithContents());
       const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false });
       const census = runtime.loadDoc(doc);
       expect(census.inTree).toBeGreaterThan(1);
@@ -284,14 +285,14 @@ describe('Gemma4 Blind Battery', () => {
     it('S22. codeCreate non-array', () => {
       // PREDICTION: PASS. Throws /not an array/
       // CRUD envelope is only set by a load path (D9); loadEnvelope first.
-      runtime.loadEnvelope(demoEnvelope());
+      runtime.loadEnvelope(demoEnvelopeWithContents());
       runtime.codeSet('template.root.hooks', ['theme']);
       expect(() => runtime.codeCreate('template.root', {})).toThrow(/not an array/);
     });
 
     it('S23. codeDelete out-of-range', () => {
       // PREDICTION: PASS. Throws /out of range/, array untouched.
-      runtime.loadEnvelope(demoEnvelope());
+      runtime.loadEnvelope(demoEnvelopeWithContents());
       runtime.codeSet('template.root.hooks', ['theme']);
       expect(() => runtime.codeDelete('template.root.hooks', 99)).toThrow(/out of range/);
       expect(() => runtime.codeDelete('template.root.hooks', -1)).toThrow(/out of range/);
@@ -306,7 +307,7 @@ describe('Gemma4 Blind Battery', () => {
 
     it('S25. codeSet with no envelope (doc load)', () => {
       // PREDICTION: PASS. Throws /no envelope/
-      const t = translateLegacy(demoEnvelope());
+      const t = translateLegacy(demoEnvelopeWithContents());
       const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false });
       runtime.loadDoc(doc);
       expect(() => runtime.codeSet('core.root.hooks', [])).toThrow(/no envelope/);
@@ -421,8 +422,8 @@ describe('Gemma4 Blind Battery', () => {
 
     it('second loadEnvelope replace', () => {
       // PREDICTION: PASS. census is the SAME.
-      const c1 = runtime.loadEnvelope(demoEnvelope());
-      const c2 = runtime.loadEnvelope(demoEnvelope());
+      const c1 = runtime.loadEnvelope(demoEnvelopeWithContents());
+      const c2 = runtime.loadEnvelope(demoEnvelopeWithContents());
       expect(c2.inTree).toBe(c1.inTree);
     });
 

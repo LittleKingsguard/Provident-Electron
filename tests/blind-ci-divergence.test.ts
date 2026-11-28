@@ -9,13 +9,14 @@ import { installShim, mountEl } from '../src/shared/dom-shim.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
 import type { LegacyInitialData } from 'provident-ssr'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
 })
 
 function r(): Runtime {
-  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
 }
 
 type LegacyEnvelope = LegacyInitialData & { template: { root: { hooks?: string[] } } }
@@ -50,7 +51,7 @@ function userEnvelope(): LegacyInitialData {
 describe('D2 — the code.load teardown pin (ci-divergence-greens.md D2.5-D2.7)', () => {
   it('D2.5 — codeLoad() after a dispatch that generated pass-2 work leaves hasPendingWork() === false', async () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     // generate pending pass-2 work via a dispatch (counter increment)
     await runtime.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click' })
     // code.load re-derives the graph — the teardown it performs MUST drain
@@ -82,7 +83,7 @@ describe('D2 — the code.load teardown pin (ci-divergence-greens.md D2.5-D2.7)'
     // a code.load of a fresh envelope after a loaded graph must leave the graph
     // in the same root-only-then-loaded state a teardown+load would (census
     // reflects the NEW load, not a half-torn-down mix).
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     await runtime.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click' })
     runtime.codeSet('template.root.hooks', ['theme'])
     runtime.codeLoad()

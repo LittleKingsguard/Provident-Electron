@@ -21,6 +21,7 @@ import { demoEnvelope } from '../src/shared/demo-envelope.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { CapabilityRouter, type ClientHalfCtx } from '../src/renderer/extensions.js'
 import type { ChannelEntry } from '../src/shared/module-channels.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 /** The legacy rows drive `fire` with a bare data/address pair: this is the ENTRY they mean. */
 const deliveredAt = (handle: string, data?: unknown, address: readonly string[] = []): ChannelEntry => ({ turn: 0, module: 'legacy', listener: handle, outcome: 'return', address, ...(data === undefined ? {} : { data }) })
 
@@ -152,7 +153,7 @@ describe('U6 — the render seam emits VERBATIM: the transform hook is dead at t
     // the OLD option is handed in deliberately: if a transform seam comes back, this row reds.
     const runtime = new Runtime({
       mount: mountEl() as never,
-      envelope: demoEnvelope() as never,
+      envelope: demoEnvelopeWithContents() as never,
       transformRouter: router,
     } as never)
     runtime.bootstrap()

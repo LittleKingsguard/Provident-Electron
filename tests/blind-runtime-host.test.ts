@@ -11,13 +11,14 @@ import { installShim, mountEl } from '../src/shared/dom-shim.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
 import { translateLegacy, serializeSlice, type LegacyInitialData, type LegacyNodeData } from 'provident-ssr'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
 })
 
 function freshRuntime(): Runtime {
-  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
 }
 
 function counterNodeId(runtime: Runtime): string {
@@ -81,29 +82,29 @@ function placementEnvelope(depth = 4): LegacyInitialData {
 }
 
 describe('R1 — loadEnvelope (A2) & the render', () => {
-  it('1. loadEnvelope(demoEnvelope()) returns a Census with inTree > 1 and registered >= inTree', () => {
+  it('1. loadEnvelope(demoEnvelopeWithContents()) returns a Census with inTree > 1 and registered >= inTree', () => {
     const runtime = freshRuntime()
-    const census = (runtime as any).loadEnvelope(demoEnvelope())
+    const census = (runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(census.inTree).toBeGreaterThan(1)
     expect(census.registered).toBeGreaterThanOrEqual(census.inTree)
   })
 
   it('2. renderedHtml contains the counter authored id', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(runtime.renderedHtmlResult().renderedHtml).toContain('counter')
   })
 
   it('3. ssrHtml also contains counter (PAR-5 parity)', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(runtime.renderedHtmlResult().ssrHtml).toContain('counter')
   })
 
   it('4. loadEnvelope returns a FRESH census each call; a second load replaces the graph', () => {
     const runtime = freshRuntime()
-    const c1 = (runtime as any).loadEnvelope(demoEnvelope())
-    const c2 = (runtime as any).loadEnvelope(demoEnvelope())
+    const c1 = (runtime as any).loadEnvelope(demoEnvelopeWithContents())
+    const c2 = (runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(c1).not.toBe(c2)
     expect(c2.inTree).toBeGreaterThan(1)
   })
@@ -131,7 +132,7 @@ describe('R2 — loadEnvelope userData lifecycle (R8)', () => {
 describe('R3 — loadDoc (A1, snapshot-parity)', () => {
   it('7. loadDoc(serializeSlice(...)) returns a Census with inTree > 1', () => {
     const runtime = freshRuntime()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     const census = (runtime as any).loadDoc(doc)
     expect(census.inTree).toBeGreaterThan(1)
@@ -139,7 +140,7 @@ describe('R3 — loadDoc (A1, snapshot-parity)', () => {
 
   it('8. the doc load renders — renderedHtml contains counter', () => {
     const runtime = freshRuntime()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     ;(runtime as any).loadDoc(doc)
     expect(runtime.renderedHtmlResult().renderedHtml).toContain('counter')
@@ -149,7 +150,7 @@ describe('R3 — loadDoc (A1, snapshot-parity)', () => {
 describe('R4 — applyCommand / op', () => {
   it('9. state-slice content replace → applied and render shows >42<', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const result = (runtime as any).applyCommand({
       kind: 'state-slice',
       node: counterNodeId(runtime),
@@ -161,7 +162,7 @@ describe('R4 — applyCommand / op', () => {
 
   it('10. state-slice placement replace → rejected, never throws', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let result: { status: string }
     expect(() => {
       result = (runtime as any).applyCommand({
@@ -175,7 +176,7 @@ describe('R4 — applyCommand / op', () => {
 
   it('11. H3 — clone-instance with an unresolvable string node → rejected, never throws', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let result: { status: string }
     expect(() => {
       result = (runtime as any).applyCommand({ kind: 'clone-instance', node: 'does-not-exist', source: 'x', slot: 'y' })
@@ -185,7 +186,7 @@ describe('R4 — applyCommand / op', () => {
 
   it('12. H4/F1 — clone-instance with a NON-string node (5) → rejected, never throws', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let result: { status: string }
     expect(() => {
       result = (runtime as any).applyCommand({ kind: 'clone-instance', node: 5 as never, source: 'x', slot: 'y' })
@@ -195,7 +196,7 @@ describe('R4 — applyCommand / op', () => {
 
   it('13. H4/F10 — applyCommand(null) and op(undefined) → both rejected, never throw', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let result: { status: string }
     expect(() => {
       result = (runtime as any).applyCommand(null)
@@ -210,7 +211,7 @@ describe('R4 — applyCommand / op', () => {
 
   it('14. F2 — applyCommand({kind:"bogus-kind"}) → rejected, not a throw', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let result: { status: string }
     expect(() => {
       result = (runtime as any).applyCommand({ kind: 'bogus-kind' })
@@ -220,7 +221,7 @@ describe('R4 — applyCommand / op', () => {
 
   it('15. op state-slice returns { status, renderedHtml, ssrHtml, warnings }', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const res = (runtime as any).op({
       kind: 'state-slice',
       node: counterNodeId(runtime),
@@ -236,7 +237,7 @@ describe('R4 — applyCommand / op', () => {
 describe('R4 — export / validate', () => {
   it('16. exportLegacy() returns an object with template, content, clientConfig', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const exported = (runtime as any).exportLegacy()
     expect(typeof exported).toBe('object')
     expect(exported.template).toBeDefined()
@@ -246,7 +247,7 @@ describe('R4 — export / validate', () => {
 
   it('17. validateExport("legacy", exportLegacy()) → { valid:true, censusMatch:true }', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const exported = (runtime as any).exportLegacy()
     const verdict = (runtime as any).validateExport('legacy', exported)
     expect(verdict.valid).toBe(true)
@@ -255,7 +256,7 @@ describe('R4 — export / validate', () => {
 
   it('18. validateExport of a malformed export → { valid:false }, never throws', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let verdict: { valid: boolean }
     expect(() => {
       verdict = (runtime as any).validateExport('legacy', { template: null, content: 'garbage', clientConfig: null })
@@ -265,7 +266,7 @@ describe('R4 — export / validate', () => {
 
   it('19. H6 — validateExport("bogus", {a:1}) → { valid:false }, never throws', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     let verdict: { valid: boolean }
     expect(() => {
       verdict = (runtime as any).validateExport('bogus', { a: 1 })
@@ -275,7 +276,7 @@ describe('R4 — export / validate', () => {
 
   it('20. validateExport validates against a THROWAWAY graph — the live census is unchanged', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const before = runtime.renderedHtmlResult().census
     const exported = (runtime as any).exportLegacy()
     ;(runtime as any).validateExport('legacy', exported)
@@ -296,8 +297,8 @@ describe('R5 — teardown (C3/C4)', () => {
     // root element rather than the graph's own serialization. Re-pinned to the
     // contract `tests/runtime-host.test.ts`'s own teardown row asserts on the
     // BOOTSTRAPPED drive (`:157`/`:160`): mount empty, graph root-only.
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const census = (runtime as any).teardown()
     expect(census.inTree).toBe(1)
     // the root stays IN THE GRAPH (inTree === 1) while the MOUNT holds nothing:
@@ -317,7 +318,7 @@ describe('R5 — teardown (C3/C4)', () => {
     //   (b) the cycle-1 state captured and COMPARED with the cycle-2 state, so
     //       a later cycle that mounted anything again is caught.
     // THE DRIVE, named (it is the drive this row — and row 21 — actually use):
-    // `new Runtime({mount, envelope})` → `loadEnvelope(demoEnvelope())` with NO
+    // `new Runtime({mount, envelope})` → `loadEnvelope(demoEnvelopeWithContents())` with NO
     // `bootstrap()`. MEASURED on that drive: after the load the mount holds 1
     // engine-emitted direct child (the root); cycle-1 teardown → childCount 0 /
     // `innerHTML === ''` / census inTree 1; cycle-2 → the SAME state (so
@@ -325,8 +326,8 @@ describe('R5 — teardown (C3/C4)', () => {
     // drive of `tests/mount-invariant-guard.test.ts` row `M-19`, where cycle 1
     // mounts the root and cycle 2 does not).
     const mount = mountEl()
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     // precondition: the load really rendered, so the teardown below has
     // something to remove (an already-empty mount would make the row vacuous).
     expect(mount.children.length).toBe(1)
@@ -351,14 +352,14 @@ describe('R5 — teardown (C3/C4)', () => {
 
   it('23. H2 — after teardown, a destroyed node cssId does not resolve (throws /unresolved target/)', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     ;(runtime as any).teardown()
     expect(() => runtime.nodeState({ kind: 'cssId', cssId: 'counter' })).toThrow(/unresolved target/)
   })
 
   it('24. H2 — after teardown, listTargets().nodes contains NO authored child ids', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     ;(runtime as any).teardown()
     const ids = runtime.listTargets().nodes.flatMap((n) => [n.cssId, n.propsId])
     for (const child of ['counter', 'inc', 'dec', 'echo-input', 'echo-out']) {
@@ -370,14 +371,14 @@ describe('R5 — teardown (C3/C4)', () => {
 describe('R6 — id-index resolution (A5)', () => {
   it('25. nodeState({kind:"cssId", cssId:"counter"}) → nodeId equals the counter nodeId', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const state = runtime.nodeState({ kind: 'cssId', cssId: 'counter' })
     expect(state.nodeId).toBe(counterNodeId(runtime))
   })
 
   it('26. a destroyed node id does not resolve via the index', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const dec = runtime.listTargets().nodes.find((n) => n.cssId === 'dec')
     if (!dec) throw new Error('dec node not found')
     const result = (runtime as any).applyCommand({ kind: 'destroy', node: dec.nodeId })
@@ -387,7 +388,7 @@ describe('R6 — id-index resolution (A5)', () => {
 
   it('27. listTargets().nodes includes only in-tree, not-destroyed nodes with authored fields', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const nodes = runtime.listTargets().nodes
     expect(nodes.length).toBeGreaterThan(0)
     for (const n of nodes) {
@@ -428,18 +429,18 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
   //    inside a `children` array cannot be addressed by its `css.id`. **THIS RE-GRAIN CHECKED THAT ALTERNATIVE BEFORE TAKING
   //    THE INDEX**: the resolver consults no node's `css.id` on any segment, so there is no id-addressed spelling for this
   //    row to adopt and the index is re-taken instead. The next sibling moves it again, and deriving the path from
-  //    `demoEnvelope()` by id is named as debt rather than taken here (this re-grain moves the indices and nothing else) —
+  //    `demoEnvelopeWithContents()` by id is named as debt rather than taken here (this re-grain moves the indices and nothing else) —
   //    **the debt stands.**
   it('29. codeGet("template.root.children[0].children[4].children[3].children[0].children[1].children[2]") → a defined value', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const res = (runtime as any).codeGet('template.root.children[0].children[4].children[3].children[0].children[1].children[2]')
     expect(res.value).toBeDefined()
   })
 
   it('30. codeGet("") → { path:"", value: the whole envelope }', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const res = (runtime as any).codeGet('')
     expect(res.path).toBe('')
     expect((res.value as { template?: { root?: unknown } }).template?.root).toBeDefined()
@@ -447,7 +448,7 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('31. codeSet("template.root.hooks", ["theme","user"]) → { ok:true, wrote:[...] } and codeGet equals it', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const res = (runtime as any).codeSet('template.root.hooks', ['theme', 'user'])
     expect(res.ok).toBe(true)
     expect(res.wrote).toEqual(['theme', 'user'])
@@ -456,7 +457,7 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('32. codeCreate("template.root.hooks", "accent") when hooks = ["theme"] → { ok:true, appendedAt:1 } and array is ["theme","accent"]', () => {
     const runtime = freshRuntime()
-    const env = demoEnvelope() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
+    const env = demoEnvelopeWithContents() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
     env.template.root.hooks = ['theme']
     ;(runtime as any).loadEnvelope(env)
     const res = (runtime as any).codeCreate('template.root.hooks', 'accent')
@@ -467,13 +468,13 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('33. codeCreate("template.root", {...}) (a non-array path) → throws /not an array/', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(() => (runtime as any).codeCreate('template.root', {})).toThrow(/not an array/)
   })
 
   it('34. codeDelete("template.root.hooks", 1) → { ok:true, removed:"accent" } and array is ["theme","user"]', () => {
     const runtime = freshRuntime()
-    const env = demoEnvelope() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
+    const env = demoEnvelopeWithContents() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
     env.template.root.hooks = ['theme', 'accent', 'user']
     ;(runtime as any).loadEnvelope(env)
     const res = (runtime as any).codeDelete('template.root.hooks', 1)
@@ -484,7 +485,7 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('35. H5/F8 — codeDelete out-of-range (99) and negative (-1) throw /out of range/; array untouched', () => {
     const runtime = freshRuntime()
-    const env = demoEnvelope() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
+    const env = demoEnvelopeWithContents() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
     env.template.root.hooks = ['theme', 'accent']
     ;(runtime as any).loadEnvelope(env)
     expect(() => (runtime as any).codeDelete('template.root.hooks', 99)).toThrow(/out of range/)
@@ -494,7 +495,7 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('36. codeValidate() on a valid envelope → { valid:true, warnings:[...] }', () => {
     const runtime = freshRuntime()
-    ;(runtime as any).loadEnvelope(demoEnvelope())
+    ;(runtime as any).loadEnvelope(demoEnvelopeWithContents())
     const res = (runtime as any).codeValidate()
     expect(res.valid).toBe(true)
     expect(Array.isArray(res.warnings)).toBe(true)
@@ -511,7 +512,7 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('38. codeLoad() after a codeSet/codeCreate → re-derives the live graph: inTree > 1 and HTML contains counter', () => {
     const runtime = freshRuntime()
-    const env = demoEnvelope() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
+    const env = demoEnvelopeWithContents() as LegacyInitialData & { template: { root: { hooks?: string[] } } }
     env.template.root.hooks = ['theme']
     ;(runtime as any).loadEnvelope(env)
     ;(runtime as any).codeCreate('template.root.hooks', 'accent')
@@ -524,7 +525,7 @@ describe('R7 — code-CRUD (mcp-endpoint.md §4)', () => {
 describe('R8 — code-CRUD guards (A1 doc-load has no envelope)', () => {
   it('39. after load({kind:"doc", doc}), codeSet throws /no envelope/', () => {
     const runtime = freshRuntime()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     ;(runtime as any).load({ kind: 'doc', doc })
     expect(() => (runtime as any).codeSet('template.root.hooks', [])).toThrow(/no envelope/)

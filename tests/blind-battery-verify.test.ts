@@ -23,6 +23,7 @@ import {
 } from '../src/shared/path-fork-cycle.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { translateLegacy, serializeSlice } from 'provident-ssr'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 // THE FILE'S OWN BUDGET (`AN-18`, `AN-27`): every row here loads a depth-12 cycle envelope, and the harness's 5 s DEFAULT
 // is a budget mismatch rather than a claim — under a full parallel suite the load alone crosses it while the assertions
@@ -68,7 +69,7 @@ function slotPayload(env: any, layer: number, slot: string) {
 }
 
 function withEnvelope(): Runtime {
-  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
 }
 
 describe('B1 — the cycle-variant envelope (path-fork-cycle module)', () => {
@@ -159,7 +160,7 @@ describe('B1 — the cycle-variant envelope (path-fork-cycle module)', () => {
 describe('C1 — the MCP battery surface load paths (Runtime.load)', () => {
   it('10. load envelope → census.inTree>1, renderedHtml+ssrHtml contain counter, warnings array', () => {
     const r = withEnvelope()
-    const res = r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    const res = r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(res.census.inTree).toBeGreaterThan(1)
     expect(res.renderedHtml).toContain('counter')
     expect(res.ssrHtml).toContain('counter')
@@ -168,7 +169,7 @@ describe('C1 — the MCP battery surface load paths (Runtime.load)', () => {
 
   it('11. load({kind:"doc", doc}) → census.inTree > 1', () => {
     const r = withEnvelope()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     const res = r.load({ kind: 'doc', doc })
     expect(res.census.inTree).toBeGreaterThan(1)
@@ -176,7 +177,7 @@ describe('C1 — the MCP battery surface load paths (Runtime.load)', () => {
 
   it('12. load({kind:"commands"}) state-slice → rendered HTML contains >7<', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const counter = r.listTargets().nodes.find((n) => n.propsId === 'counter')!
     const res = r.load({
       kind: 'commands',
@@ -201,7 +202,7 @@ describe('C1 — the MCP battery surface load paths (Runtime.load)', () => {
 describe('B3 — op / export / validate / teardownResult', () => {
   it('15. op state-slice value 9 → status applied, renderedHtml contains >9<', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const counter = r.listTargets().nodes.find((n) => n.propsId === 'counter')!
     const res = r.op({
       kind: 'state-slice',
@@ -214,7 +215,7 @@ describe('B3 — op / export / validate / teardownResult', () => {
 
   it('16. export("legacy") → {export, census} with export.template defined, census.inTree>1', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const res = r.export('legacy')
     // TYPE-ONLY: `ExportResult.export` is typed `unknown` (src/shared/types.ts:119).
     expect((res.export as { template?: unknown }).template).toBeDefined()
@@ -223,7 +224,7 @@ describe('B3 — op / export / validate / teardownResult', () => {
 
   it('17. validate("legacy", export) → valid + censusMatch true; treeSigMatch is a signal (R3)', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const exported = r.export('legacy')
     const verdict = r.validate('legacy', exported.export)
     expect(verdict.valid).toBe(true)
@@ -236,7 +237,7 @@ describe('B3 — op / export / validate / teardownResult', () => {
 
   it('18. teardownResult → inTree 1 with an EMPTY renderedHtml (the mount holds no root)', async () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const res = await r.teardownResult()
     expect(res.census.inTree).toBe(1)
     expect(res.renderedHtml).not.toContain('counter')
@@ -262,11 +263,11 @@ describe('B4 — SSR survives a graph reload (R13 stale-adapter regression)', ()
   it('20. SSR survives two graph reloads (R13 stale-adapter regression)', () => {
     const r = withEnvelope()
     // first demo load
-    const one = r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    const one = r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(one.ssrHtml.length).toBeGreaterThan(0)
     expect(one.ssrHtml).toContain('counter')
     // second demo load — must NOT collapse (the SSRFragmentAdapter is recreated)
-    const two = r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    const two = r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(two.ssrHtml.length).toBeGreaterThan(0)
     expect(two.ssrHtml).toContain('counter')
   })
@@ -286,18 +287,18 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
   //    inside a `children` array cannot be addressed by its `css.id`. **THIS RE-GRAIN CHECKED THAT ALTERNATIVE BEFORE TAKING
   //    THE INDEX**: the resolver consults no node's `css.id` on any segment, so there is no id-addressed spelling for this
   //    row to adopt and the index is re-taken instead. The next sibling moves it again, and deriving the path from
-  //    `demoEnvelope()` by id is named as debt rather than taken here (this re-grain moves the indices and nothing else) —
+  //    `demoEnvelopeWithContents()` by id is named as debt rather than taken here (this re-grain moves the indices and nothing else) —
   //    **the debt stands.**
   it('21. codeGet("template.root.children[0].children[4].children[3].children[0].children[1].children[2]") → a defined value', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const got = r.codeGet('template.root.children[0].children[4].children[3].children[0].children[1].children[2]')
     expect(got.value).toBeDefined()
   })
 
   it('22. codeGet("") → {path:"", value: whole envelope}', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const got = r.codeGet('')
     expect(got.path).toBe('')
     // TYPE-ONLY: `CodeGetResult.value` is typed `unknown` (src/shared/types.ts:160).
@@ -308,7 +309,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('23. codeSet("template.root.hooks", ["theme","user"]) → ok, wrote; codeGet reflects', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const set = r.codeSet('template.root.hooks', ['theme', 'user'])
     expect(set.ok).toBe(true)
     expect(set.wrote).toEqual(['theme', 'user'])
@@ -317,7 +318,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('24. codeCreate("template.root.hooks","accent") on hooks=["theme"] → appendedAt 1, array [theme,accent]', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     r.codeSet('template.root.hooks', ['theme'])
     const cre = r.codeCreate('template.root.hooks', 'accent')
     expect(cre.ok).toBe(true)
@@ -327,13 +328,13 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('25. codeCreate("template.root", {}) (non-array) THROWS /not an array/', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(() => r.codeCreate('template.root', {})).toThrow(/not an array/)
   })
 
   it('26. codeDelete("template.root.hooks",1) on [theme,accent,user] → removed accent; [theme,user]', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     r.codeSet('template.root.hooks', ['theme', 'accent', 'user'])
     const del = r.codeDelete('template.root.hooks', 1)
     expect(del.ok).toBe(true)
@@ -343,7 +344,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('27. codeDelete out-of-range (99 and -1) THROWS /out of range/ and array untouched', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     r.codeSet('template.root.hooks', ['theme', 'user'])
     expect(() => r.codeDelete('template.root.hooks', 99)).toThrow(/out of range/)
     expect(() => r.codeDelete('template.root.hooks', -1)).toThrow(/out of range/)
@@ -352,7 +353,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('28. codeValidate() on a valid envelope → {valid:true, warnings:[...]}', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const v = r.codeValidate()
     expect(v.valid).toBe(true)
     expect(Array.isArray(v.warnings)).toBe(true)
@@ -360,7 +361,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('29. codeValidate({template:null, content:"garbage"}) → {valid:false}, never throws', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     let v: any
     expect(() => {
       v = r.codeValidate({ template: null, content: 'garbage' })
@@ -370,7 +371,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('30. codeLoad() after codeSet/codeCreate re-derives: inTree>1, rendered contains counter', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     r.codeSet('template.root.hooks', ['theme', 'accent'])
     const res = r.codeLoad()
     expect(res.census.inTree).toBeGreaterThan(1)
@@ -379,7 +380,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('31. code.load after code set/create: rendered+ssr BOTH non-empty and contain counter', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     r.codeSet('template.root.hooks', ['theme'])
     r.codeCreate('template.root.hooks', 'accent')
     const res = r.codeLoad()
@@ -391,7 +392,7 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
 
   it('32. codeSet("template.root.hooks",[]) after a {kind:"doc"} load THROWS /no envelope/', () => {
     const r = withEnvelope()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     r.load({ kind: 'doc', doc })
     expect(() => r.codeSet('template.root.hooks', [])).toThrow(/no envelope/)
@@ -416,7 +417,7 @@ describe('D1 — the battery host + runner (unit D)', () => {
     // userData load then an anon load again must not contaminate. The R8
     // plumbing is asserted by the userData lifecycle on the load path.
     const r = withEnvelope()
-    const env: any = demoEnvelope()
+    const env: any = demoEnvelopeWithContents()
     const anon = r.load({ kind: 'envelope', envelope: env })
     expect(anon.census.inTree).toBeGreaterThan(1)
     const user = r.load({ kind: 'envelope', envelope: env, userData: { username: 'alice' } })
@@ -428,7 +429,7 @@ describe('D1 — the battery host + runner (unit D)', () => {
 
   it('36. counter-inc handler dispatch returns non-empty results + non-empty dirtied (R7)', async () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const rep = await r.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click' })
     expect(rep.results.length).toBeGreaterThan(0)
     expect(rep.dirtied.length).toBeGreaterThan(0)
@@ -436,7 +437,7 @@ describe('D1 — the battery host + runner (unit D)', () => {
 
   it('37. code-CRUD over MCP in sequence, code.load re-derives (inTree > 1)', () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     r.codeGet('template.root.hooks')
     r.codeSet('template.root.hooks', ['theme', 'user', 'accent'])
     r.codeCreate('template.root.hooks', 'extra')
@@ -448,7 +449,7 @@ describe('D1 — the battery host + runner (unit D)', () => {
 
   it('38. teardown returns inTree 1 and root-only mount (no counter)', async () => {
     const r = withEnvelope()
-    r.load({ kind: 'envelope', envelope: demoEnvelope() })
+    r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const res = await r.teardownResult()
     expect(res.census.inTree).toBe(1)
     expect(res.renderedHtml).not.toContain('counter')

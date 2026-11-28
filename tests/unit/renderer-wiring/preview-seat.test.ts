@@ -12,7 +12,7 @@
 // no carve-out, and is meant to be able to fail — a green here is evidence about a battery, not a re-statement of one.
 //
 // THE HARNESS, AS §8 FIXES IT. A stub runtime answers `elementForNodeId` with an element double for EVERY node id
-// `demoEnvelope()` AUTHORS (minted lazily, one object per id, so the wiring's reads and the rows' `press()`/`moveAt()` speak
+// `demoEnvelopeWithContents()` AUTHORS (minted lazily, one object per id, so the wiring's reads and the rows' `press()`/`moveAt()` speak
 // to the SAME double) and `null` for anything else — so the source this harness models is the graph a boot renders, and a
 // handle the envelope gains needs no edit here (`app-layout`'s `menus-handle-drag`: the wiring went from ONE address to a
 // declared LIST, and a harness holding its own literal copy of that list would be the second answer the list deleted). It
@@ -36,7 +36,7 @@
 //     would need editing per handle — a row edited per handle is a row edited carelessly, and a list nobody re-reads is a
 //     list that stops measuring at its second entry. So the row reads the wiring's OWN per-declaration reading
 //     (`handles`), asserts each entry resolved to an ELEMENT and attached, and censuses the declaration against the handles
-//     `demoEnvelope()` AUTHORS — in both directions, with a control proving the census bites. It reds on a declared handle
+//     `demoEnvelopeWithContents()` AUTHORS — in both directions, with a control proving the census bites. It reds on a declared handle
 //     that fails to resolve, on one that resolves to nothing, and on a declaration and an envelope that disagree.
 //     **⟶ RE-GRAINED FOR THE DECLARATION'S SECOND SUBJECT KIND** (`docs/L3/renderer-wiring/design-zone-handles.md` rev 1
 //     §3; the four authored strips): the list now carries PANE handles and ZONE strips, and **the KIND is expressed by the
@@ -82,9 +82,10 @@ import type { Runtime } from '../../../src/renderer/runtime.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID } from '../../../src/shared/view-shape.js'
 import { demoEnvelope, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID } from '../../../src/shared/demo-envelope.js'
 import menusModule from '../../../src/modules/menus/index.js'
+import { demoEnvelopeWithContents } from '../../demo-contents-fixture.js'
 
 /** **THE CENSUS'S TWO SIDES, BOTH DERIVED AND NEITHER A LITERAL.** The envelope's authored handle nodes are read off
- *  `demoEnvelope()`'s own DATA at module load, once, so `PS-1` compares the wiring's declaration against the tree a boot
+ *  `demoEnvelopeWithContents()`'s own DATA at module load, once, so `PS-1` compares the wiring's declaration against the tree a boot
  *  renders rather than against a second hand-kept copy of the same names — a copy would agree with a wrong list, which is
  *  `PM-1`'s idiom and its reason. */
 /** **THE MENUS PANE'S AUTHORED NODES, WHICH ARE THE MODULE'S NOW** (`S-26`): the census's second side is the AUTHORING's,
@@ -102,7 +103,7 @@ const DECLARED_PANE_DOMAIN: readonly string[] = [
   ...(menusModule.capabilities.panes ?? []).map((pane) => pane.paneId),
 ]
 
-const ENVELOPE_NODES: readonly unknown[] = [...envelopeNodesOf(demoEnvelope()), ...MENUS_NODES]
+const ENVELOPE_NODES: readonly unknown[] = [...envelopeNodesOf(demoEnvelopeWithContents()), ...MENUS_NODES]
 
 /** Every node id the envelope authors (`css.id` and `props.id`, deduplicated) — **THE GRAPH THIS FILE'S STUB ANSWERS FOR**:
  *  an id here is an element a boot renders, an id it does not carry is an element no boot renders. Read once and shared by
@@ -370,7 +371,7 @@ function seat(options: SeatOptions = {}): Seat {
   ;(globalThis as Record<string, unknown>)['window'] = { provident: { view, data } }
 
   /** **THE ELEMENT SOURCE IS THE ENVELOPE'S GRAPH AND NOT A LITERAL PAIR OF IDS.** A double is minted for every node id
-   *  `demoEnvelope()` AUTHORS — lazily, kept by id, so the wiring's reads and the rows' `press()`/`moveAt()` speak to the
+   *  `demoEnvelopeWithContents()` AUTHORS — lazily, kept by id, so the wiring's reads and the rows' `press()`/`moveAt()` speak to the
    *  SAME object — and an id the envelope does not author answers `null`, which is the `attach()`-refused arm `D-117` names.
    *  **WHY THE AUTHORED SET AND NOT A LIST HERE**: the wiring resolves its handles from `PANE_DRAG_HANDLES`, so a harness
    *  seeding its own hand-kept list would go stale at the SECOND handle and read as a wiring that resolved nothing — the
@@ -460,7 +461,7 @@ afterEach(() => {
 const flushed = (): Promise<void> => new Promise<void>((resolve) => { setTimeout(resolve, 0) })
 
 describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven through `startGutterAffordance`', () => {
-  it('PS-1 — **EVERY DECLARED HANDLE IS RESOLVABLE, AND THE DECLARATION IS THE ENVELOPE\'S — and a VALID OBSERVED MOVE then sends ONE `commitDrag(DEFAULT_PANE_ID, {size})` and NO `clearDrag`**: the declaration is read through the wiring\'s OWN per-entry reading (`handles`) and censused against the handles `demoEnvelope()` AUTHORS, so a third handle costs a line in the list and no edit in this row — while a declared handle that fails to resolve, one that resolves to NOTHING, and a list that disagrees with the envelope each red here by NAME. **BOTH SUBJECT KINDS ARE ADMITTED, AND THE KIND IS THE WIRING\'S OWN `subject` MEMBER** (`docs/L3/renderer-wiring/design-zone-handles.md` rev 1 §3): a `pane` entry\'s key is checked against `DECLARED_PANE_IDS` and a `zone` entry\'s against `DECLARED_ZONE_IDS`, so a pane entry naming a zone id — and a zone strip naming a pane — each red by name rather than passing on a key that merely looks like an address. The gesture clause is unchanged: the preview seam\'s `P4` arm is the WHOLE placement change, so the family is written once per observed move, naming the COMPOSITION\'s pane and the CLAMPED value the affordance computed — and an ending there would end the reading the move had just written', () => {
+  it('PS-1 — **EVERY DECLARED HANDLE IS RESOLVABLE, AND THE DECLARATION IS THE ENVELOPE\'S — and a VALID OBSERVED MOVE then sends ONE `commitDrag(DEFAULT_PANE_ID, {size})` and NO `clearDrag`**: the declaration is read through the wiring\'s OWN per-entry reading (`handles`) and censused against the handles `demoEnvelopeWithContents()` AUTHORS, so a third handle costs a line in the list and no edit in this row — while a declared handle that fails to resolve, one that resolves to NOTHING, and a list that disagrees with the envelope each red here by NAME. **BOTH SUBJECT KINDS ARE ADMITTED, AND THE KIND IS THE WIRING\'S OWN `subject` MEMBER** (`docs/L3/renderer-wiring/design-zone-handles.md` rev 1 §3): a `pane` entry\'s key is checked against `DECLARED_PANE_IDS` and a `zone` entry\'s against `DECLARED_ZONE_IDS`, so a pane entry naming a zone id — and a zone strip naming a pane — each red by name rather than passing on a key that merely looks like an address. The gesture clause is unchanged: the preview seam\'s `P4` arm is the WHOLE placement change, so the family is written once per observed move, naming the COMPOSITION\'s pane and the CLAMPED value the affordance computed — and an ending there would end the reading the move had just written', () => {
     const live = seat()
     const declared = live.started.handles
 
