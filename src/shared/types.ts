@@ -262,6 +262,10 @@ export interface ModuleCapabilities {
    *  address, a subscription at the crossing's `['tabs']`, and an action NAME as the stage (`docs/L3/store-tabs-record/
    *  tab-template.md` §2). The record's own six declarations and its `order` seat do not move for any of them. */
   templates?: readonly TabTemplateDeclaration[]
+  /** **The overlay's placeholder ids** (`S-21`, `C-8`): the pinned regions this module FILLS — each one of
+   *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`
+   *  whose `parent` is one of these carries the nodes, and they are merged into the isolated graph BEFORE its translation. */
+  placeholders?: readonly string[]
 }
 
 /** **ONE TAB TEMPLATE A MODULE DECLARES** (`S-19`, `C-5`; `docs/L3/store-tabs-record/tab-template.md` §2): FOUR members,

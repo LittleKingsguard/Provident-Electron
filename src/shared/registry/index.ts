@@ -180,12 +180,11 @@ export interface DeclarationCarrier {
   readonly capabilities: ModuleCapabilities
 }
 
-/** THE TWO DOMAIN MEMBERS THIS FILE DOES NOT TYPE YET (`U5`), read structurally so the projection exists before the
- *  interface does. **`groups` AND `panes` ARE TYPED NOW** — `S-8`'s member and `S-17`'s — so only `zones` and
- *  `placeholders` are widened here, and each drops to the typed member in the pass that types it (`C-4`'s widening rule). */
+/** THE ONE DOMAIN MEMBER THIS FILE DOES NOT TYPE YET (`U5`), read structurally so the projection exists before the
+ *  interface does. **`groups`, `panes`, `templates` AND `placeholders` ARE TYPED NOW** — `S-8`, `S-17`, `S-19` and `S-21`'s
+ *  members — so only `zones` is widened here, and it drops to the typed member in the pass that types it (`C-4`'s rule). */
 interface DomainCapabilities extends ModuleCapabilities {
   readonly zones?: readonly unknown[]
-  readonly placeholders?: readonly unknown[]
 }
 
 const stringIds = (raw: readonly unknown[]): string[] =>

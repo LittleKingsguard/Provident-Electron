@@ -40,7 +40,7 @@
 // @source eabf4c62fe382ad327e362872700106e460c15ebda1608142104025366069be8 src/renderer/module-client.ts
 // @source 4dc2969eb8db90ff9baff40e0c15dedfb460362cbf3dce4157e30b9e8c9ceed9 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source cb09092d0a305e654c52d1e6400bc6720e7c7d260d5bc505259ad86de12fe419 src/renderer/secure-panels.ts
+// @source 1414c7ead352bf27489974cc059878127be813a5237dde24cba1a14f2741dc57 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
@@ -50,8 +50,8 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source 9279f38ee2954ee9f5f87cf60a32ba5ae48546ba40375b06656281ce57bccee5 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
-// @source 71b03e77b507d0322183b0743daf2ecf79710c3c96ee8551980434679d996aa4 src/shared/registry/index.ts
-// @source aec02a29f5141193df1027fc2e62981b683266fff85fc956aa9e215e030b0400 src/shared/types.ts
+// @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
+// @source a59acb3313aaad6c2aa5469987b9d642db0bd1e9d2559fbf587b2bead4a7003f src/shared/types.ts
 // @source 6b239396e62f09b55499ceb19d0318298b01d725eb736851b6a49e0314b2cb39 src/shared/view-shape.ts
 // @end-sources
 // src/shared/gesture-session.ts

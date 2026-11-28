@@ -48,6 +48,7 @@ import type { ViewPaneGeometry, ViewThemeRecord, ViewZone } from '../main/view-r
 // registry's — computed in the renderer realm and handed here, never built here (`ASM-DR-4`, `ASM-SP-1`).
 import { FOUNDATION_GROUPS } from '../shared/types.js'
 import type { DeclarationCarrier, DeclarationRegistry } from '../shared/registry/index.js'
+import type { GraphContribution } from '../shared/module-contract.js'
 import type { ExclusionState as EXCLUSION_STATE } from '../main/security.js'
 // **THE SECURITY SHAPE'S TYPE — TYPE-ONLY**, on the `SecurityWriteReceipt` precedent above: the client that maintains the
 // shape (`src/renderer/security-client.ts`, `D-106`) is a renderer module and this import is erased at build, so no value of
@@ -314,7 +315,42 @@ const EXCLUSION_TOGGLE_BODY = `function (ctx) {
 /** The pane-graph envelope: the Security Settings pane + the Debug pane,
  *  authored as provident data. The group toggles are one node per group; their
  *  `data-on`/`data-group` props are refreshed by syncConfig on each refresh. */
-function paneEnvelope(roster: readonly GroupRow[]): LegacyInitialData {
+/** **A MODULE'S NODES ENTER THIS ENVELOPE UNDER A PINNED PLACEHOLDER AND NOWHERE ELSE** (`S-21`, `C-8`,
+ *  `docs/L3/secure-panels/placeholder-contribution.md` §2): a contribution's `parent` must be one of `PLACEHOLDER_IDS` and
+ *  its nodes are APPENDED as that node's children — the id's own `content`, `props` and `css` are the pane's paint's and
+ *  are never rewritten (`ASM-PC-3`, `D-129`). **THE MERGE RUNS BEFORE `translateLegacy`**, so the nodes are in the document
+ *  the supervisor registers; a contribution naming any other parent is a NAMED SKIP and adds nothing (`D-105`). */
+function appendContribution(node: Record<string, unknown> | null, parentId: string, nodes: readonly unknown[]): boolean {
+  if (node === null) return false
+  const props = node['props'] as { id?: unknown } | undefined
+  const css = node['css'] as { id?: unknown } | undefined
+  const id = typeof css?.id === 'string' ? css.id : props?.id
+  if (id === parentId) {
+    const held = node['children']
+    const children = Array.isArray(held) ? held : []
+    node['children'] = [...children, ...nodes]
+    return true
+  }
+  const children = node['children']
+  if (!Array.isArray(children)) return false
+  for (const child of children) {
+    if (child !== null && typeof child === 'object' && appendContribution(child as Record<string, unknown>, parentId, nodes)) return true
+  }
+  return false
+}
+
+/** The envelope's authored roots, as the walker's entry points (the template's root and every content payload's). */
+function envelopeRootsOf(envelope: LegacyInitialData): Record<string, unknown>[] {
+  const roots: Record<string, unknown>[] = []
+  const template = envelope.template as { root?: unknown } | undefined
+  if (template?.root !== null && template?.root !== undefined && typeof template.root === 'object') roots.push(template.root as Record<string, unknown>)
+  for (const payload of (envelope.content ?? []) as readonly { readonly content?: readonly unknown[] }[]) {
+    for (const root of payload.content ?? []) if (root !== null && typeof root === 'object') roots.push(root as Record<string, unknown>)
+  }
+  return roots
+}
+
+function paneEnvelope(roster: readonly GroupRow[], contributions: readonly GraphContribution[] = []): LegacyInitialData {
   const toggles = roster.map((row) => ({
     type: 'label',
     props: { id: `toggle:${row.id}`, 'data-group': row.id, 'data-on': 'false' },
@@ -540,6 +576,10 @@ export class SecurePanels {
        *  reading, never a default (`D-129`). */
       registry?: DeclarationRegistry
       carriers?: readonly DeclarationCarrier[]
+      /** **THE OVERLAY'S CONTRIBUTIONS** (`S-21`, `C-8`): graph data whose `parent` is one of `PLACEHOLDER_IDS`, merged into
+       *  the authored envelope BEFORE its translation. Absent composes the envelope alone — a realm that has heard of no
+       *  fill paints none (`ASM-SP-1`'s posture, one member over). */
+      contributions?: readonly GraphContribution[]
     },
   ) {
     this.mount = mount
@@ -553,7 +593,22 @@ export class SecurePanels {
     }
     this.scope = createIsolatedScope()
     const hub = createLinkHub()
-    const t = translateLegacy(paneEnvelope(this.roster), { hub, graphScope: this.scope })
+    // **THE PLACEHOLDER FILL, BEFORE THE TRANSLATION** (`S-21` §2, `ASM-PC-1`): a contribution lands under a PINNED id and
+    // nowhere else; one that names another parent — a pane id, an id no authored node carries — adds nothing and is NAMED
+    // (`D-105`). **A FILL ADDS CHILDREN AND REDEFINES NOTHING** (`ASM-PC-3`): the id's own `content`/`props`/`css` stay the
+    // pane's paint's, and the walker appends only under `children`.
+    const envelope = paneEnvelope(this.roster)
+    for (const contribution of opts?.contributions ?? []) {
+      if (!PLACEHOLDER_IDS.includes(contribution.parent)) {
+        console.warn(`[provident-renderer] placeholder: '${contribution.parent}' is not a pinned placeholder — the fill was skipped`)
+        continue
+      }
+      const landed = envelopeRootsOf(envelope).some((root) => appendContribution(root, contribution.parent, contribution.nodes))
+      if (!landed) {
+        console.warn(`[provident-renderer] placeholder: '${contribution.parent}' names no authored node — the fill was skipped`)
+      }
+    }
+    const t = translateLegacy(envelope, { hub, graphScope: this.scope })
     // RH-3 half (a) (G3 §2.5 items 1/2 — the pane-cap IDENTITY): the pane
     // Supervisor is built WITH `maxJournalLength` — the tier-4 operator's
     // setting, read ONCE at boot and passed in from the SAME snapshot the app
