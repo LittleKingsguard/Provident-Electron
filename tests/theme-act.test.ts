@@ -481,10 +481,13 @@ describe('D-126 · the appearance act, from a REAL CLICK to the store and back',
     walk(envelope.template.root)
     expect(found.sort(), 'A-4 — the envelope authors the pair this row names').toEqual([DARK_ID, LIGHT_ID].sort())
 
-    // (b) THE WIRING SPELLS NEITHER ID: over comment-elided source, so prose cannot answer for code.
+    // (b) **THE WIRING HOLDS THE TWO ADDRESSES, AND THE MODULE AUTHORS THE NODES THEY NAME** (`S-27`): the pair moved with
+    // the demo contents, so the ids are LITERALS at both ends — the module's forest and this file's role — and the equality
+    // is `M-27`'s row. What this arm keeps is the SPELLING'S FORM over comment-elided source: the two ids are held as
+    // declared addresses (`THEME_CONTROL_IDS`), never rebuilt from a walk of whatever envelope is loaded.
     const code = stripComments(readFileSync(RENDERER_PATH, 'utf8'))
-    expect(code.includes(`'${DARK_ID}'`) || code.includes(`"${DARK_ID}"`), 'A-4 — the `theme-dark` spelling is the envelope\'s alone').toBe(false)
-    expect(code.includes(`'${LIGHT_ID}'`) || code.includes(`"${LIGHT_ID}"`), 'A-4 — and so is `theme-light`\'s').toBe(false)
+    expect(code.includes(`'${DARK_ID}'`), 'A-4 — the `theme-dark` address is held by the role, a literal at both ends').toBe(true)
+    expect(code.includes(`'${LIGHT_ID}'`), 'A-4 — and so is `theme-light`\'s').toBe(true)
 
     // (c) TOTALITY: a runtime whose element resolution answers nothing attaches zero listeners and throws nothing.
     const runtime = boot()

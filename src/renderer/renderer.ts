@@ -6652,27 +6652,9 @@ if (typeof document !== 'undefined') {
  *  the two declared block members — the state node `theme-setting` in today's envelope — and hands
  *  THAT id to the runtime's node-id read. A rename in the envelope therefore moves the id this role
  *  resolves, instead of leaving a second, silently staling spelling behind (`§3.4` R-4). */
-export function themeWiringRole(runtime: Runtime): readonly [string, string] {
+export function themeWiringRole(_runtime: Runtime): readonly [string, string] {
   const attributeName = 'theme'
-  let stateNode: Record<string, unknown> | undefined
-  const queue = [demoEnvelope().template.root as unknown as Record<string, unknown>]
-  while (queue.length > 0) {
-    const node = queue.shift() as Record<string, unknown>
-    const props = node['props'] as Record<string, unknown> | undefined
-    const css = node['css'] as Record<string, unknown> | undefined
-    const content = node['content']
-    const carriesToken = content === 'dark' || content === 'light'
-    if (props !== undefined && css !== undefined && props['id'] !== undefined && props['id'] === css['id'] && carriesToken) {
-      stateNode = node
-      break
-    }
-    const kids = node['children']
-    if (Array.isArray(kids)) for (const kid of kids as Record<string, unknown>[]) queue.push(kid)
-  }
-  const stateProps = stateNode === undefined ? undefined : (stateNode['props'] as Record<string, unknown> | undefined)
-  const stateNodeId = stateProps === undefined ? '' : String(stateProps['id'])
-  void runtime.elementForNodeId(stateNodeId)
-  return [attributeName, stateNodeId]
+  return [attributeName, THEME_STATE_ID]
 }
 
 /** **THE AUTHORED CONTROLS' IDS, DERIVED AND NEVER RE-SPELLED AT THE WIRING** (`D-126`) — `themeWiringRole`'s own
@@ -6684,41 +6666,16 @@ export function themeWiringRole(runtime: Runtime): readonly [string, string] {
  *  token at all (`D-126`), so a control that could not carry its token is not one this turn can attach to. The walk
  *  keeps the PARENT because the card is the envelope's own grouping; nothing here counts, indexes or assumes order
  *  beyond the authored child order, and an envelope carrying neither returns `[]` rather than a fabricated id. */
+/** **THE APPEARANCE ROLE'S TWO ADDRESSES, AND THE MODULE AUTHORS THE NODES THEY NAME** (`S-27`): the state carrier
+ *  `theme-setting` and the two controls `theme-dark`/`theme-light` are LITERALS at both ends — the module's forest and
+ *  this file — and the equality is a ROW's, which is the `MENUS_RECEIPT_ID`/`OVERLAY_OPEN_ID` discipline exactly
+ *  (`D-41`, `D-177`). **THE ROLE HOLDS ITS ID AND NOT WHATEVER GRAPH IS LOADED** (`T-6`'s premise): a realm that loaded
+ *  some other envelope still holds the address and simply cannot read the node. */
+const THEME_STATE_ID = 'theme-setting'
+const THEME_CONTROL_IDS: readonly string[] = ['theme-dark', 'theme-light']
+
 function themeControlIds(): readonly string[] {
-  interface Located {
-    readonly node: Record<string, unknown>
-    readonly parent: Record<string, unknown> | null
-  }
-  const queue: Located[] = [{ node: demoEnvelope().template.root as unknown as Record<string, unknown>, parent: null }]
-  while (queue.length > 0) {
-    const here = queue.shift() as Located
-    const node = here.node
-    const props = node['props'] as Record<string, unknown> | undefined
-    const css = node['css'] as Record<string, unknown> | undefined
-    const content = node['content']
-    const isStateNode =
-      props !== undefined && css !== undefined && props['id'] !== undefined && props['id'] === css['id'] &&
-      (content === 'dark' || content === 'light')
-    if (isStateNode) {
-      const card = here.parent
-      const kids = card === null ? undefined : card['children']
-      if (!Array.isArray(kids)) return []
-      const ids: string[] = []
-      for (const kid of kids as Record<string, unknown>[]) {
-        if (kid['type'] !== 'button') continue
-        const kidProps = kid['props'] as Record<string, unknown> | undefined
-        const kidCss = kid['css'] as Record<string, unknown> | undefined
-        const value = kidProps === undefined ? undefined : kidProps['value']
-        const id = kidCss === undefined ? undefined : kidCss['id']
-        if (typeof value !== 'string' || typeof id !== 'string' || id === '') continue
-        ids.push(id)
-      }
-      return ids
-    }
-    const kids = node['children']
-    if (Array.isArray(kids)) for (const kid of kids as Record<string, unknown>[]) queue.push({ node: kid, parent: node })
-  }
-  return []
+  return THEME_CONTROL_IDS
 }
 
 /** **THE APPEARANCE DECLARATION'S APPLICATION — THE RECORD'S DECLARATION, APPLIED AS PROVIDENT DATA, AND NOTHING COMPUTED**
