@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 29): under its 60-line ceiling; **`S-26` IS LANDED** — the menus pane is a module, and the conversion found three defects its machinery needed
+# handover — 2026-11-28 (rev 30): under its 60-line ceiling; **`S-26` LANDED**, and **`S-27`'s shape is DECIDED (`D-328`)** — a `demo-contents` placeholder in the stage; its design is owed
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `S-27` (the demo contents become a module — same home, same shape), then `S-28` (the first subtraction, with `POST_CENSUS`/`AL-6`/`AL-7`
-re-read); beside them the three ANs this landing named (`AN-37`…`AN-39`), the move sources, and the standing rulings (the cap, the sink, `app-shell`'s boot-route rev).
+**Next, in order:** `S-27`'s **design page first** (`docs/L3/demo-contents/` does not exist), then its landing on `D-328`'s shape — the two pages under the authored
+`demo-contents` placeholder, `pane-a` moving with the gutter card; then `S-28`; beside them `AN-37`…`AN-40`, the move sources and the standing rulings.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 29): S-26 landed with its three defects and fixes, the readings re-taken, S-27/S-28 and the three ANs named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 30): S-26 landed with its three defects; S-27's shape decided by D-328 and its design page owed; S-28 and the four ANs named"}]}
 ```
