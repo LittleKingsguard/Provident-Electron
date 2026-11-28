@@ -1,4 +1,4 @@
-# handover — 2026-11-27 (rev 17): under its 60-line ceiling; `U2` complete, `U5` landed to its mechanisms — two call sites owed and named; `U6`/`U7` next
+# handover — 2026-11-27 (rev 18): under its 60-line ceiling; `U2` complete, `U5` landed to its mechanisms — two call sites owed and named; `U6`/`U7` next
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -35,10 +35,10 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 ## What is open, named not hidden
 
-- **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a module pane's five ids, the stage paint shows exactly one page,
-  and the placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s
-  app fill (the census carries ids, not nodes; a boot route or the isolated graph's second instant). **`U6`'s `S-22`/`S-24`/`S-25` is next**, then `U7`.
-  (component-scoped replacement). **`U7`** (`S-26`…`S-28`, acceptance; no `src/modules/`) is **last**, on the user's ordering.
+- **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
+  placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
+- **`U6` HAS BEGUN — `S-22` DESIGNED** (`RG-22`): a co-effect is not a requirement, the five kinds read the registry's five queries, three classes keep `unknown` distinct, and the dependent
+  index makes `S-24` affordable. **`S-22`'s landing next, then `S-24`** (its consumer, and the `addConstraint` inverse `S-19` owes), `S-25`; then `U7` (acceptance, last on your ordering).
 - **Reserved**: `M-16` (mode adoption's e2e), `M-18` (the composed pane census, now ungated on `U5`), `M-29` (parity, on an absent WASM host).
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
   says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 17): `U5` landed to its mechanisms with `CH-42`, the two owed call sites named with their owners, and `U6`'s three cells named as the next sub-unit"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 18): `U6`'s first cell designed (`RG-22`) with the classes, the index and the never-un-admit rule, `U5`'s two owed call sites restated, and `S-24` named as the consumer and `S-19`'s missing inverse"}]}
 ```
