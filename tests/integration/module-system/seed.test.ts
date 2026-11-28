@@ -1,0 +1,96 @@
+// tests/integration/module-system/seed.test.ts — `M-26-SEED`, the row `S-26`'s shape (a) files: the census seed
+// (`docs/L3/menus-module/design.md` §2, `D-326`). UNMARKED and GATING (`D-40`).
+//
+// WHY INTEGRATION (`D-324`): the seeder is a pure function over an injected store, and the artifact reader is a directory
+// walk. No boot, no process.
+//
+// **WHAT IT MEASURES.** A name the store lacks is written ONCE with its manifest's version; a name it holds is skipped and
+// its row is UNTOUCHED (a disabled or updated module is never re-seeded over); seeding twice changes nothing; a malformed
+// artifact is NAMED and the others still seed; and a missing artifact directory is an empty set, because a tree built
+// before any module exists is lawful.
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { readModuleArtifacts, seedModuleCensus, type SeedStore } from '../../../src/main/modules/seed.js'
+
+const dirs: string[] = []
+const scratch = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'provident-seed-'))
+  dirs.push(dir)
+  return dir
+}
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+/** A store whose `put` records — the two verbs the seeder narrows to, and nothing wider. */
+const storeWith = (held: readonly string[] = []): SeedStore & { readonly written: Map<string, { version: string; source: string }> } => {
+  const written = new Map<string, { version: string; source: string }>()
+  const rows = new Set(held)
+  return {
+    written,
+    get: (name) => (rows.has(name) ? { name } : undefined),
+    put: (record) => {
+      if (rows.has(record.name)) throw new Error(`seed: '${record.name}' already stands`)
+      written.set(record.name, { version: record.version, source: record.source })
+      rows.add(record.name)
+      return record
+    },
+  }
+}
+
+const artifact = (name: string, version = '1.0.0'): { name: string; source: string } => ({
+  name,
+  source: JSON.stringify({ name, version, capabilities: {} }),
+})
+
+describe('module-system · the census seed (`S-26` shape (a), `D-326`)', () => {
+  it('M-26-SEED(i) · A MISSING ROW IS SEEDED ONCE WITH ITS MANIFEST\'S VERSION; A STANDING ROW IS SKIPPED AND UNTOUCHED', () => {
+    const store = storeWith(['held-module'])
+    const answer = seedModuleCensus(store, [artifact('new-module', '2.1.0'), artifact('held-module')])
+    expect(answer.seeded, 'the absent name is written, the standing one is not').toEqual(['new-module'])
+    expect(answer.skipped, 'and the standing name is NAMED as skipped — never silently re-written').toEqual(['held-module'])
+    expect(store.written.get('new-module'), 'the version comes from the manifest, not a default').toEqual({
+      version: '2.1.0',
+      source: expect.stringContaining('"new-module"') as unknown as string,
+    })
+    expect([...store.written.keys()], 'and the held module is not in the write set').toEqual(['new-module'])
+  })
+
+  it('M-26-SEED(ii) · SEEDING TWICE CHANGES NOTHING — the second pass is all skips', () => {
+    const store = storeWith()
+    const artifacts = [artifact('alpha'), artifact('beta')]
+    expect(seedModuleCensus(store, artifacts).seeded).toEqual(['alpha', 'beta'])
+    const again = seedModuleCensus(store, artifacts)
+    expect(again.seeded, 'nothing is written a second time').toEqual([])
+    expect(again.skipped, 'and both are named as skipped').toEqual(['alpha', 'beta'])
+    expect(store.written.size, 'the write set is unchanged').toBe(2)
+  })
+
+  it('M-26-SEED(iii) · A MALFORMED ARTIFACT IS NAMED AND THE OTHERS STILL SEED — two reasons, both by name', () => {
+    const store = storeWith()
+    const answer = seedModuleCensus(store, [
+      { name: 'unparsable', source: '{ not json' },
+      { name: 'not-a-manifest', source: '["array"]' },
+      artifact('good'),
+    ])
+    expect(answer.refused, 'each refusal names the artifact and its own reason').toEqual([
+      { name: 'unparsable', reason: 'artifact-unparsable' },
+      { name: 'not-a-manifest', reason: 'artifact-not-a-manifest' },
+    ])
+    expect(answer.seeded, 'and the sound artifact beside them still seeded').toEqual(['good'])
+  })
+
+  it('M-26-SEED(iv) · THE ARTIFACT READER — a missing directory is lawful and empty; a present one reads `*.json` in order', () => {
+    expect(readModuleArtifacts(join(scratch(), 'no-such-dir')), 'a tree built before any module exists seeds nothing').toEqual([])
+    const dir = scratch()
+    writeFileSync(join(dir, 'b.json'), artifact('b').source)
+    writeFileSync(join(dir, 'a.json'), artifact('a').source)
+    writeFileSync(join(dir, 'notes.txt'), 'not an artifact')
+    mkdirSync(join(dir, 'sub.json'))
+    expect(readModuleArtifacts(dir).map((entry) => entry.name), 'only `*.json` FILES, sorted, the base as the name').toEqual(['a', 'b'])
+  })
+})

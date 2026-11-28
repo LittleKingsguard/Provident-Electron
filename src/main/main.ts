@@ -27,6 +27,7 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 // transport's dynamic half is the executor's PORT (`modulePort`). Nothing in this composition holds, constructs or
 // re-syncs a router: no import of `src/renderer/**` stands in this file at all (D-3, D-5; L1 §3 `S-5`).
 import {createModuleExecutor} from './modules/index.js'
+import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
@@ -738,6 +739,19 @@ async function main(): Promise<void> {
    *  executor AS A VALUE and logged, never fatal (D-105). **THE ORDER IS THE POINT**: the composition reads
    *  `activations()` at construction (`registerTools`'s dynamic arm), so a census activated after `new
    *  ProvidentMcpServer` would be listed only after the next re-publish — the gap this route closes. */
+  // **THE SHIPPED MODULES ARE SEEDED BEFORE THE CENSUS READS** (`S-26`'s shape (a), `D-326`; `S-28`'s subtraction route):
+  // `npm run build` emits one JSON manifest per module under `dist/modules/`, and each is written as ONE census row when the
+  // profile does not already hold it. **IDEMPOTENT BY NAME**: a standing row is skipped, so a disabled or updated module is
+  // never re-seeded over. A malformed artifact is NAMED and the boot continues (`D-105`).
+  {
+    const moduleDir = new URL('../modules', import.meta.url)
+    const artifacts = readModuleArtifacts(moduleDir.pathname)
+    const seeded = seedModuleCensus(moduleSurface, artifacts)
+    for (const refusal of seeded.refused) {
+      console.error(`[provident-main] module seed: '${refusal.name}' refused — ${refusal.reason}`)
+    }
+    if (seeded.seeded.length > 0) console.error(`[provident-main] module seed: ${seeded.seeded.join(', ')}`)
+  }
   const bootCensus = moduleSurface.status().loaded
     .map((name) => moduleSurface.get(name))
     .filter((record): record is ModuleRecord => record !== undefined)

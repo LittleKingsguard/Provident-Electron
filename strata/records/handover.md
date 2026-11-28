@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 27): under its 60-line ceiling; BOTH of `S-26`'s blocks are CLEARED — `U7`'s menus conversion is next, with no decision owed
+# handover — 2026-11-28 (rev 28): under its 60-line ceiling; the module HOME is decided and landed (`D-326`) — `S-26`/`S-27`/`S-28` are authoring moves now
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -37,9 +37,9 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 - **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
   placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
-- **`U6` IS LANDED COMPLETE; BOTH OF `S-26`'S BLOCKS ARE CLEARED** (`CH-47`, `CH-48`): the tab-template owner pass seats a template by its ROW, and the overlay's
-  second instant re-composes the isolated graph on a frame (`fillPlaceholders`, the journal's loss stated as structural). **No decision is owed.** What remains: `S-26`'s menus conversion, then
-  `S-27`/`S-28`, and the **move sources** (`S-24` §3) — named with three owners, still unraised.
+- **`U6` LANDED; `S-26`'s BLOCKS CLEARED; THE MODULE HOME DECIDED AND LANDED** (`CH-47`, `CH-48`, `CH-49`, `D-326`): `src/modules/<name>/index.ts` default-exports the
+  manifest, `scripts/build-modules.mjs` emits `dist/modules/<name>.json`, and the boot seeds the census idempotently before the read. **`S-26`/`S-27`/`S-28` are pure authoring moves now**,
+  with one hazard recorded (`admitSource` refuses the bare token `window`); the move sources (`S-24` §3) remain named and unraised.
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
   says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
   `mcp-server.ts:818` say so); **`app-shell`'s L2 rev** for the boot census route (`D-316`).
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 27): both of S-26's blocks cleared by CH-47 and CH-48, no decision owed, and what remains named \u2014 S-26's conversion, S-27/S-28, and the move sources"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 28): the module home decided and landed (D-326, CH-49), U7 reduced to authoring moves, the EISDIR defect and the window-token hazard recorded, and the move sources still named"}]}
 ```

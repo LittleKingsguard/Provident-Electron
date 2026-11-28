@@ -6683,6 +6683,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **THE NEGATIVE RESULT, KEPT SO IT IS NOT RE-DISCOVERED.** Capping the fork pool `8 → 4` was tried and **refuted**: back-to-back full runs measured **4 forks at 2,072 MB / 89.5 s** and **8 forks at 2,230 MB / 90.6 s**, with a third run at 1,715 MB — the spread is sampler and host noise, and **fewer forks means longer-lived V8 heaps, not a smaller steady state**. The pool therefore stays at eight, and the lever for memory is the boot count and the lock, not the worker count.
 
+## D-326 — A REAL MODULE'S SOURCE IS `src/modules/<name>/index.ts`, THE BUILD EMITS `dist/modules/<name>.json`, AND THE BOOT SEEDS THE CENSUS FROM IT
+
+**Status:** ACTIVE · **Date:** 2026-11-28 · **Source:** the user's architecture decision, taken because the tree had no precedent — `src/modules/` **did not exist** and every module exercised by `M-1`…`M-19` was an inline JSON manifest plus a client-source string built inside a test; **the shape is the USER's, chosen from three stated options**.
+
+**THE SHAPE.** A module's source is a TypeScript file whose **default export is its manifest** — `{name, version, capabilities, entry?, client?}` with the two halves as function STRINGS, the shape `src/main/modules/loader.ts:27` JSON-parses. `scripts/build-modules.mjs` bundles each one and writes **`dist/modules/<name>.json`**; `src/main/main.ts` seeds the census from those artifacts **before** the boot read (`D-316`'s route), through `seedModuleCensus`, which is **idempotent by name** — a standing row is skipped and never re-seeded over, so a module the operator disabled or updated survives a restart.
+
+**WHY JSON AND NOT A `.mjs`**: the loader `JSON.parse`s a module's `source`, so the artifact IS a manifest object; bundling to a JSON string keeps the type-check at the source and the wire shape at the artifact — one authoring, one contract. **AND NO MODULES IS NOT AN ERROR**: `src/modules/` absent or empty builds nothing and says so.
+
+**THE REJECTED SHAPES, AND WHY THE USER REFUSED THEM**: **(b)** the source as a string constant in `src/shared/` (the `demo-envelope` idiom) is cheapest and needs no build step, but it moves the pane's authoring only *within* the foundation's own files — which weakens the acceptance claim `U7` exists to make, and makes `S-28`'s subtraction meaningless; **(c)** operator-installed through `module.install` is truest to *"manual-UI only"* but turns the acceptance into a procedure rather than a shipped state.
+
+**WHAT THIS UNBLOCKS**: `S-26` becomes a **pure authoring move** (the menus pane's forest into `src/modules/menus/index.ts`), `S-27` the demo contents' the same way, and `S-28`'s subtraction is the census rows those seeds displace. **AND ONE MEASURED HAZARD IS RECORDED**: `admitSource` refuses the BARE token `window` anywhere in a module's text (`src/main/modules/admission.ts:39`), so a manifest whose content mentions that word is refused as `host-api-token` — an authoring constraint the landing must respect, not a defect.
+
 ```boundary-declared
-{"unit": "modularity", "layer": "L0", "module": null, "writes": [{"path": "strata/decisions.md", "d": "D-325", "why": "one row for this session's testing change: every live boot takes the lock (the file that did not was the 'several trees at once' shape), four boot facts share one session with the lock's own window as the nesting reason (9 -> 6 boots), the view-root restore hook and its tier-4 limit, and the refuted pool cap with both figures"}]}
+{"unit": "modularity", "layer": "L0", "module": null, "writes": [{"path": "strata/decisions.md", "d": "D-326", "why": "the user's architecture decision recorded: src/modules/<name>/index.ts default-exporting the manifest, the build emitting dist/modules/<name>.json, and the boot's idempotent seed; the two rejected shapes and their costs; and the measured 'window' token hazard"}]}
 ```
