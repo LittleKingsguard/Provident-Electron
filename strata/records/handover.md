@@ -1,4 +1,4 @@
-# handover — 2026-11-27 (rev 19): under its 60-line ceiling; `U5` landed to its mechanisms and `U6`'s `S-22` is LANDED — `S-23`/`S-24` next
+# handover — 2026-11-27 (rev 20): under its 60-line ceiling; `U5` landed to its mechanisms, `U6`'s `S-22`/`S-23` LANDED — `S-24`/`S-25` next
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -37,9 +37,9 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 - **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
   placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
-- **`U6`: `S-22` LANDED** (`CH-43`): the co-effect classification and its dependent index are pure functions over handed facts — `unknown` kept the modules kind's alone,
-  `unsatisfied` outranking it, the index over a map in admission order, and `activationOf` that never un-admits. **`S-23` (the inverse — the observer `S-22` needs and `S-19`'s
-  missing half) then `S-24`** (this answer's consumer), `S-25`; then `U7`.
+- **`U6`: `S-22`/`S-23` LANDED** (`CH-43`, `CH-44`): the co-effect classification and its dependent index are pure functions over handed facts (`unknown` kept the modules
+  kind's alone, activation that never un-admits), and the inverse table releases per module with the throw as a value and `unlisten` as a listener's verb. **`S-19`'s owed call site is
+  now UNBLOCKED; next `S-24`** (the classification's consumer and the table's), `S-25`; then `U7`.
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
   says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
   `mcp-server.ts:818` say so); **`app-shell`'s L2 rev** for the boot census route (`D-316`).
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 19): `S-22` landed (`CH-43`) with the pure classification and index, and `S-23` named as the observer and `S-19`'s missing half before `S-24`"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 20): `S-23` landed (`CH-44`) with the table, the release and the pinned verb, `S-19`'s call site named as unblocked, and `S-24` named as the consumer"}]}
 ```
