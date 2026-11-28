@@ -12,7 +12,7 @@ import { createRegistry, declarationsOf } from '../shared/registry/index.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
-import type { PaneDeclaration, RpcRequest, RpcReply, TabsRecordRow } from '../shared/types.js'
+import type { PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
 import { createViewClient, type ViewClient, type ViewClientReading, type ViewSubscription, type ViewWriteOutcome } from './view-client.js'
@@ -270,6 +270,84 @@ function drivePageDisplay(runtime: TabsPageRuntime | null, nodeId: string, shown
   } catch {
     return 'threw'
   }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// THE STAGE PAINT (`S-20`, `docs/L3/renderer-wiring/stage-paint.md`) — ONE SEAT, THE ACTION TABLE'S ONLY DOOR
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+/** **A TEMPLATE'S STAGE, RESOLVED ONCE AT THE COMPOSITION INSTANT** (`S-20` §2, `ASM-SP2`): the template's `stage` is an
+ *  ACTION NAME, the action table is the one host-side name→function door (`C-10`), and the action answers the authored
+ *  page's node id. **RESOLVED AT COMPOSITION AND NOT AT EVERY PAINT**: a module's closure is called once, its answer held
+ *  here, and the paint is a table read — a call per delivery would put a module's function in the delivery's path, which
+ *  `C-3`'s containment exists to keep out. A miss is a VALUE naming the template's key (`D-105`). */
+export interface StageRefusal {
+  readonly subject: string
+  readonly reason: 'template-stage-unresolved' | 'template-stage-not-a-page'
+}
+
+/** The stage table and its refusals, composed once by `startModuleShape`'s turn. */
+export function composeStageTable(
+  router: CapabilityRouter,
+  templates: readonly TabTemplateDeclaration[],
+): { readonly stages: ReadonlyMap<string, string>; readonly refused: readonly StageRefusal[] } {
+  const stages = new Map<string, string>()
+  const refused: StageRefusal[] = []
+  for (const template of templates) {
+    const action = router.actions().find((entry) => entry.name === template.stage)
+    if (action === undefined) {
+      refused.push({ subject: template.key, reason: 'template-stage-unresolved' })
+      continue
+    }
+    let answer: unknown
+    try {
+      answer = action.fn(undefined as never)
+    } catch {
+      refused.push({ subject: template.key, reason: 'template-stage-not-a-page' })
+      continue
+    }
+    if (typeof answer !== 'string' || answer === '') {
+      refused.push({ subject: template.key, reason: 'template-stage-not-a-page' })
+      continue
+    }
+    stages.set(template.key, answer)
+  }
+  // **THE TABLE IS HELD BY THE INSTANT THAT COMPOSED IT** (`ASM-SP2`): the paint reads a table, never a module's function.
+  heldStages = stages
+  return { stages, refused }
+}
+
+/** **THE STAGE TABLE THE REALM HOLDS** — written by the composition's turn and read by the paint. Empty is a state: a
+ *  realm with no template holds no stage, and the landing page answers as it always has (`ASM-SP3`). */
+let heldStages: ReadonlyMap<string, string> = new Map()
+
+/** **THE SEAT'S CENSUS** (`stagePagesOf`): the two foundation pages plus every held stage page — the hide-arm walks it, so
+ *  a page the seat knows is hidden when another shows. */
+function stagePagesOf(): readonly string[] {
+  const pages = new Set<string>([TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID])
+  for (const page of heldStages.values()) pages.add(page)
+  return [...pages]
+}
+
+/** **THE STAGE'S ONE PAINT** (`S-20` §2): the active tab's template resolves to its authored page, that page shows and
+ *  every OTHER page in the seat hides — one `state-slice` per page, the same shape `drivePageDisplay` uses. **NO MINT**:
+ *  this writes `css.style` and composes nothing (`D-129`). A reading with no single active tab, or one whose key holds no
+ *  stage, answers `null` and leaves the caller's landing/error arm exactly as it stood (`ASM-SP3`). */
+export function driveStageDisplay(
+  reading: TabsClientReading,
+  runtime: TabsPageRuntime | null,
+): { readonly shown: string | null; readonly status: string | null } {
+  if (reading.status !== 'committed') return { shown: null, status: null }
+  const activeIds = reading.witness.landing.activeIds
+  if (activeIds.length !== 1) return { shown: null, status: null }
+  const shown = heldStages.get(activeIds[0]) ?? null
+  if (shown === null) return { shown: null, status: null }
+  let status: string | null = null
+  for (const page of stagePagesOf()) {
+    const answer = drivePageDisplay(runtime, page, page === shown)
+    if (page === shown) status = answer
+  }
+  return { shown, status }
 }
 
 export function driveTabsLandingPage(reading: TabsClientReading, runtime: TabsPageRuntime | null): TabsPagesReading {
@@ -2073,6 +2151,8 @@ async function main(): Promise<void> {
   const paneDeclarations = censusRows.flatMap((row) =>
     (row.capabilities?.panes ?? []).map((pane) => ({ module: row.name, pane })),
   )
+  /** The tab templates the stage table resolves (`S-20`): the census rows' own, carried beside the carriers. */
+  const templateDeclarations = censusRows.flatMap((row) => row.capabilities?.templates ?? [])
   const panels = panesMount
     ? new SecurePanels(panesMount, {
       maxJournalLength,
@@ -2134,7 +2214,7 @@ async function main(): Promise<void> {
         const answer = moduleRouter.registerModule(frame.module, frame.client)
         if (!answer.registered) return
         if (answer.withdrawn.length > 0) runtime.withdraw(answer.withdrawn)
-        const install = startModuleShape(runtime, moduleRouter, frame.module, paneDeclarations)
+        const install = startModuleShape(runtime, moduleRouter, frame.module, paneDeclarations, templateDeclarations)
         console.info(`[provident-module] shape: standing ${JSON.stringify(install.standing)}, added ${JSON.stringify(install.added)}, skipped ${JSON.stringify(install.skipped)}, actions ${install.actions}, withdrawn ${JSON.stringify(answer.withdrawn)}`)
       },
       fire: (handle, entry) => { moduleRouter?.fire(handle, entry) },
@@ -2231,6 +2311,7 @@ export function startModuleShape(
   router: CapabilityRouter,
   installed?: string,
   paneDeclarations: readonly { readonly module: string; readonly pane: PaneDeclaration }[] = [],
+  templates: readonly TabTemplateDeclaration[] = [],
 ): ModuleShapeInstall {
   const composed = composeModuleGraph(runtime, router)
   const actions = installModuleActions(runtime, router, installed)
@@ -2250,6 +2331,12 @@ export function startModuleShape(
         if (entry !== undefined) installPaneCollapseHandler(runtime, entry.collapseId)
       }
       startPaneMove(runtime)
+    }
+  }
+  if (templates.length > 0) {
+    const table = composeStageTable(router, templates)
+    for (const refusal of table.refused) {
+      console.error(`[provident-renderer] template stage: '${refusal.subject}' refused — ${refusal.reason}`)
     }
   }
   if (composed.changed) reDriveModuleShapePaints(runtime)
@@ -4950,6 +5037,13 @@ function holdTabsReading(reading: TabsClientReading, runtime: Runtime | null): v
   // above the declaration already claimed — "`tabsPagesReading` is what the drive made of the LAST
   // READING" — and it makes the two statements about a read one pair rather than a pairing and a copy.
   tabsPagesReading = driveTabsLandingPage(tabsClientReading, runtime)
+  // **AND THE STAGE'S TURN — ONE MORE IN THIS BODY** (`S-20` §2, `ASM-SP4`): the active tab's template resolves to its
+  // authored page and that page shows while the seat's others hide. It runs AFTER the landing/error arms so a stage page
+  // wins the seat without a second driver, and a reading with no resolved stage changes nothing (`ASM-SP3`).
+  const stage = driveStageDisplay(tabsClientReading, runtime)
+  if (stage.shown !== null && stage.status !== 'applied') {
+    console.error(`[provident-renderer] stage: '${stage.shown}' could not be shown (status=${String(stage.status)}), so the seat keeps the landing page`)
+  }
 }
 
 /** THE ONE SITE — called from `main()` as its last statement, never awaited (see above). ONE read and ONE registration,

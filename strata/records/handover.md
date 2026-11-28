@@ -1,4 +1,4 @@
-# handover — 2026-11-27 (rev 14): under its 60-line ceiling; `U2` complete and `U5` designed to `S-20` — `S-18`/`S-19` landed, `S-21` the last of `U5`
+# handover — 2026-11-27 (rev 15): under its 60-line ceiling; `U2` complete, `S-17`/`S-18`/`S-20` landed and `S-19` in part — `S-21` is the last of `U5`
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -35,9 +35,9 @@ The unit's own: boundary **10/10**, `M-7`/`M-8`/`M-9` green, `MF-1`…`MF-5`, `R
 
 ## What is open, named not hidden
 
-- **`U2` COMPLETE; `U5`: `S-17`/`S-18` LANDED, `S-19` IN PART, `S-20` DESIGNED** (`CH-37`, `CH-39`, `CH-40`, `RG-20`): the composed census answers a module pane's five ids,
-  the tab-template point declares and judges its four (its owner call site still owed, `addConstraint` = `S-23`), and the stage paint is designed — one display seat, the action table as
-  the only door, `holdTabsReading`'s own body as the driver. **`S-20`'s landing, then `S-21`** (the last of `U5`), `U6`, `U7`.
+- **`U2` COMPLETE; `U5`: `S-17`/`S-18`/`S-20` LANDED, `S-19` IN PART** (`CH-37`, `CH-39`, `CH-40`, `CH-41`): the composed census answers a module pane's five ids, the stage
+  paint resolves a template's page through the action table and shows exactly one, and the tab-template point's owner call site is still owed (`addConstraint`, `S-23`).
+  **`S-21` IS THE LAST OF `U5`** (the overlay's placeholder route, `M-21`); then `U6`, `U7`.
   (component-scoped replacement). **`U7`** (`S-26`…`S-28`, acceptance; no `src/modules/`) is **last**, on the user's ordering.
 - **Reserved**: `M-16` (mode adoption's e2e), `M-18` (the composed pane census, now ungated on `U5`), `M-29` (parity, on an absent WASM host).
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 then `U6`'s `S-22`/`S-24`/`S-25`; then `U7`; beside them the cap ruling, the sink, `app-shell`'s boot-route rev, and the two splits.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 14): `S-20` designed (`RG-20`) with the seat/action/fallback shape and the driver's one body, `S-19`'s owed half restated, and `S-21` named as the last of `U5`"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"the page under its 60-line ceiling (rev 15): `S-20` landed (`CH-41`) with the composition-held table, `S-19`'s owed half restated, and `S-21` named as the last of `U5`"}]}
 ```
