@@ -96,17 +96,19 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(bodyIdForPane('pane-module')).toBe('pane-module-body')
     // THE TWO CENSUS ACTS COUNT IT: the collapse install walks the grown census, and the move census finds the grip and the
     // drop named `<grip>-<zone>` (the envelope's own convention, `paneMoveGripNodeOf`).
-    expect(installPaneCollapse(runtime).controls, 'the foundation\'s two controls plus the module\'s one (`S-26` retired the menus pane\'s)').toBe(3)
-    expect(startPaneMove(runtime).grips, 'and the foundation\'s two grips plus the module\'s one').toBe(3)
+    expect(installPaneCollapse(runtime).controls, 'the foundation\'s ONE control plus the module\'s one (`S-26`/`S-27` retired the menus and stage panes\' controls)').toBe(2)
+    expect(startPaneMove(runtime).grips, 'and the foundation\'s one grip plus the module\'s one').toBe(2)
   })
 
-  it('M-18(ii) · THE FOUNDATION\'S LITERALS ARE UNMOVED AND WIN — a contribution\'s node naming `pane-a` does not displace `gutter-pane`', () => {
-    const shadow = paneForest('pane-a', 'top')
-    boot({ parent: 'pane-menus', nodes: [shadow] })
-    composePaneCensus(routerOver({ parent: 'pane-menus', nodes: [shadow] }), [])
-    expect(nodeIdForPane('pane-a'), 'the foundation\'s spelled literal answers, not the contribution\'s node').toBe('gutter-pane')
-    expect(headIdForPane('pane-a')).toBe('gutter-head')
-    expect(bodyIdForPane('pane-a')).toBe('gutter-body')
+  it('M-18(ii) · THE FOUNDATION\'S LITERALS ARE UNMOVED AND WIN — a contribution\'s node naming `pane-inspector` does not displace its literal', () => {
+    // **`pane-a` AND `pane-menus` LEFT THE FOUNDATION'S LITERALS WITH THEIR MODULES** (`S-26`/`S-27`); the arm's subject is
+    // the read ORDER (`foundation ?? composed`), and `pane-inspector` is the one pane that still holds a spelled literal.
+    const shadow = paneForest('pane-inspector', 'top')
+    boot({ parent: 'pane-inspector', nodes: [shadow] })
+    composePaneCensus(routerOver({ parent: 'pane-inspector', nodes: [shadow] }), [])
+    expect(nodeIdForPane('pane-inspector'), 'the foundation\'s spelled literal answers, not the contribution\'s node').toBe('pane-inspector')
+    expect(headIdForPane('pane-inspector')).toBe('inspector-head')
+    expect(bodyIdForPane('pane-inspector')).toBe('inspector-body')
   })
 
   it('M-18(iii) · A PANE WITH NO CONTAINER REDS BY NAME AND NONE OF THE FIVE IS GUESSED — the arm every other arm rests on', () => {
