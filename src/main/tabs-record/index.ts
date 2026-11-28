@@ -27,7 +27,7 @@ import { types } from 'node:util'
 import { storeCreate } from 'provident-storeroom'
 import type { TriggerPair } from 'provident-storeroom'
 import { TABS_LANDING_ENTRY_ID } from '../../shared/tabs-landing.js'
-import type { TabsRecordRow } from '../../shared/types.js'
+import type { TabTemplateDeclaration, TabsRecordRow } from '../../shared/types.js'
 
 type Store = ReturnType<typeof storeCreate>
 /** The store handle this module works over, named so the surface can declare it without re-deriving the package's type. */
@@ -1435,6 +1435,80 @@ export function tabsConstraintDeclarations(getStore: () => Store | null): readon
  *  `TABS_RECORD_TIER`, which every write and read of this file drives. */
 export function tabsDeclaredRoots(): readonly { readonly address: readonly string[]; readonly tier: typeof TABS_RECORD_TIER }[] {
   return [{ address: TABS_RECORD_ADDRESS, tier: TABS_RECORD_TIER }]
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// THE TAB-TEMPLATE POINT (`S-19`, `docs/L3/store-tabs-record/tab-template.md`) — FOUR DECLARATIONS, ONE OWNER
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+/** **THE RECORD'S OWN SEATS, SPELLED ONCE** (`S-19` §2, `C-5`): the members this module's six declarations and its reader
+ *  seat from. A template keying one of these would be a second author on a foundation leaf, which is `C-5`'s own
+ *  refusal — so the admission asks this list and not a pattern. */
+export const TAB_RECORD_SEATS: readonly string[] = ['order', LANDING_ENTRY_KEY]
+
+/** One template's refusal, a VALUE naming its subject (`D-105`, `tab-template.md` §3). */
+export interface TabTemplateRefusal {
+  readonly status: 'refused'
+  readonly reason: 'template-key-owned' | 'template-constraint-not-own' | 'template-listener-not-crossing' | 'template-stage-unresolved'
+  readonly subject: string
+}
+
+const sameAddress = (a: readonly (string | number)[], b: readonly (string | number)[]): boolean =>
+  a.length === b.length && a.every((part, at) => part === b[at])
+
+/** **THE ADMISSION** (`tab-template.md` §3, `ASM-TT-5`): the rules that need the record's seats, the crossing's address and
+ *  the realm's published action names, judged where those three can be asked — and every judgement a value, never a throw.
+ *  **THE FOUR ARE JUDGED IN ONE PASS AND A REFUSED TEMPLATE IS NOT ADMITTED AT ALL** (`ASM-TT-2`): there is no half. */
+export function admitTabTemplates(
+  templates: readonly TabTemplateDeclaration[],
+  options: {
+    readonly seats?: readonly string[]
+    readonly crossing?: readonly (string | number)[]
+    readonly published?: readonly string[]
+  } = {},
+): { readonly admitted: readonly TabTemplateDeclaration[]; readonly refused: readonly TabTemplateRefusal[] } {
+  const seats = options.seats ?? TAB_RECORD_SEATS
+  const crossing = options.crossing ?? TABS_RECORD_ADDRESS
+  const admitted: TabTemplateDeclaration[] = []
+  const refused: TabTemplateRefusal[] = []
+  const held = new Set<string>()
+  for (const template of templates) {
+    if (seats.includes(template.key) || held.has(template.key)) {
+      refused.push({ status: 'refused', reason: 'template-key-owned', subject: template.key })
+      continue
+    }
+    if (template.constraint !== undefined) {
+      const own = TABS_RECORD_ADDRESS.length + 1
+      const address = template.constraint.address
+      const underOwnKey = address.length >= own
+        && TABS_RECORD_ADDRESS.every((segment, at) => address[at] === segment)
+        && address[TABS_RECORD_ADDRESS.length] === template.key
+      if (!underOwnKey) {
+        refused.push({ status: 'refused', reason: 'template-constraint-not-own', subject: template.key })
+        continue
+      }
+    }
+    if (template.listener !== undefined && !sameAddress(template.listener.address, crossing)) {
+      refused.push({ status: 'refused', reason: 'template-listener-not-crossing', subject: template.key })
+      continue
+    }
+    if (options.published !== undefined && !options.published.includes(template.stage)) {
+      refused.push({ status: 'refused', reason: 'template-stage-unresolved', subject: template.key })
+      continue
+    }
+    held.add(template.key)
+    admitted.push(template)
+  }
+  return { admitted, refused }
+}
+
+/** **THE OWNER'S INSTANTIATION** (`ASM-TT-1`): the admitted keys appended to `order` in admission order, each once — the
+ *  module contributes the FACT and the record's owner performs the write, because `['tabs', 'order']` is this module's leaf
+ *  and never a module's (`C-5`). A key already named keeps its seat: an instantiation never re-orders what a person did. */
+export function templateKeysInOrder(order: readonly string[], keys: readonly string[]): readonly string[] {
+  const next = [...order]
+  for (const key of keys) if (!next.includes(key)) next.push(key)
+  return next
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════

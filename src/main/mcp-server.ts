@@ -12,7 +12,7 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import {z} from 'zod'
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
-import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, PaneConstraintDeclaration, PaneDeclaration} from '../shared/types.js'
+import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, PaneConstraintDeclaration, PaneDeclaration, TabTemplateDeclaration} from '../shared/types.js'
 import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed} from './security.js'
 // **THE MODULE REGISTRY'S INTERFACE LIVES HERE NOW (D-81, 2026-11-02).** It stood in `module-store.ts`
 // — the raw-`fs` registry module, deleted with the Q-5 arm that was its only reader (`D-78`'s second
@@ -369,7 +369,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; hooks?: unknown; transforms?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown }
+    type Raw = { tools?: unknown; hooks?: unknown; transforms?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -446,12 +446,49 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
       for (const refusal of heldPanes.refused) {
         console.error(`[provident-mcp] pane declaration '${refusal.subject}' refused — ${refusal.reason}`)
       }
+      // **THE TAB-TEMPLATE POINT** (`S-19`, `docs/L3/store-tabs-record/tab-template.md` §3): the four members kept BY SHAPE
+      // here and admitted by `admitTabTemplates` where the record's seats, the crossing's address and the realm's action
+      // names can be asked (`D-323`'s parse/admission split). A template with no key or no stage is refused BY NAME and
+      // the module still installs (`ASM-TT-2`: a template is admitted whole, and half of one is nothing).
+      const templatesOf = (v: unknown): { templates: TabTemplateDeclaration[]; refused: { reason: 'template-key-undeclared' | 'template-stage-unresolved'; subject: string }[] } => {
+        const templates: TabTemplateDeclaration[] = []
+        const refused: { reason: 'template-key-undeclared' | 'template-stage-unresolved'; subject: string }[] = []
+        if (!Array.isArray(v)) return { templates, refused }
+        for (const entry of v) {
+          if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+            refused.push({ reason: 'template-key-undeclared', subject: '(non-object)' })
+            continue
+          }
+          const held = entry as { key?: unknown; stage?: unknown; constraint?: unknown; listener?: unknown }
+          const key = typeof held.key === 'string' && held.key !== '' ? held.key : ''
+          if (key === '') {
+            refused.push({ reason: 'template-key-undeclared', subject: '(no key)' })
+            continue
+          }
+          if (typeof held.stage !== 'string' || held.stage === '') {
+            refused.push({ reason: 'template-stage-unresolved', subject: key })
+            continue
+          }
+          const template: { key: string; stage: string; constraint?: PaneConstraintDeclaration; listener?: ModuleListenerDeclaration } = { key, stage: held.stage }
+          const constraint = constraintsOf(held.constraint === undefined ? undefined : [held.constraint])
+          const listener = listenersOf(held.listener === undefined ? undefined : [held.listener])
+          if (constraint !== undefined && constraint.length > 0) template.constraint = constraint[0]
+          if (listener !== undefined && listener.length > 0) template.listener = listener[0]
+          templates.push(template)
+        }
+        return { templates, refused }
+      }
+      const heldTemplates = templatesOf(c.templates)
+      for (const refusal of heldTemplates.refused) {
+        console.error(`[provident-mcp] tab template '${refusal.subject}' refused — ${refusal.reason}`)
+      }
       return {
         ...(strArr(c.tools) ? { tools: strArr(c.tools) } : {}),
         ...(strArr(c.hooks) ? { hooks: strArr(c.hooks) } : {}),
         ...(strArr(c.transforms) ? { transforms: strArr(c.transforms) } : {}),
         ...(groups === undefined ? {} : { groups }),
         ...(heldPanes.panes.length > 0 ? { panes: heldPanes.panes } : {}),
+        ...(heldTemplates.templates.length > 0 ? { templates: heldTemplates.templates } : {}),
       }
     }
     return {}

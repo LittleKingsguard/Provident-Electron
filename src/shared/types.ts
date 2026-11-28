@@ -258,6 +258,27 @@ export interface ModuleCapabilities {
    *  API owns plus the two arrays of `S-1` declarations PLACED on it. Before `S-17` this member was read structurally by
    *  `declarationsOf` and kept by no parser, so a module's pane declarations never reached the census at all. */
   panes?: readonly PaneDeclaration[]
+  /** **The tab-template point's module half** (`S-19`, `C-5`): one entry per template — a key, a constraint at ITS OWN
+   *  address, a subscription at the crossing's `['tabs']`, and an action NAME as the stage (`docs/L3/store-tabs-record/
+   *  tab-template.md` §2). The record's own six declarations and its `order` seat do not move for any of them. */
+  templates?: readonly TabTemplateDeclaration[]
+}
+
+/** **ONE TAB TEMPLATE A MODULE DECLARES** (`S-19`, `C-5`; `docs/L3/store-tabs-record/tab-template.md` §2): FOUR members,
+ *  admitted whole — a key with no stage is a tab a person can open and cannot see, and a stage with no key is a builder
+ *  nothing addresses (`D-105`'s value-and-subject rule applied to a compound). */
+export interface TabTemplateDeclaration {
+  /** THE TAB KEY IT INSTANTIATES, minted in the module's own namespace. **IT IS NEVER WRITTEN INTO `order` BY THE MODULE**:
+   *  `['tabs', 'order']` is the record's leaf (`C-5`), so the record's own owner appends the key (`ASM-TT-1`). */
+  readonly key: string
+  /** An `S-1` declaration PLACED on the key: `{address, id, constraint}` at an address UNDER `['tabs', <key>]` and nowhere
+   *  else. A pair at `TABS_RECORD_ADDRESS` is the record's and is refused by name. */
+  readonly constraint?: PaneConstraintDeclaration
+  /** A SUBSCRIPTION at the crossing's own `['tabs']` — a subscriber adds no registration and no inverse (`C-5`). */
+  readonly listener?: ModuleListenerDeclaration
+  /** THE STAGE BUILDER'S NAME: an action the realm publishes (`ActionRecord.name`, `C-10`). **A NAME AND NEVER A BODY** —
+   *  the action table is the one host-side name→function door, and a body here would be a second door. */
+  readonly stage: string
 }
 
 /** ONE PANE A MODULE DECLARES (`S-17`, `C-9`; `docs/L3/module-system/pane-declaration.md` §2): `C-9`'s FIVE NOUNS as the
