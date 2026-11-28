@@ -31,6 +31,9 @@ const at = (relative: string): string => fileURLToPath(new URL(relative, import.
 
 const DOC = readFileSync(at('../../../docs/L3/store-tabs-record/signatures.md'), 'utf8')
 const DESIGN = readFileSync(at('../../../docs/L3/store-tabs-record/design.md'), 'utf8')
+/** **THE SPLIT PAGE** (`S-19`, `CH-40`): `signatures.md` is at its 150-line ceiling, so the tab-template point's four names
+ *  are transcribed there and the row below reads BOTH pages. A page that drops one reds, and a fifth export reds too. */
+const TEMPLATE = readFileSync(at('../../../docs/L3/store-tabs-record/tab-template.md'), 'utf8')
 
 /** One `## n. …` section's fenced `ts` block, verbatim, or `''` where the section carries none (D-45 arm (i)). */
 const blockOf = (doc: string, heading: string): string => {
@@ -90,7 +93,7 @@ describe('D-45 — the declaration blocks, checked against the modules they tran
   })
 
   it("C-2 — `src/main/tabs-record/index.ts`: the block's names equal the module's, on both sides of the type/value line — **RE-GRAINED FOR `D-219`: THE DRIFT IS NOW EMPTY BECAUSE THE PAGE TRANSCRIBES THE THREE NAMES**", () => {
-    const block = blockOf(DOC, '## 2. `src/main/tabs-record/index.ts`')
+    const block = blockOf(DOC, '## 2. `src/main/tabs-record/index.ts`') + blockOf(TEMPLATE, '## 7. The surface this page declares')
     expect(block.length, '§2 — the block must exist').toBeGreaterThan(0)
     // **THE DRIFT IS EMPTY, AND IT IS EMPTY FOR ONE REASON THIS ROW NAMES**: the propagation moved the module's declared
     // surface by three names — `createTabsDelivery` as a value and `TabsDelivery`/`TabsDeliveryEntry` as types — and

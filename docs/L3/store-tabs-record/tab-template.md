@@ -52,7 +52,36 @@
 - **`ASM-TT-4` — a template's constraint is a leaf under its own key, and the record's six stay six.** Rejected: gathering templates into the record's batch (the boot's list would grow per module, and the record's `order`/active judgements would judge values they do not own).
 - **`ASM-TT-5` — the parse/admission split is `S-17`'s, reused.** Rejected: a second admission idiom (two spellings of one rule, `D-129`).
 
-## 7. Debts this page does not discharge
+## 7. The surface this page declares — the names, transcribed
+
+- **THESE FOUR ARE THIS PAGE'S, AND `signatures.md` §2 CANNOT HOLD THEM**: that page is at its 150-line ceiling and `S-19`'s names are the split's (`D-1`). The transcription row reads BOTH pages (`tests/unit/store-tabs-record/signatures.test.ts` C-2, re-grained with this landing), so a fifth export still reds by name.
+
+```ts
+/** The record's own seats, spelled once: a template keying one is refused by name (`C-5`). */
+export const TAB_RECORD_SEATS: readonly string[]
+
+/** One template's refusal — a value naming its subject (`D-105`). */
+export interface TabTemplateRefusal {
+  readonly status: 'refused'
+  readonly reason: 'template-key-owned' | 'template-constraint-not-own' | 'template-listener-not-crossing' | 'template-stage-unresolved'
+  readonly subject: string
+}
+
+/** The admission: the four address rules in ONE pass, and a refused template is not admitted at all (`ASM-TT-2`). */
+export function admitTabTemplates(
+  templates: readonly TabTemplateDeclaration[],
+  options?: {
+    readonly seats?: readonly string[]
+    readonly crossing?: readonly (string | number)[]
+    readonly published?: readonly string[]
+  },
+): { readonly admitted: readonly TabTemplateDeclaration[]; readonly refused: readonly TabTemplateRefusal[] }
+
+/** The owner's instantiation: append the admitted keys in admission order, never re-order (`ASM-TT-1`). */
+export function templateKeysInOrder(order: readonly string[], keys: readonly string[]): readonly string[]
+```
+
+## 8. Debts this page does not discharge
 
 - **`docs/L2/store-tabs-record/interface.md` rev is OWED** (`D-1`'s split rule): its §1–§4 state the record's six and no template point, and they must say so in their own words.
 - **`src/shared/types.ts` is `ipc-contract`'s**: `ModuleCapabilities.templates?` and `TabTemplateDeclaration` are declared there and carried by this page.
@@ -61,5 +90,5 @@
 - **THE RECORD'S ADDITIVE CALL SITE IS OWED, AND IT IS THE HALF THE DESIGN'S CORE NEEDS**: `main.ts` must call an owner pass that appends the admitted keys to `order` after the census, and a template's own constraint must be registered post-boot through the store's `addConstraint` — the inverse `S-23` owns. **`M-19(ii)` measures the function and says so**; no arm claims the app writes a key. **`S-20` DOES NOT DEPEND ON THIS HALF**: the stage paint reads the action name, not `order`.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"store-tabs-record","writes":[{"path":"docs/L3/store-tabs-record/tab-template.md","d":"D-306","why":"this page, rev 2 \u2014 `S-19` landed in part: the declaration and parse, the admission's four rules, the owner's `templateKeysInOrder`, `M-19`'s four arms, and the owed call site stated as the remainder (`addConstraint` is `S-23`'s)"},{"path":"src/shared/types.ts","d":"D-306","why":"`ipc-contract`'s file, carried here: `ModuleCapabilities.templates` and `TabTemplateDeclaration` \u2014 four members, admitted whole, the stage a NAME","by":"L4"},{"path":"src/main/mcp-server.ts","d":"D-306","why":"`parseCapabilities`' template arm: the four members kept by shape, a template with no key or no stage DROPPED AND NAMED, and a module with no template yielding NO member","by":"L4"},{"path":"src/main/tabs-record/index.ts","d":"D-306","why":"`TAB_RECORD_SEATS`, `admitTabTemplates` (the four address rules in one pass) and `templateKeysInOrder` \u2014 the owner's instantiation, with the six declarations and one root unmoved","by":"L4"},{"path":"tests/integration/store-tabs-record/tab-template.test.ts","d":"D-306","why":"`M-19` FILED and green: the four members and the six/one-root unmoved, the owner's instantiation with a seat key and an off-key pair refused by name, the crossing-only subscription, and the stage name resolved against published actions","by":"L4"}]}
+{"unit":"modularity","layer":"L3","module":"store-tabs-record","writes":[{"path":"docs/L3/store-tabs-record/tab-template.md","d":"D-306","why":"this page, rev 2 \u2014 `S-19` landed in part: the declaration and parse, the admission's four rules, the owner's `templateKeysInOrder`, `M-19`'s four arms, and the owed call site stated as the remainder (`addConstraint` is `S-23`'s)"},{"path":"tests/unit/store-tabs-record/signatures.test.ts","d":"D-306","why":"`C-2`'s transcription reads BOTH pages \u2014 `signatures.md` \u00a72 is at the ceiling, so the tab-template point's four names are transcribed in this page's \u00a77 and the row unions them; a fifth export still reds by name","by":"L4"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-306","why":"the bundle is a BUILD PRODUCT (`D-118`): `types.ts` is one of its inputs, so a comment-level change there reds `DB-1` until the bundle is regenerated by its own `build.mjs` (45 inputs)","by":"L4"}]}
 ```
