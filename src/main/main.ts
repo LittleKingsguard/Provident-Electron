@@ -731,12 +731,23 @@ async function main(): Promise<void> {
     // `S-12`'s wire is the transport's; the channel's `pushRegistration` is the ONE sender (`C-15`).
     moduleChannel.pushRegistration(frame)
   }
+  /** **THE TRANSPORT'S ONE RE-PUBLICATION, LATE-BOUND** (`D-330`): the executor is constructed before the MCP server, and
+   *  the sink it calls is that server's `syncPublishedTools`. A holder, not a second wiring: the sink answers `undefined`
+   *  until the server stands, which is exactly the boot census's own instant (its activations precede the server and are
+   *  read by the construction). */
+  let publishDynamic: (() => void) | null = null
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
     sendRegistration,
     log: (line: string, detail?: unknown): void => {
       console.error(`[provident-main] module: ${line}`, detail)
+    },
+    // **THE ACTIVATION SINK** (`D-330`): every change to the activator set — an install, a deactivation, a move —
+    // re-publishes the live surface from the set, so a `disabled` row and a provision move take effect at their OWN
+    // instant instead of at an unrelated composition's.
+    onActivationChanged: () => {
+      publishDynamic?.()
     },
   }
   /** **THE ONE PORT THE TRANSPORT IS HANDED** — `install` is the delivery's activation, `activations()` the published names
@@ -838,6 +849,10 @@ async function main(): Promise<void> {
   // **AND `modulePort` REPLACES `router` ON THE SAME LINE** (`design.md` §2's two option rows): the transport's dynamic
   // half is the PORT and no router is passed, so no second source stands behind the composition (`ASM-1`).
   const mcp = new ProvidentMcpServer({ backend, transport, port, gate, moduleStore: moduleSurface, modulePort, dataSurface })
+  // THE SINK'S OTHER HALF (`D-330`): the ONE re-registration act, named at the site that owns the server.
+  publishDynamic = () => {
+    mcp.syncPublishedTools()
+  }
   // `§0A` item 1 (the `A-1` ruling) — NO RE-POINT IS OWED HERE ANY MORE. The landed `R-2` re-point
   // existed because the store consulted a reader `main` had to keep aimed at the LIVE server
   // (`mcp-server.ts`'s `get gate()`). Neither half of that exists now: the retired store is gone
@@ -985,18 +1000,24 @@ async function main(): Promise<void> {
       // WRITER CLASS 1 (§2.8 item 2) — the operator's `disabled` TOGGLE re-pointed to the
       // store's file tier (the single writer site for the disabled flag).
       moduleSurface.setDisabled(payload.name, payload.disabled === true)
-      // ═══ WHAT REPLACED `syncModuleRouter(moduleRouter, moduleSurface)` IS NOT A CALL, AND SAYING SO IS THE WHOLE OF
-      // THIS SITE'S CLAIM (`docs/L3/mcp-surface/design.md` §5's third caller; §2's RETIRE row) ═══
-      // The retired line re-synced a ROUTER from the census, so a disabled module's declared tools dropped out of a
-      // second table and out of the live server's set. **THERE IS NO SECOND TABLE NOW**: the published dynamic half IS
-      // the executor's `activations()`, read at every composition instant (`allowedToolNames`), and the census row this
-      // handler just wrote is a DIFFERENT store from the executor's registry — `ModuleHost.store` is the profile store,
-      // and neither `ModulePort` nor `ModuleHost` carries a deactivation sink (`design.md` §5; `docs/L2/module-system/
-      // interface.md` §11). So the toggle's whole act is the CENSUS write above, and a `disabled` row moves the live set
-      // at the NEXT composition instant and at no instant of this handler's: **the out-of-band activation/withdrawal sink
-      // is NAMED AND OWED by `module-system`'s page and this file mints none** (D-3, D-5). The answer below is therefore
-      // the census reading the realm paints, and it is unchanged — `module.list` and `status().loaded` are what a toggle
-      // is FOR, and both read the row this line just wrote.
+      // **THE ACT MOVES THE SET, AND THE SINK PUBLISHES IT** (`D-330`): `disabled` means WITHDRAWN from the executor (the
+      // row stays installed), so disabling is `deactivate` and re-enabling is an `install` from the row's own source —
+      // one activation path and its inverse. The executor's announcement re-publishes the live surface, so a disabled
+      // module's tools leave the listing AND refuse a call at this instant, not an unrelated composition's.
+      if (payload.disabled === true) {
+        modulePort.deactivate(payload.name)
+      } else {
+        const held = moduleSurface.get(payload.name)
+        if (held !== undefined) modulePort.install({ kind: 'source', source: held.source })
+      }
+      // ═══ THE SECOND TABLE IS STILL GONE, AND THE SINK NOW REPLACES THE CALL IT WAS OWED INSTEAD OF THE ROUTER ═══
+      // `syncModuleRouter(moduleRouter, moduleSurface)` used to re-sync a ROUTER from the census, so a disabled module's
+      // tools dropped out of a second table and out of the live server's set. **THERE IS NO SECOND TABLE**: the published
+      // dynamic half IS the executor's `activations()`, and the executor now ANNOUNCES every move of that set (`D-330`) —
+      // `ModuleHost.onActivationChanged` — which this file wires to the transport's ONE re-publication. So the toggle's act
+      // is the census write AND the executor act above, and the live set moves at THIS instant: a disabled module's tools
+      // leave the listing and refuse a call (`invoke` reads the standing map at the turn). The census reading the realm
+      // paints is unchanged — `module.list` and `status().loaded` are what a toggle is FOR, and both read the row above.
       console.error(`[provident-main] module '${payload.name}' ${payload.disabled === true ? 'disabled' : 'enabled'} in the census — no router re-sync stands: the executor's live set is activations(), and its out-of-band sink is OWED (S-5's third caller)`)
     }
     return moduleBridgeResult()

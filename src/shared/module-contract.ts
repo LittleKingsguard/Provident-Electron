@@ -213,6 +213,12 @@ export interface ModuleHost {
   readonly appVersion: () => string
   readonly sendRegistration: (frame: RegistrationFrame) => void
   readonly log: (line: string, detail?: unknown) => void
+  /** **THE ACTIVATION SINK** (`D-330`) — called after EVERY change to the activator set: an install's activations, a
+   *  `deactivate`, a move. The composition wires it to the transport's ONE re-publication (`syncPublishedTools`), so the
+   *  live surface follows the set **at its own instant** instead of an unrelated composition's. **OPTIONAL**, so a node
+   *  fixture with no transport stays lawful; **CONTAINED** by the executor, so a sink that throws is the host's own and
+   *  never loses the act it reports. */
+  readonly onActivationChanged?: () => void
 }
 
 /** `L2` §11's FIVE doors: `install`, `deactivate`, `activations` and `invoke` — THE DOOR, the ONE route by

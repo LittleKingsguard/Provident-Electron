@@ -967,10 +967,11 @@ export class ProvidentMcpServer {
    *  out of the SDK's registry AND out of this map, so the next registration is clean.
    *
    *  THREE CALLERS AND NO FOURTH (L2 §12; L1 §3 `S-5`): the `module.install`/`module.update` arm right after its
-   *  persisted row and its one activation; the re-gate's widen arm; and — NAMED AND OWED RATHER THAN DECLARED —
-   *  the port's own out-of-band activation delivery, for which no route exists at this head (neither
-   *  `ModulePort` nor `ModuleHost` carries a sink), so such an activation reaches the live set only at the NEXT
-   *  composition instant. `http` needs no re-registration and gets none: that transport builds a fresh server
+   *  persisted row and its one activation; the re-gate's widen arm; and **THE PORT'S OWN ACTIVATION SINK** (`D-330`) —
+   *  `ModuleHost.onActivationChanged`, which the executor calls after every change to its set and the composition wires
+   *  to this act. It was NAMED AND OWED before this ruling, so an out-of-band activation reached the live set only at
+   *  the NEXT composition instant; it now reaches it at its OWN. The three callers are the install arm, the re-gate and
+   *  the sink, and no fourth stands. `http` needs no re-registration and gets none: that transport builds a fresh server
    *  per POST from the current gate. */
   syncPublishedTools(): {readonly added: readonly string[]; readonly withdrawn: readonly string[]} {
     // (a) THE REGISTRY AXIS — the delta is computed and APPLIED here, in one place, so no caller can apply half

@@ -6715,5 +6715,27 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT THIS COSTS**: one new published name (`demo-contents`), the census re-read, and the pane declaration's move — `DECLARED_PANE_IDS` loses `DEFAULT_PANE_ID` at the landing and the module declares `{paneId: 'pane-a', head: 'gutter-head', body: 'gutter-body'}` with **no `zone`** (the stage), so `viewPanesPlaceholder`'s stage branch still answers the composed set. **THE DESIGN IS FILED** (`docs/L3/demo-contents/` rev 1), and `S-27` is a design+landing step (`D-1`): the landing was ATTEMPTED and measured 168 reds over 34 files — kept off `main` on `s27-wip`, because the demo contents carry the theme/echo/counter/tabs wirings that a module composition re-loads (`D-327`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"the pass's decisions: D-326 (the user's module home: src/modules/<name>/index.ts, dist/modules/<name>.json, the idempotent boot seed), D-327 (the composition's re-load re-binds the boot listeners per element; the module channel holds its messages until IPC_READY), and D-328 (S-27's attach point: an authored `demo-contents` placeholder in the stage, the stage keeping no id)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (the module home), D-327 (the re-load's re-bind and the channel's FIFO hold), D-328 (S-27's attach point), D-329 (the harness cap is a guideline), D-330 (the activation sink is the host's fifth member; disabled means withdrawn)"}]}
 ```
+
+## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
+
+**Status:** ACTIVE · **Date:** 2026-11-28 · **Source:** the user's ruling, taken on the question `strata/records/handover.md` had carried as a decision owed.
+
+**THE RULING.** A module's harness is **measured against** `50 + 10×N`, and it is **not** a hard stop. An author may exceed the figure where the excess is EARNED and NAMED: the count is re-taken, the reason stands beside it, and **no row reddens on the count alone**. **THE MEASUREMENT IS NOT REPEALED** — a harness that exceeds the figure without a stated reason is still a debt the record names; what ends is the reading that turns the number into a veto.
+
+**ITS FIRST INSTANCE IS THE ONE THE DEBT NAMED**: `docs/L2/module-system/interface.md` at `N = 15` counts `246` lines against `50 + 10×15 = 200`, and `docs/L1/bundle-boot-seam.md` had already argued that a *product* battery is evidence and does not count as a module's harness. Both readings stand; under this ruling neither is a stop.
+
+**WHAT IT DOES NOT TOUCH**: the page ceilings (brief 150, procedure 60, reference 60, register row 40) and the handover's 60-line ceiling are `D-1`'s and are **not** re-read here — this ruling is the harness cap's alone, and `strata-lint`'s per-class ceilings keep their enforcement.
+
+## D-330 — THE ACTIVATION SINK IS THE HOST'S FIFTH MEMBER, AND `disabled` MEANS WITHDRAWN
+
+**Status:** ACTIVE · **Date:** 2026-11-28 · **Source:** the user's ruling on the out-of-band sink, taken from the three shapes `D-329`'s pass put beside it; shape (A) chosen.
+
+**THE GAP IT CLOSES.** `ProvidentMcpServer.syncPublishedTools()` is the ONE re-publication of the live transport's dynamic surface, and its third caller was NAMED AND OWED: an activation or withdrawal outside `module.install` reached the surface only at the NEXT composition instant. Two faces: a `disabled` module the operator turned off stayed **listed and callable** (the census row and the executor's registry are two stores, `D-43`), and a provision move (`S-24`) could not take effect at its own instant.
+
+**THE SHAPE.** `ModuleHost` gains its FIFTH member, `onActivationChanged?: () => void`. The executor calls it **after every change to its activator set** — an install's activations (gated on the set's identity, so a no-op install announces nothing) and a successful `deactivate` — and the composition wires it to `syncPublishedTools()`. **OPTIONAL**, so a node fixture with no transport stays lawful; **CONTAINED**, so a sink that throws is logged as `activation-sink-threw` and never loses the act it reports. The executor's own surface is unmoved: the sink is what the host is GIVEN, not a sixth door.
+
+**AND `disabled` MEANS WITHDRAWN.** The toggle now writes the census row AND moves the executor: disabling is `modulePort.deactivate(name)`, re-enabling is an `install` from the row's own source — one activation path and its inverse. `status().loaded` already said so; this makes the live set agree with it at the toggle's own instant.
+
+**WHAT IT REPLACES, AND WHAT IT DOES NOT.** It replaces `syncModuleRouter`, the retired line that re-synced a second ROUTER table: the published dynamic half IS the executor's `activations()`, so one announcement is enough and no table is minted. It does not touch the gate: groups and the exclusion stay the invocation turn's, and `invoke` still reads the standing record at the turn, so a withdrawn name refuses by value. `M-29` measures the announcement, the lawful no-sink host and the contained throw.

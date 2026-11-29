@@ -1573,6 +1573,9 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // must carry its manifest's `capabilities`, found at `S-26`'s first boot. A later unit's declared artifact, excluded BY
   // NAME as `view-client.ts` above; the DENIED predicate and the `src/renderer/**` positive control are untouched.
   'src/main/modules/seed.ts', // `strata/decisions.md` D-326 — `M-26-SEED`, the module census's seed
+  // **ADDED 2026-11-28 (`D-330`)**: the executor's activation sink — the fifth host member's announcement. The `modularity`
+  // unit's declared artifact, excluded BY NAME as the seed above; the DENIED predicate is untouched.
+  'src/main/modules/index.ts', // `strata/decisions.md` D-330 — the executor's activation announcement
   // **⟶ ADDED 2026-11-03 (THE `F-9(b)` REPAIR, RE-GRAINED BY `D-93`): THE PURGE PASS'S OWN RENDERER PATHS.** The pass that
   //    deletes the renderer's frozen graph store (`strata/decisions.md` `D-78`/`D-93`) writes exactly five paths under
   //    `src/renderer/`: the four it DELETES (`store-core-graph.ts`, `store-graph-references.ts`, and the two store-shaped

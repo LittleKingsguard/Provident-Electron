@@ -30,6 +30,30 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   const records = new Map<string, ActiveRecord>()
   let order: readonly string[] = []
 
+  /** **THE ONE ANNOUNCEMENT** (`D-330`): every act that changes the activator set calls this once, after its write. It is
+   *  TOTAL — a host with no sink answers nothing, and a sink that throws is CONTAINED (the act it reports already
+   *  landed; a transport's refusal is not the module's). */
+  /** The activator set's IDENTITY for the announcement's gate: a name, its version and the tools it publishes. A no-op
+   *  install (the same name at the same version) leaves it unchanged, so nothing is republished. */
+  const activationKey = (): string =>
+    order
+      .filter((name) => records.has(name))
+      .map((name) => {
+        const record = records.get(name) as ActiveRecord
+        return `${name}\u0000${record.version}\u0000${[...record.tools].sort().join(',')}`
+      })
+      .join('\u0001')
+
+  const announce = (): void => {
+    const sink = host.onActivationChanged
+    if (sink === undefined) return
+    try {
+      sink()
+    } catch (error) {
+      host.log('activation-sink-threw', message(error))
+    }
+  }
+
   const rejected = (module: LoadedModule, refusal: Reasoned): ModuleVerdict => ({
     status: 'rejected',
     name: module.manifest.name,
@@ -44,6 +68,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   }
 
   const install = (delivery: ModuleDelivery): readonly ModuleVerdict[] => {
+    const before = activationKey()
     let loaded: readonly LoadedModule[]
     try {
       loaded = loadDelivery(delivery)
@@ -116,6 +141,11 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
 
     // THE ORDER IS THE RESOLVER'S ANSWER, and only what actually stands is in it.
     order = [...new Set(plan.order)].filter((name) => records.has(name))
+    // **THE SET MOVED — IN EITHER DIRECTION** (`D-330`): an install's activations (and any standing replacement's
+    // withdrawal) are announced once, after the order stands, so the published surface follows from ONE notification.
+    // **A NO-OP INSTALL ANNOUNCES NOTHING**: the same name at the same version with the same tools left the set where it
+    // stood, and republishing it would be a write nothing asked for.
+    if (activationKey() !== before) announce()
 
     // Every delivered name is answered by construction: a refused one above, an incoming one by the
     // loop. The assertion records that invariant rather than minting a refusal for an arm that cannot run.
@@ -132,6 +162,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     }
     records.delete(name)
     order = order.filter((standing) => standing !== name)
+    announce()
     return { status: 'deactivated', name }
   }
 

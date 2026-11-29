@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 33): under its 60-line ceiling; **`U7` IS COMPLETE** — `S-26`, `S-27` and `S-28` are landed, and the modularity unit's seven sub-units are closed
+# handover — 2026-11-28 (rev 34): under its 60-line ceiling; **`U7` COMPLETE** — `S-26`/`S-27`/`S-28` landed, and the activation sink (`D-330`) closes the `disabled` lag
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,155 passed / 2 skipped of 3,157 over 182 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,162 passed / 2 skipped of 3,164 over 184 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -39,9 +39,8 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
   pre-move sets by name in both directions; `M-28` measures the subtraction at the source level and names the live instruments. **THE THREE DEFECTS `S-26` FOUND ARE FIXED AND
   PINNED** (the seed's `capabilities`, the re-load's per-element re-bind, the channel's FIFO hold), and `S-27`'s lesson is `PR-12` (the composed domain on both seats). **THE MOVE
   SOURCES** (`S-24` §3) remain named and unraised; the three ANs (`AN-37`…`AN-39`) stand as named.
-- **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
-  says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
-  `mcp-server.ts:818` say so); **`app-shell`'s L2 rev** for the boot census route (`D-316`).
+- **Decisions**: the **harness cap is a GUIDELINE** (`D-329`, the count re-taken and an excess earned); the **activation sink is LANDED** (`D-330`: `onActivationChanged`, wired to
+  `syncPublishedTools`, and `disabled` now means withdrawn — the toggle deactivates/re-installs); and **`app-shell`'s L2 rev** for the boot census route (`D-316`) is that seat's.
 - **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`).
 
 ## Three habits, and the next acts in order
@@ -55,5 +54,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 `app-shell`'s boot-route rev). The seven sub-units are closed; nothing in `U7` is owed.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 33): U7 complete \u2014 S-26/S-27/S-28 landed, the three fixed defects and PR-12, M-28's source-level subtraction, and the remaining named work"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 34): U7 complete, the harness cap a guideline (D-329), the activation sink landed (D-330), and the remaining named work"}]}
 ```

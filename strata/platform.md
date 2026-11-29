@@ -34,9 +34,13 @@ Ceiling: 60 lines.
 
 ## 4. The harness cap, and the lint that computes it
 
-- A module's harness is capped at `50 + 10×N` with `N` the endpoint count its `modules.json` row
+- A module's harness is measured against `50 + 10×N` with `N` the endpoint count its `modules.json` row
   declares — MCP tools, routes, or a package's exported surface functions. The count is derived, and
-  an author who declares their own N is setting their own cap (D-1, `modules.md` §4).
+  an author who declares their own N is setting their own cap (D-1, `modules.md` §4). **IT IS A
+  GUIDELINE AND NOT A HARD STOP** (`D-329`, the user's ruling, 2026-11-28): a harness may exceed the
+  figure where the excess is EARNED and NAMED — the count is re-taken, the reason is written beside
+  it, and no row reddens on the count alone. `module-system`'s `246` at `N = 15` (`200`) is the
+  ruling's first instance.
 - `strata-lint` is the mechanism: it enforces ceilings per class (brief 150, procedure 60 or less,
   reference 60, register row 40), citation resolution, exemplar quarantine, statement-level
   provenance, state-file shape, envelope shape and module diff scope. It exits non-zero and the
@@ -58,3 +62,7 @@ Ceiling: 60 lines.
   outlive the work: **`layer`** is the layer last entered and says nothing about ownership after `close`
   (`secure-panels` reads `L4`); **`rebuildEligible`** is the script's answer at `streaks ≥ 3`; **`updated`** is
   when the state last changed, not the work.
+
+```boundary-declared
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/platform.md","d":"D-329","why":"§4 — the harness cap is a GUIDELINE, not a hard stop: the count is re-taken and an excess is earned and named; module-system's 246 at N=15 is the first instance"}]}
+```
