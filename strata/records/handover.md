@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 41): under its 60-line ceiling; `U7` complete, and **the documentation passes are closed** (`RG-25`: L2 rev 4, the two module interfaces filed, the stale marks corrected)
+# handover — 2026-11-29 (rev 42): under its 60-line ceiling; `U7` complete, the document passes closed, and **the registry's integration battery filed** (`CH-59`, `M-6b`)
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,172 passed / 2 skipped of 3,174 over 186 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,176 passed / 2 skipped of 3,178 over 187 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `AN-42` (a census flag, deferred until a roster row reads it), `AN-15`/`AN-16` (the splits), the registry's planned integration battery, the realm
-seam/parity (those seats'), and `app-shell`'s `AL-13`/boot-route rev (`D-316`, that seat's). The seven sub-units are closed; every other AN is closed, withdrawn or deferred.
+**Next, in order:** `AN-15`/`AN-16` (the ceiling splits), `AN-42` (a census flag, deferred until a roster row reads it), the realm seam/parity (those seats'), and
+`app-shell`'s `AL-13`/boot-route rev (`D-316`, that seat's). The seven sub-units are closed; the map's two remaining `planned` paths are the realm seam and the parity.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 41): the document passes closed (RG-25), AN-3/AN-35 marks corrected, and the remaining items named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 42): the registry's integration battery filed (CH-59), the document passes closed, and the remaining items named"}]}
 ```

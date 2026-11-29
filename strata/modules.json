@@ -175,10 +175,7 @@
         "tests/unit/declaration-registry/",
         "tests/integration/declaration-registry/"
       ],
-      "endpoints": 10,
-      "planned": [
-        "tests/integration/declaration-registry/"
-      ]
+      "endpoints": 10
     },
     {
       "name": "module-channel",
