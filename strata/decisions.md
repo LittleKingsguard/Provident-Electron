@@ -6798,8 +6798,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS:** a second dependency, one test-only Node resolver for the host's `.js`→`.ts` and `package.json` imports, and a process per parity arm. **WHAT IT DOES NOT DO:** it does not instantiate the arm in the renderer, does not add a `BrowserWindow` leg, and does not make the two arms co-resident — one store per host stands (`C-13`).
 
+## D-339 — THE `AL-13`…`AL-17` ALLOCATION IS THE USER'S, AND THE CREATION'S DELIVERY IS `AL-13`
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's answer to `AN-45` (*"Delivery gets AL-13"*), on the audit that had found three subjects at `AL-13` and two more already at `AL-14`.
+
+**THE ALLOCATION.** `AL-13` is **the creation's delivery reaching the realm** (`docs/L3/app-shell/delivery.md`; the row the handover named), `AL-14` **the collapse act's two arms** (`docs/L3/renderer-wiring/design-pane-collapse.md`), `AL-15` **the zone-commit route** (`docs/L3/renderer-wiring/design-zone-handles.md`), `AL-16` **the pane's status row**, and `AL-17` **the relocation drop**. **THE LAST TWO ARE THE AUDIT'S CORRECTION AND NOT A SECOND RULING**: `AL-14` was already carried by the status row in the collapse page and by the relocation row in `design-pane-relocation.md`, so the user's three choices stand and the two older claimants move to unused ids. No page invents a subject: the L1 page's §5 is the allocation's home, and the three L3 pages re-point in the same edit.
+
+**THE FILED ROW.** `tests/e2e/app-layout/app-layout.test.ts`'s `AL-13` shares the `skeleton` boot — a COLD profile, and no row before it writes — reads ONE `provident.get_rendered_html`, and asserts the first frame already carries each pane's creation figure (`100px` on the adjustable member, through the rendering's map for `pane-a` → `gutter-pane`) and the `layout-measured` carrier is non-empty and names each pane's figure. **IT IS THE ROW `AL-12`'S OWN COLD-BOOT SENTENCE LEFT TO IT**: a render stands only inside a delivery's turn, and the store's CREATION delivery is one (`D-219`, `D-220`, `D-316`). The battery's header and its boot-count sentence move to THIRTEEN rows; the boot count stays five.
+
+**WHAT IT COSTS:** one row and one cold boot shared with `AL-1`/`AL-2`/`AL-6`; the L1 page's §5 grows to `AL-17`; and the two older `AL-14` claimants are re-pointed. **WHAT IT DOES NOT TOUCH:** no `src/**` byte, no map path, no `endpoints` figure, and no `AL-14`/`AL-15` subject is merged — each row keeps its own claim and its own id.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-338: the module home, the re-load/channel, S-27's attach, the cap guideline, the sink, the move sources, the group rule, the sweep/watchdog, the split by owner, the L1 rows split, the inactive projection, and the WASM arm's adoption and parity"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-339: ... and D-339 (the AL-13..AL-17 allocation; AL-13's creation-delivery row filed)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

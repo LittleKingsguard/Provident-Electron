@@ -2,7 +2,8 @@
 // `docs/L1/app-layout.md` rev 5 §5 (`AL-1`..`AL-11`), one row each, plus **`AL-12`** — the row `D-203`/`D-204` named as
 // the instrument the corpus did not have and `D-216` fixed the shape of, which reads the layout's **COMPUTED** figures
 // out of an authored carrier (`docs/L3/renderer-wiring/design.md` rev 20 §4 `W1`–`W5`, `docs/L3/app-envelope/design.md`
-// rev 6 §2's `A-8`) — UNMARKED AND GATING (`tests/e2e/**` is never marked, `D-30`; authored after the rework sweep, `D-40`).
+// rev 6 §2's `A-8`), and **`AL-13`** — the creation's delivery reaching the realm on a COLD profile (`D-219`, `D-220`,
+// `D-316`; `docs/L3/app-shell/delivery.md`), which is the row `AL-12`'s own cold-boot sentence leaves to it — UNMARKED AND GATING (`tests/e2e/**` is never marked, `D-30`; authored after the rework sweep, `D-40`).
 //
 // WHAT THIS BATTERY EXISTS FOR. The unit's subject is the application's interface — a top-bar with the name at its
 // left and the tabs row in the strip, four fixed zones, a stage derived from the remainder, a tabs row that RENDERS
@@ -26,12 +27,12 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **FIVE BOOTS FOR TWELVE ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **FIVE BOOTS FOR THIRTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
 //
-//   · group `skeleton` — `AL-1`, `AL-2`, `AL-6`: `AL-1` and `AL-2` are READ-ONLY rows over one boot's own page, and
+//   · group `skeleton` — `AL-1`, `AL-2`, `AL-13`, `AL-6`: `AL-1`, `AL-2` and `AL-13` are READ-ONLY rows over one boot's own page, and
 //     `AL-6` stands LAST because since `D-232`'s un-greying it SPENDS that boot on the route's own answers (eighteen
 //     dispatches, `actAtItem`'s paragraph carries the measured cost). The two reads are therefore taken on a page no
 //     dispatch has touched, and nothing after `AL-6` reads this boot — the eleven admitted roles EXECUTE when they are
@@ -61,7 +62,7 @@
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
 //
-// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 12`, and the count is asserted at
+// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 13`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -857,7 +858,7 @@ const menuCount = (html: string): number => tagsOf(html).filter((tag) => tagHasC
  *  `AL-7`'s sweep), so a full sweep of the pane is eighteen dispatches + eighteen dump acts + eighteen rendered reads +
  *  eighteen transport asks. **OBSERVED ON EVERY RUN AT THIS HEAD**: `AL-6`'s row — one rendered read, the shape
  *  assertions and the whole eighteen-item sweep — `~1.25 s`; `AL-7`'s (the same sweep plus its `list_targets`
- *  census) `~1.9 s`; the battery's twelve rows `~8.5–8.9 s` over five boots. That is the price this file pays for a
+ *  census) `~1.9 s`; the battery's thirteen rows `~8.6–9.0 s` over five boots. That is the price this file pays for a
  *  split between the eleven and the seven that is MEASURED at the route instead of painted in the markup. */
 interface ItemAct { receipt: string; words: unknown[]; turns: number }
 const ITEM_SETTLE_TURNS_MAX = 14
@@ -1259,7 +1260,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: five boots, twelve rows ------------------------------------
+// ---- the groups: five boots, thirteen rows ----------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1325,8 +1326,8 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: five boots for twelve rows.
-  expect(bootCount, 'this battery makes FIVE boots for its twelve rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
+  // The count is a READING of this file's own economy, reported once: five boots for thirteen rows.
+  expect(bootCount, 'this battery makes FIVE boots for its thirteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
 })
 
 /** **THE RECORD'S OWN SHAPE, AS A WRITE THE `tabs` CROSSING ADMITS** (`D-63`, `D-181`): the two rows and the `order`
@@ -1580,6 +1581,62 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `actives or none is the declared failure mode (\`props.active\` rides the datum, \`D-205\`).`,
     ).toEqual(activeIds.map((tabId) => str(memberOf(memberOf(record, tabId), 'target')) ?? ''))
   }, ROW_MS)
+
+  it('AL-13 — the creation\'s delivery reaches the realm: a COLD first frame already carries the panes\' figures and a non-empty measured carrier', async () => {
+    // **THE ROW `AL-12`'S OWN SETUP SAYS A COLD READ MUST NOT MAKE** (`D-216`'s sentence, re-read by `AL-13`): the render is
+    // driven by listeners on the store, so a figure stands only inside a delivery's turn. **THE CREATION IS A DELIVERY
+    // TOO** (`D-219`, `D-220`): the store delivers at its own construction, the app arms the entries at that construction
+    // and flushes at readiness, so the panes and the pages are measured BEFORE any agent speaks. This row is that claim's
+    // instrument, and it stands on the `skeleton` boot because that boot's profile is COLD and no row before it writes.
+    // **WHAT REDS IT**: a queue armed before the realm stands, an entry whose listener is a no-op, or a paint that never
+    // reports — the first frame then carries an empty carrier, or panes with no figure, and the message says which.
+    const { booted } = await shared('skeleton')
+    const page = await renderedHtml(booted.client)
+    expect(
+      page.truncated,
+      `AL-13 PREREQUISITE — the rendered answer must carry the PAGE: a truncated answer (html length ${String(page.html.length)}) ` +
+        'would let the carrier\'s absence be the server\'s guard rather than the creation\'s delivery.',
+    ).toBe(false)
+    const html = page.html
+    const carrier = carrierText(html)
+    expect(
+      carrier,
+      `AL-13 — THE CREATION'S DELIVERY MUST HAVE MEASURED SOMETHING BEFORE THIS ROW SPEAKS (\`D-219\`, \`D-220\`): the authored ` +
+        `carrier \`${LAYOUT_MEASURED_ID}\` rendered as \`${carrier}\` on a COLD profile with no agent write. An empty ` +
+        'carrier is the declared red: the store\'s own creation delivery did not reach the realm, or the paint did not run.',
+    ).not.toBe(NO_CARRIER)
+    expect(carrier.length, 'AL-13 — and it must carry at least one measured figure, not the bare authored node').toBeGreaterThan(0)
+    // THE THREE PANES, each with the adjustable member the creation repair states at `DEFAULT_PANE_SIZE` (`D-191`/`D-192`):
+    // `pane-a` is the stage\'s and resolves through the rendering\'s map to `gutter-pane`; the other two are their own nodes.
+    const panes: readonly { readonly record: string; readonly node: string; readonly member: 'width' | 'height' }[] = [
+      { record: PANE_SIDEBARLESS, node: GUTTER_PANE_ID, member: 'height' },
+      { record: PANE_MENUS, node: PANE_MENUS, member: 'width' },
+      { record: PANE_INSPECTOR, node: PANE_INSPECTOR, member: 'width' },
+    ]
+    for (const pane of panes) {
+      const style = styleOf(html, pane.node)
+      expect(
+        style,
+        `AL-13 — the pane \`${pane.record}\` must render its node \`${pane.node}\` with a style: the creation repair states ` +
+          `both of its axes at \`DEFAULT_PANE_SIZE\`, and the paint writes the adjustable one (\`${pane.member}\`). The node ` +
+          'rendered no style attribute at all, so the figure is not in the markup and the carrier has nothing to measure.',
+      ).not.toBe(null)
+      expect(
+        styleDeclares(style, pane.member, '100px'),
+        `AL-13 — the pane \`${pane.record}\`'s adjustable figure must be the creation repair's \`100px\` on \`${pane.member}\`: ` +
+          `the markup read \`${String(style)}\`. A pane whose figure is absent or another value is a creation delivery that ` +
+          'did not reach the paint (the red `AL-12`\'s own cold-boot sentence leaves to this row).',
+      ).toBe(true)
+      const measured = measuredFigure(carrier, `${pane.record}.${pane.member}`)
+      expect(
+        measured,
+        `AL-13 — the carrier must MEASURE the pane \`${pane.record}\`'s \`${pane.member}\`: \`reportMeasuredFigures\` writes one ` +
+          '`id.property=value` pair per pane member the record states, so a missing subject is a paint that never reported it ' +
+          `(\`W1\`–\`W5\`). Carrier as read: ${trunc(carrier, 400)}`,
+      ).not.toBe(null)
+      expect(measured, `AL-13 — and the measurement must not be \`absent\`: the paint resolved the pane's node and read a figure`).not.toBe('absent')
+    }
+  })
 
   // **THIS ROW'S COUNT IS NINETEEN LANES AND EIGHTEEN ROLES, AND THAT IS THE ONE THING THE USER'S RULING MOVED IN IT**
   // (*"Make the 'Security & settings' button an element under the View menu instead"*): the overlay's opener is the
