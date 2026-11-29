@@ -2303,6 +2303,35 @@ async function main(): Promise<void> {
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
     })
     moduleChannel.start()
+    // **THE ROSTER'S INVERSE** (`AN-41`; `D-330`'s renderer half): a module the CENSUS stops loading — the operator's
+    // `disabled` toggle, a quarantine — is WITHDRAWN here at the change's own instant: its client records leave the
+    // router, its authored nodes leave the runtime, and its composed pane leaves the census. **NOTHING NEW IS PUBLISHED
+    // FOR IT**: the router's own `withdrawModule` answers the ids, `Runtime.withdraw` takes them back, and the same
+    // re-bind the composition uses follows the re-loaded document. Before this, a disabled module's pane stayed rendered.
+    const reconcileModuleCensus = async (): Promise<void> => {
+      if (moduleRouter === null) return
+      const reading = await getModuleClient().fill()
+      if (reading.status !== 'committed') return
+      const live = new Set(reading.loaded)
+      let changed = false
+      for (const name of moduleRouter.modules()) {
+        if (live.has(name)) continue
+        for (const declaration of paneDeclarations) {
+          if (declaration.module !== name) continue
+          forgetComposedPane(declaration.pane.paneId)
+          changed = true
+        }
+        const ids = moduleRouter.withdrawModule(name)
+        if (ids.length > 0) {
+          runtime.withdraw(ids)
+          changed = true
+        }
+      }
+      if (changed) rebindBootListeners()
+    }
+    getModuleClient().subscribe(() => {
+      void reconcileModuleCensus()
+    })
   }
   bridge.onRequest(replyRoute)
   bridge.ready()
@@ -5435,6 +5464,16 @@ const composedPanes = new Map<string, ComposedPane>()
  *  **AND SO A RE-LOADED DOCUMENT OWES ITS OWN CAPTURE**: `Runtime.contribute` re-loads the authored page (`D-317`), which
  *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
 const capturedGrips = new Map<string, unknown>()
+
+/** **ONE COMPOSED PANE'S ENTRY LEAVES THE CENSUS** (`AN-41`, `D-330`'s renderer half): a module the census stops loading is
+ *  withdrawn, so the pane it declared must stop answering the five lookups and the move drag's grip set. The element
+ *  itself is the runtime's to remove (`Runtime.withdraw`); this is the MAP's half, and it names the one thing it knows. */
+export function forgetComposedPane(paneId: string): void {
+  const entry = composedPanes.get(paneId)
+  if (entry === undefined) return
+  composedPanes.delete(paneId)
+  capturedGrips.delete(entry.gripId)
+}
 
 /** The overlay, for a row and for the re-grains that read it. A copy, so no caller can mutate the census. */
 export function composedPaneCensus(): ReadonlyMap<string, ComposedPane> {

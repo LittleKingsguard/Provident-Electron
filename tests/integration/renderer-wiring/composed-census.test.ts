@@ -15,11 +15,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
 import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
 import { Runtime } from '../../../src/renderer/runtime.js'
-import type { CapabilityRouter } from '../../../src/renderer/extensions.js'
+import { CapabilityRouter } from '../../../src/renderer/extensions.js'
 import {
   bodyIdForPane,
   composePaneCensus,
   composedPaneCensus,
+  forgetComposedPane,
   headIdForPane,
   installPaneCollapse,
   nodeIdForPane,
@@ -119,6 +120,27 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(census.added, 'nothing is added for a pane whose container the graph does not name').toEqual([])
     expect(census.refused, 'and the refusal names the pane AND the operand it lacked').toEqual([{ paneId: 'pane-orphan', reason: 'no-container' }])
     expect(nodeIdForPane('pane-orphan'), 'no entry, and the lookup answers its stated `null` — never the pane id (`D-174`)').toBeNull()
+  })
+
+  it('M-31 · A WITHDRAWN MODULE\'S PANE LEAVES BOTH THE CENSUS AND THE DOCUMENT — the roster\'s inverse (`AN-41`)', () => {
+    // A real router (not the fake): `withdrawModule` is its own answer, and the row drives the same three calls the
+    // roster's reconcile makes — the census forgets the pane, the router drops the records, the runtime takes the nodes.
+    const forest = paneForest('pane-gone', 'top')
+    const router = new CapabilityRouter()
+    expect(router.registerModule('fixture-module', (ctx) => { ctx.graph({ parent: 'pane-inspector', nodes: [forest] }) }).registered).toBe(true)
+    const runtime = boot({ parent: 'pane-inspector', nodes: [forest] })
+    const census = composePaneCensus(router, [{ module: 'fixture-module', pane: declaration('pane-gone') }])
+    expect(census.added).toEqual(['pane-gone'])
+    expect(nodeIdForPane('pane-gone'), 'the pane answers before the withdrawal').toBe('pane-gone-node')
+    // THE THREE CALLS THE RECONCILE MAKES, IN ITS ORDER.
+    forgetComposedPane('pane-gone')
+    const ids = router.withdrawModule('fixture-module')
+    expect(ids, 'the router answers the ids it held').toContain('pane-gone-node')
+    runtime.withdraw(ids)
+    expect(nodeIdForPane('pane-gone'), 'the census answers `null` after the withdrawal').toBeNull()
+    expect(composedPaneCensus().has('pane-gone')).toBe(false)
+    const live = runtime.listTargets().nodes.flatMap((node) => [node.cssId, node.propsId])
+    expect(live, 'and the authored node left the document').not.toContain('pane-gone-node')
   })
 
   it('M-18(iv) · A MISS IS `null` FOR ALL THREE LOOKUPS — an undeclared id is not answered by a foundation literal or by a fallback', () => {

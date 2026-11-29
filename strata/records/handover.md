@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 35): under its 60-line ceiling; **`U7` COMPLETE**, and the unit's last mechanism gap — the move's source — is landed (`D-331`)
+# handover — 2026-11-28 (rev 36): under its 60-line ceiling; `U7` complete, the sink and the move's source landed, and the census now has an inverse (`CH-55`)
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,166 passed / 2 skipped of 3,168 over 185 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,167 passed / 2 skipped of 3,169 over 185 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -55,5 +55,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 `app-shell`'s boot-route rev). The seven sub-units are closed; nothing in `U7` is owed.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 35): U7 complete, the sink and the move's first source landed, the two remaining sources and the ANs named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 36): the census's inverse landed (CH-55), AN-41 closed, AN-38 withdrawn, AN-42 deferred, and the two remaining move sources named"}]}
 ```
