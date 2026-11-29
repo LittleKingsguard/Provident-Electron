@@ -1576,6 +1576,9 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // **ADDED 2026-11-28 (`D-330`)**: the executor's activation sink — the fifth host member's announcement. The `modularity`
   // unit's declared artifact, excluded BY NAME as the seed above; the DENIED predicate is untouched.
   'src/main/modules/index.ts', // `strata/decisions.md` D-330 — the executor's activation announcement
+  // **ADDED 2026-11-28 (`D-331`)**: the co-effect classifier's page gained the shared facts type and the executor reads it —
+  // the `modularity` unit's own artifact, excluded BY NAME as its siblings above.
+  'src/main/modules/coeffects.ts', // `strata/decisions.md` D-331 — the classifier and the shared `CoeffectFacts`
   // **⟶ ADDED 2026-11-03 (THE `F-9(b)` REPAIR, RE-GRAINED BY `D-93`): THE PURGE PASS'S OWN RENDERER PATHS.** The pass that
   //    deletes the renderer's frozen graph store (`strata/decisions.md` `D-78`/`D-93`) writes exactly five paths under
   //    `src/renderer/`: the four it DELETES (`store-core-graph.ts`, `store-graph-references.ts`, and the two store-shaped

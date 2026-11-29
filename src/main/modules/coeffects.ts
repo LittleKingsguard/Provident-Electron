@@ -21,13 +21,8 @@ export type CoeffectClass = 'satisfied' | 'unsatisfied' | 'unknown'
 export type CoeffectKind = 'modules' | 'addresses' | 'panes' | 'groups' | 'placeholders'
 
 /** **THE FACTS, HANDED AND NEVER REACHED** (`ASM-CE-4`): the admitted rows and the registry's four set queries. */
-export interface CoeffectFacts {
-  readonly modules: readonly { readonly name: string; readonly version: string }[]
-  readonly addresses: readonly (readonly (string | number)[])[]
-  readonly panes: readonly string[]
-  readonly groups: readonly string[]
-  readonly placeholders: readonly string[]
-}
+import type { CoeffectFacts } from '../../shared/module-contract.js'
+export type { CoeffectFacts }
 
 /** ONE CO-EFFECT'S ANSWER: its kind, its subject and its class — a VALUE naming both (`D-105`), never a bare boolean. */
 export interface CoeffectVerdict {

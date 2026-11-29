@@ -6714,8 +6714,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT THIS COSTS**: one new published name (`demo-contents`), the census re-read, and the pane declaration's move — `DECLARED_PANE_IDS` loses `DEFAULT_PANE_ID` at the landing and the module declares `{paneId: 'pane-a', head: 'gutter-head', body: 'gutter-body'}` with **no `zone`** (the stage), so `viewPanesPlaceholder`'s stage branch still answers the composed set. **THE DESIGN IS FILED** (`docs/L3/demo-contents/` rev 1), and `S-27` is a design+landing step (`D-1`): the landing was ATTEMPTED and measured 168 reds over 34 files — kept off `main` on `s27-wip`, because the demo contents carry the theme/echo/counter/tabs wirings that a module composition re-loads (`D-327`).
 
+## D-331 — THE MOVE'S FIRST SOURCE IS THE EXECUTOR, AND ACTIVATION IS BY CLASSIFICATION
+
+**Status:** ACTIVE · **Date:** 2026-11-28 · **Source:** the user's ruling on the unit's "one missing event source" (shape (A): the executor's source now, the facts read from the three stores, a bounded fixpoint).
+
+**THE SOURCE.** `install` and `deactivate` raise the provisions each moving module NAMED — its panes, groups, placeholders and listener addresses, and for the modules kind **one subject per dependency declaration that names it** (the declaration's own `name + range` spelling, which is the string `dependentsOf` compares). Each move is resolved (`resolveMove`) and performed (`applyMove`) in a **bounded fixpoint of eight rounds**; `resolveMove` answers only the difference, so a settled set costs one empty round. **THE FACTS ARE THE HOST'S** (`ModuleHost.facts`, the sixth member): the composition wires it to the app's three stores; absent, the executor answers its own active modules and their listener addresses.
+
+**ACTIVATION IS BY CLASSIFICATION** (`S-24`): the executor's state splits into `held` (ADMITTED, active or not) and `records`/`order` (ACTIVE). A module whose co-effect is unsatisfied is **installed and inactive**; its manifest stays held, and a later provision re-activates it through the ONE activation path (`activate`) — never a second install. `M-30` drives the dependent, the withdrawal and re-activation, a chain's fixpoint, and the inactive module's absence from the published set.
+
+**WHAT IT DOES NOT COVER, NAMED**: the crossing's source (a store write provisioning an address) and the registry's source (a declaration or group change) are still owed; and an admitted-but-inactive module has no census flag, so the roster cannot yet paint "waiting on a provider".
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (the module home), D-327 (the re-load's re-bind and the channel's FIFO hold), D-328 (S-27's attach point), D-329 (the harness cap is a guideline), D-330 (the activation sink is the host's fifth member; disabled means withdrawn)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (the module home), D-327 (the re-load's re-bind and the channel's FIFO hold), D-328 (S-27's attach point), D-329 (the harness cap is a guideline), D-330 (the activation sink; disabled means withdrawn), D-331 (the move's first source; activation by classification)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

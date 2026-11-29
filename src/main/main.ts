@@ -749,6 +749,19 @@ async function main(): Promise<void> {
     onActivationChanged: () => {
       publishDynamic?.()
     },
+    // **THE CO-EFFECT FACTS AT THE RAISE** (`D-331`): the app's three stores answered in one thunk — the ACTIVE modules and
+    // the addresses their listeners provisioned (the executor's own set), the registry's declared panes and groups, and the
+    // foundation's groups. A move that changes any of them re-resolves its dependents against THIS answer.
+    facts: () => {
+      const active = modulePort.activations()
+      return {
+        modules: active.map((activation) => ({ name: activation.name, version: activation.version })),
+        addresses: active.flatMap((activation) => activation.listeners.map((listener) => listener.address)),
+        panes: [...(moduleRegistry?.declaredPaneIds() ?? DECLARED_PANE_IDS)],
+        groups: [...TOOL_GROUP_IDS, ...(moduleRegistry?.declaredGroups() ?? [])],
+        placeholders: [],
+      }
+    },
   }
   /** **THE ONE PORT THE TRANSPORT IS HANDED** — `install` is the delivery's activation, `activations()` the published names
    *  and `invoke` the door a composed name's call returns through. One object, two answers, so the published set and the

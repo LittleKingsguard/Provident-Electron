@@ -207,6 +207,17 @@ export interface Activation {
 
 /** FOUR members and NO FIFTH (`L2` §11, `ASM-MS-4`): `invoke` is what the EXECUTOR answers, so the HOST —
  *  the embedding — is never made to hold the executor's own state. */
+/** **THE CO-EFFECT FACTS** (`S-22`, `D-331`): what the app holds provisioned at the instant a move is raised. It lives in
+ *  the SHARED contract because the host carries the thunk and both realms read the shape — the executor's fallback answers
+ *  its own modules and active listener addresses; the composition answers the app's three stores. */
+export interface CoeffectFacts {
+  readonly modules: readonly { readonly name: string; readonly version: string }[]
+  readonly addresses: readonly (readonly (string | number)[])[]
+  readonly panes: readonly string[]
+  readonly groups: readonly string[]
+  readonly placeholders: readonly string[]
+}
+
 export interface ModuleHost {
   readonly store: StoreSurface
   /** The ONE number the resolver judges (`C-11`). */
@@ -219,6 +230,10 @@ export interface ModuleHost {
    *  fixture with no transport stays lawful; **CONTAINED** by the executor, so a sink that throws is the host's own and
    *  never loses the act it reports. */
   readonly onActivationChanged?: () => void
+  /** **THE CO-EFFECT FACTS, AT THE RAISE** (`D-331`): what the app holds provisioned — the active modules, the listener
+   *  addresses, the declared panes, the groups and the placeholders — read from the THREE stores at the instant a move is
+   *  raised. **OPTIONAL**: absent, the executor answers its own modules and active listener addresses and nothing else. */
+  readonly facts?: () => CoeffectFacts
 }
 
 /** `L2` §11's FIVE doors: `install`, `deactivate`, `activations` and `invoke` — THE DOOR, the ONE route by

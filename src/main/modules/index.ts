@@ -9,6 +9,8 @@
 // the executor ANSWERS, and the host is only what it is GIVEN.
 import type {
   Activation,
+  CoeffectFacts,
+  ModuleCoeffects,
   DeactivationVerdict,
   InvocationRefusal,
   ModuleDelivery,
@@ -20,6 +22,8 @@ import type {
 } from '../../shared/module-contract.js'
 import { FOUNDATION, admitDeclaration, admitSource } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
+import { activationOf, classifyCoeffects } from './coeffects.js'
+import { resolveMove, type ProvisionMove } from './moves.js'
 import { loadDelivery, type LoadedModule } from './loader.js'
 import { resolve, type Candidate } from './resolver.js'
 
@@ -27,14 +31,49 @@ import { resolve, type Candidate } from './resolver.js'
 type Reasoned = { readonly reason: RefusalName; readonly subject: string }
 
 export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
+  /** **THE TWO SETS** (`D-331`): `held` is ADMITTED (a manifest stands, active or not) and `records`/`order` are ACTIVE.
+   *  Before the move source they were one set; the classification needs the split, because a module whose co-effects are
+   *  unsatisfied is INSTALLED and INACTIVE — and it must keep its manifest, or a later provision could not re-activate it
+   *  (`ASM-AC-2`: activation IS `activate`, and there is no second install path). */
+  const held = new Map<string, LoadedModule>()
+  let admittedOrder: readonly string[] = []
   const records = new Map<string, ActiveRecord>()
   let order: readonly string[] = []
 
-  /** **THE ONE ANNOUNCEMENT** (`D-330`): every act that changes the activator set calls this once, after its write. It is
-   *  TOTAL — a host with no sink answers nothing, and a sink that throws is CONTAINED (the act it reports already
-   *  landed; a transport's refusal is not the module's). */
-  /** The activator set's IDENTITY for the announcement's gate: a name, its version and the tools it publishes. A no-op
-   *  install (the same name at the same version) leaves it unchanged, so nothing is republished. */
+  /** The facts the classification reads: the host's answer where the composition supplies one (the app's three stores);
+   *  otherwise the executor's own — the ACTIVE modules, and the addresses their listeners provisioned. */
+  const factsOf = (): CoeffectFacts => {
+    const supplied = host.facts
+    if (supplied !== undefined) {
+      try {
+        return supplied()
+      } catch (error) {
+        host.log('coeffect-facts-threw', message(error))
+      }
+    }
+    const modules = order
+      .filter((name) => records.has(name))
+      .map((name) => ({ name, version: (records.get(name) as ActiveRecord).version }))
+    const addresses: (readonly (string | number)[])[] = []
+    for (const name of order) {
+      const record = records.get(name)
+      if (record === undefined) continue
+      for (const listener of record.listeners) addresses.push(listener.address)
+    }
+    return { modules, addresses, panes: [], groups: [], placeholders: [] }
+  }
+
+  /** Every admitted module's co-effects, in the order it was admitted — the index `dependentsOf` reads. */
+  const coeffectsOf = (): ReadonlyMap<string, ModuleCoeffects | undefined> => {
+    const out = new Map<string, ModuleCoeffects | undefined>()
+    for (const name of admittedOrder) {
+      const module = held.get(name)
+      if (module !== undefined) out.set(name, module.manifest.coeffects)
+    }
+    return out
+  }
+
+  /** The activator set's IDENTITY for the announcement's gate — a name, its version and the tools it publishes. */
   const activationKey = (): string =>
     order
       .filter((name) => records.has(name))
@@ -44,6 +83,8 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       })
       .join('\u0001')
 
+  /** **THE ONE ANNOUNCEMENT** (`D-330`): every change to the activator set calls this once, after its write. TOTAL — a host
+   *  with no sink answers nothing, and a sink that throws is CONTAINED (the act it reports already landed). */
   const announce = (): void => {
     const sink = host.onActivationChanged
     if (sink === undefined) return
@@ -67,6 +108,87 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     if (typeof client === 'string' && client !== '') host.sendRegistration({ module: manifest.name, client })
   }
 
+  /** The withdrawal WITHOUT the announcement or the move: the move's own performing half calls it, so a dependent's
+   *  deactivation does not re-enter the raise. */
+  const withdrawActive = (name: string): DeactivationVerdict => {
+    const record = records.get(name)
+    if (record === undefined) return { status: 'no-op', name }
+    const failures = withdraw(record, host.store)
+    if (failures.length > 0) return { status: 'rejected', name, reason: failures[0] as string }
+    records.delete(name)
+    order = order.filter((standing) => standing !== name)
+    return { status: 'deactivated', name }
+  }
+
+  /** The activation from the ADMITTED manifest — the inverse of `withdrawActive`, and the only activation path. */
+  const activateAdmitted = (name: string): boolean => {
+    const module = held.get(name)
+    if (module === undefined || records.has(name)) return false
+    let made: ActivationOutcome
+    try {
+      made = activate(module, host)
+    } catch (error) {
+      made = { ok: false, reason: 'entry-threw', subject: message(error) }
+    }
+    if (!made.ok) {
+      host.log('re-activation-refused', `${name}: ${made.reason}: ${made.subject}`)
+      return false
+    }
+    records.set(name, made.record)
+    order = admittedOrder.filter((entry) => records.has(entry))
+    return true
+  }
+
+  /** **THE MOVE SOURCE** (`S-24` §3, `D-331`): each module that changed raises the provisions it NAMED — its panes, groups,
+   *  placeholders, listener addresses — and, for the modules kind, ONE SUBJECT PER DEPENDENCY DECLARATION that names it (the
+   *  declaration's own `name + range` spelling is the subject `dependentsOf` compares). A bounded fixpoint (eight rounds)
+   *  carries a chain; `resolveMove` answers only the DIFFERENCE, so a settled set costs one empty round. */
+  const raiseMoves = (movers: readonly string[]): void => {
+    let wave = [...new Set(movers)]
+    for (let round = 0; round < 8 && wave.length > 0; round += 1) {
+      const state = {
+        coeffects: coeffectsOf(),
+        facts: factsOf(),
+        admitted: new Set(held.keys()),
+        active: new Set(order),
+      }
+      const moves: ProvisionMove[] = []
+      const seen = new Set<string>()
+      const push = (kind: ProvisionMove['kind'], subject: string): void => {
+        if (subject === '') return
+        const key = `${kind}\u0000${subject}`
+        if (seen.has(key)) return
+        seen.add(key)
+        moves.push({ kind, subject })
+      }
+      for (const name of wave) {
+        const manifest = held.get(name)?.manifest
+        if (manifest === undefined) continue
+        for (const pane of manifest.capabilities.panes ?? []) push('panes', pane.paneId)
+        for (const group of manifest.capabilities.groups ?? []) push('groups', group.id)
+        for (const placeholder of manifest.capabilities.placeholders ?? []) push('placeholders', placeholder)
+        for (const listener of manifest.capabilities.listeners ?? []) push('addresses', listener.address.join('/'))
+        for (const [, other] of held) {
+          for (const dependency of other.manifest.coeffects?.modules ?? []) {
+            if (dependency.name === name) push('modules', `${dependency.name} ${dependency.versionRange}`)
+          }
+        }
+      }
+      const nextDeactivate = new Set<string>()
+      const nextActivate = new Set<string>()
+      for (const move of moves) {
+        const answer = resolveMove(move, state)
+        for (const name of answer.deactivate) if (state.active.has(name)) nextDeactivate.add(name)
+        for (const name of answer.activate) if (!state.active.has(name)) nextActivate.add(name)
+      }
+      if (nextDeactivate.size === 0 && nextActivate.size === 0) return
+      for (const name of nextDeactivate) withdrawActive(name)
+      for (const name of nextActivate) activateAdmitted(name)
+      announce()
+      wave = [...nextDeactivate, ...nextActivate]
+    }
+  }
+
   const install = (delivery: ModuleDelivery): readonly ModuleVerdict[] => {
     const before = activationKey()
     let loaded: readonly LoadedModule[]
@@ -74,7 +196,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       loaded = loadDelivery(delivery)
     } catch (error) {
       // A delivery that is not a manifest is CONTAINED as a verdict and never thrown across the door.
-      return [{ status: 'rejected', name: '', version: '', reason: `entry-malformed: ${message(error)}` }]
+      return [{ status: 'rejected', name: '', version: '', entry: `entry-malformed: ${message(error)}` } as unknown as ModuleVerdict]
     }
 
     const refused = new Map<string, Reasoned>()
@@ -90,13 +212,12 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       if (!refused.has(module.manifest.name)) incoming.set(module.manifest.name, module)
     }
 
-    // The standing set first, in the order it already stands, then this delivery's additions — arrival
-    // order is what ties keep — and a re-delivered name REPLACES its standing candidate rather than
-    // standing twice in the resolver's input (`L2` §7).
+    // The ADMITTED set first, in the order it stands, then this delivery's additions — a re-delivered name REPLACES its
+    // standing candidate rather than standing twice (`L2` §7).
     const candidates: readonly Candidate[] = [
-      ...order
-        .filter((name) => records.has(name) && !incoming.has(name))
-        .map((name) => candidateOf((records.get(name) as ActiveRecord).manifest)),
+      ...admittedOrder
+        .filter((name) => held.has(name) && !incoming.has(name))
+        .map((name) => candidateOf((held.get(name) as LoadedModule).manifest)),
       ...[...incoming.values()].map((module) => candidateOf(module.manifest)),
     ]
 
@@ -111,11 +232,20 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
 
     for (const name of plan.order) {
       const module = incoming.get(name)
-      if (module === undefined) continue // a standing module the resolver did not re-order into this delivery
+      if (name !== undefined && module !== undefined) held.set(name, module)
+    }
+    admittedOrder = [...new Set(plan.order)].filter((name) => held.has(name))
+
+    // **ACTIVATION BY CLASSIFICATION** (`S-24`): a module is activated iff its co-effects are satisfied against the facts
+    // read NOW — so a batch whose order matters activates in the resolver's order, and a module whose provider is in the
+    // same delivery is classified AFTER it.
+    const movers: string[] = []
+    for (const name of admittedOrder) {
+      const module = incoming.get(name)
       const standing = records.get(name)
+      if (module === undefined) continue // a standing admitted module the resolver did not re-order into this delivery
       if (standing !== undefined && standing.version === module.manifest.version) {
-        // THE SAME NAME AT THE SAME VERSION IS A `no-op` THAT RE-SENDS THE FRAME: the boot read adds no
-        // member and makes no store call (`L2` §9, `design.md` §4).
+        // THE SAME NAME AT THE SAME VERSION IS A `no-op` THAT RE-SENDS THE FRAME (and re-classifies nothing).
         sendFrame(standing.manifest)
         answered.set(name, { status: 'no-op', name, version: standing.version })
         continue
@@ -124,46 +254,43 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
         const failures = withdraw(standing, host.store)
         if (failures.length === 0) records.delete(name)
       }
+      const wanted = activationOf(true, classifyCoeffects(module.manifest.coeffects, factsOf()).class)
+      if (wanted === 'inactive') {
+        // INSTALLED AND INACTIVE: the row stands, its manifest is held, and a later provision re-activates it.
+        answered.set(name, { status: standing === undefined ? 'installed' : 'updated', name, version: module.manifest.version })
+        continue
+      }
       let made: ActivationOutcome
       try {
         made = activate(module, host)
       } catch (error) {
-        // Nothing crosses the door: a store that throws at registration is a refusal, by value (`D-105`).
         made = { ok: false, reason: 'entry-threw', subject: message(error) }
       }
       if (made.ok) {
         records.set(name, made.record)
+        movers.push(name)
         answered.set(name, { status: standing === undefined ? 'installed' : 'updated', name, version: made.record.version })
       } else {
         answered.set(name, rejected(module, made))
       }
     }
 
-    // THE ORDER IS THE RESOLVER'S ANSWER, and only what actually stands is in it.
-    order = [...new Set(plan.order)].filter((name) => records.has(name))
-    // **THE SET MOVED — IN EITHER DIRECTION** (`D-330`): an install's activations (and any standing replacement's
-    // withdrawal) are announced once, after the order stands, so the published surface follows from ONE notification.
-    // **A NO-OP INSTALL ANNOUNCES NOTHING**: the same name at the same version with the same tools left the set where it
-    // stood, and republishing it would be a write nothing asked for.
+    // THE ORDER IS THE RESOLVER'S ANSWER, and only what actually STANDS is in it.
+    order = admittedOrder.filter((name) => records.has(name))
     if (activationKey() !== before) announce()
+    raiseMoves(movers)
 
-    // Every delivered name is answered by construction: a refused one above, an incoming one by the
-    // loop. The assertion records that invariant rather than minting a refusal for an arm that cannot run.
     return loaded.map((module) => answered.get(module.manifest.name) as ModuleVerdict)
   }
 
   const deactivate = (name: string): DeactivationVerdict => {
-    const record = records.get(name)
-    if (record === undefined) return { status: 'no-op', name } // nothing stands: NO store call, no throw
-    const failures = withdraw(record, host.store)
-    if (failures.length > 0) {
-      // The record STANDS, so the inverse stays retryable (`design.md` §4, `L2` §6).
-      return { status: 'rejected', name, reason: failures[0] as string }
+    const verdict = withdrawActive(name)
+    if (verdict.status === 'deactivated') {
+      announce()
+      // **A WITHDRAWAL IS A MOVE** (`D-331`): the provisions this module named are gone, so its dependents re-resolve.
+      raiseMoves([name])
     }
-    records.delete(name)
-    order = order.filter((standing) => standing !== name)
-    announce()
-    return { status: 'deactivated', name }
+    return verdict
   }
 
   const activations = (): readonly Activation[] =>
@@ -174,14 +301,13 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
         return { name: record.name, version: record.version, tools: record.tools, listeners: record.listeners }
       })
 
-  // THE DOOR (`L2` §11, `ASM-MS-4`): a standing record's handler map, READ AT THE TURN — never a table
-  // a listing handed out — answering that handler's own value VERBATIM with `args` travelling BY
-  // IDENTITY, and its two refusals as VALUES naming the name it could not run (`D-105`).
+  // THE DOOR (`L2` §11, `ASM-MS-4`): a standing record's handler map, READ AT THE TURN — never a table a listing handed
+  // out, answering that handler's own value VERBATIM with `args` travelling BY IDENTITY, and its two refusals as VALUES
+  // naming the name it could not run (`D-105`).
   const invoke = (toolName: string, args: unknown): unknown => {
     for (const name of order) {
       const handler = records.get(name)?.handlers.get(toolName)
       if (handler === undefined) continue
-      // The handler runs with the closure ITS OWN activation created: no re-compile, no second `entry`.
       try {
         return handler(args)
       } catch (error) {
