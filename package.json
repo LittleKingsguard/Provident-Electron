@@ -23,10 +23,10 @@
     "mcp": "npm run build && node scripts/mcp-cli.mjs"
   },
   "dependencies": {
-    "@auspicion/provident-storeroom-js-wasm": "^2.0.1",
+    "@auspicion/provident-storeroom-js-wasm": "^2.1.0",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "provident-ssr": "^0.6.0",
-    "provident-storeroom": "^2.0.0"
+    "provident-storeroom": "^2.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.2",

@@ -6832,8 +6832,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT DOES NOT CHANGE:** the four legs for code, the boundary rule, the clean-tree commit, the `D-173` reading discipline, and the rule that a boundary block is one live block per page. **`ASM-3` is read with this exception**, not repealed by it.
 
+## D-342 — `2.1.0` ANSWERS `FR-1`: THE WASM ENTRY PUBLISHES `initSync`, THE SEAM AND THE PARITY RETURN
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's *"FR-1 update published"*, on the upstream `2.1.0` release (`RELEASE-NOTES.md` §2.1.0; the package's `D-206`).
+
+**THE SURFACE THAT LANDED.** `@auspicion/provident-storeroom-js-wasm@2.1.0`'s entry now carries TWO names: `storeCreate`, as before, and **`initSync(input)`**, which the host calls with the bytes / a compiled `WebAssembly.Module` / a `{ module }` carrier and which answers **the glue module's namespace** — the first position `storeCreate` takes. The package also **refuses the raw `InitOutput` by name** (`isRawInitOutput`), so the trap `AN-44` measured cannot recur. **THE HOST NEVER NAMES `storeroom_js_binding.js`**: the package's entry is the door, and the `.wasm` bytes are the host's input.
+
+**THE ADOPTION.** `provident-storeroom` and the wasm sibling move together to **`^2.1.0`** (lock `2.1.0`; the optional linux-x64 platform addon `2.1.0` is in the lock), per `OWED-11`'s coupling rule. **THE NODE ARM MOVES NO BYTE** (`RELEASE-NOTES.md` §2.1.0), so the store's fifteen members and `readTiered`'s third place are unmoved; `S-1.3`'s pin is re-grained to `^2.1.0`.
+
+**THE RESTORATION.** `src/shared/store-realm.ts` returns, now taking the package's `initSync` answer as its first position and **adding no class test of its own** — the package's `storeCreate` is the class test (`D-340`). `tests/integration/central-data/realm-seam.test.ts` returns as `RS-1`…`RS-4`, and `tests/e2e/module-parity/` returns as `P-1`…`P-4`; the map's two `planned` flags are cleared; `S-13b`/`M-29` are **FILED**, not blocked; `FR-1` is **ANSWERED**. **`D-340` STANDS**: the surface is the only door, and the seam's first position is the package's, never a deep import.
+
+**WHAT IT COSTS:** the version pins, the lock and the optional platform addon; the seam and parity batteries return to the suite. **WHAT IT DOES NOT TOUCH:** the app-layout rows, the renderer, the demo, and the rule that a missing function is a feature request.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-341: ... and D-341 (a pure-documentation change does not run the test suite; the boundary battery is the doc pass's check)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-342: ... and D-342 (2.1.0 answers FR-1; initSync on the entry; the seam and parity return)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

@@ -1,8 +1,8 @@
 # L2 — `central-data` (realm): the second construction — the bindings, the cfg, and the one store a realm host owns
 
-- **Layer:** L2 · **Module:** `central-data` · **Unit:** `modularity` (`S-13b`; the owning unit is `central-data-management`) · **Branch:** `main` · **Rev:** 2 — **BLOCKED — `FR-1`** (`D-340`): the bindings step the seam takes is not a package-surface export, so the seam has no lawful host and its implementation is withdrawn; this page is the design the feature request must enable. Rev 1 was **NEW: THE REALM ARM'S CONSTRUCTION, SPLIT BY OWNER** (`AN-15`'s grain, `D-338`): `interface.md` fixes the Node arm's five tools and their answers, and this page fixes the ONE factory by which a realm host stands the SAME store. It is a sibling page and not an appendix, because the arm's binding class, its cfg domain and its boundary are the seam's own.
+- **Layer:** L2 · **Module:** `central-data` · **Unit:** `modularity` (`S-13b`; the owning unit is `central-data-management`) · **Branch:** `main` · **Rev:** 3 — **LANDED AT `2.1.0`** (`D-342`, `FR-1` answered): the bindings step the seam takes is not a package-surface export, so the seam has no lawful host and its implementation is withdrawn; this page is the design the feature request must enable. Rev 1 was **NEW: THE REALM ARM'S CONSTRUCTION, SPLIT BY OWNER** (`AN-15`'s grain, `D-338`): `interface.md` fixes the Node arm's five tools and their answers, and this page fixes the ONE factory by which a realm host stands the SAME store. It is a sibling page and not an appendix, because the arm's binding class, its cfg domain and its boundary are the seam's own.
 - **Inputs:** `docs/L1/modularity.md` §1, §3 `S-13b`, §4 `C-13`/`C-16`, §6 `M-29`; `docs/L1/modularity-rows.md` §4 `C-16`; `docs/L2/module-system/interface.md` §11 and `src/shared/module-contract.ts` (`StoreSurface`); `docs/L2/module-channel/interface.md` §5; `@auspicion/provident-storeroom-js-wasm` 2.0.1's `index.d.ts`/`index.mjs`; `D-338`.
-- **Write scope:** `docs/L2/central-data/` (brief §3); `src/shared/store-realm.ts` is this page's SUBJECT and is read-only at this layer (`D-3`) · **Status:** BLOCKED — `FR-1` (`D-340`): the package publishes one entry (`storeCreate`) and no bindings step; a host that deep-imports the glue file is bypassing the surface, so the seam is a DESIGN and no battery constructs it.
+- **Write scope:** `docs/L2/central-data/` (brief §3); `src/shared/store-realm.ts` is this page's SUBJECT and is read-only at this layer (`D-3`) · **Status:** LANDED (`CH-71`, `D-342`): `2.1.0`'s entry publishes `initSync(input)` beside `storeCreate`, and it answers the glue namespace the seam's first position takes; the package refuses the raw `InitOutput` by name. The seam and its batteries stand on the package surface and no file under `node_modules` is imported.
 
 ## 0. Scope
 
@@ -35,11 +35,12 @@ This page fixes **the realm arm's construction and nothing else**: one factory, 
 
 - **The surface** is `C-16`'s and `module-contract.ts`'s — fifteen members and nothing else; a member one host answers and the other refuses is `M-29`'s red by name, not a per-host contract.
 - **The write turn** is `module-channel`'s (`S-11`, `D-311`): the channel is the writer, the receipt is the channel's, and the seam only constructs what it writes through.
-- **The package's pin and its coupling** are `bundle-boot-seam`'s (`OWED-11`): the wasm sibling's pin tracks the `provident-storeroom` pin, and this tree adopted `2.0.1` with `D-338`; the figure is the review's and never this page's.
+- **The package's pin and its coupling** are `bundle-boot-seam`'s (`OWED-11`): the wasm sibling's pin tracks the `provident-storeroom` pin, and this tree adopted `2.1.0` with `D-342`; the figure is the review's and never this page's.
 
 ## 6. The battery
 
-- **WITHDRAWN UNTIL `FR-1`**: the seam's integration battery and `M-29`'s parity battery are deleted (`D-340`); both would have constructed the store through the unexported glue file, and a battery that reaches past the package's `exports` is measuring this tree's bypass and not the package's surface. They return with the surface function the feature request names.
+- `tests/integration/central-data/realm-seam.test.ts` (`RS-1`…`RS-4`, unmarked and gating) reads the fifteen members against the Node census, a read/write round trip, the `filePath` absence, `saveCall`/`initialImage` durability, and the package's class refusal.
+- `tests/e2e/module-parity/parity.test.ts` (`M-29`, `P-1`…`P-4`) boots the two hosts as two Node processes, one store each, and compares the same module source's three readings; the row's design is `docs/L3/module-channel/design.md` §11. Both batteries reach the bindings through the package's `initSync` and never name the glue file.
 - **WHAT NEITHER MEASURES**: a browser realm's fetch/stream instantiation (the host's own act above `initSync`), the renderer bundle's inclusion of the glue, and the package's own wasm build — all upstream or `bundle-boot-seam`'s, and named so no green here reads as a claim about them.
 
 ## 7. Assumptions, each with the rejected alternative
@@ -52,5 +53,5 @@ This page fixes **the realm arm's construction and nothing else**: one factory, 
 | The boundary is one store per host, enforced by the caller | the seam caching a singleton — rejected: a module or test could then smuggle a second authority |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"central-data","writes":[{"path":"docs/L2/central-data/realm.md","d":"D-340","why":"rev 2 - blocked on FR-1: the seam's design stands, its implementation and batteries are withdrawn"}]}
+{"unit":"modularity","layer":"L2","module":"central-data","writes":[{"path":"docs/L2/central-data/realm.md","d":"D-342","why":"rev 3 - landed at 2.1.0: initSync is the surface step; the seam and parity return"}]}
 ```

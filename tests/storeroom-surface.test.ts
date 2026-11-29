@@ -148,7 +148,12 @@ describe('S-1 — the seam module is what the app imports', () => {
     // IT** — `1.9.3` adds no name and no symbol, which is why `S-1.1` and `S-1.2` read the same fourteen (`D-109`).
     // In every one of those moves the figure moved for the reason this row states: the pin follows the reviewed install,
     // never the other way.
-    expect(pkg.dependencies['provident-storeroom']).toBe('^2.0.0')
+    // **THE PIN MOVED `^2.0.0` → `^2.1.0` AND THE REVIEW IS THE COUPLED RELEASE** (`D-342`): `2.1.0` answers `FR-1` on
+    // the WebAssembly arm — `initSync(input)` answers the glue namespace through the package name, and the raw
+    // `InitOutput` is refused at construction (`RELEASE-NOTES.md` §2.1.0; `D-206`) — and **the Node arm moves no byte**,
+    // so `S-1.1`/`S-1.2` read the same fifteen members and `readTiered` the same third place. The figure follows the
+    // reviewed install, never the resolver's discretion (the paragraph above).
+    expect(pkg.dependencies['provident-storeroom']).toBe('^2.1.0')
   })
 
   it('S-1.2 — the store `createProfileStore` returns IS a storeroom store, member for member', () => {

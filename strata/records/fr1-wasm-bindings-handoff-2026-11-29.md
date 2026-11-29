@@ -1,8 +1,10 @@
 # `FR-1` — the wasm package must expose the host's bindings step through its entry
 
 - **To:** `@auspicion/provident-storeroom-js-wasm` (owner) · **Version read:** 2.0.1 (lock 2.0.1)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-29 · **Status:** OPEN — feature request, upstream-owned
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-29 · **Status:** ANSWERED at `2.1.0` (`D-342`) — `initSync(input)` is the entry's bindings step, and the raw `InitOutput` is refused by name; the request below is the record of what was asked
 - **Authority in this tree:** `D-340` (the package surface is the only door), `FR-1` in `strata/records/modularity-unit.md`; converted from the measured anomaly `AN-44`.
+
+**ANSWER (2026-11-29, `2.1.0`).** The package's entry now exports **`initSync(input)`** beside `storeCreate`: the host calls it with the bytes / a compiled `WebAssembly.Module` / a `{ module }` carrier and it answers the glue module's namespace; `storeCreate` refuses the raw `InitOutput` by name (`isRawInitOutput`). **NO CONSUMER NAMES THE GLUE FILE.** This tree adopted `^2.1.0` for both `provident-storeroom` and the wasm sibling, restored `src/shared/store-realm.ts`, `RS-1`…`RS-4` and `P-1`…`P-4` through the surface, cleared the map's two `planned` flags, and filed `S-13b`/`M-29` (`D-342`, `CH-71`).
 
 ## 1. The need
 

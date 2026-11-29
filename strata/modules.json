@@ -96,10 +96,7 @@
         "tests/e2e/central-data/",
         "tests/e2e/tier-readout/"
       ],
-      "endpoints": 16,
-      "planned": [
-        "src/shared/store-realm.ts"
-      ]
+      "endpoints": 16
     },
     {
       "name": "producing-runtime",
@@ -163,10 +160,7 @@
         "tests/module-queue.test.ts",
         "tests/module-image.test.ts"
       ],
-      "endpoints": 24,
-      "planned": [
-        "tests/e2e/module-parity/"
-      ]
+      "endpoints": 24
     },
     {
       "name": "declaration-registry",
