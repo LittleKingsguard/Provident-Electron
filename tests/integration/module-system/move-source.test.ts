@@ -31,6 +31,7 @@ describe('module-system · the move source (`D-331`)', () => {
     const executor = createModuleExecutor(host())
     expect(executor.install({ kind: 'source', source: needs('beta', 'alpha') })[0]?.status, 'the dependent installs').toBe('installed')
     expect(names(executor), 'but it is NOT active: its co-effect is unsatisfied').toEqual([])
+    expect(executor.inactive(), 'and the census projection names it (`D-337`, `AN-42`)').toEqual(['beta'])
     // THE PROVIDER ARRIVES — and the dependent activates from the move the install raises.
     expect(executor.install({ kind: 'source', source: plain('alpha') })[0]?.status).toBe('installed')
     expect(names(executor), 'the provider and its dependent are active, in the resolver\'s order').toEqual(['alpha', 'beta'])

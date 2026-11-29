@@ -814,11 +814,14 @@ export class SecurePanels {
    *  this pane renders a value the crossing answered and never one it asked for. It writes the two authored nodes through
    *  the managed channel (`syncConfig`) and re-renders: no element, class, attribute or text is authored here, and the
    *  node ids are the envelope's. An unfilled shape is the pane's own `loading…` state and paints nothing new. */
-  applyAppState(shape: { filled: boolean; corrupt: boolean; quarantined: readonly string[]; loaded: readonly string[]; modules: readonly { name: string; version: string; disabled?: boolean; quarantined?: boolean }[] }): void {
+  applyAppState(shape: { filled: boolean; corrupt: boolean; quarantined: readonly string[]; loaded: readonly string[]; inactive: readonly string[]; modules: readonly { name: string; version: string; disabled?: boolean; quarantined?: boolean }[] }): void {
     if (shape.filled) {
       this.moduleStatus = `corrupt: ${shape.corrupt} · quarantined: [${shape.quarantined.join(', ')}] · loaded: [${shape.loaded.join(', ')}]`
+      // **AND AN ADMITTED-BUT-INACTIVE MODULE IS PAINTED AS SUCH** (`D-337`, `AN-42`): the executor's own projection, so the
+      // operator reads "waiting on a provider" rather than a module with no tools and no explanation.
+      const inactive = new Set(shape.inactive)
       this.moduleListText = shape.modules
-        .map((m) => `${m.disabled ? '☐' : '☑'} ${m.name}@${m.version}${m.quarantined ? ' (quarantined)' : ''}`)
+        .map((m) => `${m.disabled ? '☐' : '☑'} ${m.name}@${m.version}${m.quarantined ? ' (quarantined)' : ''}${inactive.has(m.name) ? ' (inactive: waiting on a provider)' : ''}`)
         .join('\n')
     }
     this.syncConfig()

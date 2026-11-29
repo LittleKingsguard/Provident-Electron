@@ -43,6 +43,8 @@ export interface ModuleCommittedReading {
   readonly corrupt: boolean
   readonly quarantined: readonly string[]
   readonly loaded: readonly string[]
+  /** **THE ADMITTED-BUT-INACTIVE NAMES** (`D-337`): the executor's own projection, painted by the roster. */
+  readonly inactive: readonly string[]
   readonly modules: readonly ModuleListEntry[]
 }
 
@@ -63,6 +65,7 @@ export interface ModuleShape {
   readonly corrupt: boolean
   readonly quarantined: readonly string[]
   readonly loaded: readonly string[]
+  readonly inactive: readonly string[]
   readonly modules: readonly ModuleListEntry[]
 }
 
@@ -104,7 +107,7 @@ export interface ModuleClient {
 /** The shape before anything has answered: the empty pair and `filled: false`. **IT IS NOT A SUBSTITUTION AT THE READ**: the
  *  two lists are empty because nothing has been read, and the consumer's own line says `corrupt: false` about a store it has
  *  not heard from rather than about one it knows to be clean. */
-const emptyShape = (): ModuleShape => ({ filled: false, corrupt: false, quarantined: [], loaded: [], modules: [] })
+const emptyShape = (): ModuleShape => ({ filled: false, corrupt: false, quarantined: [], loaded: [], inactive: [], modules: [] })
 
 /** THE AMBIENT MEMBER, READ AT CALL TIME — never at construction, so a bridge installed after the client was built is still
  *  found, and a realm with no `window` at all is the absent case rather than a `ReferenceError`. TOTAL: every step is a
@@ -152,6 +155,8 @@ function committedOrDivergence(raw: unknown): { readonly reading: ModuleCommitte
   if (quarantined === null) return { detail: 'quarantined is not a string array' }
   const loaded = stringsIn(raw['loaded'])
   if (loaded === null) return { detail: 'loaded is not a string array' }
+  const inactive = stringsIn(raw['inactive'])
+  if (inactive === null) return { detail: 'inactive is not a string array' }
   const heldModules = raw['modules']
   if (!Array.isArray(heldModules)) return { detail: 'modules is not an array' }
   const modules: ModuleListEntry[] = []
@@ -159,7 +164,7 @@ function committedOrDivergence(raw: unknown): { readonly reading: ModuleCommitte
     const entry = entryOf(candidate)
     if (entry !== null) modules.push(entry)
   }
-  return { reading: { status: 'committed', corrupt, quarantined, loaded, modules } }
+  return { reading: { status: 'committed', corrupt, quarantined, loaded, inactive, modules } }
 }
 
 /** A THROWN OR REJECTED ROUTE, STATED — the message where the value has one, its spelling where it does not. */
@@ -187,6 +192,7 @@ export function createModuleClient(options: ModuleClientOptions = {}): ModuleCli
       corrupt: reading.corrupt,
       quarantined: reading.quarantined,
       loaded: reading.loaded,
+      inactive: reading.inactive,
       modules: reading.modules,
     }
   }
@@ -228,7 +234,7 @@ export function createModuleClient(options: ModuleClientOptions = {}): ModuleCli
     shape(): ModuleShape {
       // A FRESH COPY OF THE TWO LISTS, so no caller can move the shape the next delivery replaces (`view-client.ts`'s
       // view-client's fresh-value reason, applied to the two arrays the pane paints).
-      return { filled: shape.filled, corrupt: shape.corrupt, quarantined: [...shape.quarantined], loaded: [...shape.loaded], modules: [...shape.modules] }
+      return { filled: shape.filled, corrupt: shape.corrupt, quarantined: [...shape.quarantined], loaded: [...shape.loaded], inactive: [...shape.inactive], modules: [...shape.modules] }
     },
 
     fill,

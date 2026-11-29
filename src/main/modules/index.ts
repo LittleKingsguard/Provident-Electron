@@ -314,6 +314,9 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     raiseMoves(movers)
   }
 
+  /** The ADMITTED modules whose co-effects are unsatisfied, in admission order (`D-337`). */
+  const inactive = (): readonly string[] => admittedOrder.filter((name) => held.has(name) && !records.has(name))
+
   const activations = (): readonly Activation[] =>
     order
       .filter((name) => records.has(name))
@@ -338,7 +341,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     return refuse('tool-unknown', toolName, `no activated handler publishes ${toolName}`)
   }
 
-  return { install, deactivate, activations, invoke, reclassify }
+  return { install, deactivate, activations, invoke, reclassify, inactive }
 }
 
 /** The door's two answers, each a VALUE that names its subject and throws nothing (`L2` §11, `D-105`). */

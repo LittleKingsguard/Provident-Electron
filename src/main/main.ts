@@ -1063,6 +1063,9 @@ async function main(): Promise<void> {
       corrupt: status.corrupt,
       quarantined: status.quarantined,
       loaded: status.loaded,
+      // **THE INACTIVE PAIR** (`D-337`): the executor's admitted-but-unsatisfied set, so the roster can paint
+      // "waiting on a provider" instead of a module with no tools and no explanation (`AN-42`).
+      inactive: modulePort.inactive(),
       modules: moduleSurface.list().map((r) => ({
         name: r.name,
         version: r.version,

@@ -252,6 +252,9 @@ export interface ModuleExecutor {
    *  this after their write. It activates/deactivates only the DIFFERENCE, announces a changed set, and raises the moves
    *  its own changes imply. A projection of the same classification `install` uses; no second authority. */
   reclassify(): void
+  /** **THE ADMITTED-BUT-INACTIVE NAMES** (`D-337`, `AN-42`): modules the executor holds whose co-effects are unsatisfied.
+   *  Installed, unpublished, and PAINTED as such by the roster — a projection of the same two sets, never a second state. */
+  inactive(): readonly string[]
 }
 
 /** The DECLARATION's handle, `module:<name>#<key>`, disjoint from constraint ids (`C-3`, `D-310`). */

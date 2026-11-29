@@ -61,6 +61,9 @@ function fakeModuleBridge(store: ModuleStore) {
         corrupt: status.corrupt,
         quarantined: status.quarantined,
         loaded: status.loaded,
+        // **THE INACTIVE PAIR** (`D-337`): the executor's projection; this fake store has none, so it answers the empty set
+        // and a row that wants the marker drives it through `applyAppState` directly (row 4).
+        inactive: [],
         modules: store.list().map((r) => ({
           name: r.name,
           version: r.version,
@@ -80,6 +83,7 @@ function fakeModuleBridge(store: ModuleStore) {
         corrupt: status.corrupt,
         quarantined: status.quarantined,
         loaded: status.loaded,
+        inactive: [],
         modules: store.list().map((r) => ({
           name: r.name,
           version: r.version,
@@ -183,6 +187,12 @@ describe('SecurePanels — the module management pane (§4)', () => {
       expect(html).toContain('capture')
       expect(html).toContain('embed')
       expect(html).toContain('0.2.0')
+      // **AND AN ADMITTED-BUT-INACTIVE MODULE IS PAINTED WITH ITS REASON** (`D-337`, `AN-42`): the shape carries the
+      // executor's projection, and the pane's row names it — a module with no tools and no explanation is the defect.
+      panels.applyAppState({ ...client.shape(), inactive: ['embed'] })
+      expect((mount as unknown as { innerHTML: string }).innerHTML, 'the row says WHY it is inactive').toContain(
+        'embed@0.2.0 (inactive: waiting on a provider)',
+      )
     } finally {
       rmSyncSafe(dir)
     }

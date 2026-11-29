@@ -6774,8 +6774,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS**: two pages where one stood, and a heading whose body is a pointer — stated in the pointer itself so no reader mistakes it for an empty section. **WHAT IT DOES NOT MOVE**: every `C-*` and `M-*` id, its text and its row.
 
+## D-337 — AN ADMITTED-BUT-INACTIVE MODULE IS PAINTED, AND THE EXECUTOR PROJECTS ITS TWO SETS
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** `AN-42`'s fix, taken on the user's instruction to continue.
+
+**THE DEFECT.** `D-331`/`D-332` made activation by classification: a module whose co-effect is unsatisfied is INSTALLED AND INACTIVE, admitted and unpublished. But the census could not say so — `module.list`/`status()` are the STORE's rows, which carry `disabled`/`quarantined` and no "inactive by co-effect" — so the roster painted a module with no tools and no explanation. **`AN-42` was DEFERRED by `D-174`** (a census member with no reader is debt) until the reader existed; this is that reader.
+
+**THE SHAPE.** `ModuleExecutor.inactive()` is a PROJECTION of the same two sets (`held` minus `records`, in admission order), never a second state; the bridge's answer carries `inactive: string[]`; the client's reading and shape carry it, validated as a string array (a partial answer stays `unread`); and the roster's row appends ` (inactive: waiting on a provider)`. **THE MARKER IS TEXT ON AN AUTHORED NODE**: the module list is the pane's own node, painted by `applyAppState`, so no element is authored outside the graph (`AGENTS.md`'s UI authority).
+
+**WHAT IT COSTS**: one required member on a lockstep contract (both realms ship together), and one read per `IPC_MODULE_GET`. **WHAT IT DOES NOT DO**: it does not make the census row carry the state (the projection is the executor's and the answer composes it at the bridge), and it does not add a UI element.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-336: the module home, the re-load/channel, S-27's attach, the cap guideline, the sink, the move sources, the group rule, the sweep/watchdog, the module-system split, and the L1 rows split with pointer headings"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-337: the module home, the re-load/channel, S-27's attach, the cap guideline, the sink, the move sources, the group rule, the sweep/watchdog, the module-system split, the L1 rows split, and the inactive projection"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

@@ -59,7 +59,9 @@ function moduleAnswerOf(rows: readonly { name: string; value: unknown }[], legac
     else if (rec['disabled'] !== true) loaded.push(String(rec['name']))
     modules.push({ name: rec['name'], version: rec['version'], capabilities: rec['capabilities'], disabled: rec['disabled'], quarantined: rec['quarantined'] })
   }
-  return { corrupt: legacy === 'corrupt' || storage === 'unreachable', quarantined, loaded, modules }
+  // **AND THE EXECUTOR'S INACTIVE PROJECTION** (`D-337`): this fixture is the SURFACE's rows alone, so the pair is the empty
+  // set — the member is present because the answer's contract requires it, never because a row said so.
+  return { corrupt: legacy === 'corrupt' || storage === 'unreachable', quarantined, loaded, inactive: [], modules }
 }
 
 /** One module row, in the shape `main.ts`'s `put` composes: the hash always re-derived from `source`. */
