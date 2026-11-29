@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 39): under its 60-line ceiling; `U7` complete, all three move sources landed, and **the gate's rule now follows the registry** (`D-333`, `AN-43` closed)
+# handover — 2026-11-29 (rev 40): under its 60-line ceiling; `U7` complete, the gate's rule follows the registry, and **the harness reaps a leaked tree without a hook** (`D-334`, `AN-34` closed)
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,169 passed / 2 skipped of 3,171 over 185 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,172 passed / 2 skipped of 3,174 over 186 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the documentation debts (the `L2/module-system` rev four L3 pages claim, the two module L2 pages, the registry's planned integration battery) and
-`app-shell`'s boot-route rev (`D-316`). The seven sub-units are closed; every AN is closed, withdrawn or deferred.
+**Next, in order:** the documentation debts (the `L2/module-system` rev four L3 pages claim, the two module L2 pages, the registry's planned integration battery), the two
+stale ledger marks (`AN-3`, `AN-35`), and `app-shell`'s boot-route rev (`D-316`). The seven sub-units are closed; every AN is closed, withdrawn or deferred.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 39): the gate's rule recomposed with the registry (D-333, AN-43 closed); the documentation debts named as next"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 40): the orphan sweep and the per-boot watchdog landed (D-334, AN-34 closed); the doc debts and stale marks named"}]}
 ```

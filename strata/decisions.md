@@ -6746,8 +6746,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT DOES NOT TOUCH**: the boot gate is constructed with the boot rule and no replacement runs until a census changes; `applyGatePatch`'s validation set grows with the rule and nothing else moves; and every enforcement site already reads `() => this._gate` at the turn, which is why replacing the instance is safe.
 
+## D-334 — THE ORPHAN SWEEP AND THE PER-BOOT WATCHDOG: A LEAKED ELECTRON TREE IS REAPED WITHOUT A HOOK
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** `AN-34`'s fix, taken on the user's instruction.
+
+**THE FAULT.** A vitest row timeout aborts the file and tears the worker down **without** `afterAll`; the harness's `process.on('exit')` net does not run on a SIGKILL, so a timed-out boot's Electron tree and scratch profile survive — measured at **120 MB for 30 minutes**, with the live-boot lock's owner file beside it. The lock recovers on the next run by its own stale-holder arm; **the tree does not**, because nothing named the profile.
+
+**THE TWO INSTRUMENTS, BOTH WITHOUT A HOOK.** **(i) The owner marker and the sweep**: every scratch profile carries `.harness-owner` = `pid since`; `sweepStaleProfiles()` runs at the top of every `boot()`, reads each `provident-*` profile's marker, and **reaps an orphan** — an owner that is not alive, or a marker older than six hours (a reused PID) — by the harness's own `membership`, then removes the directory. **A LIVE OWNER IS NEVER TOUCHED**, and a markerless directory is not this harness's. **(ii) The per-boot watchdog**: a detached, unref'd `node` watches the WORKER's PID; when it is gone it kills the child by PID, `pkill -9 -f <profile>` for the descendants, removes the profile, and **releases the lock only when its owner file names the dead worker**. The profile is passed base64-encoded, so the watcher's own command line cannot match the pattern it kills; it self-terminates after two hours; `stop()` kills it on the normal path, and the exit net kills its siblings. `M-35` drives all three: orphan-vs-live, markerless, and a real child under a dead parent with a real lock.
+
+**WHAT IT DOES NOT DO**: it does not make a timed-out row GREEN (the row's own abort is vitest's), and it does not touch the lock's stale-holder arm, which already recovered. It closes the leak the exit net cannot reach.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (module home), D-327 (re-load/channel), D-328 (S-27 attach), D-329 (cap guideline), D-330 (sink), D-331 (first move source), D-332 (the other two sources; enabled-set facts), D-333 (the group rule recomposed with the registry; AN-43)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-333 and D-334 (the orphan sweep and the per-boot watchdog: a leaked Electron tree is reaped without a hook)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

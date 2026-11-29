@@ -282,6 +282,13 @@ export const livePids: number[] = []
  *  spawning battery for its whole bound), then remove the profiles. A SIGKILLed worker gets no net at all, and that
  *  limit is stated rather than hidden. */
 process.on('exit', () => {
+  for (const watcher of [...liveWatchers]) {
+    try {
+      watcher.kill()
+    } catch {
+      /* already gone */
+    }
+  }
   reap([...scratchProfiles], [...livePids])
   for (const release of [...liveBootReleases]) {
     try {
@@ -369,13 +376,96 @@ export async function ensureArtifacts(): Promise<void> {
     )
   }
 }
+/** **THE OWNER MARKER** (`AN-34`, `D-334`): every scratch profile names the PID and instant that made it, so a LATER
+ *  run can tell an orphan from a live sibling. A directory without the marker is not this harness's and is never touched. */
+export const PROFILE_MARKER = '.harness-owner'
+/** A marker older than this is swept even if its PID looks alive — the PID may have been reused across days (`AN-34`). */
+const SWEEP_MAX_AGE_MS = 6 * 60 * 60 * 1000
+
 /** A FRESH scratch profile carrying this run's supplied grant through the retired carrier's import-once path — never a
  *  hand-written instance file, whose bytes are the store's own (`D-85`, `D-94`). */
 export function makeProfile(name: string): string {
   const profile = mkdtempSync(join(tmpdir(), `${name}-`))
   scratchProfiles.push(profile)
   writeFileSync(join(profile, SECURITY_SEED), JSON.stringify({ token: null, enabled: SEEDED_GROUPS }, null, 2))
+  writeFileSync(join(profile, PROFILE_MARKER), `${process.pid} ${Date.now()}`)
   return profile
+}
+
+/** **THE NEXT RUN'S REAPER** (`AN-34` clause 1, `D-334`): a scratch profile whose OWNER is gone is an orphan — a row that
+ *  timed out, a worker that was SIGKILLed, an interrupted run — and nothing else will ever name it. This walks the temp
+ *  root, reads each profile's marker, and for an orphan REAPS the tree by the profile it names (the harness's own
+ *  `membership`) before removing the directory. **A LIVE OWNER IS NEVER TOUCHED**, and a markerless directory is not ours.
+ *  It runs at every `boot()` — no hook, which is the whole point (`AN-34`'s own fix shape). */
+export function sweepStaleProfiles(): readonly string[] {
+  const swept: string[] = []
+  let names: string[] = []
+  try {
+    names = readdirSync(tmpdir())
+  } catch {
+    return swept
+  }
+  for (const name of names) {
+    if (!name.startsWith('provident-')) continue
+    const dir = join(tmpdir(), name)
+    let owner = 0
+    let since = 0
+    try {
+      const [pid, at] = readFileSync(join(dir, PROFILE_MARKER), 'utf8').trim().split(' ')
+      owner = Number(pid)
+      since = Number(at)
+    } catch {
+      continue // no marker: not this harness's profile
+    }
+    if (!Number.isSafeInteger(owner) || owner <= 0) continue
+    const age = Date.now() - (Number.isSafeInteger(since) ? since : 0)
+    if (pidAlive(owner) && age < SWEEP_MAX_AGE_MS) continue
+    reap([dir], [])
+    try {
+      rmSync(dir, { recursive: true, force: true })
+    } catch {
+      /* best effort on a sweep path */
+    }
+    swept.push(dir)
+  }
+  return swept
+}
+
+/** **THE WATCHDOG THAT NEEDS NO HOOK** (`AN-34` clause 2, `D-334`): a detached `node` that watches the WORKER's PID and,
+ *  when it is gone (a vitest row timeout SIGKILLs the worker and no `afterAll`/`exit` net runs), kills the Electron tree
+ *  by the profile it names, releases the live-boot lock IF ITS OWNER IS THE DEAD WORKER, and removes the profile. The
+ *  profile is passed base64-encoded so the watcher's OWN command line cannot match the pattern it kills. It self-terminates
+ *  after two hours even if the worker lives (a safety net, not a service). */
+export const WATCHDOG_SCRIPT = `
+const [parent, child, b64, lock, owner] = process.argv.slice(1)
+const { execFileSync } = require('node:child_process')
+const { readFileSync, rmSync } = require('node:fs')
+const profile = Buffer.from(b64, 'base64').toString('utf8')
+const alive = (pid) => { try { process.kill(Number(pid), 0); return true } catch (e) { return e && e.code === 'EPERM' } }
+const started = Date.now()
+const tick = setInterval(() => {
+  if (alive(parent)) { if (Date.now() - started > 2 * 60 * 60 * 1000) process.exit(0); return }
+  clearInterval(tick)
+  try { process.kill(Number(child), 'SIGKILL') } catch (e) {}
+  try { execFileSync('pkill', ['-9', '-f', profile], { stdio: 'ignore' }) } catch (e) {}
+  try { if (readFileSync(owner, 'utf8').trim().split(' ')[0] === String(parent)) rmSync(lock, { recursive: true, force: true }) } catch (e) {}
+  try { rmSync(profile, { recursive: true, force: true }) } catch (e) {}
+  process.exit(0)
+}, 1000)
+`.trim()
+
+export const liveWatchers: ChildProcess[] = []
+/** **THE WATCHDOG'S ONE SPAWN** — detached and unref'd, so it outlives this worker exactly when it must. A caller that
+ *  passes a DEAD parent (a row) drives it whole; `boot()` passes the live worker and keeps the handle for `stop()`. */
+export function spawnWatchdog(parentPid: number, childPid: number, profile: string, lock: string, owner: string): ChildProcess {
+  const watcher = spawn(
+    process.execPath,
+    ['-e', WATCHDOG_SCRIPT, String(parentPid), String(childPid), Buffer.from(profile, 'utf8').toString('base64'), lock, owner],
+    { detached: true, stdio: 'ignore' },
+  )
+  watcher.unref()
+  liveWatchers.push(watcher)
+  return watcher
 }
 
 // ---- the MCP plumbing -------------------------------------------------------
@@ -511,6 +601,10 @@ export async function boot(profile: string): Promise<Boot> {
         'xvfb-run. This is a RED and never a skip (tests/e2e/tier-readout/tier-readout.test.ts:662-668).',
     )
   }
+  // **THE NEXT RUN'S REAPER RUNS FIRST** (`AN-34`, `D-334`): an orphaned profile from a SIGKILLed worker is reaped and
+  // removed before this boot waits for the lock, so a leaked tree cannot red this battery's rows.
+  const swept = sweepStaleProfiles()
+  if (swept.length > 0) console.error(`[provident-harness] swept ${swept.length} orphaned profile(s): ${swept.join(', ')}`)
   const releaseBootLock = await acquireLiveBoot(`modularity boot on ${profile}`)
   try {
     await ensureArtifacts()
@@ -530,6 +624,9 @@ export async function boot(profile: string): Promise<Boot> {
     throw new Error(`this boot could not spawn ${electronBin}: ${error instanceof Error ? error.message : String(error)}`)
   }
   if (child.pid !== undefined) livePids.push(child.pid)
+  // **AND THIS BOOT'S WATCHDOG** (`AN-34`, `D-334`): if THIS worker is killed without a hook, the watcher reaps the tree,
+  // releases the lock when it is this worker's, and removes the profile. `stop()` kills it on the normal path.
+  const watcher = child.pid === undefined ? null : spawnWatchdog(process.pid, child.pid, profile, BOOT_LOCK, BOOT_LOCK_OWNER)
   let trace = ''
   child.stderr?.on('data', (chunk: unknown) => {
     trace += String(chunk)
@@ -552,6 +649,15 @@ export async function boot(profile: string): Promise<Boot> {
     throw diagnose(`initialize over stdio on ${profile}`, error, seen, trace)
   }
   const stop = async (): Promise<void> => {
+    if (watcher !== null) {
+      try {
+        watcher.kill()
+      } catch {
+        /* already gone */
+      }
+      const at = liveWatchers.indexOf(watcher)
+      if (at >= 0) liveWatchers.splice(at, 1)
+    }
     try {
       await client.close()
     } catch {
