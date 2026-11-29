@@ -1,6 +1,6 @@
 # `modularity` — the implementation ledger: re-grains, changes, anomalies and the sweeps owed
 
-- **Layer:** L0 · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 71 · **The rule is `D-319`**: this is the unit's **worklist**, not a design page — it carries no claim about behaviour, no `C-n`/`S-n`/`M-n` id and nothing in the tree may cite it as authority. Each pass **appends or updates** what it found; a cleanup pass **sweeps an item out only by fixing it** or by moving the residue to the page, decision or row that owns it.
+- **Layer:** L0 · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 72 · **The rule is `D-319`**: this is the unit's **worklist**, not a design page — it carries no claim about behaviour, no `C-n`/`S-n`/`M-n` id and nothing in the tree may cite it as authority. Each pass **appends or updates** what it found; a cleanup pass **sweeps an item out only by fixing it** or by moving the residue to the page, decision or row that owns it.
 - **Why it exists:** every pass of this unit found something true that was not its step's subject — a row that had to be re-grained, a page that invented a member, a figure that had lagged the map, a comment that outran its code, a battery path claimed and never built. Without one register those are rediscovered pass after pass.
 - **How to read an id:** `RG-n` a re-grain performed · `AN-n` an anomaly standing · `PR-n` a process rule learned · `EN-n` an environment limit. An id is **stable**: an item keeps it until swept, and a swept item is removed, never renumbered.
 - **Status of this pass:** written at `e888498` over the whole session (the eleven closed reds and the `U1`–`U5` landings before the checkpoint, and the design passes, the L4 landings, the filings and `D-317`/`D-318` after it). Nothing here is new behaviour; the tree is clean and the four legs are green (3,064 passed / 2 skipped / 3,066 over 163 files).
@@ -102,6 +102,8 @@
   from the EXECUTOR (its tools leave the listing and refuse a call), but the renderer's `CapabilityRouter` holds the module's client records and its graph contribution —
   `registerModule` withdraws them only when the SOURCE changes, and `sendRegistration` has no withdrawal frame. So a disabled module's pane can remain rendered until
   the next source update. **THE FIX IS A FRAME OR A ROSTER-DRIVEN WITHDRAWAL**, and it is the renderer half of the same decision; named, not guessed.
+- **`AN-39` — A COMPOSED PANE APPENDS TO ITS ZONE — **CLOSED BY RULING** (the user, 2026-11-28: *"accept user reorder"*): the append is the rule; the record's
+  `index` and the user's own gesture are the ordering act, so the visible default order at a composition is accepted and no contribution-order member is owed. MEASURED, 2026-11-28**
 - **`AN-40` — `S-27`'S CONTRIBUTION HAD NO ID-BEARING PARENT, AND `D-328` DECIDED ITS SHAPE — **CLOSED BY `CH-51`**; the landing is green and the rule it taught is `PR-12`. MEASURED, 2026-11-28**: the demo contents
   (`tabs-landing-page` with the `h1` and the four cards, `tabs-error-page`) are the stage's children, the stage authors **no id** by design (`D-177`/`D-185`), and
   `Runtime.contribute` resolves a parent **by id** — so `S-27` cannot land as a pure move. **`D-328` records the user's decision**: an authored `demo-contents`
@@ -180,5 +182,5 @@
 7. **`AN-1`/`AN-2`/`AN-17`/`AN-18`/`AN-19`** — re-measure at the next pin, or leave named with their owners.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-cleanup.md","d":"D-319","why":"rev 71 \u2014 `CH-55` (the census's inverse, AN-41 closed), AN-42 deferred by D-174, and AN-38's withdrawal kept"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-cleanup.md","d":"D-319","why":"rev 72 \u2014 `AN-39` closed by the user's ruling (accept user reorder): the append is the rule and the record's index is the ordering act"}]}
 ```
