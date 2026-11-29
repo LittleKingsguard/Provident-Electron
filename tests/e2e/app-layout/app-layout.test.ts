@@ -27,7 +27,7 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **FIVE BOOTS FOR FOURTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **FIVE BOOTS FOR FIFTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
@@ -48,7 +48,7 @@
 //     its DECLARED failure mode is that the app DIES (`quit`/`close`/`reload` reaching the window). A row that reds by
 //     killing its boot must not take four sibling rows with it — and the row that now shares its INSTRUMENT (`AL-6`,
 //     eighteen dispatches of its own on the `skeleton` boot) stands last in ITS group for the same reason.
-//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-16`: all four write a record and none needs the driver channel; `AL-16` stands last because it writes the pane's status, not a figure `AL-12` reads; `AL-8`'s
+//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-16`, `AL-17`: all five write a record and none needs the driver channel; `AL-16`/`AL-17` stand after `AL-12` because they write the pane's status and placement, not a figure `AL-12` reads; `AL-8`'s
 //     profile read and `AL-10`'s two markup reads are independent, and `AL-8` stands first because its file reading is a
 //     question about the SAME bytes `AL-10`'s pane write would move. **`AL-12` STANDS LAST BECAUSE IT MOVES THE ONE THING
 //     `AL-10`'s BASELINE READS**: `AL-10` reads the four zones' RECORDED figures and their COLLAPSE DERIVATION and requires
@@ -62,7 +62,7 @@
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
 //
-// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 14`, and the count is asserted at
+// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 15`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -858,7 +858,7 @@ const menuCount = (html: string): number => tagsOf(html).filter((tag) => tagHasC
  *  `AL-7`'s sweep), so a full sweep of the pane is eighteen dispatches + eighteen dump acts + eighteen rendered reads +
  *  eighteen transport asks. **OBSERVED ON EVERY RUN AT THIS HEAD**: `AL-6`'s row — one rendered read, the shape
  *  assertions and the whole eighteen-item sweep — `~1.25 s`; `AL-7`'s (the same sweep plus its `list_targets`
- *  census) `~1.9 s`; the battery's fourteen rows `~8.8–9.2 s` over five boots. That is the price this file pays for a
+ *  census) `~1.9 s`; the battery's fifteen rows `~9.0–9.4 s` over five boots. That is the price this file pays for a
  *  split between the eleven and the seven that is MEASURED at the route instead of painted in the markup. */
 interface ItemAct { receipt: string; words: unknown[]; turns: number }
 const ITEM_SETTLE_TURNS_MAX = 14
@@ -1260,7 +1260,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: five boots, fourteen rows ----------------------------------
+// ---- the groups: five boots, fifteen rows -----------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1326,8 +1326,8 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: five boots for fourteen rows.
-  expect(bootCount, 'this battery makes FIVE boots for its fourteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
+  // The count is a READING of this file's own economy, reported once: five boots for fifteen rows.
+  expect(bootCount, 'this battery makes FIVE boots for its fifteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
 })
 
 /** **THE RECORD'S OWN SHAPE, AS A WRITE THE `tabs` CROSSING ADMITS** (`D-63`, `D-181`): the two rows and the `order`
@@ -3675,6 +3675,65 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `${String(gone.polls)} bounded re-read(s). A member the record no longer states is a stamp the paint must clear, not ` +
         'a last word it keeps.',
     ).toBe(null)
+  }, ROW_MS)
+
+  it('AL-17 — the relocation route: a dispatch at a drop\'s node id moves the pane\'s `zone` and the rendered fill/figure/scroll follow it', async () => {
+    // **THE ROW `design-pane-relocation.md` §8 OWED, AND IT IS THE `AL-10` TRIPLE THROUGH A DIFFERENT CAUSE**: `AL-10` writes
+    // `['panes','pane-menus','zone']` at its own leaf and reads the flip; this row presses a DROP, whose live body reads the
+    // drop's `props.pane`/`props.zone` OFF THE NODE and writes the WHOLE pane record at the family's own address — one act,
+    // two causes, and no route of the view-record module gains a `zone` arm (`D-238`, `D-239`).
+    const { booted } = await shared('view')
+    const before = recordOf((await readAt(booted.client, ['panes', PANE_MENUS])).value)
+    expect(before, 'AL-17 PREREQUISITE — the pane record must be readable before the relocation').not.toBe(null)
+    const beforeZone = str(memberOf(before, 'zone')) ?? 'top'
+    const destination = beforeZone === 'left' ? 'right' : 'left'
+    const DROP = `menus-grab-${destination}`
+    const dispatched = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: DROP }, event: 'click' })
+    expect(dispatched.ok, `AL-17 — the drop \`${DROP}\` must dispatch: ${trunc(dispatched.text, 320)}`).toBe(true)
+    // A DELIVERY IS NOT THE CALLER'S TURN: the body starts the write, and the record and the paint are polled inside a bound.
+    let moved = before
+    for (let polls = 1; polls <= POLL_MAX; polls += 1) {
+      await sleep(POLL_MS)
+      moved = recordOf((await readAt(booted.client, ['panes', PANE_MENUS])).value) ?? moved
+      if (str(memberOf(moved, 'zone')) === destination) break
+    }
+    expect(
+      str(memberOf(moved, 'zone')),
+      `AL-17 — the record\'s \`zone\` must move to the DROP\'s own destination \`${destination}\` (it stood at \`${beforeZone}\`; ` +
+        `the drop is \`${DROP}\`). The record read ${trunc((await readAt(booted.client, ['panes', PANE_MENUS])).text, 320)}; a ` +
+        'drop whose body writes nothing, or writes a zone of its own rather than the node\'s, reds here.',
+    ).toBe(destination)
+    // **BOTH FIGURES TRAVEL VERBATIM AND `bounds` DOES NOT TRAVEL** (§4): the act writes the standing record's two figures and
+    // the drop's zone, and a carried `bounds` would clamp the new axis with a stale ceiling.
+    expect({ width: memberOf(moved, 'width'), height: memberOf(moved, 'height') }, 'AL-17 — both figures are the standing record\'s, verbatim').toEqual({
+      width: memberOf(before, 'width'),
+      height: memberOf(before, 'height'),
+    })
+    expect(memberOf(moved, 'bounds'), 'AL-17 — `bounds` does not travel; the whole-record write drops it').toBe(undefined)
+    // ── THE RENDERED TRIPLE FOLLOWS THE RECORD (the `AL-10` clauses, one cause over) ───────────────────────────────────
+    const fill = destination === 'left' || destination === 'right' ? 'width' : 'height'
+    const figure = fill === 'width' ? 'height' : 'width'
+    const scroll = fill === 'width' ? 'overflow-y' : 'overflow-x'
+    // **THE FIGURE IS THE RECORD'S OWN, READ BEFORE THE ACT AND NOT A LITERAL**: a sibling row of the `view` group
+    // (`AL-10`) leaves the pane's stored `width` at its own written figure, so the one value this row may compare against is
+    // the one its own `before` read held — the "verbatim" claim is about the ACT and not about a number.
+    const figureValue = memberOf(before, figure)
+    const painted = await surfaceWithin(booted.client, (html) =>
+      styleDeclares(styleOf(html, PANE_MENUS), fill, '100%') &&
+      styleDeclares(styleOf(html, PANE_MENUS), figure, `${String(figureValue)}px`) &&
+      styleDeclares(styleOf(html, MENUS_BODY_ID), scroll, 'auto'))
+    expect(
+      {
+        fill: styleDeclares(styleOf(painted.html, PANE_MENUS), fill, '100%'),
+        figure: styleDeclares(styleOf(painted.html, PANE_MENUS), figure, `${String(figureValue)}px`),
+        scroll: styleDeclares(styleOf(painted.html, MENUS_BODY_ID), scroll, 'auto'),
+      },
+      `AL-17 — the pane\'s rendered fill/figure/scroll must follow the record\'s NEW zone \`${destination}\` (§5): the pane ` +
+        `read ${textOf(styleOf(painted.html, PANE_MENUS))} and \`#${MENUS_BODY_ID}\` read ` +
+        `${textOf(styleOf(painted.html, MENUS_BODY_ID))} over ${String(painted.polls)} bounded re-read(s). A paint that ` +
+        'remembered the old zone\'s axis would keep the old fill and the old scroll while the figure landed on the wrong ' +
+        'axis — the failure §5 exists to exclude.',
+    ).toEqual({ fill: true, figure: true, scroll: true })
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──
