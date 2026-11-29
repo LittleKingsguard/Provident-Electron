@@ -803,13 +803,38 @@ const zoneFormatConsumerOf = (): Record<string, unknown> => ({
  *  **THE HANDLER NAME IS THE STRIP'S OWN** rather than one shared token, because a `name` is what `list_targets`
  *  reports; the BODY is the gutter handle's shared no-op, since the drag itself is the composed gesture session's
  *  and this node authors no mechanism. */
+/** **THE ZONE STRIP'S AGENT CAUSE — A SECOND AUTHORED HANDLER ON THE SAME NODE** (`AL-15`; `D-339`, `AN-46`): the strip's
+ *  own cause is a pointer release, and `provident.dispatch` carries no coordinate, so the graph's UPDATE path is reached by
+ *  an authored `click` body that calls the SAME `commitZones` the release calls. **IT IS AUTHORED AND NOT INSTALLED**: a
+ *  `state-slice` installed at boot is lost when a module's contribution re-loads the document, and the authored layer rides
+ *  every re-load by construction. **NO DRIVER ENVELOPE AND NO TEARDOWN**: the body runs in the app's own graph, writes the
+ *  record's one leaf, and the record's delivery repaints the zone. The figure is FIXED on the strip's own direction because
+ *  a handler body cannot read the record synchronously; the row compares against its own before-read, and a body that
+ *  writes nothing is the row's red. */
+function zoneStripCommitBody (id: string): string {
+  const zone = id.startsWith('zone-') ? id.slice('zone-'.length).replace(/-(horizontal|vertical)$/, '') : ''
+  return `function () {
+  var bridge = (typeof window !== 'undefined' && window.provident) ? window.provident : null
+  if (bridge === null || bridge.view === undefined || bridge.view === null || typeof bridge.view.commitZones !== 'function') return 'zone resize: no view'
+  try {
+    bridge.view.commitZones('${zone}', { size: 160 })
+    return 'zone resize'
+  } catch (e) {
+    return 'zone resize: ' + String(e && e.message ? e.message : e)
+  }
+}`
+}
+
 function zoneStripNodeOf (id: string, style: Record<string, string>): Record<string, unknown> {
   return {
     type: 'div',
     css: { id, classes: ['gutter-handle'], style },
     props: { id, axis: id },
     content: '',
-    handlers: [{ name: `${id}-drag`, event: 'pointerdown', body: GUTTER_DRAG_BODY }],
+    handlers: [
+      { name: `${id}-drag`, event: 'pointerdown', body: GUTTER_DRAG_BODY },
+      { name: `${id}-resize`, event: 'click', body: zoneStripCommitBody(id) },
+    ],
   }
 }
 

@@ -27,7 +27,7 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **FIVE BOOTS FOR SIXTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **FIVE BOOTS FOR SEVENTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
@@ -48,7 +48,7 @@
 //     its DECLARED failure mode is that the app DIES (`quit`/`close`/`reload` reaching the window). A row that reds by
 //     killing its boot must not take four sibling rows with it — and the row that now shares its INSTRUMENT (`AL-6`,
 //     eighteen dispatches of its own on the `skeleton` boot) stands last in ITS group for the same reason.
-//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-14`, `AL-16`, `AL-17`: all five write a record and none needs the driver channel; `AL-16`/`AL-17` stand after `AL-12` because they write the pane's status and placement, not a figure `AL-12` reads; `AL-8`'s
+//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-14`, `AL-15`, `AL-16`, `AL-17`: all five write a record and none needs the driver channel; `AL-16`/`AL-17` stand after `AL-12` because they write the pane's status and placement, not a figure `AL-12` reads; `AL-8`'s
 //     profile read and `AL-10`'s two markup reads are independent, and `AL-8` stands first because its file reading is a
 //     question about the SAME bytes `AL-10`'s pane write would move. **`AL-12` STANDS LAST BECAUSE IT MOVES THE ONE THING
 //     `AL-10`'s BASELINE READS**: `AL-10` reads the four zones' RECORDED figures and their COLLAPSE DERIVATION and requires
@@ -62,7 +62,7 @@
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
 //
-// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 16`, and the count is asserted at
+// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 17`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -858,7 +858,7 @@ const menuCount = (html: string): number => tagsOf(html).filter((tag) => tagHasC
  *  `AL-7`'s sweep), so a full sweep of the pane is eighteen dispatches + eighteen dump acts + eighteen rendered reads +
  *  eighteen transport asks. **OBSERVED ON EVERY RUN AT THIS HEAD**: `AL-6`'s row — one rendered read, the shape
  *  assertions and the whole eighteen-item sweep — `~1.25 s`; `AL-7`'s (the same sweep plus its `list_targets`
- *  census) `~1.9 s`; the battery's sixteen rows `~9.2–9.6 s` over five boots. That is the price this file pays for a
+ *  census) `~1.9 s`; the battery's seventeen rows `~9.3–9.7 s` over five boots. That is the price this file pays for a
  *  split between the eleven and the seven that is MEASURED at the route instead of painted in the markup. */
 interface ItemAct { receipt: string; words: unknown[]; turns: number }
 const ITEM_SETTLE_TURNS_MAX = 14
@@ -1260,7 +1260,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: five boots, sixteen rows -----------------------------------
+// ---- the groups: five boots, seventeen rows ----------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1326,8 +1326,8 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: five boots for sixteen rows.
-  expect(bootCount, 'this battery makes FIVE boots for its sixteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
+  // The count is a READING of this file's own economy, reported once: five boots for seventeen rows.
+  expect(bootCount, 'this battery makes FIVE boots for its seventeen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
 })
 
 /** **THE RECORD'S OWN SHAPE, AS A WRITE THE `tabs` CROSSING ADMITS** (`D-63`, `D-181`): the two rows and the `order`
@@ -3791,6 +3791,56 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     ).toEqual({ zone: destination, collapsed: after })
     const survivedPaint = await surfaceWithin(booted.client, (html) => attr(html) === (after ? 'true' : null))
     expect(attr(survivedPaint.html), 'AL-14 — and the painted attribute survives the relocation with the record\'s member').toBe(after ? 'true' : null)
+  }, ROW_MS)
+
+  it('AL-15 — the zone-commit route: a dispatch at a strip\'s authored click body moves the record and the app\'s zone follows, with NO teardown', async () => {
+    // **THE ROW `design-zone-handles.md` §7 OWED, RE-GRAINED OFF THE DRIVER ENVELOPE** (`D-339`, `AN-46`): the document
+    // route (`provident.load({kind:'envelope'})`) tears the app's graph down, so it cannot leave a zone to read. The graph's
+    // UPDATE path is the strip's own `commitZones`; the missing half was an agent-reachable cause. The strip authors a
+    // second `click` body beside its pointer body, and this row dispatches at the
+    // strip's authored `cssId` — no load, no second graph, no teardown.
+    const { booted } = await shared('view')
+    const ZONE = 'top'
+    const STRIP = 'zone-top-horizontal'
+    const sizeOf = async (): Promise<number | null> => {
+      const read = await readAt(booted.client, ['zones'])
+      const family = recordOf(read.value)
+      return num(memberOf(memberOf(family, ZONE), 'size'))
+    }
+    const before = await sizeOf()
+    expect(before, 'AL-15 PREREQUISITE — the zone record must state a size before this row\'s act').not.toBe(null)
+    const dispatched = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: STRIP }, event: 'click' })
+    expect(dispatched.ok, `AL-15 — the strip \`${STRIP}\` must dispatch: ${trunc(dispatched.text, 520)}`).toBe(true)
+    // The authored body writes the strip's own fixed figure (160); the row compares against its before-read, not a literal
+    // that would pass on a tree where the figure happened to stand there already.
+    const expected = 160
+    let moved = before
+    for (let polls = 1; polls <= POLL_MAX; polls += 1) {
+      await sleep(POLL_MS)
+      moved = await sizeOf()
+      if (moved === expected) break
+    }
+    expect(
+      moved,
+      `AL-15 — the record\'s \`['zones','${ZONE}','size']\` must move by the strip\'s one step (before ${String(before)}, ` +
+        `expected ${String(expected)}): the record read ${trunc((await readAt(booted.client, ['zones'])).text, 320)}. A body ` +
+        'that writes nothing, or a direction of its own, reds here.',
+    ).toBe(expected)
+    const painted = await surfaceWithin(booted.client, (html) => styleDeclares(styleOf(html, ZONE), 'height', `${String(expected)}px`))
+    expect(
+      styleDeclares(styleOf(painted.html, ZONE), 'height', `${String(expected)}px`),
+      `AL-15 — the zone\'s rendered fixed axis must follow the record: \`#${ZONE}\` read ` +
+        `${textOf(styleOf(painted.html, ZONE))} over ${String(painted.polls)} bounded re-read(s), expected \`height: ` +
+        `${String(expected)}px\`. This is the SAME paint \`AL-10\` measures, reached through the strip instead of a leaf write.`,
+    ).toBe(true)
+    // **THE NO-TEARDOWN CLAUSE** (`AN-46`'s whole reason): the app's own graph is still standing after the act — the pane and
+    // its head row are in the SAME rendered page, and no driver envelope replaced them. A row that had loaded a driver would
+    // have no `pane-menus` here at all.
+    expect(
+      { pane: tagById(painted.html, PANE_MENUS) !== null, head: tagById(painted.html, 'menus-head') !== null },
+      'AL-15 — the act is an UPDATE and not a document load: the app\'s pane and its head row must still render in the same ' +
+        'page. A driver envelope would have torn them down (`D-201`, `D-209`), which is why this row does not use one.',
+    ).toEqual({ pane: true, head: true })
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──
