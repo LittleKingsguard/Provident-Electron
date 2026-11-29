@@ -6724,8 +6724,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT DOES NOT COVER, NAMED**: the crossing's source (a store write provisioning an address) and the registry's source (a declaration or group change) are still owed; and an admitted-but-inactive module has no census flag, so the roster cannot yet paint "waiting on a provider".
 
+## D-332 — THE CROSSING'S AND THE REGISTRY'S MOVE SOURCES ARE LANDED, AND THE FACTS' GROUP AXIS IS THE ENABLED SET
+
+**Status:** ACTIVE · **Date:** 2026-11-28 · **Source:** the user's ruling to take the two remaining sources together with the facts defect the first source exposed.
+
+**THE DEFECT THE FIRST SOURCE EXPOSED.** `classifyCoeffects` tests `facts.groups.includes(group)`, and the facts thunk read the **declared** groups (`TOOL_GROUP_IDS + moduleRegistry.declaredGroups()`), not the **enabled** set (`SecurityGate.enabled`). A module declaring `coeffects.groups: ['code']` was classified satisfied while `code` was off; and the boot census runs **before** the gate is constructed, so at boot the enabled set cannot be read at all.
+
+**THE SHAPE.** **(i) The facts' group axis is the LIVE gate's** — `mcp.gate.enabled`, read through a late-bound thunk (`applyGatePatch` REPLACES the gate instance, so a captured one would go stale). **(ii) The crossing's source**: `IPC_SECURITY_SET`'s handler calls `modulePort.reclassify()` after the surface's write re-patches the gate, so a group co-effect moves at the patch's own instant. **(iii) The registry's source**: a census change (an install, an update, a disable) recomposes the registry over the LOADED rows — signature-guarded — and re-classifies the executor against the fresh declarations. **(iv) The post-gate pass**: because the boot census precedes the gate, `modulePort.reclassify()` runs once after the gate stands, so a module whose group is enabled at boot activates; one whose group is off stays admitted and inactive, and the `security.set` handler's own call moves it when the group flips.
+
+**`reclassify()` IS A PROJECTION AND NOT A FIFTH DOOR** (`D-331`'s `ModuleHost.facts` was the sixth host member): it is the SAME classification `install` uses, over the facts that stand now, applying only the difference, announcing a changed set and raising the moves its own changes imply. **NOTHING IS REBUILT**: a settle costs one classification pass and no store verb.
+
+**WHAT IT DOES NOT DO, NAMED**: the GATE'S GROUP RULE is composed once at boot (`S-8`), so a group a POST-BOOT module declares is not in it (`AN-43`); and an admitted-but-inactive module still has no census flag (`AN-42`).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (the module home), D-327 (the re-load's re-bind and the channel's FIFO hold), D-328 (S-27's attach point), D-329 (the harness cap is a guideline), D-330 (the activation sink; disabled means withdrawn), D-331 (the move's first source; activation by classification)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (module home), D-327 (re-load re-bind and channel hold), D-328 (S-27 attach), D-329 (cap guideline), D-330 (sink; disabled means withdrawn), D-331 (move's first source; activation by classification), D-332 (the crossing's and registry's sources; the enabled-set facts; the post-gate pass)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

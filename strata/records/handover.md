@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 37): under its 60-line ceiling; `U7` complete, the sink and the move's source landed, and the census now has an inverse (`CH-55`)
+# handover — 2026-11-28 (rev 38): under its 60-line ceiling; `U7` complete, and **all three move sources are landed** (`D-332`) with the facts' group axis corrected
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,167 passed / 2 skipped of 3,169 over 185 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,168 passed / 2 skipped of 3,170 over 185 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -38,11 +38,11 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 - **`U7` COMPLETE — `S-26`/`S-27`/`S-28` LANDED** (`CH-50`…`CH-52`, `D-326`/`D-327`/`D-328`): the menus pane and the demo contents are modules; `M-26`/`M-27` compare their
   pre-move sets by name in both directions; `M-28` measures the subtraction at the source level and names the live instruments. **THE THREE DEFECTS `S-26` FOUND ARE FIXED AND
   PINNED** (the seed's `capabilities`, the re-load's per-element re-bind, the channel's FIFO hold), and `S-27`'s lesson is `PR-12` (the composed domain on both seats). **THE MOVE
-  SOURCE'S FIRST KIND IS LANDED** (`D-331`: the executor's); the crossing's and the registry's remain named. **THE ANs**: `AN-38` WITHDRAWN (not a defect), `AN-41` CLOSED (the
+  SOURCES ARE ALL LANDED** (`D-331` the executor's, `D-332` the crossing's and the registry's). **THE ANs**: `AN-38` WITHDRAWN (not a defect), `AN-41` CLOSED (the
   census's inverse), `AN-39` CLOSED BY RULING (*accept user reorder*), `AN-42` DEFERRED until a roster row reads it; `AN-37` is `AL-6`/`AL-7`'s.
-- **Decisions**: the **harness cap is a GUIDELINE** (`D-329`); the **activation sink is LANDED** (`D-330`: `onActivationChanged` → `syncPublishedTools`, and `disabled` means
-  withdrawn); the **move's first source is LANDED** (`D-331`: the executor raises the movers' provisions, activation is by classification, a bounded fixpoint); the **crossing's
-  and the registry's sources** are owed; **`app-shell`'s L2 rev** (`D-316`) is that seat's.
+- **Decisions**: the **harness cap is a GUIDELINE** (`D-329`); the **activation sink is LANDED** (`D-330`); the **move's sources are ALL LANDED** (`D-331` the executor's,
+  `D-332` the crossing's and the registry's, with the facts' group axis corrected to the LIVE gate's enabled set and a post-gate pass at boot); **`app-shell`'s L2 rev**
+  (`D-316`) is that seat's.
 - **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`).
 
 ## Three habits, and the next acts in order
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the two remaining move sources (the crossing's and the registry's — the executor's is landed), and `app-shell`'s boot-route rev (`D-316`, that seat's).
-The seven sub-units are closed; every AN this unit named is closed, withdrawn or deferred by its own rule.
+**Next, in order:** `AN-43` (the gate's boot-time group rule for a post-boot module) and `app-shell`'s boot-route rev (`D-316`, that seat's). The seven sub-units are
+closed; every other AN is closed, withdrawn or deferred by its own rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 37): AN-39 closed by the user's ruling (accept reorder), the AN ledger stated, and the two remaining move sources named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 38): all three move sources landed (D-332) with the enabled-set facts and the post-gate pass; AN-43 named"}]}
 ```

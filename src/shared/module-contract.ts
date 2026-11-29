@@ -247,6 +247,11 @@ export interface ModuleExecutor {
   /** THE DOOR: reads the STANDING record's handler map at the turn, so a name `deactivate` deleted is
    *  refused by value; `args` travels BY IDENTITY, with no schema and no wrapper beside it. */
   invoke(toolName: string, args: unknown): unknown
+  /** **RE-CLASSIFY EVERY ADMITTED MODULE AGAINST THE FACTS THAT STAND NOW** (`D-332`): the two sources the executor
+   *  cannot observe — the gate's enabled groups (the crossing's `security.set`) and the registry's recomposition — call
+   *  this after their write. It activates/deactivates only the DIFFERENCE, announces a changed set, and raises the moves
+   *  its own changes imply. A projection of the same classification `install` uses; no second authority. */
+  reclassify(): void
 }
 
 /** The DECLARATION's handle, `module:<name>#<key>`, disjoint from constraint ids (`C-3`, `D-310`). */

@@ -60,6 +60,36 @@ describe('module-system · the move source (`D-331`)', () => {
     expect(names(executor), 'and one withdrawal walks it back').toEqual([])
   })
 
+  it('M-30(v) · THE TWO SOURCES THE EXECUTOR CANNOT OBSERVE — `reclassify()` follows a group or a declaration move', () => {
+    // A host whose FACTS are mutable: the gate's enabled groups and the registry's declared panes are the app's, and their
+    // moves are the two sources `main.ts` wires (the `security.set` handler and the census recomposition).
+    const facts = { groups: [] as string[], panes: [] as string[] }
+    const executor = createModuleExecutor({
+      ...host(),
+      facts: () => ({
+        modules: [],
+        addresses: [],
+        panes: [...facts.panes],
+        groups: [...facts.groups],
+        placeholders: [],
+      }),
+    })
+    executor.install({ kind: 'source', source: JSON.stringify({ name: 'gated', version: '1.0.0', capabilities: {}, coeffects: { groups: ['code'], panes: ['pane-x'] } }) })
+    expect(names(executor), 'both provisions are off, so the module is admitted and INACTIVE').toEqual([])
+    facts.groups.push('code')
+    executor.reclassify()
+    expect(names(executor), 'the group is ON but the pane is not declared — still inactive').toEqual([])
+    facts.panes.push('pane-x')
+    executor.reclassify()
+    expect(names(executor), 'both provisions stand — the module activates with no install').toEqual(['gated'])
+    facts.groups.length = 0
+    executor.reclassify()
+    expect(names(executor), 'the gate loses the group — the module deactivates').toEqual([])
+    // AND A SETTLE COSTS NOTHING: re-classifying an unmoved set performs no change.
+    executor.reclassify()
+    expect(names(executor), 'a no-change re-classification leaves the set as it stands').toEqual([])
+  })
+
   it('M-30(iv) · THE SETS ARE SPLIT — an admitted-inactive module is not a published activation', () => {
     const executor = createModuleExecutor(host())
     executor.install({ kind: 'source', source: needs('beta', 'alpha') })

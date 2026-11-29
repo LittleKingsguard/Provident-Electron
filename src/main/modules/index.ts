@@ -293,6 +293,27 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     return verdict
   }
 
+  /** **THE TWO SOURCES THE EXECUTOR CANNOT OBSERVE** (`D-332`): a group enable/disable (the crossing's `security.set`) and
+   *  the registry's recomposition both change the FACTS without moving a module. This re-classifies every admitted module
+   *  against the facts that stand now, applies only the DIFFERENCE, and announces/raises as any other set change does. */
+  const reclassify = (): void => {
+    const before = activationKey()
+    const movers: string[] = []
+    for (const name of admittedOrder) {
+      const module = held.get(name)
+      if (module === undefined) continue
+      const wanted = activationOf(true, classifyCoeffects(module.manifest.coeffects, factsOf()).class)
+      const standing = records.has(name)
+      if (wanted === 'active' && !standing) {
+        if (activateAdmitted(name)) movers.push(name)
+      } else if (wanted === 'inactive' && standing) {
+        if (withdrawActive(name).status === 'deactivated') movers.push(name)
+      }
+    }
+    if (activationKey() !== before) announce()
+    raiseMoves(movers)
+  }
+
   const activations = (): readonly Activation[] =>
     order
       .filter((name) => records.has(name))
@@ -317,7 +338,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     return refuse('tool-unknown', toolName, `no activated handler publishes ${toolName}`)
   }
 
-  return { install, deactivate, activations, invoke }
+  return { install, deactivate, activations, invoke, reclassify }
 }
 
 /** The door's two answers, each a VALUE that names its subject and throws nothing (`L2` §11, `D-105`). */

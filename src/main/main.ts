@@ -394,6 +394,12 @@ async function main(): Promise<void> {
    *  the creation repair runs inside `createProfileStore`, long before the registry stands, so it reads the FOUNDATION's
    *  literals; every admission after the boot, and the additive `standMissingFamilies()` pass, read the composed set. **A THUNK
    *  and never a held set**, so one answer serves both instants without a second authority. */
+  /** **THE TWO LATE-BOUND FACTS OF `D-332`** — the registry's recomposition and the gate's ENABLED groups. Both answer after
+   *  the objects that own them stand: the registry is built over the boot census, the gate after the registry (it composes
+   *  the group rule), and the boot census itself runs BEFORE either — so a thunk, answering `null` until its owner stands,
+   *  is the only lawful shape. */
+  let onCensusChanged: (() => void) | null = null
+  let liveGroupFacts: (() => readonly string[]) | null = null
   const paneIds = () => moduleRegistry?.declaredPaneIds() ?? DECLARED_PANE_IDS
   const zoneIds = () => moduleRegistry?.declaredZoneIds() ?? DECLARED_ZONE_IDS
   const settingsSurface = createSettingsSurface({
@@ -410,6 +416,9 @@ async function main(): Promise<void> {
     // creation's delivery now fires at the construction, when no window exists and a broadcast would be dropped.
     onAppStateChanged: () => {
       moduleChanged.push()
+      // **AND THE CENSUS CHANGED, SO THE DECLARATIONS DID** (`D-332`): the registry is recomposed and the executor
+      // re-classifies against the fresh facts. Late-bound, so the construction's own delivery is a no-op.
+      onCensusChanged?.()
     },
     // **THE SECURITY RECORD'S CHANGE PUSH** (`D-106`; the rule `D-104` read as the architecture): the surface's delivery body
     // fires for `['operator-settings']` and for the `mem` `['operator-exclusion']` pair — the two addresses the instance's one
@@ -758,7 +767,8 @@ async function main(): Promise<void> {
         modules: active.map((activation) => ({ name: activation.name, version: activation.version })),
         addresses: active.flatMap((activation) => activation.listeners.map((listener) => listener.address)),
         panes: [...(moduleRegistry?.declaredPaneIds() ?? DECLARED_PANE_IDS)],
-        groups: [...TOOL_GROUP_IDS, ...(moduleRegistry?.declaredGroups() ?? [])],
+        // **THE ENABLED SET, NOT THE DECLARED ONE** (`D-332`): a group co-effect is satisfied when the group is ON.
+        groups: liveGroupFacts?.() ?? [],
         placeholders: [],
       }
     },
@@ -815,6 +825,33 @@ async function main(): Promise<void> {
     groupCarriers.flatMap((carrier) => declarationsOf(carrier)),
   ).registry
   moduleRegistry = registry
+  /** **THE REGISTRY'S SOURCE** (`D-332`): a census change recomposes the registry over the LOADED rows and re-classifies
+   *  the executor's modules against the fresh declarations. **ONE SIGNATURE GUARD**, so an unrelated app-state write costs a
+   *  string compare and nothing else. **WHAT THIS DOES NOT REBUILD IS THE GATE'S GROUP RULE** — that rule is composed once at
+   *  boot (`S-8`); a group declared by a POST-BOOT module is not in it (`AN-43`). */
+  let lastCensusSignature = ''
+  const censusSignature = (): string => {
+    const rows = moduleSurface.status().loaded.map((name) => moduleSurface.get(name)).filter((record) => record !== undefined)
+    return JSON.stringify(rows.map((record) => [record.name, record.version, record.capabilities ?? {}]))
+  }
+  lastCensusSignature = censusSignature()
+  onCensusChanged = () => {
+    const signature = censusSignature()
+    if (signature === lastCensusSignature) return
+    lastCensusSignature = signature
+    const rows = moduleSurface.status().loaded
+      .map((name) => moduleSurface.get(name))
+      .filter((record): record is ModuleRecord => record !== undefined)
+    const rebuilt = createRegistry(
+      { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: [] },
+      rows.flatMap((record) => declarationsOf({ name: record.name, capabilities: record.capabilities ?? {} })),
+    )
+    for (const refusal of rebuilt.refused) {
+      console.warn(`[provident-main] declaration: '${refusal.subject}' refused — ${refusal.reason}`)
+    }
+    moduleRegistry = rebuilt.registry
+    modulePort.reclassify()
+  }
   /** **THE GATE'S COMPOSED RULE, BUILT FROM THE SAME TWO INPUTS** (`S-8`, `group-domain.md` §3): the registry's set for
    *  `groups()`, and the carriers' `capabilities.groups` for the membership. **THE BOOT NAMES WHAT IT REFUSED** (`D-105`):
    *  an overstated membership or a tool in two groups is a value, logged here and never thrown. */
@@ -866,6 +903,12 @@ async function main(): Promise<void> {
   publishDynamic = () => {
     mcp.syncPublishedTools()
   }
+  // **THE CROSSING'S FACTS AND THE POST-GATE PASS** (`D-332`): the enabled set is the LIVE gate's (`applyGatePatch` replaces
+  // the instance), and the boot census — which ran before the gate — is re-classified now that the group facts can answer.
+  // A module whose group co-effect names an enabled group activates here; one naming a disabled group stays admitted and
+  // inactive, and the `security.set` handler's own re-classify moves it when the group flips.
+  liveGroupFacts = () => [...mcp.gate.enabled]
+  modulePort.reclassify()
   // `§0A` item 1 (the `A-1` ruling) — NO RE-POINT IS OWED HERE ANY MORE. The landed `R-2` re-point
   // existed because the store consulted a reader `main` had to keep aimed at the LIVE server
   // (`mcp-server.ts`'s `get gate()`). Neither half of that exists now: the retired store is gone
@@ -966,7 +1009,11 @@ async function main(): Promise<void> {
     // AND THIS HANDLER RE-PATCHES NO GATE: the re-patch rides the surface module's OWN subscription,
     // inside the write, so the gate already holds the granted groups when this answer is minted and
     // no second edge exists (D-17; design §3, §6).
-    return settingsSurface.set(patch)
+    const answer = settingsSurface.set(patch)
+    // **THE CROSSING'S SOURCE** (`D-332`): the write re-patched the gate, so the group facts moved — re-classify. One call;
+    // the classification's difference is what performs.
+    modulePort.reclassify()
+    return answer
   })
 
   // `docs/specs/secure-exclusion.md` §2.4 item 4 / PAR-8 — THE TRANSITION'S OWN CHANNEL. It is
