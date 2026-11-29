@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 50): under its 60-line ceiling; `U7` complete, the WASM arm landed, and **the collapse act is filed with its survival** (four of the five allocated rows green)
+# handover — 2026-11-29 (rev 51): under its 60-line ceiling; four of the five allocated `app-layout` rows are green, and **`AL-15` is blocked by the instrument `AN-46` names**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the one owed `app-layout` row the allocation names (`AL-15` zone commit), the renderer's own wasm instantiation and bundle (`bundle-boot-seam`'s), and the upstream pins (`AN-1`/`AN-2`/`AN-25`/`AN-44`).
+**Next, in order:** `AN-46`'s instrument for `AL-15` (the zone-commit row; a driver envelope cannot read the app's nodes, and the strips need a pointer), the renderer's own wasm instantiation and bundle (`bundle-boot-seam`'s), and the upstream pins (`AN-1`/`AN-2`/`AN-25`/`AN-44`).
 The seven sub-units are closed, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**; the four owed rows are allocations, not anomalies.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 50): AL-14 filed and AL-15 named as the one owed row"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 51): four rows green and AN-46's AL-15 block named"}]}
 ```
