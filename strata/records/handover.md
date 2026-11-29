@@ -1,4 +1,4 @@
-# handover — 2026-11-28 (rev 30): under its 60-line ceiling; **`S-26` LANDED**, and **`S-27`'s shape is DECIDED (`D-328`) AND ITS DESIGN FILED** — a `demo-contents` placeholder in the stage; the landing is next
+# handover — 2026-11-28 (rev 32): under its 60-line ceiling; **`S-26` AND `S-27` LANDED** — both acceptance conversions are in, `U7`'s remaining row is `S-28`
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,151 passed / 2 skipped of 3,153 over 181 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,155 passed / 2 skipped of 3,157 over 182 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -35,10 +35,10 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 - **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
   placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
-- **`U6` LANDED; `S-26` LANDED — THE MENUS PANE IS A MODULE** (`CH-47`…`CH-50`, `D-326`/`D-327`): the pane's whole authored forest is `src/modules/menus/index.ts`, the
-  foundation declares neither the pane nor its nodes, `M-26` compares the pre-move set by name in both directions, and `AL-*` still reads the same surface. **THREE DEFECTS THE
-  LANDING FOUND, EACH FIXED AND PINNED**: the seed carried no `capabilities`; `contribute`'s re-load detached every boot-time listener (re-bound per element, `D-327`); and the
-  channel's registration/delivery order across `IPC_READY` lost five entries (`M-11`) — main now holds and flushes in order. **`S-27`/`S-28` remain; the move sources (`S-24` §3) are named and unraised.**
+- **`S-26` AND `S-27` LANDED — THE ACCEPTANCE CONVERSIONS ARE IN** (`CH-50`/`CH-51`, `D-326`/`D-327`/`D-328`): the menus pane and the demo contents are modules; `M-26`/`M-27`
+  compare their pre-move sets by name in both directions; `AL-1`/`AL-2`/`AL-10` and the pane-drag leg read the same surface. **THE THREE DEFECTS `S-26` FOUND ARE FIXED AND PINNED**
+  (the seed's `capabilities`, the re-load's per-element re-bind, the channel's FIFO hold). **`S-27`'s lesson is `PR-12`**: a route battery needs the COMPOSED domain on BOTH the
+  constraints and the record, set after the creation. **`S-28` — the subtraction with its census — is the remaining row**; the move sources (`S-24` §3) are named and unraised.
 - **Decisions owed**: the **harness-cap ruling** (`module-system` L2 counts 246 lines against `50 + 10×N`; `bundle-boot-seam`
   says a product battery is evidence and does not count); the **out-of-band sink** (undeclared; `main.ts`'s disable handler and
   `mcp-server.ts:818` say so); **`app-shell`'s L2 rev** for the boot census route (`D-316`).
@@ -51,10 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `S-27`'s **landing** on the filed design — the two pages under the authored `demo-contents` placeholder, `pane-a` moving with the gutter card. **A first
-attempt measured 168 reds over 34 files** and stays OFF main on `s27-wip`: the demo contents carry the theme/echo/counter/tabs wirings, whose boot reads must be re-ordered
-first. Then `S-28`; beside them `AN-37`…`AN-40`, the move sources and the standing rulings.
+**Next, in order:** `S-28` — the foundation's first subtraction with its census (`POST_CENSUS`, `AL-6`, `AL-7` and every authored-node count re-read); then the three ANs this
+unit named (`AN-37`…`AN-39`), the move sources, and the standing rulings (the cap, the sink, `app-shell`'s boot-route rev).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 31): S-27's design filed, the landing's measured 168-red attempt named and kept off main on `s27-wip`, S-28 and the ANs named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 32): S-26 and S-27 landed with their defects and the harness rule PR-12, the readings re-taken, S-28 named as the remaining row"}]}
 ```
