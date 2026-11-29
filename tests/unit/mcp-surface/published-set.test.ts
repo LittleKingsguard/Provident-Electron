@@ -477,7 +477,7 @@ describe('mcp-surface — the published set, its re-registration, its version, i
     const readVersion = contract?.appVersion
     if (typeof readVersion !== 'function') {
       throw new Error(
-        'PREREQUISITE — src/shared/module-contract.ts exports no `appVersion()` (`docs/L2/module-system/interface.md` §8; ' +
+        'PREREQUISITE — src/shared/module-contract.ts exports no `appVersion()` (`docs/L2/module-system/execution.md` §8; ' +
           '`design.md` §6). S-4 owns it and S-4 and S-5 are TWO STEPS OF ONE SUB-UNIT (`U1`), so this arm cannot stand ' +
           'before that pass lands: the absence is the arm\'s evidence, not a row to soften',
       )

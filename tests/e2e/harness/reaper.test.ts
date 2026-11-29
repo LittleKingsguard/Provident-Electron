@@ -92,9 +92,15 @@ describe('AN-34 · the leak the exit net cannot reach (`D-334`)', () => {
     // removed outright. The lock is released only because its owner is the dead parent.
     const watcher = spawnWatchdog(parent, childPid as number, profile, lock, owner)
     try {
+      // **WAIT FOR ALL THREE, NOT JUST THE CHILD** (a race the full suite exposed): the watcher kills the child first and
+      // removes the profile and the lock after its `pkill`, so a row that stopped at the child's death read the profile
+      // before the watcher had removed it. The loop is the assertion's own bound.
       const deadline = Date.now() + 30_000
-      while (pidAlive(childPid as number) && Date.now() < deadline) await sleep(100)
-      expect(pidAlive(childPid as number), 'the watchdog killed the dead worker\'s child').toBe(false)
+      while ((pidAlive(childPid as number) || existsSync(profile) || existsSync(lock)) && Date.now() < deadline) await sleep(100)
+      const detail =
+        `child alive=${String(pidAlive(childPid as number))}, watcher alive=${String(pidAlive(watcher.pid ?? 0))}, ` +
+        `watcher exit=${String(watcher.exitCode)}/${String(watcher.signalCode)}, profile=${String(existsSync(profile))}, lock=${String(existsSync(lock))}`
+      expect(pidAlive(childPid as number), `the watchdog killed the dead worker's child (${detail})`).toBe(false)
       expect(existsSync(profile), 'and removed the profile').toBe(false)
       expect(existsSync(lock), 'and released the lock, because its owner was the dead worker').toBe(false)
     } finally {

@@ -1,8 +1,8 @@
 # L3 — `module-system`: one contract file, one loader with two deliveries, five doors on the executor (the fifth the invocation door), admission's values, the resolver's answer, and the realm's five-member half
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Rev:** 4 — **REV 4 RE-GRAINS THE INVOCATION DOOR AND RE-DECIDES NOTHING ELSE**: `docs/L2/module-system/interface.md` rev 3 declares `invoke(toolName, args)` the executor's FIFTH member (§11, `ASM-MS-4`), so the §3 cell that carried the route as an UNDECLARED member is REPLACED by the door and by the two shapes it REJECTS, each named (a handler table carried on `activations()`'s answer; a fifth `ModuleHost` member); §1's `activation.ts`/`index.ts` rows, §2's surface (`ActiveRecord` carries the handler map; the public `Activation` never carries a tool handler) and its refusal vocabulary (the door's two names join `L2`'s own), §4's pseudocode (`activate` returns `handlers`, and `invoke` is stated beside `deactivate`) and §7's guardrails (the handler runs with the closure its own activation created; no `executable` flag stands in for the door; `D-105`'s value form) move with it; and §8 NAMES the door's row `MS-9`, NOW WRITTEN, beside the two `src/` docblocks that still read *"no fifth"* as L4's edit rather than writing them. **REV 3 MOVED NO STRUCTURE AND RE-PARTITIONED ONLY THIS PAGE'S DECLARATION** — one path is declared by the page that WRITES it, and a path two pages declare reds the instrument's `P-7` for both (`D-146`) — and **REV 2 CLOSED THE EXAMINER'S BLOCKING FINDINGS**: a refusal's subject in `reason` (F1), the passthrough REGISTERED and not absent (F2), `install` reading `host.appVersion()` (F3), the tool NAME separated from the declaration HANDLE (F4), the two store-side halves withdrawn as a UNIT (N2), and the cap overage ROUTED to L1 rather than paid by a dropped row (F5). Rev 1 was `NEW`: `L2` rev 1 fixed this module's surface and no page stated the structure, signatures, pseudocode or guardrails under it (brief §3, `D-1`, `D-305`)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Rev:** 5 — **SPLIT BY OWNER** (`AN-15`, `D-335`): the two pseudocode sections (§4–§5) moved whole to `executor.md`, numbers unmoved; this page keeps the shapes, the doors' decisions, the realm half, the guardrails and the debts. Rev 4 was **REV 4 RE-GRAINS THE INVOCATION DOOR AND RE-DECIDES NOTHING ELSE**: `docs/L2/module-system/interface.md` rev 3 declares `invoke(toolName, args)` the executor's FIFTH member (§11, `ASM-MS-4`), so the §3 cell that carried the route as an UNDECLARED member is REPLACED by the door and by the two shapes it REJECTS, each named (a handler table carried on `activations()`'s answer; a fifth `ModuleHost` member); §1's `activation.ts`/`index.ts` rows, §2's surface (`ActiveRecord` carries the handler map; the public `Activation` never carries a tool handler) and its refusal vocabulary (the door's two names join `L2`'s own), §4's pseudocode (`activate` returns `handlers`, and `invoke` is stated beside `deactivate`) and §7's guardrails (the handler runs with the closure its own activation created; no `executable` flag stands in for the door; `D-105`'s value form) move with it; and §8 NAMES the door's row `MS-9`, NOW WRITTEN, beside the two `src/` docblocks that still read *"no fifth"* as L4's edit rather than writing them. **REV 3 MOVED NO STRUCTURE AND RE-PARTITIONED ONLY THIS PAGE'S DECLARATION** — one path is declared by the page that WRITES it, and a path two pages declare reds the instrument's `P-7` for both (`D-146`) — and **REV 2 CLOSED THE EXAMINER'S BLOCKING FINDINGS**: a refusal's subject in `reason` (F1), the passthrough REGISTERED and not absent (F2), `install` reading `host.appVersion()` (F3), the tool NAME separated from the declaration HANDLE (F4), the two store-side halves withdrawn as a UNIT (N2), and the cap overage ROUTED to L1 rather than paid by a dropped row (F5). Rev 1 was `NEW`: `L2` rev 1 fixed this module's surface and no page stated the structure, signatures, pseudocode or guardrails under it (brief §3, `D-1`, `D-305`)
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41); a figure this page states is one this pass read off the tree, and a figure another document owns is read there (D-26, D-43)
-- **Inputs:** `docs/L2/module-system/interface.md` §0–§14 — all of it and no sibling page (isolation, `modules.md` §1); `docs/L1/modularity.md` rev 15 §2's `module-system` row, §3 `S-1`/`S-2`/`S-2b`/`S-3`/`S-4`, §4 `C-1`/`C-3`/`C-6`/`C-10`/`C-11`/`C-12`/`C-15`/`C-16`, §7 `OWED-5`/`OWED-6`; `strata/brief.md` §2/§3/§6; `strata/modules.md` §1/§4; `strata/platform.md` §4; `D-304`…`D-314`; `strata/records/modularity-findings.md` 1–20; **and the tree this pass read, by site** — `src/renderer/extensions.ts` (`ClientHalfCtx`'s five members, `CapabilityRouter`'s replaced body, `onDelivery`, `fire`), `src/main/modules/admission.ts` (`Registrations`, its `handlers` map), `src/main/mcp-server.ts` (`ModuleStore`, `ModuleRecord`, `handleModuleTool`, `syncModuleRouter`, the `'0.1.0'` literal beside `createServer`), `src/shared/types.ts` (`ModuleCapabilities`, `ModuleDependency`, `ModuleManifest`, `ModuleInstallResult`), `node_modules/provident-storeroom/index.d.ts` (`StoreInstance`'s fifteen members, `unlisten`'s withdrawal clause, `removeListener`'s throw), `package.json`'s `version`
+- **Inputs:** `docs/L2/module-system/interface.md` §0–§5/§10–§14 and `execution.md` §6–§9 — both halves and no other module page (isolation, `modules.md` §1; split by owner, `D-335`); `docs/L1/modularity.md` rev 15 §2's `module-system` row, §3 `S-1`/`S-2`/`S-2b`/`S-3`/`S-4`, §4 `C-1`/`C-3`/`C-6`/`C-10`/`C-11`/`C-12`/`C-15`/`C-16`, §7 `OWED-5`/`OWED-6`; `strata/brief.md` §2/§3/§6; `strata/modules.md` §1/§4; `strata/platform.md` §4; `D-304`…`D-314`; `strata/records/modularity-findings.md` 1–20; **and the tree this pass read, by site** — `src/renderer/extensions.ts` (`ClientHalfCtx`'s five members, `CapabilityRouter`'s replaced body, `onDelivery`, `fire`), `src/main/modules/admission.ts` (`Registrations`, its `handlers` map), `src/main/mcp-server.ts` (`ModuleStore`, `ModuleRecord`, `handleModuleTool`, `syncModuleRouter`, the `'0.1.0'` literal beside `createServer`), `src/shared/types.ts` (`ModuleCapabilities`, `ModuleDependency`, `ModuleManifest`, `ModuleInstallResult`), `node_modules/provident-storeroom/index.d.ts` (`StoreInstance`'s fifteen members, `unlisten`'s withdrawal clause, `removeListener`'s throw), `package.json`'s `version`
 - **Status:** DESIGN — structure, signatures, pseudocode and guardrail notes only. **`src/**` is read-only at this layer, and the three file groups STAND at this head**: the contract file, the six files under `src/main/modules/` and the REPLACED realm half were read here by path (this pass), so §8's rows now judge the behaviour they name rather than an absence. **And the door is OWED as a SET of four edits rather than one member** (§8): `ModuleExecutor` answers THREE members where `L2` §11 owes four, `ActiveRecord` carries no `handlers` map for the door to read, `RefusalName` has neither `tool-unknown` nor `handler-threw`, and the two docblocks that still say *"no fifth"* are false — every one of them L4's edit and no write of this page's (`D-26`, `D-43`, `L2` §11)
 
 ## 0. What this page fixes, and the four seams it borrows rather than re-derives
@@ -35,88 +35,9 @@
 
 - `createModuleExecutor(host)` builds ONE object whose state is **THREE maps** since `D-331`, and its surface is the four doors plus `reclassify()` (`D-332`, the same classification at the facts that stand now) : `held: Map<string, LoadedModule>` (ADMITTED, active or not), `records: Map<string, ActiveRecord>` (ACTIVE) and `order: readonly string[]` (the active order); `install` is §4–§5 in one act and classifies each admitted module against the facts, `deactivate` is §4, and `activations()` answers `order.map(name => recordOf(records.get(name)))` — the order is the resolver's ANSWER and no caller sorts (`L2` §7, `D-304`). **And the surface's fifth member is `invoke(toolName, args)` — THE INVOCATION DOOR** (`L2` §11, `ASM-MS-4`): the ONE route from `mcp-surface`'s transport to a `module:<name>.<tool>` handler, answering that handler's own value VERBATIM or a `Refusal` naming the name it could not run. **Each shape it rejects is NAMED rather than passed over** (`D-1` §8): **(i) a handler TABLE carried on `activations()`'s answer** hands every LISTING consumer a TOOL HANDLER that OUTLIVES its activation — the answer is the resolver's order report and a consumer's business there is the published names, so a name `deactivate` has already deleted would still run, its record gone and its listener pair withdrawn; **(ii) a FIFTH `ModuleHost` member** moves the interface this seat is bound by and makes the HOST — the embedding — answer for the executor's OWN state, where `invoke` is what the executor ANSWERS and the host is only what it is GIVEN. **So the table is the RECORD's, filled at activation and read AT THE TURN**: `activate` already collects `handlers` keyed by the FULL published name (`Registrations` declares it beside `tools` and `mains`, `src/main/modules/admission.ts`), the record it answers therefore CARRIES that map, and the door looks the name up in the STANDING records — while `activations()` keeps answering the published names and the declarations only, never a tool handler (§2, §4). **THE HANDLER RUNS WITH THE CLOSURE ITS OWN ACTIVATION CREATED** (`D-307`'s grain read at a tool): no re-compile, no second run of `entry`, no state rebuilt, `args` travelling BY IDENTITY with no schema, no coercion and no wrapper beside it, and the key the FULL `module:<name>.<tool>` — injective by §1's namespace rule — so the door parses nothing and no caller re-qualifies a name. **And the two-gate is `mcp-surface`'s, checked BEFORE the door**: this module reads no security group and holds no gate, so a call that reaches `invoke` is one the transport has already admitted (`L2` §0, `L1` §3 `S-5`, `D-305`).
 
-## 4. Pseudocode — `install`, its activation loop, `deactivate`, and the invocation door
+## 4–5. The executor's and the resolver's pseudocode — in `executor.md`
 
-```
-install(delivery):
-  loaded = loadDelivery(delivery); refused = Map(); out = Map()      # verdict order IS delivery order
-  for src in loaded: for check in [s => admitSource(s), s => admitDeclaration(s, FOUNDATION)]   # host-api-token, then foundation-tool
-    a = check(src); if !a.ok && !refused.has(src.name): refused.set(src.name, a)
-  plan = resolve(standing ++ loaded.filter(s => !refused.has(s.name)), host.appVersion())  # §5, C-11
-  if !plan.ok: return loaded.map(src => rejected(src, refused.get(src.name) ?? plan))
-  for src in plan.order where src is IN THIS DELIVERY:   # activation follows the RESOLVER, not the delivery
-    if refused.has(src.name): continue
-    standing = records.get(src.name)
-    if standing && standing.version === src.manifest.version: sendFrame(standing); out.set(src, 'no-op'); continue
-    if standing: withdraw(standing, host.store)    # the entry's own inverses, contained
-    made = activate(src)
-    if made.ok: records.set(src.name, made.record)
-    out.set(src, made.ok ? (standing ? 'updated' : 'installed') : rejected(src, made))
-  order = plan.order.filter(name => records.has(name))
-  return loaded.map(src => out.get(src) ?? rejected(src, refused.get(src.name)))
-rejected(src, r) = {status: 'rejected', name: src.manifest.name, version: src.manifest.version, reason: `${r.reason}: ${r.subject}`}   # the NAME *and* the thing it refused (ASM-MS-3)
-activate(src):                                       # its failure answers are an `ActivationOutcome`'s `{ok: false, reason, subject}` — neither a `Refusal` nor the door's `refuse(…)` (signatures.md §2)
-  cap = src.manifest.capabilities; mains = Map(); reg = {tools: Set(), mains, handlers: Map(), refusal: null}   # mains: addressKey -> compiled main | null
-  ctx = {store: refusingStore(),                     # the FOUR members, EXACTLY (L2 §3, §10)
-         declare: d => { mains.set(addressKey(d.address), d.main ? compileMain(d.main) : null); return moduleHandle(src.name, addressKey(d.address)) },
-         tool: (t, h) => { n = toolName(src.name, t); reg.tools.add(n); reg.handlers.set(n, h)   # the map the DOOR reads (§3)
-                           if isFoundationTool(n): reg.refusal ??= {reason: 'foundation-tool', subject: n}; return n },
-         log: (line, detail) => host.log(`module:${src.name}: ${line}`, detail)}
-  try { compileMain(src.manifest.entry)(ctx) } catch e { return failed({reason: 'entry-threw', subject: msg(e)}) }
-  c = compare(cap, reg)      # BOTH directions; a declaration with NO `main` is the passthrough arm and lawful (C-12)
-  if c || reg.refusal: return failed(c ?? reg.refusal)     # nothing reaches the store before this comparison
-  bindings = []
-  for d in cap.listeners ?? []:                       # ONE store entry per DECLARATION (D-307, L2 §4)
-    k = addressKey(d.address); h = moduleHandle(src.name, k)
-    if d.main && !mains.get(k): return failed({reason: 'declaration-overstated', subject: k})   # C-12, dir. 1
-    bindings.push({address: d.address, handle: h, main: mains.get(k) ?? undefined})
-    host.store.listen(h, d.address)                   # the watching, under the declaration's ONE handle
-    host.store.register(h, contained(mains.get(k) ?? passthrough(d.address)))   # the body; the wrapper is U3's
-  if src.manifest.client: sendFrame(src)              # {module, client}, ONCE, by value (L2 §9)
-  return {ok: true, record: {name: src.manifest.name, version: src.manifest.version, manifest: src.manifest,
-                             tools: [...reg.tools], listeners: bindings, handlers: reg.handlers}}   # `Activation` never hands it out
-deactivate(name):
-  rec = records.get(name)
-  if !rec: return {status: 'no-op', name}             # nothing stands: NO store call, no throw to contain
-  failures = []
-  for b in [...rec.listeners].reverse():              # reverse of the registration order (L2 §6)
-    for verb in ['removeListener', 'unlisten']:       # ONE entry's two store-side halves, withdrawn as a UNIT:
-      try host.store[verb](b.handle)                  #   a failed body-withdrawal ABORTS the pair, so the watch the
-      catch e: failures.push({handle: b.handle, message: msg(e)}); break   # retry needs is never consumed (N2)
-  if failures.length:                                 # the record STANDS, so the inverse stays retryable
-    return {status: 'rejected', name, reason: `${failures[0].handle}: ${failures[0].message}`}
-  records.delete(name); order = order.filter(n => n !== name)   # the handler map goes WITH the record (§3)
-  return {status: 'deactivated', name}
-invoke(toolName, args):                               # THE DOOR (L2 §11, ASM-MS-4): ONE route, re-read AT THE TURN
-  for name in order:                                  # the STANDING records, never a table a listing handed out
-    h = records.get(name)?.handlers.get(toolName)
-    if !h: continue
-    try return h(args)                                # the handler's OWN value, VERBATIM; `args` travels BY IDENTITY
-    catch e: return refuse('handler-threw', toolName, msg(e))     # a throwing body is a VALUE, never a throw
-  return refuse('tool-unknown', toolName, `no activated handler publishes ${toolName}`)
-refuse(reason, subject, message) = {status: 'refused', reason, subject, message}   # D-105: four members, a VALUE
-```
-
-## 5. Pseudocode — the resolver's ordering (`L2` §7), and the one number it judges
-
-```
-resolve(candidates, appVersion):                   # its refusals are `{ok: false, reason, subject}` — a RESOLUTION answer and never a `Refusal` (no `status`, no `message`: signatures.md §2's `Resolution`)
-  for c in candidates:
-    if c.requires?.app && !satisfies(appVersion, c.requires.app):
-      return gap('application-version-unsatisfied', `requires app ${c.requires.app}; ${appVersion} stands`)
-    for dep in c.requires?.modules ?? []:
-      held = byName(dep.name)
-      if !held || !satisfies(held.version, dep.versionRange): return gap('dependency-unsatisfied', `requires ${dep.name} ${dep.versionRange}; ${held ? held.version : 'not admitted'}`)
-  indegree = Map(c => 0); dependents = Map()                  # edges: dependency -> dependent, built per candidate
-  for c, for dep in c.requires?.modules ?? []: dependents.get(dep.name).push(c); indegree(c) += 1
-  ready = candidates.filter(indegree 0); order = []           # arrival order, so ties keep it — never a sort
-  while ready.length: n = ready.shift(); order.push(n)
-    for d in dependents.get(n) ?? []: if --indegree(d) === 0: ready.push(d)
-  if order.length < candidates.length: return gap('dependency-cycle', `cycle among ${candidates.filter(c => !order.includes(c)).map(name)}`)
-  return {ok: true, order}   # the FOUNDATION's own nodes precede every module's by construction, and
-                             # `activations()` carries modules only, so no prefix is added here (C-6)
-satisfies(version, range): ...   # `>`, `>=`, `<`, `<=`, `=` and a bare exact version, on dotted numerics; an UNPARSABLE range is UNSATISFIED — `L2` §7's refusal-by-name read at a range: one the authority cannot satisfy is named and refused, never silently satisfied
-```
+- **THE TWO PSEUDOCODE SECTIONS STAND IN `docs/L3/module-system/executor.md`** (`AN-15`, `D-335`): §4 (`install`, its activation loop, `deactivate`, the invocation door) and §5 (the resolver's ordering and the one number it judges). **THE NUMBERS DID NOT MOVE**, so a citation's section still names the same subject (`D-41`); this page keeps the files, the shapes, the doors' decisions, the realm half, the guardrails and the debts.
 
 ## 6. The realm half — `src/renderer/extensions.ts`, replaced and not extended (`S-2b`, `D-305`)
 
@@ -144,5 +65,5 @@ satisfies(version, range): ...   # `>`, `>=`, `<`, `<=`, `=` and a bare exact ve
 - **The census re-read this page OWES, and what is not this unit's**: `src/shared/module-contract.ts` imports `provident-storeroom`'s TYPES, so whichever row counts importing FILES (`central-data`'s import census, `L1` §1) must be re-read where it stands — erasure is a bundle fact and not a census exemption (`D-146`, `OWED-2`). **Not this unit's, and a map path is owed**: the fourth admission refusal (`U2`/`U5`, `L2` §5), the bundled table's first real module (`U7`, `OWED-3`), the batch and fan-out (`U3`), the graph phase (`U4`), coeffects' classification (`U6`), host parity (`M-29`), and the `dependsOn`/`needsCode` retirement (`ipc-contract`, `OWED-6`); **and BOTH test paths stand ON `strata/modules.json`'s `module-system` row** — `tests/unit/module-system/` and `tests/integration/module-system/`, read there this pass — so no path is owed on that row, while its `endpoints` move `23 → 24` is L1's to file (`modules.md` §3, `D-7`, `D-43`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/design.md","d":"D-332","why":"the executor's surface is the four doors plus `reclassify()`, the same classification at the facts that stand now; the state's three maps (D-331)"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/design.md","d":"D-335","why":"rev 5 \u2014 split by owner: sections 4-5 moved whole to executor.md with their numbers unmoved"}]}
 ```

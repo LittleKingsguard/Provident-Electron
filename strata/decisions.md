@@ -6756,8 +6756,26 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT DOES NOT DO**: it does not make a timed-out row GREEN (the row's own abort is vitest's), and it does not touch the lock's stale-holder arm, which already recovered. It closes the leak the exit net cannot reach.
 
+## D-335 — THE `module-system` PAGES ARE SPLIT BY OWNER, AND THE SECTION NUMBERS DO NOT MOVE
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's ruling (*"split by owner"*) on `AN-15`/`AN-16`'s ceiling pressure.
+
+**THE SPLIT.** `docs/L2/module-system/interface.md` (149/150) keeps **§0–§5 and §10–§14** — the manifest, the loader, the two ctx halves, the listener declaration, admission, the reentrant refusal, the surface, the battery, the debts and the assumptions — and its **§6–§9** (activation and its classification, the resolver, the one application number, the client crossing) move WHOLE to `docs/L2/module-system/execution.md`. `docs/L3/module-system/design.md` (148/150) keeps the files, the contract shapes, the doors' decisions, the realm half, the guardrails and the debts, and its **§4–§5** (the install/deactivate/invoke pseudocode and the resolver's ordering) move WHOLE to `docs/L3/module-system/executor.md`. **THE NUMBERS DID NOT MOVE**: a citation's section still names the same subject (`D-41`), and every citation that named the moved sections was re-pointed at the new page in the same edit.
+
+**THE ISOLATION CLAIM, RE-READ NOT BROKEN**: the module's L2 input clause said *"§0–§14 — all of it and no sibling page"*. It now says *"both halves and no other module page"* — the isolation the rule protects is BETWEEN modules, not within one; a split by owner is the same module's pages.
+
+**WHAT IT COSTS**: nine citations of the L2's §6–§9 and seven of the L3's §4–§5 were re-pointed (each by name); the `AN-15`/`AN-16` items are closed; and the pages now stand at 129/34, 69/93, each under its ceiling. **The `docs/L1/modularity.md` §4/§6 split is separate** (`D-336` if taken): its citations are mostly bare `L1 §4`/`§6` and would need a pointer, not a mass edit.
+
+## D-336 — THE L1's CONSTRAINTS AND BATTERY MOVE TO `modularity-rows.md`, AND THE HEADINGS BECOME POINTERS
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's ruling (*"split by owner"*) applied to `AN-15`'s third part.
+
+**THE SPLIT.** `docs/L1/modularity.md` (148 lines) keeps §1–§3 (the subject, the map, the ordered steps), §5 (the Cordis mapping) and §7 (the debts); **§4's constraints (`C-1`…`C-16`) and §6's battery (`M-1`…`M-30) move WHOLE to `docs/L1/modularity-rows.md`**, which carries the same section numbers. **THE HEADINGS STAY IN THE MAIN PAGE AS POINTERS**, because 243 citations say bare `L1 §4`/`L1 §6` and a bare section names a subject, not a path: a reader lands on the heading, which names the new page, and no mass edit re-points prose that never named a file. The 35 page-qualified citations keep working for the same reason. **`AN-16`'s blank line is restored** under §6's heading, in the page that now owns it (the page is at 124 lines, so the fit no longer costs it).
+
+**WHAT IT COSTS**: two pages where one stood, and a heading whose body is a pointer — stated in the pointer itself so no reader mistakes it for an empty section. **WHAT IT DOES NOT MOVE**: every `C-*` and `M-*` id, its text and its row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-333 and D-334 (the orphan sweep and the per-boot watchdog: a leaked Electron tree is reaped without a hook)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-336: the module home, the re-load/channel, S-27's attach, the cap guideline, the sink, the move sources, the group rule, the sweep/watchdog, the module-system split, and the L1 rows split with pointer headings"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

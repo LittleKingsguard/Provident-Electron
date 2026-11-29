@@ -28,7 +28,7 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, 
 // so this file imports NO realm half at all — the dynamic half's names and its call reach the PORT
 // declared below and nothing else (`design.md` §3's last two bullets, §5; `G-6`).
 // **THE ONE APPLICATION-VERSION AUTHORITY, IMPORTED AND NEVER RE-SPELLED** (`docs/L2/mcp-surface/interface.md`
-// §11; `docs/L2/module-system/interface.md` §8; L1 §4 `C-11`): `appVersion()` is hosted in the contract's home
+// §11; `docs/L2/module-system/execution.md` §8; L1 §4 `C-11`): `appVersion()` is hosted in the contract's home
 // (`src/shared/module-contract.ts`) and this surface is its SECOND READER, never a second authority. The
 // `'0.1.0'` literal that stood in `createServer` retires HERE, into the default of the `versionReader` seam.
 import {appVersion} from '../shared/module-contract.js'

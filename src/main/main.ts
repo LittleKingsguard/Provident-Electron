@@ -31,7 +31,7 @@ import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
-// composition hands the resolver instead of spelling a number (`docs/L2/module-system/interface.md` §8, §11; L1 §4 `C-11`).
+// composition hands the resolver instead of spelling a number (`docs/L2/module-system/execution.md` §8, `interface.md` §11; L1 §4 `C-11`).
 import {appVersion, type Activation, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_MESSAGE, IPC_CHANNEL_REQUEST, type ChannelMessage, type ChannelTransportMain, type StoreRequest} from '../shared/module-channels.js'
@@ -719,7 +719,7 @@ async function main(): Promise<void> {
   //   · `store` is the boot's OWN `createProfileStore` instance, never a second one and never the census below: the
   //     executor's registry is its own activation table and `ModuleHost.store` is the PROFILE store (`C-16`, `D-312`);
   //   · `appVersion` is the ONE authority the resolver judges, IMPORTED rather than spelled — this file states no number
-  //     (L1 §4 `C-11`; `docs/L2/module-system/interface.md` §8);
+  //     (L1 §4 `C-11`; `docs/L2/module-system/execution.md` §8);
   //   · `log` is the module's own contained evidence, written to the main-process console and never fatal (`D-105`);
   //   · `sendRegistration` is `C-15`'s registration frame, and ITS WIRE is the half that does not stand at this head —
   //     see the docblock below rather than a second channel.
@@ -729,7 +729,7 @@ async function main(): Promise<void> {
   /** **`C-15`'S REGISTRATION FRAME, SENT BY THE ONE SENDER THIS COMPOSITION OWNS — AND THE WIRE IT RIDES IS `S-12`'s, WHICH
    *  HAS NOT LANDED.** The payload is `module-system`'s and it crosses as DATA: `{module, client}`, the module's name and
    *  its `client` source STRING, minted at activation and on the realm's boot read
-   *  (`docs/L1/modularity.md` §4 `C-15`; `docs/L2/module-system/interface.md` §9). **THE SENDER IS THIS FILE'S AND THE
+   *  (`docs/L1/modularity.md` §4 `C-15`; `docs/L2/module-system/execution.md` §9). **THE SENDER IS THIS FILE'S AND THE
    *  MEMBER IT PUSHES OVER IS NOT**: `S-12` declares the bridge's ELEVENTH member — a realm-side handler registration,
    *  one main-side sender beside the four crossing signals, `D-307`'s second kind on the channel's ONE message — and
    *  that step is `app-shell`'s, with its LOCKSTEP half in `src/renderer/secure-panels.ts`'s `declare global`

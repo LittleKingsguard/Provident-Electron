@@ -157,7 +157,7 @@ async function harness(): Promise<Harness> {
   const contract = await surfaceAt(CONTRACT_SURFACE, 'the contract `src/shared/module-contract.ts`')
   const accessor = contract['appVersion']
   if (typeof accessor !== 'function') {
-    throw new Error(`PREREQUISITE — \`src/shared/module-contract.ts\` does not export \`appVersion\` (docs/L2/module-system/interface.md §8). ${ABSENT}`)
+    throw new Error(`PREREQUISITE — \`src/shared/module-contract.ts\` does not export \`appVersion\` (docs/L2/module-system/execution.md §8). ${ABSENT}`)
   }
   const appVersion = (accessor as () => unknown)()
   expect(typeof appVersion, '§8 — the one authority answers a version STRING').toBe('string')

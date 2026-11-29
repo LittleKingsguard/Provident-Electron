@@ -1,7 +1,7 @@
 # L2 — `renderer-wiring`: the module shape — the composed pane census, the runtime module's graph contribution and action table, and the stage paint
 
 - **Layer:** L2 · **Module:** `renderer-wiring` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **NEW, AND IT IS THE SPLIT `D-1` ASKS FOR AT THE CEILING**: `docs/L2/renderer-wiring/interface.md` rev 13 is the **app-layout** unit's four turns and stands at its 150-line ceiling, so the modularity unit's two `renderer-wiring` cells — `S-18`'s composed pane census and `S-20`'s stage paint with the realm-side driver — are stated HERE, by owner, and neither page is appended to (`D-1`, `D-2`, brief §3)
-- **Inputs:** `docs/L1/modularity.md` rev 15 §2's `renderer-wiring` row, §3 `S-18`/`S-20`, §4 `C-9`/`C-10`, §6 `M-2b`/`M-11`/`M-13`/`M-18`/`M-20`; `docs/L2/module-system/interface.md` §3/§9; `docs/L3/module-system/design.md` §6; `docs/L2/producing-runtime/interface.md` rev 2 §2–§3 and `docs/L3/producing-runtime/design.md` §2–§3 (the pre-build composition and the sanctioned `applyCommand` paths); `src/renderer/renderer.ts`/`extensions.ts`/`runtime.ts` by site; `D-129`, `D-303`, `D-307`, `D-310`, `D-313`, `D-146`, `D-30`, `D-40`
+- **Inputs:** `docs/L1/modularity.md` rev 15 §2's `renderer-wiring` row, §3 `S-18`/`S-20`, §4 `C-9`/`C-10`, §6 `M-2b`/`M-11`/`M-13`/`M-18`/`M-20`; `docs/L2/module-system/interface.md` §3, `execution.md` §9; `docs/L3/module-system/design.md` §6; `docs/L2/producing-runtime/interface.md` rev 2 §2–§3 and `docs/L3/producing-runtime/design.md` §2–§3 (the pre-build composition and the sanctioned `applyCommand` paths); `src/renderer/renderer.ts`/`extensions.ts`/`runtime.ts` by site; `D-129`, `D-303`, `D-307`, `D-310`, `D-313`, `D-146`, `D-30`, `D-40`
 - **Write scope:** `docs/L2/renderer-wiring/` and `tests/integration/renderer-wiring/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
 - **Status:** LANDED, EXCEPT THE PANE CELL — `startModuleShape` (the graph composition through `Runtime.contribute`, the action install by `state-slice` on `handlers`, the re-driven paints) stands in `src/renderer/renderer.ts` with `RW-M1`…`RW-M4`; the composed pane set waits on `U2`, and the e2e `M-2b`/`M-11`/`M-13` remain L1's at `S-20`
 
@@ -47,5 +47,5 @@
 - **`ASM-RW-M3` — the stage paint is the app-layout turn's, over authored graph data.** Alternative rejected: a module-stage paint of its own, which would be a second author of `display` and a second subscriber (`D-129`).
 
 ```boundary-declared
-{"unit": "modularity", "layer": "L2", "module": "renderer-wiring", "writes": [{"path": "docs/L2/renderer-wiring/module-shape.md", "d": "D-317", "why": "this page, rev 3 \u2014 the pending set's two guards (live ids + the seat's per-router key set) stated with `AN-6`'s measurement"}]}
+{"unit":"modularity","layer":"L2","module":"renderer-wiring","writes":[{"path":"docs/L2/renderer-wiring/module-shape.md","d":"D-335","why":"this page, re-pointed - the module-system split by owner (D-335) moved sections 4-9; the citations in this page follow the subject"}]}
 ```

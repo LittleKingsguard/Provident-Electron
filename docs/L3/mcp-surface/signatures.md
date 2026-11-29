@@ -81,7 +81,7 @@ export interface McpServerOptions {
    *  dynamic half is EMPTY. */
   readonly modulePort?: ModulePort
   /** THE ONE AUTHORITY'S READER — the injection seam (`design.md` §6, §10 `ASM-3`; L2 §11; L1 §4 `C-11`). DEFAULT: the imported
-   *  `appVersion()` from `src/shared/module-contract.ts` (`docs/L2/module-system/interface.md` §8), held as the private field
+   *  `appVersion()` from `src/shared/module-contract.ts` (`docs/L2/module-system/execution.md` §8), held as the private field
    *  `versionReader` so the option's spelling and the accessor's never read alike at a call site. This file spells no number. */
   readonly appVersion?: () => string
 }
@@ -146,5 +146,5 @@ export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, to
 ```
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"mcp-surface","writes":[{"path":"docs/L3/mcp-surface/signatures.md","why":"this page, rev 3 — the route re-grained at the signature grain on L2 rev 8 §13's list: `ActivationSource` and the `activations` option are replaced by `ModulePort` (the executor's members this surface reads, `install`/`activations`/`invoke`) and `McpServerOptions.modulePort?`, with `router?` retained and read by nothing here so no other module's typecheck reds on this move; §4's three transcribed members read the port at their own instant, no router, and are NAMED as outside the `D-45` row's reader; §5's call sites are re-pointed — `liveDoor`, `invokeModuleTool(door, gate, tool, args)` declared with the door as its first parameter and its null arm re-grained off the router's words, the DELIVERY written as two facts on two stores (the persisted census row through the landed helper first, the activation through `install` second, its verdicts the answer, the re-publish in the same act), the widen arm keeping its resource half, and the dynamic arm's registration carrying the memberless passthrough schema beside the door's call so the declaration and the call site move in ONE act (G-12). REV 4 RE-GRAINS THE DELIVERY'S CALL to `D-315`'s order — the census verdict READ-ONLY first, the activation next, the row persisted only on a non-refused verdict. No claim is moved that `design.md` does not make.","d":"D-315"}]}
+{"unit":"modularity","layer":"L3","module":"mcp-surface","writes":[{"path":"docs/L3/mcp-surface/signatures.md","d":"D-335","why":"this page, re-pointed - the module-system split by owner (D-335) moved sections 4-9; the citations in this page follow the subject"}]}
 ```

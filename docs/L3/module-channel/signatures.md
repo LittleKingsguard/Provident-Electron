@@ -1,7 +1,7 @@
 # L3 — `module-channel`: the signature stubs L4 implements against
 
 - **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
-- **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§10; `L2` §0–§9; `docs/L2/module-system/interface.md` §4/§9; `docs/L3/module-system/design.md` §4/§6; `src/shared/module-contract.ts` (`StoreSurface`, `ListenerBinding`, `RegistrationFrame`, `Refusal`, `RefusalName`); `D-307`, `D-310`, `D-311`, `D-312`, `D-105` · **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (D-3)
+- **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§10; `L2` §0–§9; `docs/L2/module-system/interface.md` §4, `execution.md` §9; `docs/L3/module-system/executor.md` §4, `design.md` §6; `src/shared/module-contract.ts` (`StoreSurface`, `ListenerBinding`, `RegistrationFrame`, `Refusal`, `RefusalName`); `D-307`, `D-310`, `D-311`, `D-312`, `D-105` · **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (D-3)
 - **Read order:** §1 the message file → §2 the main side → §3 the realm side → §4 the invariants a stub reader must not lose
 
 ## 1. `src/shared/module-channels.ts` — the data, and the seam's two ends
@@ -131,5 +131,5 @@ export function createClientStore(source: { readonly transport: ChannelTransport
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit": "modularity", "layer": "L3", "module": "module-channel", "writes": [{"path": "docs/L3/module-channel/signatures.md", "d": "D-307", "why": "this page, rev 1 NEW: the message data, the main facade/writer composition and the realm client's stubs, with the client proxy's refusal, the entry payload and the one transport seam — no `src/**` byte"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-335","why":"this page, re-pointed - the module-system split by owner (D-335) moved sections 4-9; the citations in this page follow the subject"}]}
 ```
