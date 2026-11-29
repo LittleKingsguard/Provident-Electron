@@ -27,7 +27,7 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **FIVE BOOTS FOR FIFTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **FIVE BOOTS FOR SIXTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
@@ -48,7 +48,7 @@
 //     its DECLARED failure mode is that the app DIES (`quit`/`close`/`reload` reaching the window). A row that reds by
 //     killing its boot must not take four sibling rows with it — and the row that now shares its INSTRUMENT (`AL-6`,
 //     eighteen dispatches of its own on the `skeleton` boot) stands last in ITS group for the same reason.
-//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-16`, `AL-17`: all five write a record and none needs the driver channel; `AL-16`/`AL-17` stand after `AL-12` because they write the pane's status and placement, not a figure `AL-12` reads; `AL-8`'s
+//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-14`, `AL-16`, `AL-17`: all five write a record and none needs the driver channel; `AL-16`/`AL-17` stand after `AL-12` because they write the pane's status and placement, not a figure `AL-12` reads; `AL-8`'s
 //     profile read and `AL-10`'s two markup reads are independent, and `AL-8` stands first because its file reading is a
 //     question about the SAME bytes `AL-10`'s pane write would move. **`AL-12` STANDS LAST BECAUSE IT MOVES THE ONE THING
 //     `AL-10`'s BASELINE READS**: `AL-10` reads the four zones' RECORDED figures and their COLLAPSE DERIVATION and requires
@@ -62,7 +62,7 @@
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
 //
-// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 15`, and the count is asserted at
+// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 16`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -858,7 +858,7 @@ const menuCount = (html: string): number => tagsOf(html).filter((tag) => tagHasC
  *  `AL-7`'s sweep), so a full sweep of the pane is eighteen dispatches + eighteen dump acts + eighteen rendered reads +
  *  eighteen transport asks. **OBSERVED ON EVERY RUN AT THIS HEAD**: `AL-6`'s row — one rendered read, the shape
  *  assertions and the whole eighteen-item sweep — `~1.25 s`; `AL-7`'s (the same sweep plus its `list_targets`
- *  census) `~1.9 s`; the battery's fifteen rows `~9.0–9.4 s` over five boots. That is the price this file pays for a
+ *  census) `~1.9 s`; the battery's sixteen rows `~9.2–9.6 s` over five boots. That is the price this file pays for a
  *  split between the eleven and the seven that is MEASURED at the route instead of painted in the markup. */
 interface ItemAct { receipt: string; words: unknown[]; turns: number }
 const ITEM_SETTLE_TURNS_MAX = 14
@@ -1260,7 +1260,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: five boots, fifteen rows -----------------------------------
+// ---- the groups: five boots, sixteen rows -----------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1326,8 +1326,8 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: five boots for fifteen rows.
-  expect(bootCount, 'this battery makes FIVE boots for its fifteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
+  // The count is a READING of this file's own economy, reported once: five boots for sixteen rows.
+  expect(bootCount, 'this battery makes FIVE boots for its sixteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
 })
 
 /** **THE RECORD'S OWN SHAPE, AS A WRITE THE `tabs` CROSSING ADMITS** (`D-63`, `D-181`): the two rows and the `order`
@@ -3734,6 +3734,63 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         'remembered the old zone\'s axis would keep the old fill and the old scroll while the figure landed on the wrong ' +
         'axis — the failure §5 exists to exclude.',
     ).toEqual({ fill: true, figure: true, scroll: true })
+  }, ROW_MS)
+
+  it('AL-14 — the collapse act, and its survival: a dispatch at the pane\'s collapse control writes the record, the markup carries it, and a relocation leaves it standing', async () => {
+    // **THE ROW `design-pane-collapse.md` §7 OWED, TWO ARMS AND ONE BOOT** (`D-269`): (a) the pane's collapse control is a
+    // LIVE body installed by the wiring, and a dispatch at its authored `cssId` writes `['panes','pane-menus','collapsed']`
+    // at `file`; the record reads back the NEGATED value and the painted attribute follows. (b) **THE SURVIVAL ARM IS THE
+    // ONE READING `paneFamilyValueOf`'s SPREAD EXISTS FOR** (`:4196`–`:4216`): a relocation of the same pane re-states every
+    // member the family admits, so `collapsed` must still read what the act wrote after the pane moves.
+    const { booted } = await shared('view')
+    const paneOf = (answer: CallAnswer): Json | null => recordOf(answer.value)
+    const before = paneOf(await readAt(booted.client, ['panes', PANE_MENUS]))
+    expect(before, 'AL-14 PREREQUISITE — the pane record must be readable before the collapse act').not.toBe(null)
+    const beforeCollapsed = memberOf(before, 'collapsed') === true
+    const after = !beforeCollapsed
+    // ── ARM (a) — ONE DISPATCH AT THE COLLAPSE CONTROL, ONE RECORD WRITE, ONE PAINTED ATTRIBUTE ─────────────────────────
+    const collapsedClick = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: 'menus-collapse' }, event: 'click' })
+    expect(collapsedClick.ok, `AL-14 — the collapse control \`menus-collapse\` must dispatch: ${trunc(collapsedClick.text, 320)}`).toBe(true)
+    let collapsedRecord = before
+    for (let polls = 1; polls <= POLL_MAX; polls += 1) {
+      await sleep(POLL_MS)
+      collapsedRecord = paneOf(await readAt(booted.client, ['panes', PANE_MENUS])) ?? collapsedRecord
+      if (memberOf(collapsedRecord, 'collapsed') === after) break
+    }
+    expect(
+      memberOf(collapsedRecord, 'collapsed'),
+      `AL-14 — the record\'s \`collapsed\` must be the NEGATED value (it stood ${String(beforeCollapsed)}, so the act must write ` +
+        `${String(after)}): the record read ${trunc((await readAt(booted.client, ['panes', PANE_MENUS])).text, 320)}. A control ` +
+        'whose body writes nothing, or writes a value of its own rather than the record\'s negation, reds here.',
+    ).toBe(after)
+    const attr = (html: string): string | null => { const tag = tagById(html, PANE_MENUS); return tag === null ? null : attrOf(tag, 'collapsed') }
+    const painted = await surfaceWithin(booted.client, (html) => attr(html) === (after ? 'true' : null))
+    expect(
+      attr(painted.html),
+      `AL-14 — the pane\'s painted \`collapsed\` must be the record\'s effective answer: ABSENCE is the one spelling of expanded ` +
+        `and \`'true'\` the one spelling of collapsed (\`design-pane-collapse.md\` §3). The node read ` +
+        `\`${String(attr(painted.html))}\` over ${String(painted.polls)} bounded re-read(s).`,
+    ).toBe(after ? 'true' : null)
+    // ── ARM (b) — THE RELOCATION SURVIVES THE ACT, BECAUSE THE FAMILY WRITE IS A SPREAD AND NOT A MEMBER LIST ────────────
+    const standingZone = str(memberOf(collapsedRecord, 'zone')) ?? 'top'
+    const destination = standingZone === 'left' ? 'right' : 'left'
+    const moved = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: `menus-grab-${destination}` }, event: 'click' })
+    expect(moved.ok, `AL-14 — the survival arm\'s relocation must dispatch: ${trunc(moved.text, 320)}`).toBe(true)
+    let survived = collapsedRecord
+    for (let polls = 1; polls <= POLL_MAX; polls += 1) {
+      await sleep(POLL_MS)
+      survived = paneOf(await readAt(booted.client, ['panes', PANE_MENUS])) ?? survived
+      if (str(memberOf(survived, 'zone')) === destination && memberOf(survived, 'collapsed') === after) break
+    }
+    expect(
+      { zone: str(memberOf(survived, 'zone')), collapsed: memberOf(survived, 'collapsed') },
+      `AL-14 — THE RELOCATION MUST NOT EAT THE COLLAPSE (\`paneFamilyValueOf\`'s spread, \`:4202\`–\`:4206\`): the pane moved from ` +
+        `\`${standingZone}\` toward \`${destination}\`, and its \`collapsed\` must still read \`${String(after)}\`. The record read ` +
+        `${trunc((await readAt(booted.client, ['panes', PANE_MENUS])).text, 320)}. A family value composed as a member LIST would ` +
+        'drop the member here while the record still looked committed — the defect the spread exists to exclude.',
+    ).toEqual({ zone: destination, collapsed: after })
+    const survivedPaint = await surfaceWithin(booted.client, (html) => attr(html) === (after ? 'true' : null))
+    expect(attr(survivedPaint.html), 'AL-14 — and the painted attribute survives the relocation with the record\'s member').toBe(after ? 'true' : null)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──
