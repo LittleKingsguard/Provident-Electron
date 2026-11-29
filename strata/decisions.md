@@ -6808,8 +6808,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS:** one row and one cold boot shared with `AL-1`/`AL-2`/`AL-6`; the L1 page's §5 grows to `AL-17`; and the two older `AL-14` claimants are re-pointed. **WHAT IT DOES NOT TOUCH:** no `src/**` byte, no map path, no `endpoints` figure, and no `AL-14`/`AL-15` subject is merged — each row keeps its own claim and its own id.
 
+## D-340 — THE PACKAGE SURFACE IS THE ONLY DOOR, AND A MISSING FUNCTION IS A FEATURE REQUEST
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's ruling (*"Never bypass the package surface. It's the package surface for a reason. If there is a needed function that is not part of the package surface, file as a feature request"*).
+
+**THE RULE.** A package's published surface is the ONLY door this tree reaches it through: the `exports` map and the entry it names, never a shipped-but-unexported file, never a deep path around `exports`, never an internal `src/` module. **A function the surface does not provide is a FEATURE REQUEST to the package's owner, not a gap to be filled by reaching inside.** The surface is the package's contract; a consumer that names an internal file has made a second, undeclared contract that no package release can keep.
+
+**THE AUDIT AND THE WITHDRAWAL.** `D-338`'s realm seam required the host to pass `@auspicion/provident-storeroom-js-wasm`'s **glue module namespace**, and every exercise of it — `tests/integration/central-data/realm-seam.test.ts`, `tests/e2e/module-parity/`'s host and loader — imported `storeroom_js_binding.js` by a filesystem path. That file is in the package's `files` allowlist but **not in its `exports` map**, and the package publishes exactly one entry, `.` → `index.mjs`, whose only name is `storeCreate`. **THE DEEP IMPORT IS A BYPASS** and the seam cannot be constructed from the surface as it stands. So `src/shared/store-realm.ts`, the seam battery and the parity battery are **WITHDRAWN**; `strata/modules.json` re-marks `src/shared/store-realm.ts` and `tests/e2e/module-parity/` as `planned`; and `S-13b`/`M-29` are **BLOCKED** on the feature request, not green. **`D-338`'s package adoption stands** (the wasm sibling is installed and coupled to the storeroom pin) and **the app-layout rows stand**; what is withdrawn is the construction that needed the unexported file.
+
+**THE FEATURE REQUEST (`FR-1`, in `strata/records/modularity-unit.md`).** The wasm package must expose, through its **entry**, the host's bindings step: the initialized glue module (or a `storeCreate` that accepts a `WebAssembly.Module`/bytes and performs the initialization itself), so no host ever names `storeroom_js_binding.js`. **`AN-44` is CONVERTED TO `FR-1`**: the `InitOutput` the glue's `initSync` returns is not the bindings, and the package's `isBindings` admits it because it carries a callable own `storeCreate` — the trap is the symptom of a surface that does not name the bindings step. The upstream owner is `@auspicion/provident-storeroom-js-wasm`; this tree patches nothing (`D-5`).
+
+**WHAT IT COSTS:** the parity is no longer evidence; the two seam batteries are deleted; `npm test` drops their eight rows. **WHAT IT DOES NOT TOUCH:** the package install and its pin, the app-layout rows, the rest of the unit, and the rule itself — a future pass that wants the seam must read `FR-1` first.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-339: ... and D-339 (the AL-13..AL-17 allocation; AL-13's creation-delivery row filed)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-340: ... and D-340 (the package surface is the only door; the realm seam/parity withdrawn; FR-1 filed)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
