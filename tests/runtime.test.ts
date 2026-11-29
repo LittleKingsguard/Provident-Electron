@@ -10,6 +10,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { installShim, mountEl } from '../src/shared/dom-shim.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
@@ -17,7 +18,7 @@ beforeAll(() => {
 
 describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0.1.1)', () => {
   it('bootstraps the demo envelope into the mount and emits both DOM + SSR views', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const html = runtime.renderedHtmlResult()
     expect(html.renderedHtml).toContain('counter')
@@ -27,7 +28,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('emits the opt-in data-node-id on every rendered element (DOM + SSR)', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const html = runtime.renderedHtmlResult()
     // the root carries its engine nodeId (REQ-GAP-3/A2: element → data-node-id
@@ -42,7 +43,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('lists dispatch targets with authored css.id + props.id + handlers', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const { nodes } = runtime.listTargets()
     const inc = nodes.find((n) => n.cssId === 'inc')
@@ -54,7 +55,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('synthetic dispatch by css.id mutates the graph and re-renders both views', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const before = runtime.renderedHtmlResult()
     expect(before.renderedHtml).toContain('>0<')
@@ -67,7 +68,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('reports the dirtied node id of the mutated counter (the shared dispatch-report surface)', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const { nodes } = runtime.listTargets()
     const counter = nodes.find((n) => n.propsId === 'counter')!
@@ -76,7 +77,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('synthetic input dispatch carries args[0] as event.value (echo)', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const result = await runtime.dispatch({
       target: { kind: 'cssId', cssId: 'echo-input' },
@@ -89,7 +90,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('bare-string targets resolve css.id then nodeId; unknown targets throw', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const { nodes } = runtime.listTargets()
     const incNodeId = nodes.find((n) => n.cssId === 'inc')!.nodeId
@@ -101,7 +102,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('requestId idempotency is engine-owned: a duplicate returns the first report without re-firing', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const first = await runtime.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click', requestId: 'r1' })
     const second = await runtime.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click', requestId: 'r1' })
@@ -114,7 +115,7 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
   })
 
   it('nodeState returns the resolved pass-2 states for a target', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const { nodes } = runtime.listTargets()
     const counter = nodes.find((n) => n.propsId === 'counter')!

@@ -20,13 +20,14 @@ import {
   type LegacyInitialData,
 } from 'provident-ssr'
 import { createIsolatedScope } from 'provident-ssr/core/registry.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
 })
 
 function r(): Runtime {
-  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
 }
 
 function renderGraph(env: LegacyInitialData, scope: ReturnType<typeof createIsolatedScope>, mount: HTMLElement): void {

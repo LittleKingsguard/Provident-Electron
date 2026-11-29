@@ -12,6 +12,7 @@ import { installShim, mountEl } from '../src/shared/dom-shim.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
 import { translateLegacy, serializeSlice, type LegacyInitialData } from 'provident-ssr'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
@@ -36,7 +37,7 @@ function userEnvelope(): EnvelopeForTest {
   // TYPE-ONLY (leg `npm run typecheck:tests`): the return type is the declared
   // `EnvelopeForTest` (a `ReturnType<typeof demoEnvelope> & { [k: string]: unknown }`
   // alias, :61), but this hand-authored fixture is an envelope of its own — it
-  // authors `css.id` on its own nodes while `demoEnvelope()`'s inferred literal
+  // authors `css.id` on its own nodes while `demoEnvelopeWithContents()`'s inferred literal
   // shape does not model that field, which is what the object-literal checks were
   // reporting. The assertion states the fixture's intended type; the returned
   // object, the two `loadEnvelope` calls and every assertion are unchanged.
@@ -69,26 +70,26 @@ function userEnvelope(): EnvelopeForTest {
 type EnvelopeForTest = ReturnType<typeof demoEnvelope> & { [k: string]: unknown }
 
 describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/§4)', () => {
-  it('loadEnvelope(demoEnvelope()) — RED: method does not exist', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  it('loadEnvelope(demoEnvelopeWithContents()) — RED: method does not exist', () => {
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     // MUST throw: the load methods are not on Runtime yet.
-    const census = (runtime as any).loadEnvelope(demoEnvelope())
+    const census = (runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(census.inTree).toBeGreaterThan(0)
     expect(runtime.renderedHtmlResult().renderedHtml).toContain('counter')
   })
 
-  it('loadDoc(demoEnvelope()-as-doc) — RED: method does not exist', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  it('loadDoc(demoEnvelopeWithContents()-as-doc) — RED: method does not exist', () => {
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     // Build a VALID SerializedRenderDoc from the demo envelope (translate →
     // serializeSlice) so the test is green-able once loadDoc exists.
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     const census = (runtime as any).loadDoc(doc)
     expect(census.inTree).toBeGreaterThan(0)
   })
 
   it('loadEnvelope userData lifecycle — alice then anon leaves no stale userData (RED)', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     const env = userEnvelope()
     // alice load
     const census = (runtime as any).loadEnvelope(env, { userData: { username: 'alice' } })
@@ -104,8 +105,8 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
   })
 
   it('applyCommand state-slice applies and the render reflects it', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
-    const census = (runtime as any).loadEnvelope(demoEnvelope())
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
+    const census = (runtime as any).loadEnvelope(demoEnvelopeWithContents())
     expect(census.inTree).toBeGreaterThan(0)
     const counter = runtime.listTargets().nodes.find((n) => n.propsId === 'counter')!
     const result = (runtime as any).applyCommand({
@@ -118,7 +119,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
   })
 
   it('applyCommand rejects a hard-blocked op (placement projection) — never throws', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const counter = runtime.listTargets().nodes.find((n) => n.propsId === 'counter')!
     let result: { status: string }
@@ -133,7 +134,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
   })
 
   it('exportLegacy → LegacyInitialData; validateExport("legacy", it) → valid + censusMatch', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const exported = (runtime as any).exportLegacy()
     expect(typeof exported).toBe('object')
@@ -146,7 +147,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
   })
 
   it('validateExport of a malformed export returns valid:false (never throws)', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     let verdict: { valid: boolean }
     expect(() => {
@@ -157,7 +158,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
 
   it('teardown → inTree === 1, mount empty, and is idempotent', () => {
     const mount = mountEl()
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     expect(runtime.renderedHtmlResult().census.inTree).toBeGreaterThan(1)
     const census = (runtime as any).teardown()
@@ -169,7 +170,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
   })
 
   it('resolveTarget via the id-index: css.id "counter" resolves to the counter node', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const counter = runtime.listTargets().nodes.find((n) => n.propsId === 'counter')!
     const state = runtime.nodeState({ kind: 'cssId', cssId: 'counter' })
@@ -177,7 +178,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
   })
 
   it('a destroyed node id does not resolve via the index (tombstone-shadow avoided)', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const dec = runtime.listTargets().nodes.find((n) => n.cssId === 'dec')!
     const result = (runtime as any).applyCommand({ kind: 'destroy', node: dec.nodeId })
@@ -190,7 +191,7 @@ describe('renderer Runtime — host capabilities (spec runtime-host.md §2/§3/�
 describe('renderer Runtime — host-capability hardening (spec runtime-host.md §3 adversarial fixes)', () => {
   it('placement-routed load path-enumerates (compilePath) — produces the full path-state element set', () => {
     const mount = mountEl()
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
     const env = placementEnvelope(4) // depth 4: 2·4−1 = 7 nodes → path enumeration
     const census = (runtime as any).loadEnvelope(env)
     expect(census.inTree).toBe(7)
@@ -203,7 +204,7 @@ describe('renderer Runtime — host-capability hardening (spec runtime-host.md �
   })
 
   it('teardown leaves no resolvable ghost tree — torn-down ids do not resolve', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     runtime.teardown()
     const c = runtime.renderedHtmlResult().census
@@ -245,7 +246,7 @@ describe('renderer Runtime — host-capability hardening (spec runtime-host.md �
   })
 
   it('applyCommand clone-instance with an unresolvable node returns rejected, never throws', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     let result: { status: string }
     expect(() => {
@@ -255,7 +256,7 @@ describe('renderer Runtime — host-capability hardening (spec runtime-host.md �
   })
 
   it('adversarial F1/F10 — a NON-string node value returns rejected, never throws (no raw source.clone)', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     let result: { status: string }
     expect(() => {
@@ -265,7 +266,7 @@ describe('renderer Runtime — host-capability hardening (spec runtime-host.md �
   })
 
   it('adversarial F1/F10 — op/applyCommand with a non-object command returns rejected, never throws', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     let result: { status: string }
     expect(() => {
@@ -280,7 +281,7 @@ describe('renderer Runtime — host-capability hardening (spec runtime-host.md �
   })
 
   it('adversarial F2 — an unknown op kind returns rejected, never throws', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     let result: { status: string }
     expect(() => {
@@ -293,7 +294,7 @@ describe('renderer Runtime — host-capability hardening (spec runtime-host.md �
 describe('renderer Runtime — nodeState JSON-safe projection (host defect: circular anchors)', () => {
   it('nodeState returns states whose anchors are plain data (JSON.stringify-safe)', () => {
     const mount = mountEl()
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     // The counter consumer is a component-bearing node — the engine's raw
     // CompiledState.anchors carry live circular Node/Link refs that a naive
@@ -316,7 +317,7 @@ describe('renderer Runtime — nodeState JSON-safe projection (host defect: circ
 
   it('nodeState snapshot surfaces the resolved bindings on a component consumer', () => {
     const mount = mountEl()
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const ns = runtime.nodeState({ kind: 'cssId', cssId: 'counter' })
     expect(() => JSON.parse(JSON.stringify(ns))).not.toThrow()

@@ -57,6 +57,7 @@ import { applyThemeDeclaration, resolveTheme } from '../src/shared/theme.js'
 import { createViewClient, type ViewClient, type ViewClientBridge } from '../src/renderer/view-client.js'
 import { createProfileStore } from '../src/main/storeroom.js'
 import { createViewDelivery, createViewRecord, viewConstraintDeclarations, type ViewDelivery, type ViewRecordStore } from '../src/main/view-record/index.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
@@ -271,7 +272,7 @@ function parameterNamesOf(src: string, declaration: string): readonly string[] {
 }
 
 function boot(): Runtime {
-  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
   runtime.bootstrap()
   return runtime
 }

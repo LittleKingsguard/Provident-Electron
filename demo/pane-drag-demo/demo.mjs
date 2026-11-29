@@ -38,13 +38,13 @@
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source eabf4c62fe382ad327e362872700106e460c15ebda1608142104025366069be8 src/renderer/module-client.ts
-// @source 8c616b05e96894936880ff67ddc5c7f0c49bf40012426dc7dea1aaf3535bd39b src/renderer/renderer.ts
+// @source 4dcd073e8e2eaa9ee599b6a69e905470ca8d5037ac94f2899965ee836b3f9b37 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source e4da16ed72afbf63708cbe7cf56e75eeb572179f35c449212f3e698078b4b3ff src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
-// @source e0a9c18fcb1d464061127302b259f043cd1d4cd8c7960576b0b5757de29cc6f9 src/shared/demo-envelope.ts
+// @source 97b08d25e126fda8771db61a946e1693e02ab75e45e63ed4d7138c431b9a6cb6 src/shared/demo-envelope.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
@@ -52,7 +52,7 @@
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source 7337051c34ab078c70b24ca8ff8d2cb0fe3ec10df5b4548fc4203c87d8cf02dc src/shared/types.ts
-// @source 144764eb33f28172b8f20d06d132b7de3e87a3191639d5c0a79b43eca0a55428 src/shared/view-shape.ts
+// @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
 // src/shared/gesture-session.ts
 var POINTER_TYPES = Object.freeze({

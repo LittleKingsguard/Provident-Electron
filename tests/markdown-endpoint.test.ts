@@ -6,6 +6,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { installShim, mountEl } from '../src/shared/dom-shim.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
@@ -13,7 +14,7 @@ beforeAll(() => {
 
 describe('0.2 MarkdownAdapter endpoint (provident.get_markdown)', () => {
   it('renders the live graph as markdown text (non-interactive, no data-node-id)', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const md = runtime.markdown()
     expect(typeof md).toBe('string')
@@ -28,7 +29,7 @@ describe('0.2 MarkdownAdapter endpoint (provident.get_markdown)', () => {
   })
 
   it('reflects a dispatch mutation in the markdown output', async () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     expect(runtime.markdown()).toContain('0')
     await runtime.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click' })
@@ -36,7 +37,7 @@ describe('0.2 MarkdownAdapter endpoint (provident.get_markdown)', () => {
   })
 
   it('returns an empty string for an empty graph (D11)', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     runtime.teardown()
     // teardown leaves a root-only graph; the root still renders text
@@ -46,7 +47,7 @@ describe('0.2 MarkdownAdapter endpoint (provident.get_markdown)', () => {
 
 describe('0.2 def-prototype round-trip (Feature 1a) through loadDoc', () => {
   it('re-registers def prototypes on a serialized-doc load so rows re-mint', () => {
-    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     // export the serialized doc (may carry a defPrototypes census section)
     const doc = runtime.exportSerialized()

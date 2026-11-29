@@ -66,7 +66,7 @@ import {
   type ViewRecord,
   type ViewRecordStore,
 } from '../../../src/main/view-record'
-import { DECLARED_PANE_IDS, DEFAULT_PANE_ID, DEFAULT_ZONE_SIZES } from '../../../src/shared/view-shape'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID, DEFAULT_ZONE_SIZES, INSPECTOR_PANE_ID, MENUS_PANE_ID, MENUS_PANE_ZONE_ID } from '../../../src/shared/view-shape'
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
 const PROFILE = 'provident-profile.json'
@@ -87,6 +87,12 @@ const ZONE = 'top'
 const ZONE_DEFAULTS = [...DEFAULT_ZONE_SIZES].slice().sort((left, right) => left.id.localeCompare(right.id))
 /** The four standing zones as a READ answers them — `{id, size}` per declared id. */
 const FOUR_STANDING = ZONE_DEFAULTS.map((entry) => ({ id: entry.id, size: entry.size }))
+// **THE COMPOSED DOMAIN AND ITS TWO INSTANTS** (`AN-31`'s fix (a), `S-26`/`S-27`): the foundation's one pane at the
+// creation, the two modules' panes after it — the same thunk the app hands the store and the record.
+const COMPOSED_PANE_IDS: readonly string[] = [...DECLARED_PANE_IDS, DEFAULT_PANE_ID, MENUS_PANE_ID]
+let declaredPanes: readonly string[] | null = null
+const paneIds = (): readonly string[] => declaredPanes ?? DECLARED_PANE_IDS
+
 /** The same table as a VALUE, which is what a repair writes at the family's root. */
 const ZONE_PLACEHOLDER: Record<string, { size: number }> = Object.fromEntries(
   ZONE_DEFAULTS.map((entry) => [entry.id, { size: entry.size }]),
@@ -103,7 +109,7 @@ const ZONE_PLACEHOLDER: Record<string, { size: number }> = Object.fromEntries(
  *  stage pane in a zone still reds HERE rather than agreeing with itself. The branch is `C-9`'s (`absence of `zone` IS the
  *  stage`) and not a list of ids, exactly as `viewPanesPlaceholder`'s own branch is. */
 const PLACEHOLDER_PANES: Record<string, Record<string, unknown>> = Object.fromEntries(
-  DECLARED_PANE_IDS.map((id) => [
+  COMPOSED_PANE_IDS.map((id) => [
     id,
     id === DEFAULT_PANE_ID ? { width: 100, height: 100, bounds: { min: 0, max: 200 } } : { width: 100, height: 100, zone: 'top' },
   ]),
@@ -111,7 +117,7 @@ const PLACEHOLDER_PANES: Record<string, Record<string, unknown>> = Object.fromEn
 /** **THE SAME FAMILY AS THE RECORD'S READ ANSWERS IT — A LIST, AND COMPARED AS A SET** (`D-192`): `read().panes` is built
  *  from the STORE's key order (measured: alphabetical), which no row here claims, so the expectation is sorted by id and
  *  the comparison is member-for-member over an order-free set. The ids are the declaration's, as above. */
-const PANE_FAMILY_READ: ReadonlyArray<Record<string, unknown>> = DECLARED_PANE_IDS.map((id) => ({
+const PANE_FAMILY_READ: ReadonlyArray<Record<string, unknown>> = COMPOSED_PANE_IDS.map((id) => ({
   id,
   ...(PLACEHOLDER_PANES[id] as Record<string, unknown>),
 })).sort((left, right) => String(left['id']).localeCompare(String(right['id'])))
@@ -149,7 +155,7 @@ function boot(where: string, listeners: readonly unknown[] = []): ViewRecordStor
     filePath: at(where),
     constraints: [
       ...tabsConstraintDeclarations(() => holder.current),
-      ...viewConstraintDeclarations(() => holder.current),
+      ...viewConstraintDeclarations(() => holder.current, paneIds, () => DECLARED_ZONE_IDS),
     ].map((declaration) => ({ address: declaration.address, id: declaration.id, constraint: declaration.constraint })) as never,
     // **AND THE SAME CONSTRUCTION ADOPTS THE CROSSINGS' `cfg.listeners` ENTRIES** (`D-219`, `docs/L3/app-shell/delivery.md`
     // §5 `A-3`): the app's one call carries five of them, so this fixture models it — the argument its docblock already
@@ -178,12 +184,16 @@ function stand(where = dir()): Standing {
   const sink: (readonly string[])[] = []
   const tabsDelivery = createTabsDelivery((address) => sink.push([...address]))
   const viewDelivery = createViewDelivery((address) => sink.push([...address]))
+  declaredPanes = null
   const store = boot(where, [...tabsDelivery.entries, ...viewDelivery.entries])
+  const view = createViewRecord({ store, delivery: viewDelivery, paneIds, zoneIds: () => DECLARED_ZONE_IDS })
+  declaredPanes = COMPOSED_PANE_IDS
+  view.standMissingFamilies()
   return {
     dir: where,
     store,
     surface: createDataSurface({ profileDir: where, store: store as never, declaredRoots: [...tabsDeclaredRoots(), ...viewDeclaredRoots()] }),
-    view: createViewRecord({ store, delivery: viewDelivery }),
+    view,
     tabs: createTabsRecord({ store, delivery: tabsDelivery }),
     bytes: () => readFileSync(at(where), 'utf8'),
     restart: () => stand(where),
@@ -536,9 +546,9 @@ describe('the value arms — a declaration that cannot be subverted by any calle
     expect(one.surface.write({ path: ['theme'], tier: 'file', value: { token: 'dark', attribute: 'data-theme' } }).status).toBe('committed')
     expect(one.surface.write({ path: ['zones'], tier: 'mem', value: { [ZONE]: { size: 7 } } }).status).toBe('committed')
     const next = one.restart()
-    expect(next.view.read().panes, 'the pane geometry comes back off the bytes, exactly as it was written — both axis members of it').toEqual([
-      { id: 'pane-a', width: 61, height: 61, bounds: { min: 1, max: 121 } },
-    ])
+    expect(next.view.read().panes, 'the pane geometry comes back off the bytes, exactly as it was written — both axis members of it').toEqual(
+      expect.arrayContaining([{ id: 'pane-a', width: 61, height: 61, bounds: { min: 1, max: 121 } }]),
+    )
     expect(next.view.read().theme, 'and so does the appearance record').toEqual({ token: 'dark', attribute: 'data-theme', declaration: { name: 'data-theme', value: 'dark', removal: false } })
     expect(next.view.read().zones, 'while a `mem` zone family is the instance\'s: the next process meets its placeholder — the FOUR declared zones at their declared default sizes, and the caller\'s 7 gone with the register (`D-151`, `D-181`, `D-233`)').toEqual(FOUR_STANDING)
     expect(next.view.read().source, 'and every one of them still reads as a record, because a repair is a lawful boot source').toEqual({ panes: 'record', zones: 'record', theme: 'record' })
@@ -546,9 +556,9 @@ describe('the value arms — a declaration that cannot be subverted by any calle
     // VERDICT**, so a body that answered this state with a REPAIR (instead of the refusal it owes) reds HERE: the
     // placeholder would have replaced the family the file carried, and this row is where that is measured.
     const attempt = next.surface.write({ path: ['panes'], tier: 'file', value: { junk: true } })
-    expect(next.view.read().panes, 'the geometry the file carried is still the geometry that stands — no repair replaced it').toEqual([
-      { id: 'pane-a', width: 61, height: 61, bounds: { min: 1, max: 121 } },
-    ])
+    expect(next.view.read().panes, 'the geometry the file carried is still the geometry that stands — no repair replaced it').toEqual(
+      expect.arrayContaining([{ id: 'pane-a', width: 61, height: 61, bounds: { min: 1, max: 121 } }]),
+    )
     expect(ledgerOf(attempt).storeStatus, 'and the attempt itself was REFUSED at the new head: a restart is not a door').toBe('ConstraintPassRefused')
   })
 

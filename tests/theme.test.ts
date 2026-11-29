@@ -1191,6 +1191,11 @@ describe('§3.5 X-1 / X-2 / X-4 / X-5 + §3.4 R-9 / R-3(config) / R-6(no-importe
       'src/main/preload.ts', // the bridge member's main half
       'src/renderer/secure-panels.ts', // and its renderer half, in lockstep
       'src/main/main.ts', // the boot's batch and the route's handler
+      // **`S-27`: THE THEME CARD IS THE DEMO MODULE'S** (`D-328`) — the card, its two controls and its state carrier are
+      // the module's authored forest now, so the module is the mandated control's author and carries its vocabulary. The
+      // row's closed-vocabulary INTENT is unchanged: the exemption stays PATHS BY NAME, and every other `src/**` file is
+      // still swept in both vocabularies with the same positive controls.
+      'src/modules/demo/index.ts',
     ]
     const X5_EXEMPT_PATHS = X5_NAME_EXEMPT_PATHS
     // A SET CLAIM: a duplicate path inflates the exemption without widening it.

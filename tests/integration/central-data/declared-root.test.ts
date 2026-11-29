@@ -363,8 +363,7 @@ describe('the tier is the caller’s, and a declared root’s tier is not (D-101
     // SECOND instant's (`standMissingFamilies`) — the creation pass reads the foundation's literals, `AN-31`'s fix (a).
     // The order is the STORE's key order (alphabetical) and not the declaration's, which no row here claims; a repair that
     // stopped writing any declared id, or wrote it with a member the read drops, reds here.
-    expect(geometry, 'the pane family stands with the measured default before any attempt — the two DECLARED foundation panes').toEqual([
-      { id: 'pane-a', width: 100, height: 100, bounds: { min: 0, max: 200 } },
+    expect(geometry, 'the pane family stands with the measured default before any attempt — the ONE DECLARED foundation pane (both the stage pane and the menus pane are their modules\' from S-26/S-27)').toEqual([
       { id: 'pane-inspector', width: 100, height: 100, zone: 'top' },
     ])
 
@@ -390,9 +389,9 @@ describe('the tier is the caller’s, and a declared root’s tier is not (D-101
     expect(readFileSync(at(one.dir)).equals(stood), 'and the junk is NOT durable: the profile is byte-identical across the refusal').toBe(true)
     // THE CONTROL THAT KEEPS THIS ROW FROM BEING A SURRENDER: a LEGAL write at the same tier still lands, so the refusal
     // above is the VALUE's and not a blanket on the address.
-    const legal = one.surface.write({ path: ['panes'], tier: 'file', value: { 'pane-a': { width: 60, height: 60, bounds: { min: 0, max: 120 } } } })
+    const legal = one.surface.write({ path: ['panes'], tier: 'file', value: { 'pane-inspector': { width: 60, height: 60, zone: 'top' } } })
     expect(legal.status, 'a legal family at the family\'s own tier still commits').toBe('committed')
-    expect(one.view.read().panes, 'and it is what the family reads').toEqual([{ id: 'pane-a', width: 60, height: 60, bounds: { min: 0, max: 120 } }])
+    expect(one.view.read().panes, 'and it is what the family reads').toEqual([{ id: 'pane-inspector', width: 60, height: 60, zone: 'top' }])
     const other = stand()
     expect(other.surface.write({ path: ['panes'], tier: 'mem', value: { junk: true } }).status, 'a second profile: `mem` is still refused by the guard').toBe('refused')
     expect(other.view.read().panes, 'and that profile keeps its geometry').toEqual(geometry)

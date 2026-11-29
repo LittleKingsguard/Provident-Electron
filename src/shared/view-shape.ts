@@ -242,8 +242,8 @@ export const DEFAULT_PANE_SIZE = 100
  *  file's own constant. */
 export const DEFAULT_PANE_BOUNDS: { readonly min: number; readonly max: number } = { min: 0, max: 200 }
 /** **THE FOUNDATION'S PANE ID DOMAIN, CLOSED AT TWO IDS — AND CLOSED BECAUSE A LEAF WRITE NEEDS IT TO BE** (D-138, **widened
- *  one → two at `D-183`, two → three for the second demo pane, and BACK TO TWO at `S-26`: the menus pane's record id is
- *  DECLARED BY ITS MODULE now, `src/modules/menus/index.ts`, and the registry admits it over the composed set**;
+ *  one → two at `D-183`, two → three for the second demo pane, two → three at `S-26`'s predecessor, and BACK TO ITS ONE FOUNDATION PANE at `S-27`: the
+ *  menus pane's AND the stage pane's record ids are DECLARED BY THEIR MODULES now, `src/modules/menus/index.ts`, and the registry admits it over the composed set**;
  *  `DECLARED_ZONE_IDS` below is the same closure one family over, `D-151`). **`MENUS_PANE_ID` IS STILL EXPORTED AND NO LONGER
  *  IN THIS LIST**: the record key, the sheet's `#pane-menus` and the acts that address the pane by name all read it, and
  *  `DECLARED_PANE_IDS` is the FOUNDATION's authoring set — the module declares the same id, so one author per address stands
@@ -258,7 +258,7 @@ export const DEFAULT_PANE_BOUNDS: { readonly min: number; readonly max: number }
  *  SECOND ID STILL IN THIS LIST NAMES ITS OWN READER THE SAME WAY**: `INSPECTOR_PANE_ID` is the second pane in the `top`
  *  zone, authored so a zone holds two and a rearrangement in a zone can be exercised at all — a widening that adds an id
  *  and no node, no gesture entry and no arrangement would be declared panes and nothing to look at. */
-export const DECLARED_PANE_IDS: readonly string[] = [DEFAULT_PANE_ID, INSPECTOR_PANE_ID]
+export const DECLARED_PANE_IDS: readonly string[] = [INSPECTOR_PANE_ID]
 
 /** **THE ZONE FAMILY'S ID DOMAIN, CLOSED AT FOUR IDS — SPELLED, NOT DERIVED, AND THAT IS `D-192`'S SETTLEMENT** (D-151,
  *  D-139, **widened one → four at `D-181`**). `['zones', id]` must be GUARANTEED to stand for every id the route is handed,

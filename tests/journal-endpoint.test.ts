@@ -14,13 +14,14 @@ import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
 import { SecurityGate } from '../src/main/security.js'
 import { ProvidentMcpServer, type McpBackend } from '../src/main/mcp-server.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
 })
 
 function r(): Runtime {
-  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
 }
 
 /** Apply a state-slice to the counter node and return its nodeId. */
@@ -261,7 +262,7 @@ describe('Runtime.journal — undo/redo/replay (J3-J8)', () => {
       mutation: [{ targetProp: 'content', mode: 'replace', value: '42' }],
     })
     // load re-derives the graph from the envelope — journal stacks are emptied
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() as never })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() as never })
     const res = await (runtime as any).journal('undo')
     expect(res.status).toBe('no-op')
   })
@@ -286,7 +287,7 @@ describe('provident.journal — MCP tool registration (J6)', () => {
 
 describe('provident.journal — maxJournalLength / base-boundary (GAP 1)', () => {
   function rWithJournalLimit(limit: number): Runtime {
-    return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never, maxJournalLength: limit })
+    return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never, maxJournalLength: limit })
   }
 
   it('GAP 1 — the Runtime passes maxJournalLength to the Supervisor (verified via no-condense default)', async () => {

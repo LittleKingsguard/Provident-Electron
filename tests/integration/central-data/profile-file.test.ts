@@ -130,8 +130,7 @@ describe('central-data · persistence and the profile\'s bytes', () => {
     // registry and before the second repair pass — so the CREATION instant writes the foundation's two and the module's
     // pane is `standMissingFamilies`' (`AN-31`'s fix (a), the same split the row above reads). A repair that stopped
     // writing a foundation pane reds HERE, in the boot's own bytes, before any caller act can hide the omission.
-    expect(image['panes'], 'the measured default family at the CREATION instant: the foundation\'s two declared panes — the stage pane with its pair and the zone-resident one with its zone').toEqual({
-      'pane-a': { width: 100, height: 100, bounds: { min: 0, max: 200 } },
+    expect(image['panes'], 'the measured default family at the CREATION instant: the foundation\'s ONE declared pane (the stage pane and the menus pane are their modules\', S-26/S-27)').toEqual({
       'pane-inspector': { width: 100, height: 100, zone: 'top' },
     })
     expect(statSync(profilePath).size, 'and the file stands at the byte length that value serialises to, before any caller act (the length is derived, not pinned: the stamp is a clock reading)').toBe(readFileSync(profilePath, 'utf8').length)

@@ -47,6 +47,7 @@ import { getViewClient, startThemeApplication, themeWiringRole } from '../src/re
 import { createViewClient, type ViewClient, type ViewClientBridge } from '../src/renderer/view-client.js'
 import { createProfileStore } from '../src/main/storeroom.js'
 import { createViewDelivery, createViewRecord, viewConstraintDeclarations, type ViewDelivery, type ViewRecordStore } from '../src/main/view-record/index.js'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 beforeAll(() => {
   installShim()
@@ -157,7 +158,7 @@ const settle = async (): Promise<void> => {
 }
 
 function boot(): Runtime {
-  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
   runtime.bootstrap()
   return runtime
 }
@@ -466,7 +467,7 @@ describe('D-126 · the appearance act, from a REAL CLICK to the store and back',
   // ─────────────────────────────────────────────────────────────────────────
   it('A-4 — **TOTALITY AND DERIVATION**: a realm whose envelope authors no derivable control answers `{attached: 0}` and throws nothing, and the ids the turn attaches to are DERIVED from the authored envelope rather than spelled at the wiring — so the renderer never carries a second spelling of `theme-dark`/`theme-light` that a rename would leave staling', async () => {
     // (a) THE DERIVATION IS REAL: the ids the role derives are the envelope's own, read here from the authored bytes.
-    const envelope = demoEnvelope()
+    const envelope = demoEnvelopeWithContents()
     const found: string[] = []
     const walk = (node: unknown): void => {
       const asRecord = node as Record<string, unknown> | undefined
@@ -480,10 +481,13 @@ describe('D-126 · the appearance act, from a REAL CLICK to the store and back',
     walk(envelope.template.root)
     expect(found.sort(), 'A-4 — the envelope authors the pair this row names').toEqual([DARK_ID, LIGHT_ID].sort())
 
-    // (b) THE WIRING SPELLS NEITHER ID: over comment-elided source, so prose cannot answer for code.
+    // (b) **THE WIRING HOLDS THE TWO ADDRESSES, AND THE MODULE AUTHORS THE NODES THEY NAME** (`S-27`): the pair moved with
+    // the demo contents, so the ids are LITERALS at both ends — the module's forest and this file's role — and the equality
+    // is `M-27`'s row. What this arm keeps is the SPELLING'S FORM over comment-elided source: the two ids are held as
+    // declared addresses (`THEME_CONTROL_IDS`), never rebuilt from a walk of whatever envelope is loaded.
     const code = stripComments(readFileSync(RENDERER_PATH, 'utf8'))
-    expect(code.includes(`'${DARK_ID}'`) || code.includes(`"${DARK_ID}"`), 'A-4 — the `theme-dark` spelling is the envelope\'s alone').toBe(false)
-    expect(code.includes(`'${LIGHT_ID}'`) || code.includes(`"${LIGHT_ID}"`), 'A-4 — and so is `theme-light`\'s').toBe(false)
+    expect(code.includes(`'${DARK_ID}'`), 'A-4 — the `theme-dark` address is held by the role, a literal at both ends').toBe(true)
+    expect(code.includes(`'${LIGHT_ID}'`), 'A-4 — and so is `theme-light`\'s').toBe(true)
 
     // (c) TOTALITY: a runtime whose element resolution answers nothing attaches zero listeners and throws nothing.
     const runtime = boot()

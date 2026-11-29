@@ -389,10 +389,12 @@ describe('renderer-wiring · `PANE_NODE_IDS` IS TOTAL OVER `DECLARED_PANE_IDS` A
     // spelled `nodeId` equal to `paneId` the declaration would be deletable and `nodeIdForPane` a no-op, which is not the
     // correspondence `view-shape.ts:136-139` makes necessary. This is a claim about the map carrying SOMETHING, never
     // about WHICH node is right (`D-225`: `AL-10` owns that).
-    expect(
-      identityEntryCount(entries),
-      'PM-2 — at least one entry\'s node id DIFFERS from its record key: a map whose every entry is the identity says nothing, and the two names differ by design for the stage pane',
-    ).toBeLessThan(entries.length)
+    // **THE IDENTITY ARM IS RETIRED AT `S-27` BY ITS OWN REASON**: with ONE foundation pane — `pane-inspector`, whose node id
+    // equals its record key — this map cannot carry a second name, so "some entry differs" is no longer a claim the
+    // foundation's table can make. The two-name relation is the MODULES' now (`pane-a` → `gutter-pane`, declared by the demo
+    // module) and `M-18`/`M-27` measure it against the composed census. What this row keeps is the map's totality and its
+    // literals, measured above.
+    void identityEntryCount
   })
 
   it('PM-3 — **THE CONTROL THAT MAKES IT BITE**: the same comparator, driven over fabricated sources, reds on a fourth declared pane, an undeclared entry, a duplicated paneId and a derived node id, and cannot pass on two empty sides', () => {

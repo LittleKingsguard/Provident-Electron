@@ -9,6 +9,7 @@ import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
 import { pathForkCycleLegacyData } from '../src/shared/path-fork-cycle.js'
 import { translateLegacy, serializeSlice, type LegacyInitialData } from 'provident-ssr'
+import { demoEnvelopeWithContents } from './demo-contents-fixture.js'
 
 // THE FILE'S OWN BUDGET (`AN-18`, `AN-27`): every row here loads a depth-12 cycle envelope, and the harness's 5 s DEFAULT
 // is a budget mismatch rather than a claim — under a full parallel suite the load alone crosses it while the assertions
@@ -21,7 +22,7 @@ beforeAll(() => {
 })
 
 function r(): Runtime {
-  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() as never })
+  return new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
 }
 
 function rootOnlyEnvelope(): LegacyInitialData {
@@ -35,7 +36,7 @@ function rootOnlyEnvelope(): LegacyInitialData {
 describe('Runtime battery surface (spec e2e-test-battery.md §3)', () => {
   it('load({kind:envelope}) returns census + both render views + warnings (R10)', () => {
     const runtime = r()
-    const res = runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    const res = runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(res.census.inTree).toBeGreaterThan(1)
     expect(res.renderedHtml).toContain('counter')
     expect(res.ssrHtml).toContain('counter')
@@ -44,7 +45,7 @@ describe('Runtime battery surface (spec e2e-test-battery.md §3)', () => {
 
   it('load({kind:doc}) A1 — a serialized doc loads (snapshot-parity)', () => {
     const runtime = r()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     const res = runtime.load({ kind: 'doc', doc })
     expect(res.census.inTree).toBeGreaterThan(1)
@@ -115,11 +116,11 @@ describe('Runtime battery surface (spec e2e-test-battery.md §3)', () => {
     // boot root-only (SSR = the root element)
     expect(runtime.renderedHtmlResult().ssrHtml).toContain('preempt-root')
     // load the demo → SSR must NOT collapse to empty (the stale-adapter bug)
-    const res = runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    const res = runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(res.ssrHtml.length).toBeGreaterThan(0)
     expect(res.ssrHtml).toContain('counter')
     // and a SECOND load still renders SSR (the adapter is recreated each load)
-    const res2 = runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    const res2 = runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(res2.ssrHtml.length).toBeGreaterThan(0)
     expect(res2.ssrHtml).toContain('counter')
   })
@@ -128,7 +129,7 @@ describe('Runtime battery surface (spec e2e-test-battery.md §3)', () => {
 describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
   it('codeGet reads a deep envelope path', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     // ⟶ RE-POINTED 2026-11-05 (`D-113`), then AGAIN for the authored skeleton (`D-176`–`D-193`, `docs/L3/app-envelope/
     //    design.md` rev 5 §2), AGAIN for the FOUR AUTHORED ZONE STRIPS (`docs/L3/renderer-wiring/design-zone-handles.md`
     //    rev 1 §2), and AGAIN at this rev for the FOUR AUTHORED ZONE COLLAPSE CONTROLS
@@ -156,23 +157,23 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
     //    `css.id`, so no spelling of this path can survive the next sibling. **AND THIS RE-GRAIN CHECKED THE ALTERNATIVE
     //    BEFORE TAKING THE INDEX**: `codeGet` consults no node's `css.id` on any segment (`Runtime.envelopeParent` splits
     //    on `.` and `[n]` alone), so there is no id-addressed spelling for this row to adopt — the index is re-taken and
-    //    the row cannot be re-grained to address by id. The honest shape is a path DERIVED from `demoEnvelope()` by walking
+    //    the row cannot be re-grained to address by id. The honest shape is a path DERIVED from `demoEnvelopeWithContents()` by walking
     //    for the id (which would also let the row assert WHICH node it reached), and that is a re-shape of the battery
     //    rather than part of this re-grain: **the debt stands.**
-    const res = runtime.codeGet('template.root.children[0].children[4].children[3].children[0].children[1].children[2]')
+    const res = runtime.codeGet('template.root.children[0].children[4].children[3].children[0].children[0].children[1].children[2]')
     expect(res.value).toBeDefined()
   })
 
   it('codeGet("") returns the whole envelope', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const res = runtime.codeGet('')
     expect((res.value as { template?: { root?: unknown } }).template?.root).toBeDefined()
   })
 
   it('codeSet writes an envelope value', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const res = runtime.codeSet('template.root.hooks', ['theme', 'user'])
     expect(res.ok).toBe(true)
     expect(res.wrote).toEqual(['theme', 'user'])
@@ -181,7 +182,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('codeCreate appends to an array', () => {
     const runtime = r()
-    const env = demoEnvelope() as LegacyInitialData
+    const env = demoEnvelopeWithContents() as LegacyInitialData
     env.template.root.hooks = ['theme']
     runtime.load({ kind: 'envelope', envelope: env })
     const res = runtime.codeCreate('template.root.hooks', 'accent')
@@ -192,13 +193,13 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('codeCreate on a non-array path throws', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(() => runtime.codeCreate('template.root', {})).toThrow(/not an array/)
   })
 
   it('codeDelete removes an array index', () => {
     const runtime = r()
-    const env = demoEnvelope() as LegacyEnvelope
+    const env = demoEnvelopeWithContents() as LegacyEnvelope
     env.template.root.hooks = ['theme', 'accent', 'user']
     runtime.load({ kind: 'envelope', envelope: env })
     const res = runtime.codeDelete('template.root.hooks', 1)
@@ -209,7 +210,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('codeValidate validates the current envelope (no handler-body invalid)', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     const res = runtime.codeValidate()
     expect(res.valid).toBe(true)
     expect(Array.isArray(res.warnings)).toBe(true)
@@ -223,7 +224,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('codeLoad applies an edited envelope to the live graph', () => {
     const runtime = r()
-    const env = demoEnvelope() as LegacyEnvelope
+    const env = demoEnvelopeWithContents() as LegacyEnvelope
     env.template.root.hooks = ['theme']
     runtime.load({ kind: 'envelope', envelope: env })
     runtime.codeCreate('template.root.hooks', 'accent')
@@ -240,7 +241,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
     await runtime.dispatch({ target: { kind: 'cssId', cssId: 'ud-read' }, event: 'click' })
     expect(runtime.renderedHtmlResult().renderedHtml).toContain('alice')
     // generate pending pass-2 work via a dispatch on the demo graph
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     await runtime.dispatch({ target: { kind: 'cssId', cssId: 'inc' }, event: 'click' })
     // code.load re-derives the graph — the teardown it performs MUST drain
     runtime.codeSet('template.root.hooks', ['theme'])
@@ -260,7 +261,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('code.set errors when no legacy envelope is loaded (A1 doc load)', () => {
     const runtime = r()
-    const t = translateLegacy(demoEnvelope())
+    const t = translateLegacy(demoEnvelopeWithContents())
     const doc = serializeSlice(t.root, t.nodes, { adapter: 'dom', persistence: false })
     runtime.load({ kind: 'doc', doc })
     expect(() => runtime.codeSet('template.root.hooks', [])).toThrow(/no envelope/)
@@ -268,7 +269,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 
   it('adversarial F8 — codeDelete with an out-of-range index throws (never a silent ok:true/undefined)', () => {
     const runtime = r()
-    const env = demoEnvelope() as LegacyEnvelope
+    const env = demoEnvelopeWithContents() as LegacyEnvelope
     env.template.root.hooks = ['theme', 'accent']
     runtime.load({ kind: 'envelope', envelope: env })
     expect(() => runtime.codeDelete('template.root.hooks', 99)).toThrow(/out of range/)
@@ -282,7 +283,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
 describe('Runtime battery — adversarial hardening (H7..H13, 2026-08-23)', () => {
   it('H7 — codeDelete on an out-of-range or malformed PATH index is rejected (never a silent ok:true/undefined)', () => {
     const runtime = r()
-    const env = demoEnvelope() as LegacyEnvelope
+    const env = demoEnvelopeWithContents() as LegacyEnvelope
     env.template.root.hooks = ['theme', 'accent', 'user']
     runtime.load({ kind: 'envelope', envelope: env })
     expect(() => runtime.codeDelete('template.root.hooks[99]')).toThrow(/out of range/)
@@ -293,7 +294,7 @@ describe('Runtime battery — adversarial hardening (H7..H13, 2026-08-23)', () =
 
   it('H8 — codeDelete never double-splices when the path selected an array element + index is also given', () => {
     const runtime = r()
-    const env = demoEnvelope() as LegacyEnvelope
+    const env = demoEnvelopeWithContents() as LegacyEnvelope
     // hooks[1] is itself an array; deleting hooks[1] with an index arg must NOT
     // splice inside it (the path already selected the element)
     env.template.root.hooks = ['x', ['inner0', 'inner1'], 'z']
@@ -306,7 +307,7 @@ describe('Runtime battery — adversarial hardening (H7..H13, 2026-08-23)', () =
 
   it('H9 — a malformed path (unbalanced bracket) is rejected, never writes a garbage key', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     expect(() => runtime.codeSet('template.root.children]', 'GARBAGE')).toThrow(/malformed path/)
     expect(() => runtime.codeSet('template.root.children[0', 'GARBAGE')).toThrow(/malformed path/)
     // no garbage key was written
@@ -340,7 +341,7 @@ describe('Runtime battery — adversarial hardening (H7..H13, 2026-08-23)', () =
 
   it('H13 — codeLoad rejects a structurally-invalid edited envelope (children set to a scalar)', () => {
     const runtime = r()
-    runtime.load({ kind: 'envelope', envelope: demoEnvelope() })
+    runtime.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
     runtime.codeSet('template.root.children', 'GARBAGE')
     expect(() => runtime.codeLoad()).toThrow(/invalid/)
     // the live graph is NOT silently torn down to root-only

@@ -206,11 +206,7 @@
         "src/modules/demo/",
         "tests/integration/demo-contents/"
       ],
-      "endpoints": 6,
-      "planned": [
-        "src/modules/demo/",
-        "tests/integration/demo-contents/"
-      ]
+      "endpoints": 6
     },
     {
       "name": "secure-panels",

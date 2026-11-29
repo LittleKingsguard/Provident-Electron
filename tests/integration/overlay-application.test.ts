@@ -57,6 +57,7 @@ import {
 import { installShim, mountEl } from '../../src/shared/dom-shim.js'
 import { overlayTransition, overlayInertDeclaration } from '../../src/shared/overlay.js'
 import { startOverlayApplication, overlayWiringRole, type OverlayApplication } from '../../src/renderer/renderer.js'
+import { demoEnvelopeWithContents } from '../demo-contents-fixture.js'
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const CONSUMER_PATH = `${REPO_ROOT}/src/renderer/renderer.ts`
@@ -112,7 +113,7 @@ const menusContribution = ((): { readonly parent: string; readonly nodes: readon
 
 function walkEnvelope(): readonly WalkedNode[] {
   const out: WalkedNode[] = []
-  const root = demoEnvelope().template.root as unknown as Record<string, unknown>
+  const root = demoEnvelopeWithContents().template.root as unknown as Record<string, unknown>
   const queue: Array<{ node: Record<string, unknown>; ancestors: Record<string, unknown>[] }> = [{ node: root, ancestors: [] }]
   while (queue.length > 0) {
     const entry = queue.shift() as { node: Record<string, unknown>; ancestors: Record<string, unknown>[] }
@@ -165,7 +166,7 @@ interface Realm {
 }
 function realm(): Realm {
   const mount = mountEl()
-  const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
+  const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
   runtime.bootstrap()
   runtime.contribute([menusContribution])
   const asks: boolean[] = []
@@ -410,7 +411,7 @@ describe('overlay · THE CONSUMER (`D-113`) — the mechanism applied as provide
 
   it('OV-6 · **NOTHING ELSE MOVES** — construction writes no byte, `attach()` installs listeners and changes no node, and the appearance declaration is not the overlay’s', () => {
     const mount = mountEl()
-    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelope() as never })
+    const runtime = new Runtime({ mount: mount as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
     const before = htmlOf(runtime)
     const census = runtime.renderedHtmlResult().census
