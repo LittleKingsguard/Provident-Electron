@@ -6784,8 +6784,22 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS**: one required member on a lockstep contract (both realms ship together), and one read per `IPC_MODULE_GET`. **WHAT IT DOES NOT DO**: it does not make the census row carry the state (the projection is the executor's and the answer composes it at the bridge), and it does not add a UI element.
 
+## D-338 — THE WASM ARM IS THE SECOND DEPENDENCY, ITS BINDINGS ARE THE GLUE NAMESPACE, AND `M-29` IS FILED AS TWO PROCESS BOOTS
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's instruction (*"Then install the WASM arm"*), on the measured prerequisite `OWED-11`/`M-29` had named.
+
+**THE ADOPTION.** `@auspicion/provident-storeroom-js-wasm@2.0.1` joins `package.json` as the SECOND Provident package, version-coupled to `provident-storeroom@2.0.1` exactly as `OWED-11`'s rule states. `strata/modules.json` drops both `planned` flags: `src/shared/store-realm.ts` is `central-data`'s write and `tests/e2e/module-parity/` is `module-system`'s path carrying the channel's `M-29` row.
+
+**THE SEAM.** `src/shared/store-realm.ts` is the arm's ONE construction: `createRealmStore(bindings, options)` calls the package's `storeCreate(bindings, cfg)` once, with the arm's three required cfg keys and only the durability keys `saveCall`/`initialImage`. **`filePath` IS NOT AN OPTION** — the arm's declaration spells it `never`, and the seam drops a stray key before the cfg is built. **THE FIRST POSITION IS THE GLUE MODULE'S NAMESPACE, NOT `initSync`'s `InitOutput`**, and the seam refuses the latter by a class check because the package's own `isBindings` admits both.
+
+**THE MEASURED TRAP, `AN-44`, UPSTREAM-OWNED.** `storeCreate(initOutput, cfg)` CONSTRUCTS a fifteen-member store whose `read(['p'])` answers `[0, 1033, 1]` — an unwrapped wasm triple — and whose `write` throws at `answer.watched`. The same call with the glue MODULE answers `{a:1}` and a full record. Root cause: the arm's `dispatchTable` wraps whichever object carries a callable own `storeCreate`, and the `InitOutput`'s entries are the raw `(a,b,c) => [number,number,number]` functions rather than the glue module's value-taking wrappers. Proposed fix shape (upstream's): `isBindings` refuses the `InitOutput`, or the arm's declaration names the namespace as the bindings. This tree patches nothing (`D-5`).
+
+**THE PARITY, FILED.** `tests/e2e/module-parity/` boots the two hosts as **two Node processes, one store each** — `host.ts` throws on a second construction — and runs the SAME module source through the real executor and the SAME write through the real facade. The same three readings come back under both arms: the entry's `data` is the receipt's `returnedValues` under the handle, a `Promise`-returning main settles to a value with no refusal, and a rejecting one is the `bodyFailures` datum while the act still answers. **THE ONE MEASURED ARM DIFFERENCE IS THE RECEIPT'S CARRIER**: `returnedValues`/`bodyFailures` are `Map`s on the Node arm and plain objects on the wasm arm; the channel's `readMap` reads both, so the composed entries are equal and the difference stays an arm's carrier, never a contract member.
+
+**WHAT IT COSTS:** a second dependency, one test-only Node resolver for the host's `.js`→`.ts` and `package.json` imports, and a process per parity arm. **WHAT IT DOES NOT DO:** it does not instantiate the arm in the renderer, does not add a `BrowserWindow` leg, and does not make the two arms co-resident — one store per host stands (`C-13`).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-337: the module home, the re-load/channel, S-27's attach, the cap guideline, the sink, the move sources, the group rule, the sweep/watchdog, the module-system split, the L1 rows split, and the inactive projection"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-338: the module home, the re-load/channel, S-27's attach, the cap guideline, the sink, the move sources, the group rule, the sweep/watchdog, the split by owner, the L1 rows split, the inactive projection, and the WASM arm's adoption and parity"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

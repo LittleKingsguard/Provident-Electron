@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 44): under its 60-line ceiling; `U7` complete, the pages split, and **an inactive module is painted with its reason** (`D-337`, `AN-42` closed)
+# handover — 2026-11-29 (rev 45): under its 60-line ceiling; `U7` complete, and **the WASM arm is installed with the seam and the two-host parity landed** (`D-338`, `M-29` filed)
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -6,7 +6,7 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
-count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (`provident-storeroom ^2.0.0`, lock 2.0.1; `provident-ssr ^0.6.0`); the demo bundle is regenerated (`D-118`).
+count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (`provident-storeroom ^2.0.0`, lock 2.0.1; **`@auspicion/provident-storeroom-js-wasm ^2.0.1`, lock 2.0.1**; `provident-ssr ^0.6.0`); the demo bundle is regenerated (`D-118`).
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the realm seam/parity (those seats'), `app-shell`'s `AL-13`/boot-route rev (`D-316`, that seat's), and the upstream pins (`AN-1`/`AN-2`/`AN-25`).
-The seven sub-units are closed; every AN this unit named is closed or written off, and the map's two `planned` paths are those seats'.
+**Next, in order:** `app-shell`'s `AL-13`/boot-route rev (`D-316`, that seat's), the renderer's own wasm instantiation and bundle (`bundle-boot-seam`'s), and the upstream pins (`AN-1`/`AN-2`/`AN-25`/`AN-44`).
+The seven sub-units are closed, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 44): the inactive projection and the roster's row (D-337, AN-42 closed), and the remaining items named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 45): the WASM arm installed, the seam and the two-process parity landed (D-338, M-29), and the remaining items named"}]}
 ```

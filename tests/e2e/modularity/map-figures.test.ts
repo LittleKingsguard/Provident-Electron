@@ -110,7 +110,11 @@ describe('modularity · the map figures (§2 vs `strata/modules.json`, `AN-12`)'
   })
 
   it('MF-4 — every UNPLANNED path the map claims exists, and every `planned` one does NOT (the two arms of `D-321`)', () => {
-    expect(MAP_ROWS.flatMap((row) => row.planned ?? []).length, 'the map carries planned homes at all, so the second arm is not vacuous').toBeGreaterThan(0)
+    // **A MAP WITH ZERO `planned` HOMES IS THE COMPLETE MAP, NOT A VACUOUS PASS** (`D-338`): the realm seam and the
+    // parity are landed, so both flags are cleared. The guard that no path is silently skipped is the PATH COUNT, and
+    // `pathProblems` still reads every planned path's absence — the second arm has its subject whenever a later pass
+    // marks one.
+    expect(MAP_ROWS.flatMap((row) => row.paths).length, 'the map claims paths at all, so the check is not vacuous').toBeGreaterThan(0)
     expect(pathProblems(MAP_ROWS, statOf), 'a claimed path that is absent, or a planned one that has been built and left marked, reds BY NAME').toEqual([])
   })
 
