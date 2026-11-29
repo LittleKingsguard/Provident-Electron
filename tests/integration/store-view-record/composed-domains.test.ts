@@ -22,7 +22,7 @@ import {
   type ViewDelivery,
   type ViewRecordStore,
 } from '../../../src/main/view-record'
-import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID, DEFAULT_PANE_SIZE } from '../../../src/shared/view-shape'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID, DEFAULT_PANE_SIZE, INSPECTOR_PANE_ID } from '../../../src/shared/view-shape'
 
 const dirs: string[] = []
 const scratch = (): string => {
@@ -78,7 +78,7 @@ describe('view-record · the composed pane and zone domains at two instants (`S-
   it('M-7(b) · AFTER THE SET GROWS, THE SECOND PASS MINTS THE MODULE PANE AT THE FAMILY\'S DEFAULT GEOMETRY AND CARRIES A STATED MEMBER', () => {
     const { record, domain } = boot(scratch())
     // THE OPERATOR'S OWN FIGURE, stated before the pass: it must survive the pass (`C-9`).
-    expect(record.commitPane(DEFAULT_PANE_ID, { height: 180 }).status, 'the stage pane states its adjustable member').toBe('committed')
+    expect(record.commitPane(INSPECTOR_PANE_ID, { width: 180 }).status, 'the zone-resident pane states its adjustable member').toBe('committed')
     domain.panes.push('pane-module')
     domain.zones.push('rail')
     const answer = record.standMissingFamilies()
@@ -94,7 +94,7 @@ describe('view-record · the composed pane and zone domains at two instants (`S-
       height: DEFAULT_PANE_SIZE,
       zone: 'top',
     })
-    expect(panes.find((pane) => pane.id === DEFAULT_PANE_ID)?.height, 'and the stated figure is CARRIED, never rewritten').toBe(180)
+    expect(panes.find((pane) => pane.id === INSPECTOR_PANE_ID)?.width, 'and the stated figure is CARRIED, never rewritten').toBe(180)
     expect(record.read().zones.map((zone) => zone.id), 'and the memberless module zone stays absent rather than standing as a guess').not.toContain('rail')
   })
 

@@ -86,7 +86,7 @@ import type {
   ViewRecordStore,
   ViewRepairAnswer,
 } from '../../../src/main/view-record'
-import { DECLARED_PANE_IDS, DEFAULT_ZONE_SIZES, MENUS_PANE_ZONE_ID } from '../../../src/shared/view-shape'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_ZONE_SIZES, MENUS_PANE_ID, MENUS_PANE_ZONE_ID } from '../../../src/shared/view-shape'
 import { createViewSurface } from '../../../src/main/view-surface'
 import {
   IPC_VIEW_CHANGED,
@@ -160,8 +160,14 @@ const sourceOf = (path: string): string => readFileSync(new URL(path, REPO), 'ut
 
 /** The batch a boot supplies: this module's surviving declarations, spread as `src/main/main.ts` maps them — never
  *  enumerated here, because a count of the batch is `central-data`'s row to state (`D-43`, `D-142`). */
+// **THE COMPOSED PANE DOMAIN, AS THE APP'S SECOND INSTANT HAS IT** (`S-26`/`S-27`): the foundation's one pane plus the two
+// modules' (`pane-a` the stage's, `pane-menus` the menus pane's). These rows' subjects are the ROUTES, deliveries and
+// value arms; a store that holds only the foundation's creation set would refuse the very leaves they drive. The set is
+// the registry's answer, not the creation instant's (`S-7`, `AN-31`'s fix (a)).
+const COMPOSED_PANE_IDS: readonly string[] = [...DECLARED_PANE_IDS, DEFAULT_PANE_ID, MENUS_PANE_ID]
+
 const batchOf = (getStore: () => ViewRecordStore | null) =>
-  viewConstraintDeclarations(getStore).map((declaration) => ({
+  viewConstraintDeclarations(getStore, () => COMPOSED_PANE_IDS, () => DECLARED_ZONE_IDS).map((declaration) => ({
     address: declaration.address,
     id: declaration.id,
     constraint: declaration.constraint,
@@ -254,6 +260,9 @@ const boot = (path: string): { store: ViewRecordStore; delivery: ViewDelivery; s
   })
   bound.current = store as unknown as ViewRecordStore
   const here = createViewRecord({ store: bound.current, delivery: second })
+  // THE SECOND INSTANT (`AN-31`'s fix (a)): the module panes' records are minted by the additive pass, exactly as `main.ts`
+  // does after the registry stands. Idempotent, so a store that already holds them costs nothing.
+  here.standMissingFamilies()
   return {
     store: bound.current,
     delivery: second,
