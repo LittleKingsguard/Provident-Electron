@@ -98,6 +98,22 @@ describe('`M-8` — the three seeded-profile arms, read in one process (`S-8`; `
     expect(published(['read', 'dispatch', 'reporting', 'code']), 'its group is its own; `module` no longer opens or closes it').toContain(TOOL)
     expect(published(['read', 'dispatch', 'reporting']), 'and without `code` the name still publishes, the executable check being the invocation\u2019s').toContain(TOOL)
   })
+
+  it('M-33 · A POST-BOOT GROUP ENTERS THE LIVE GATE\'S RULE — `withRule` carries the state and the membership resolves', () => {
+    // The gate is constructed at boot over the BOOT rule; the module (and its group) arrives after it.
+    const bootRule = composed([]).rule
+    const gate = new SecurityGate({ token: 't', enabled: [...TOOL_GROUP_IDS], groups: bootRule })
+    expect(gate.groupRule.groupOf('module:matrix.answer'), 'before the module, the name falls to the namespace default').toBe('module')
+    const later = composed([
+      carrier('matrix-a', { tools: ['module:matrix.answer'], groups: [{ id: 'reporting', label: 'reporting', tools: ['module:matrix.answer'] }] }),
+    ])
+    const next = gate.withRule(later.rule)
+    expect(next.groupRule.groupOf('module:matrix.answer'), 'the declared group resolves in the REPLACED gate').toBe('reporting')
+    expect(next.config, 'the configuration is carried whole').toEqual(gate.config)
+    expect(next.exclusionState(), 'and so is the exclusion record').toBe(gate.exclusionState())
+    expect(toolAllowed('module:matrix.answer', ['reporting'], next.groupRule), 'the gate admits by the declared group').toBe(true)
+    expect(toolAllowed('module:matrix.answer', ['module'], next.groupRule), 'while `module` alone no longer opens it').toBe(false)
+  })
 })
 
 /** The registry the two constructions above read — `createRegistry` over the foundation's literals and the carriers, the

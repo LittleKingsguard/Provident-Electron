@@ -35,7 +35,7 @@ import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 import {appVersion, type Activation, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_MESSAGE, IPC_CHANNEL_REQUEST, type ChannelMessage, type ChannelTransportMain, type StoreRequest} from '../shared/module-channels.js'
-import {SecurityGate, composedGroupRule, foundationGroupRule} from './security.js'
+import {SecurityGate, composedGroupRule, foundationGroupRule, type GroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
@@ -400,6 +400,9 @@ async function main(): Promise<void> {
    *  is the only lawful shape. */
   let onCensusChanged: (() => void) | null = null
   let liveGroupFacts: (() => readonly string[]) | null = null
+  /** **THE GATE'S RULE, REPLACED WITH THE REGISTRY'S** (`D-333`, `AN-43`): late-bound because the MCP server stands after the
+   *  registry; `onCensusChanged` calls it with the recomposed rule. */
+  let applyGroupRule: ((rule: GroupRule) => void) | null = null
   const paneIds = () => moduleRegistry?.declaredPaneIds() ?? DECLARED_PANE_IDS
   const zoneIds = () => moduleRegistry?.declaredZoneIds() ?? DECLARED_ZONE_IDS
   const settingsSurface = createSettingsSurface({
@@ -850,6 +853,18 @@ async function main(): Promise<void> {
       console.warn(`[provident-main] declaration: '${refusal.subject}' refused — ${refusal.reason}`)
     }
     moduleRegistry = rebuilt.registry
+    // **AND THE GATE'S RULE, WHICH WAS COMPOSED AT BOOT** (`D-333`, `AN-43`): a group a POST-BOOT module declares must be in
+    // the live rule, or its tools fall to the `module` group and its own group can never gate them. ONE composition, the
+    // same inputs the boot used, over the rows that stand now.
+    const nextRule = composedGroupRule(
+      foundationGroupRule,
+      rebuilt.registry.declaredGroups(),
+      rows.map((record) => ({ name: record.name, capabilities: record.capabilities ?? {} })),
+    )
+    for (const refusal of nextRule.refused) {
+      console.error(`[provident-main] group domain: '${refusal.subject}' refused — ${refusal.reason}`)
+    }
+    applyGroupRule?.(nextRule.rule)
     modulePort.reclassify()
   }
   /** **THE GATE'S COMPOSED RULE, BUILT FROM THE SAME TWO INPUTS** (`S-8`, `group-domain.md` §3): the registry's set for
@@ -908,6 +923,9 @@ async function main(): Promise<void> {
   // A module whose group co-effect names an enabled group activates here; one naming a disabled group stays admitted and
   // inactive, and the `security.set` handler's own re-classify moves it when the group flips.
   liveGroupFacts = () => [...mcp.gate.enabled]
+  applyGroupRule = (rule: GroupRule) => {
+    mcp.setGroupRule(rule)
+  }
   modulePort.reclassify()
   // `§0A` item 1 (the `A-1` ruling) — NO RE-POINT IS OWED HERE ANY MORE. The landed `R-2` re-point
   // existed because the store consulted a reader `main` had to keep aimed at the LIVE server

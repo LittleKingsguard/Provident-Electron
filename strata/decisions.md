@@ -6736,8 +6736,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT DOES NOT DO, NAMED**: the GATE'S GROUP RULE is composed once at boot (`S-8`), so a group a POST-BOOT module declares is not in it (`AN-43`); and an admitted-but-inactive module still has no census flag (`AN-42`).
 
+## D-333 — THE GROUP RULE IS RECOMPOSED WITH THE REGISTRY, AND THE GATE REPLACES ITSELF
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** `AN-43`'s fix, taken on the user's instruction to start it.
+
+**THE DEFECT.** `SecurityGate` is constructed at boot with the rule composed over the **boot** census (`S-8`). A module installed after boot that **declares a group** is therefore not in that rule: `toolAllowed`/`moduleToolAllowed` fall back to `groupForTool`, which maps every `module:` tool to the `module` group — so the tool is gated by `module`, and **the group the module declared can never gate it**, nor can the operator enable/disable it by that id. This is functional, not fail-open (`groupForTool` always answers `module`), and it is `AN-43`.
+
+**THE SHAPE.** `SecurityGate.withRule(rule)` answers a new gate carrying the config (token and enabled set), the exclusion record and its epoch — the same three members `apply` carries, for the same reason. `ProvidentMcpServer.setGroupRule(rule)` replaces the live gate and re-gates the registered handles by the **SAME** helper `applyGatePatch` uses, so the group axis has one mechanism. The composition recomposes `composedGroupRule` beside the registry's recomposition on a census change (the same signature guard) and calls it, late-bound. **THE ENABLED SET IS NOT FILTERED TO THE NEW RULE'S IDS**: a group that leaves the declarations stays enabled and inert, so a later re-widen cannot resurrect it by accident.
+
+**WHAT IT DOES NOT TOUCH**: the boot gate is constructed with the boot rule and no replacement runs until a census changes; `applyGatePatch`'s validation set grows with the rule and nothing else moves; and every enforcement site already reads `() => this._gate` at the turn, which is why replacing the instance is safe.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (module home), D-327 (re-load re-bind and channel hold), D-328 (S-27 attach), D-329 (cap guideline), D-330 (sink; disabled means withdrawn), D-331 (move's first source; activation by classification), D-332 (the crossing's and registry's sources; the enabled-set facts; the post-gate pass)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326 (module home), D-327 (re-load/channel), D-328 (S-27 attach), D-329 (cap guideline), D-330 (sink), D-331 (first move source), D-332 (the other two sources; enabled-set facts), D-333 (the group rule recomposed with the registry; AN-43)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

@@ -443,6 +443,19 @@ export class SecurityGate {
       : { ok: false, reason: 'unauthorized' }
   }
 
+  /** **THE RULE IS REPLACEABLE, AND THE GATE THAT HOLDS IT IS A NEW INSTANCE** (`D-333`, `AN-43`): the registry is
+   *  recomposed when the census changes, so a group a POST-BOOT module declares arrives AFTER the gate was constructed with
+   *  the boot rule. The config (token and enabled set), the exclusion record and its epoch are carried WHOLE — the same
+   *  three members `apply` carries, and for the same reason: a replacement gate must not lose the live state. The enabled
+   *  set is NOT filtered to the new rule's ids: a group that left the declarations stays enabled and inert (`toolAllowed`
+   *  answers `false` for a name the rule no longer maps), so a re-widen cannot resurrect it by accident. */
+  withRule(rule: GroupRule): SecurityGate {
+    const next = new SecurityGate({ ...this.config, groups: rule })
+    next._exclusion = this._exclusion
+    next._exclusionEpoch = this._exclusionEpoch
+    return next
+  }
+
   apply(patch: { token?: string | null; groups?: ToolGroup[]; disable?: ToolGroup[] }): SecurityGate {
     // **THE RULE IS HANDED TO THE VALIDATOR AND CARRIED INTO THE NEW GATE** (`S-8`): `applyPatch` validates a patch's ids
     // against the composed set, and the replacement gate must hold the same rule or the next `apply` would lose it.

@@ -13,7 +13,7 @@ import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/st
 import {z} from 'zod'
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
 import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, PaneConstraintDeclaration, PaneDeclaration, TabTemplateDeclaration} from '../shared/types.js'
-import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed} from './security.js'
+import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed, type GroupRule } from './security.js'
 // **THE MODULE REGISTRY'S INTERFACE LIVES HERE NOW (D-81, 2026-11-02).** It stood in `module-store.ts`
 // — the raw-`fs` registry module, deleted with the Q-5 arm that was its only reader (`D-78`'s second
 // clause, the user's ruling). What survives of that module is the three INTERFACES below and nothing
@@ -1035,6 +1035,16 @@ export class ProvidentMcpServer {
   /** The resource URIs whose group the current gate allows (R1). */
   allowedResourceUris(): string[] {
     return ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`)).map((r) => r.uri ?? r.uriTemplate!)
+  }
+
+  /** **THE GROUP RULE IS RECOMPOSED WITH THE REGISTRY** (`D-333`, `AN-43`): the composition calls this when a census change
+   *  adds or removes a module's declared groups, so a POST-BOOT module's group is in the live rule — and therefore in the
+   *  patch's valid set and in the gate's membership. The live handles are re-gated by the SAME helper `applyGatePatch` uses,
+   *  so the group axis has one mechanism and not two. **THE GATE INSTANCE IS REPLACED** (`withRule`), which is why every
+   *  enforcement site already reads `() => this._gate` at the turn. */
+  setGroupRule(rule: GroupRule): void {
+    this._gate = this._gate.withRule(rule)
+    this.regateLiveServer()
   }
 
   applyGatePatch(
