@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 45): under its 60-line ceiling; `U7` complete, and **the WASM arm is installed with the seam and the two-host parity landed** (`D-338`, `M-29` filed)
+# handover — 2026-11-29 (rev 46): under its 60-line ceiling; `U7` complete, the WASM arm landed, and **the boot census's table delivery is stated in the shell's L2** (`D-316`, `AN-45` for the `AL-13` id)
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `app-shell`'s `AL-13`/boot-route rev (`D-316`, that seat's), the renderer's own wasm instantiation and bundle (`bundle-boot-seam`'s), and the upstream pins (`AN-1`/`AN-2`/`AN-25`/`AN-44`).
-The seven sub-units are closed, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
+**Next, in order:** the L1's `AL-13` allocation (`AN-45`: three pages name it for three subjects, and the L1 page has no such row), the renderer's own wasm instantiation and bundle (`bundle-boot-seam`'s), and the upstream pins (`AN-1`/`AN-2`/`AN-25`/`AN-44`).
+The seven sub-units are closed, every AN this unit named is closed, written off, awaiting the L1's allocation (`AN-45`) or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 45): the WASM arm installed, the seam and the two-process parity landed (D-338, M-29), and the remaining items named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 46): the app-shell L2's rev 7 and AN-45's AL-13 allocation named as the next L1 act"}]}
 ```
