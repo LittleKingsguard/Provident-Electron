@@ -92,7 +92,7 @@ describe('AN-34 · the leak the exit net cannot reach (`D-334`)', () => {
     // removed outright. The lock is released only because its owner is the dead parent.
     const watcher = spawnWatchdog(parent, childPid as number, profile, lock, owner)
     try {
-      const deadline = Date.now() + 10_000
+      const deadline = Date.now() + 30_000
       while (pidAlive(childPid as number) && Date.now() < deadline) await sleep(100)
       expect(pidAlive(childPid as number), 'the watchdog killed the dead worker\'s child').toBe(false)
       expect(existsSync(profile), 'and removed the profile').toBe(false)

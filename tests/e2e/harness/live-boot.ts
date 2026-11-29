@@ -451,7 +451,7 @@ const tick = setInterval(() => {
   try { if (readFileSync(owner, 'utf8').trim().split(' ')[0] === String(parent)) rmSync(lock, { recursive: true, force: true }) } catch (e) {}
   try { rmSync(profile, { recursive: true, force: true }) } catch (e) {}
   process.exit(0)
-}, 1000)
+}, 500)
 `.trim()
 
 export const liveWatchers: ChildProcess[] = []

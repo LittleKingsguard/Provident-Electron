@@ -47,11 +47,11 @@
 
 ## 6. Debts this page does not discharge
 
-- **`docs/L2/module-system/interface.md` rev is OWED**: its `capabilities`/listener section must name the inverse table beside the registration verbs.
+- **`docs/L2/module-system/interface.md` rev 4 FILED**: sections 4 and 6 name the inverse table beside the registration verbsgistration verbs.
 - **`S-19`'S OWED CALL SITE IS UNBLOCKED BY THIS PAGE AND NOT WRITTEN HERE**: a template's own constraint is now registrable through `verbsOf`'s `addConstraint` — the call site is `store-tabs-record`'s landing, and this page supplies the verb.
 - **`S-24`'S ACTIVATE/DEACTIVATE IS THIS PAGE'S CONSUMER**: `M-23` measures the table and the release; the published set's movement after a release is `M-24`'s.
 - **`M-23`'s file is the landing act's.**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/inverses.md","d":"D-306","why":"this page, rev 2 \u2014 `S-23` LANDED: the verb pinned to `unlisten` (the `listen` pair's inverse, `removeListener` belonging to `register`), the four arms green, and the store's two verbs taken STRUCTURALLY so this file is no fourth import site (`central-data`'s `S-9` census counts three)"},{"path":"src/main/modules/inverses.ts","d":"D-306","why":"NEW \u2014 `RegistrationInverse`, `ReleaseAnswer`, `InverseVerbs`, the per-module table, `holdInverse` (one row per handle), `releaseAll` (take the row out, call once, contain the throw as a value) and `verbsOf` (the store's own two, no new verb)","by":"L4"},{"path":"tests/integration/module-system/inverses.test.ts","d":"D-306","why":"`M-23` FILED and green: one handle/one row/one release per module, the throw as a value with the other rows still releasing, the double release changing nothing, and the owned-only table","by":"L4"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/inverses.md","d":"D-306","why":"this page, revised - the L2 rev 4 debts are filed (the classification, the nine capabilities members, the inverse table, replacement, and the two module pages)"}]}
 ```

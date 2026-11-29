@@ -53,11 +53,11 @@
 
 ## 7. Debts this page does not discharge
 
-- **`docs/L2/module-system/interface.md` rev is OWED** (the page is at 149 and its capabilities section already names `coeffects` as *"carried and judged by nobody"*): it must say who judges now.
+- **`docs/L2/module-system/interface.md` rev 4 FILED** (its capabilities section names `coeffects` and section 6 the classification; the page is at 149) *"carried and judged by nobody"*): it must say who judges now.
 - **`S-24`'s activate/deactivate is the CONSUMER of this classification** and is not this page's: `M-22` measures the class and the index; the published set's movement is `M-24`'s.
 - **`S-23`'s inverse is what makes a provision move OBSERVABLE** (a listener handle and a constraint pair's removal identity): this page classifies a move it does not observe, and names `S-23` as the observer.
 - **`M-22`'s file is the landing act's.**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/coeffects.md","d":"D-306","why":"this page, rev 2 \u2014 `S-22` LANDED: the resolver's one comparator recorded as the version grammar, `dependentsOf`'s map shape and why it needs no sort, `activationOf` landed with its wiring named as `S-24`'s, and `M-22`'s four arms"},{"path":"src/main/modules/coeffects.ts","d":"D-306","why":"NEW \u2014 `CoeffectClass`/`CoeffectKind`/`CoeffectFacts`, `classifyCoeffects` (three classes, `unknown` the modules kind's alone, worst class wins), `dependentsOf` (the index over a map in admission order) and `activationOf` (a second answer that never un-admits)","by":"L4"},{"path":"tests/integration/module-system/coeffects.test.ts","d":"D-306","why":"`M-22` FILED and green: the five kinds both ways, `unknown` against `unsatisfied`, the dependent index naming only the dependents per kind, and activation never un-admitting","by":"L4"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/coeffects.md","d":"D-306","why":"this page, revised - the L2 rev 4 debts are filed (the classification, the nine capabilities members, the inverse table, replacement, and the two module pages)"}]}
 ```

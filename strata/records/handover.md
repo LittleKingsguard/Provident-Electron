@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 40): under its 60-line ceiling; `U7` complete, the gate's rule follows the registry, and **the harness reaps a leaked tree without a hook** (`D-334`, `AN-34` closed)
+# handover — 2026-11-29 (rev 41): under its 60-line ceiling; `U7` complete, and **the documentation passes are closed** (`RG-25`: L2 rev 4, the two module interfaces filed, the stale marks corrected)
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the documentation debts (the `L2/module-system` rev four L3 pages claim, the two module L2 pages, the registry's planned integration battery), the two
-stale ledger marks (`AN-3`, `AN-35`), and `app-shell`'s boot-route rev (`D-316`). The seven sub-units are closed; every AN is closed, withdrawn or deferred.
+**Next, in order:** `AN-42` (a census flag, deferred until a roster row reads it), `AN-15`/`AN-16` (the splits), the registry's planned integration battery, the realm
+seam/parity (those seats'), and `app-shell`'s `AL-13`/boot-route rev (`D-316`, that seat's). The seven sub-units are closed; every other AN is closed, withdrawn or deferred.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 40): the orphan sweep and the per-boot watchdog landed (D-334, AN-34 closed); the doc debts and stale marks named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 41): the document passes closed (RG-25), AN-3/AN-35 marks corrected, and the remaining items named"}]}
 ```

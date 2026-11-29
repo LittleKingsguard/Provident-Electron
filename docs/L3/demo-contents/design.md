@@ -56,11 +56,11 @@
 
 ## 7. Debts this page does not discharge
 
-- **`docs/L2/demo-contents/interface.md` does not exist and is OWED** (the module is new).
+- **`docs/L2/demo-contents/interface.md` rev 1 is FILED** (the module's surface, placeholder, contribution and battery).
 - **`S-28`'s subtraction** re-reads `POST_CENSUS`, `AL-6`, `AL-7` and every authored-node count; this page's landing pays the `theme-control` census and the five foundation pane tables, and names the rows that follow.
 - **`strata/modules.json`'s `planned` removal is the landing act's** (`D-321`).
 - **`AN-40` carries the cascade**: `AL-1`/`AL-2`/`AL-8`/`AL-10`/`AL-12`, `gutter*`, the focus/tabs page rows, `preview-seat`, `zone-collapse`, the composed census and the two central-data families.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"demo-contents","writes":[{"path":"docs/L3/demo-contents/design.md","d":"D-328","why":"this page, rev 2 \u2014 S-27 LANDED: the module, the placeholder, the pane move, M-27, and the landing's measured deltas (the harness rule is PR-12)"}]}
+{"unit":"modularity","layer":"L3","module":"demo-contents","writes":[{"path":"docs/L3/demo-contents/design.md","d":"D-328","why":"this page, revised - the L2 rev 4 debts are filed (the classification, the nine capabilities members, the inverse table, replacement, and the two module pages)"}]}
 ```
