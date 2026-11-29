@@ -82,6 +82,7 @@ import type { Runtime } from '../../../src/renderer/runtime.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID } from '../../../src/shared/view-shape.js'
 import { demoEnvelope, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID } from '../../../src/shared/demo-envelope.js'
 import menusModule from '../../../src/modules/menus/index.js'
+import demoModule from '../../../src/modules/demo/index.js'
 import { demoEnvelopeWithContents } from '../../demo-contents-fixture.js'
 
 /** **THE CENSUS'S TWO SIDES, BOTH DERIVED AND NEITHER A LITERAL.** The envelope's authored handle nodes are read off
@@ -101,6 +102,7 @@ const MENUS_NODES: readonly unknown[] = envelopeNodesOf(JSON.parse(((): string =
 const DECLARED_PANE_DOMAIN: readonly string[] = [
   ...DECLARED_PANE_IDS,
   ...(menusModule.capabilities.panes ?? []).map((pane) => pane.paneId),
+  ...(demoModule.capabilities.panes ?? []).map((pane) => pane.paneId),
 ]
 
 const ENVELOPE_NODES: readonly unknown[] = [...envelopeNodesOf(demoEnvelopeWithContents()), ...MENUS_NODES]

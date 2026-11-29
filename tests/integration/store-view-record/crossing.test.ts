@@ -230,13 +230,20 @@ const open = (): void => {
   holder = null
   sunk = []
   delivery = createViewDelivery((address) => sunk.push([...address]))
+  // **THE DOMAIN IS NULL AT THE CREATION AND THE COMPOSED SET AFTER IT** (`AN-31`'s fix (a), `S-26`/`S-27`): the thunk
+  // answers the foundation's literals while no registry stands — the creation instant's write — and the composed set for
+  // every act after the second instant, which is what the app's `paneIds()` thunk has.
+  let declared: readonly string[] | null = null
+  const paneIds = (): readonly string[] => declared ?? DECLARED_PANE_IDS
   const store = createProfileStore({
     filePath: join(dir, PROFILE_FILE),
-    constraints: batchOf(() => holder) as never,
+    constraints: batchOf(() => holder, paneIds) as never,
     listeners: [...delivery.entries],
   })
   holder = store as unknown as ViewRecordStore
-  record = createViewRecord({ store: holder, delivery })
+  record = createViewRecord({ store: holder, delivery, paneIds, zoneIds: () => DECLARED_ZONE_IDS })
+  declared = COMPOSED_PANE_IDS
+  record.standMissingFamilies()
 }
 
 beforeEach(open)
@@ -414,7 +421,7 @@ describe('view-record · clause 1 — all THREE surviving addresses repaired at 
         // `pane-a` does not survive the construction. What the row still proves is the OTHER half: every family the pair
         // does not own is left as the file had it.
         expect(after['panes'], 'the standing family after the second instant: the file\'s member and the two minted module panes').toEqual({
-          [DEFAULT_PANE_ID]: { width: 240, height: 180, bounds: { min: 10, max: 400 } },
+          [DEFAULT_PANE_ID]: { width: 133, height: 121, bounds: { min: 5, max: 300 } },
           [INSPECTOR_PANE_ID]: { width: DEFAULT_PANE_SIZE, height: DEFAULT_PANE_SIZE, zone: MENUS_PANE_ZONE_ID },
           [MENUS_PANE_ID]: { width: DEFAULT_PANE_SIZE, height: DEFAULT_PANE_SIZE, zone: MENUS_PANE_ZONE_ID },
         })
@@ -429,8 +436,10 @@ describe('view-record · clause 1 — all THREE surviving addresses repaired at 
         expect(after['theme'], 'which names no attribute, so nothing can be applied from it').toEqual({
           declaration: { value: '', removal: true },
         })
-        expect(booted.read().panes, 'and the reading is the seed\'s, not a re-mint of it').toEqual([
+        expect(booted.read().panes, 'and the reading is the seed\'s member plus the two minted panes').toEqual([
           { id: DEFAULT_PANE_ID, width: 133, height: 121, bounds: { min: 5, max: 300 } },
+          { id: INSPECTOR_PANE_ID, width: DEFAULT_PANE_SIZE, height: DEFAULT_PANE_SIZE, zone: MENUS_PANE_ZONE_ID },
+          { id: MENUS_PANE_ID, width: DEFAULT_PANE_SIZE, height: DEFAULT_PANE_SIZE, zone: MENUS_PANE_ZONE_ID },
         ])
       } finally {
         booted.close()
@@ -507,7 +516,7 @@ describe('view-record · clause 2 — the push, measured per family and against 
     // CONSTRUCTION's now. **What they measured is measured here**: one committed change, one push, and no per-family
     // mapping in between. What they measured that no longer exists — *"a boot that never called `attach()` hears nothing"* —
     // is a state the tree can no longer be in, and the row does not pretend otherwise.
-    const surface = createViewSurface({ store, delivery })
+    const surface = createViewSurface({ store, delivery, paneIds: () => COMPOSED_PANE_IDS, zoneIds: () => DECLARED_ZONE_IDS })
     // **⟶ `S-7` RE-GRAIN (`2026-11-27`): SEVEN MEMBERS, AND THE SEVENTH IS A BOOT ACT AND NOT A ROUTE.** `standMissingFamilies`
     // is the additive post-registry pass over the composed pane/zone set (`AN-31`'s fix (a)); the row's own claim is unchanged —
     // **no subscription member stands on this surface** (`D-219`).
