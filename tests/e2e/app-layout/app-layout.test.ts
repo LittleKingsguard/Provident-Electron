@@ -27,7 +27,7 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **FIVE BOOTS FOR THIRTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **FIVE BOOTS FOR FOURTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
@@ -48,7 +48,7 @@
 //     its DECLARED failure mode is that the app DIES (`quit`/`close`/`reload` reaching the window). A row that reds by
 //     killing its boot must not take four sibling rows with it — and the row that now shares its INSTRUMENT (`AL-6`,
 //     eighteen dispatches of its own on the `skeleton` boot) stands last in ITS group for the same reason.
-//   · group `view`    — `AL-8`, `AL-10`, `AL-12`: all three write `['zones']` and none needs the driver channel; `AL-8`'s
+//   · group `view`    — `AL-8`, `AL-10`, `AL-12`, `AL-16`: all four write a record and none needs the driver channel; `AL-16` stands last because it writes the pane's status, not a figure `AL-12` reads; `AL-8`'s
 //     profile read and `AL-10`'s two markup reads are independent, and `AL-8` stands first because its file reading is a
 //     question about the SAME bytes `AL-10`'s pane write would move. **`AL-12` STANDS LAST BECAUSE IT MOVES THE ONE THING
 //     `AL-10`'s BASELINE READS**: `AL-10` reads the four zones' RECORDED figures and their COLLAPSE DERIVATION and requires
@@ -62,7 +62,7 @@
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
 //
-// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 13`, and the count is asserted at
+// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 14`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -858,7 +858,7 @@ const menuCount = (html: string): number => tagsOf(html).filter((tag) => tagHasC
  *  `AL-7`'s sweep), so a full sweep of the pane is eighteen dispatches + eighteen dump acts + eighteen rendered reads +
  *  eighteen transport asks. **OBSERVED ON EVERY RUN AT THIS HEAD**: `AL-6`'s row — one rendered read, the shape
  *  assertions and the whole eighteen-item sweep — `~1.25 s`; `AL-7`'s (the same sweep plus its `list_targets`
- *  census) `~1.9 s`; the battery's thirteen rows `~8.6–9.0 s` over five boots. That is the price this file pays for a
+ *  census) `~1.9 s`; the battery's fourteen rows `~8.8–9.2 s` over five boots. That is the price this file pays for a
  *  split between the eleven and the seven that is MEASURED at the route instead of painted in the markup. */
 interface ItemAct { receipt: string; words: unknown[]; turns: number }
 const ITEM_SETTLE_TURNS_MAX = 14
@@ -1260,7 +1260,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: five boots, thirteen rows ----------------------------------
+// ---- the groups: five boots, fourteen rows ----------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1326,8 +1326,8 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: five boots for thirteen rows.
-  expect(bootCount, 'this battery makes FIVE boots for its thirteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
+  // The count is a READING of this file's own economy, reported once: five boots for fourteen rows.
+  expect(bootCount, 'this battery makes FIVE boots for its fourteen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
 })
 
 /** **THE RECORD'S OWN SHAPE, AS A WRITE THE `tabs` CROSSING ADMITS** (`D-63`, `D-181`): the two rows and the `order`
@@ -3602,6 +3602,79 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `(\`D-214\`/\`D-216\`: this figure is true only of the delivery that carried it). The carrier read: ` +
         `${trunc(settled.carrier, 480)}`,
     ).toEqual({ landing: 'none', error: 'block' })
+  }, ROW_MS)
+
+  it('AL-16 — the pane\'s status row is the record\'s word: the head row\'s `status` attribute follows a write, a fourth word is refused by name, and a delete leaves no attribute', async () => {
+    // **THE ROW `design-pane-collapse.md` §7 OWED, AND ITS INSTRUMENT IS MARKUP** (`D-257`, `D-261`): the status is printed by
+    // `paneStatusOf` as an ATTRIBUTE on the pane's head row (`<pane>-head`), and a rendered read names an attribute and never
+    // a pseudo-element's `content`. **THE THREE ARMS ARE ONE ROW AND ONE BOOT**: the closed three's word lands, the fourth is
+    // refused by the RECORD (and the refusal changes nothing), and a delete clears the stamp. It shares the `view` boot and
+    // stands LAST in it because its write moves the pane's status and none of the figures `AL-10`/`AL-12` read.
+    const { booted } = await shared('view')
+    // THE MENUS PANE'S HEAD ROW IS THE MODULE DECLARATION'S `menus-head` (`src/modules/menus/index.ts`; `S-17`'s `head`
+    // member), not `<pane>-head`: a module pane answers from `composedPanes`, and the id is a literal on both sides.
+    const HEAD = 'menus-head'
+    const statusOfHead = (html: string): string | null => {
+      const tag = tagById(html, HEAD)
+      return tag === null ? null : attrOf(tag, 'status')
+    }
+    const before = statusOfHead((await renderedHtml(booted.client)).html)
+    expect(
+      before,
+      `AL-16 PREREQUISITE — the pane head \`${HEAD}\` must render with NO \`status\` attribute before this row's write: the ` +
+        'creation states no status word, and a word here would be a stamp no row of this boot wrote. A head row carrying one ' +
+        'is a red before the row\'s own subject can be read.',
+    ).toBe(null)
+    // ── ARM 1 — the closed three's word lands on the attribute ─────────────────────────────────────────────────────────
+    const written = await writeAt(booted.client, ['panes', PANE_MENUS, 'status'], 'file', 'waiting')
+    expect(
+      str(asObject(written.value)?.['status']),
+      `AL-16 — the record must take the closed word: \`data.write(['panes','${PANE_MENUS}','status'])\` answered ` +
+        `${trunc(written.text, 320)}.`,
+    ).toBe('committed')
+    const shown = await surfaceWithin(booted.client, (html) => statusOfHead(html) === 'waiting')
+    expect(
+      statusOfHead(shown.html),
+      `AL-16 — the head row\'s \`status\` ATTRIBUTE must be the record\'s word after the delivery: it read ` +
+        `\`${String(statusOfHead(shown.html))}\` over ${String(shown.polls)} bounded re-read(s). The paint prints the record and ` +
+        'carries no vocabulary of its own (`D-257`), so a missing or different attribute is either a delivery that did not ' +
+        'land or a paint that did not follow it.',
+    ).toBe('waiting')
+    // ── ARM 2 — a fourth word is refused by the RECORD, and the stamp stands ────────────────────────────────────────────
+    const fourth = await writeAt(booted.client, ['panes', PANE_MENUS, 'status'], 'file', 'nonsense')
+    const fourthValue = asObject(fourth.value)
+    expect(
+      str(fourthValue?.['status']),
+      `AL-16 — a FOURTH word must be REFUSED BY NAME at the record, not painted as though it were declared: ` +
+        `\`data.write\` with \`nonsense\` answered ${trunc(fourth.text, 320)}.`,
+    ).toBe('refused')
+    expect(
+      str(fourthValue?.['reason']),
+      'AL-16 — and the refusal must carry its name (a value, never a throw; D-105)',
+    ).toBeTruthy()
+    const afterFourth = statusOfHead((await renderedHtml(booted.client)).html)
+    expect(afterFourth, 'AL-16 — a refused write changes nothing: the stamp still reads the last admitted word').toBe('waiting')
+    // ── ARM 3 — the removal arm writes the pane WITHOUT the member, and the head row carries no attribute ───────────────
+    // **A LEAF `data.delete` IS REFUSED `store-refused` BY THE PANE'S OWN SHAPE** (measured: the record's shape refuses a
+    // geometry object that names a member it does not carry), so the removal is the record's own form: read the pane, drop
+    // `status`, write the pane back. The paint's `paneStatusOf` then answers `null` and the head arm writes `undefined`.
+    const paneNow = await readAt(booted.client, ['panes', PANE_MENUS])
+    const paneRecord = recordOf(paneNow.value)
+    expect(paneRecord, 'AL-16 PREREQUISITE — the pane record must be readable before its removal arm').not.toBe(null)
+    const withoutStatus = { ...(paneRecord as Json) }
+    delete withoutStatus['status']
+    const removed = await writeAt(booted.client, ['panes', PANE_MENUS], 'file', withoutStatus)
+    expect(
+      str(asObject(removed.value)?.['status']),
+      `AL-16 — the removal arm writes the pane WITHOUT \`status\`, and the write must commit: ${trunc(removed.text, 320)}.`,
+    ).toBe('committed')
+    const gone = await surfaceWithin(booted.client, (html) => statusOfHead(html) === null)
+    expect(
+      statusOfHead(gone.html),
+      `AL-16 — the removal leaves NO attribute on the head row: it read \`${String(statusOfHead(gone.html))}\` over ` +
+        `${String(gone.polls)} bounded re-read(s). A member the record no longer states is a stamp the paint must clear, not ` +
+        'a last word it keeps.',
+    ).toBe(null)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──
