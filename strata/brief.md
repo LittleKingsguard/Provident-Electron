@@ -97,7 +97,7 @@ wholesale ahead of the map (D-10).
 
 **All four Electron legs are green at this head, and the three-leg return is the `bundle-boot-seam` unit's** (D-27): before it,
 one leg was green and two could not reach the app at all, because the main bundle died at module evaluation — nothing in the
-four-leg floor could see a bundle **before this unit** (D-27). **A FIFTH live leg stands beside the four from 2026-11-03** — `crossings`, which is an instrument and no part of the floor (D-94).
+four-leg floor could see a bundle **before this unit** (D-27). **A FIFTH live leg stands beside the four from 2026-11-03** — `crossings`, which is an instrument and no part of the floor (D-94). **A PURE-DOCUMENTATION CHANGE IS THE SCOPED EXCEPTION** (`D-341`): the suite is not run; the boundary battery on a block touch is the doc pass's check.
 
 The layer rule every later claim inherits, **narrowed by the boot unit rather than repealed by it**: a module row's green under
 `npm test` is envelope-green, because the suite runs the modules under a layout-less DOM shim. One battery is the exception and
@@ -137,7 +137,7 @@ The gate corpus is at `archive/gate-corpus-2026-10-29/`, tree preserved — `arc
   sets its own scope.
 - `ASM-3` — the four legs of §6 (`test`, `typecheck`, `typecheck:tests`, `build`) stay the floor of verification, and strata's
   per-layer batteries add to them rather than replace them. Rejected alternative: replacing the vitest suite with L1/L2/L3
-  batteries, which discards the existing rows — §6 holds the count, this row does not (D-26).
+  batteries, which discards the existing rows — §6 holds the count, this row does not (D-26). **A PURE-DOCUMENTATION CHANGE IS THE SCOPED EXCEPTION** (`D-341`): it runs the boundary battery on a block touch and not the suite.
 
 ## 9. Non-goals
 

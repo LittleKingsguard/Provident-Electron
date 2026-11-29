@@ -6820,8 +6820,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS:** the parity is no longer evidence; the two seam batteries are deleted; `npm test` drops their eight rows. **WHAT IT DOES NOT TOUCH:** the package install and its pin, the app-layout rows, the rest of the unit, and the rule itself — a future pass that wants the seam must read `FR-1` first.
 
+## D-341 — A PURE-DOCUMENTATION CHANGE DOES NOT RUN THE TEST SUITE
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's instruction (*"In the future, don't run the test suite for a pure-documentation change"*).
+
+**THE RULE.** A change that touches **only documentation** — `docs/**`, `strata/**` prose and records, and the handover — **does not run `npm test`**. The suite is the code instrument: it costs minutes, spawns Electron and takes the live-boot lock, and a docs-only diff cannot move a code result. **THE BOUNDARY BATTERY STILL RUNS** when a boundary block is touched (`tests/e2e/boundary-grain/declarations.test.ts`, `tests/integration/store-view-record/boundary.test.ts`); it is the doc pass's own instrument and the only test a pure-doc change owes. The three code legs (`typecheck`, `typecheck:tests`, `build`) may be skipped for the same reason: no `src/**`, `tests/**`, `scripts/**`, `package.json`/lock, `demo` build input or build config moved.
+
+**WHAT IS NOT PURE DOCUMENTATION:** any change to `src/**`, `tests/**`, `scripts/**`, `package.json` or the lock, the demo's build inputs, a build or test configuration, or a generated artifact. Those keep the four legs (`ASM-3`, brief §6) and the clean-tree sequence — `typecheck`, `typecheck:tests`, `build`, `npm test` — exactly as before. **A DOC PASS THAT ALSO TOUCHES A BLOCK RUNS THE BOUNDARY BATTERY; A DOC PASS THAT TOUCHES A TEST IS NOT A DOC PASS.**
+
+**WHY:** the suite's cost is real (the four-leg habit exists because code needs it), and running it over prose is process theatre: it cannot see the change and it delays the commit. The boundary row is the one instrument that can see a declaration's scope, so it is the one a doc pass keeps.
+
+**WHAT IT DOES NOT CHANGE:** the four legs for code, the boundary rule, the clean-tree commit, the `D-173` reading discipline, and the rule that a boundary block is one live block per page. **`ASM-3` is read with this exception**, not repealed by it.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-340: ... and D-340 (the package surface is the only door; the realm seam/parity withdrawn; FR-1 filed)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-341: ... and D-341 (a pure-documentation change does not run the test suite; the boundary battery is the doc pass's check)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

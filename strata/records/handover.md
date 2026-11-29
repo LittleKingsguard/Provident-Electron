@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 54): under its 60-line ceiling; **the app-layout rows are green, the realm seam/parity are withdrawn to `FR-1`, and the handoff document is filed**
+# handover — 2026-11-29 (rev 55): under its 60-line ceiling; **the app-layout rows are green, the realm seam/parity are withdrawn to `FR-1`, and the handoff document is filed**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -47,13 +47,13 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 ## Three habits, and the next acts in order
 
 1. **Touch a boundary block ⇒ run the boundary battery before committing** (`tests/e2e/boundary-grain/declarations.test.ts`,
-   `tests/integration/store-view-record/boundary.test.ts`); one live block per page. 2. **Every live boot holds the host-wide lock, and rows that assert facts about ONE process share ONE session** (`D-325`; `tests/e2e/harness/session.ts`); **the four legs are green only on a CLEAN
-tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report. 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
+   `tests/integration/store-view-record/boundary.test.ts`); one live block per page. 2. **Every live boot holds the host-wide lock, and rows that assert facts about ONE process share ONE session** (`D-325`; `tests/e2e/harness/session.ts`); **for a CODE change the four legs are green only on a CLEAN
+tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
 **Next, in order:** `FR-1` upstream — the handoff is `strata/records/fr1-wasm-bindings-handoff-2026-11-29.md`; the wasm package must expose the host's bindings step, and `S-13b`/`M-29` wait on it — then the upstream pins (`AN-1`/`AN-2`/`AN-25`) and whatever the next unit opens. **No code may deep-import a package file to work around it** (`D-340`).
 The seven sub-units are closed; every AN this unit named is closed, written off, converted to `FR-1` or upstream-owned, and the map carries the two `planned` paths the feature request will build.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-115","why":"under its 60-line ceiling (rev 54): FR-1's handoff document is filed and named as the next upstream act"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-341","why":"under its 60-line ceiling (rev 55): the second habit is split into CODE (four legs) and DOCS (boundary, no suite)"}]}
 ```
