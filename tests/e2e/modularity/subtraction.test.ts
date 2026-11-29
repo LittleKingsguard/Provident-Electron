@@ -1,0 +1,67 @@
+// tests/e2e/modularity/subtraction.test.ts — `M-28`, the row `S-28` files: **THE FOUNDATION'S FIRST SUBTRACTION, WITH ITS
+// CENSUS PAID** (`docs/L1/modularity.md` §3 `S-28`; `D-328`'s landing). UNMARKED and GATING (`tests/e2e/**` is never marked,
+// `D-30`). GRAIN: a source-level measurement over the TREE (no `src/**` import, `D-27`), plus the two LIVE instruments named
+// rather than re-measured — `AL-6`/`AL-7` (the menus turn's counts, `tests/e2e/app-layout/`) and `theme-control`'s
+// `POST_CENSUS` (its owner's literal, `D-26`).
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
+const read = (path: string): string => readFileSync(`${ROOT}${path}`, 'utf8')
+
+describe('modularity · the foundation\'s first subtraction, with its census paid (`S-28`)', () => {
+  it('M-28(i) · THE PANE DOMAIN IS THE FOUNDATION\'S ONE — the two module panes left `DECLARED_PANE_IDS` and each is DECLARED BY ITS MODULE', () => {
+    const viewShape = read('src/shared/view-shape.ts')
+    const declared = /export const DECLARED_PANE_IDS[^=]*=\s*\[([^\]]*)\]/.exec(viewShape)?.[1] ?? ''
+    expect(declared, 'the foundation declares ONE pane: the inspector').toContain('INSPECTOR_PANE_ID')
+    expect(declared, 'the menus pane is not the foundation\'s').not.toContain('MENUS_PANE_ID')
+    expect(declared, 'and neither is the stage pane').not.toContain('DEFAULT_PANE_ID')
+    // AND EACH MODULE DECLARES THE ONE IT AUTHORS (`C-4`, `ASM-MM-1`).
+    expect(read('src/modules/menus/index.ts'), 'the menus module declares `pane-menus`').toContain("paneId: PANE_ID")
+    expect(read('src/modules/demo/index.ts'), 'the demo module declares `pane-a`').toContain("paneId: 'pane-a'")
+  })
+
+  it('M-28(ii) · THE FOUNDATION AUTHORS THE PLACEHOLDER AND NOT THE CONTENT — `demo-contents` is the stage\'s one id; the pages are the module\'s', () => {
+    const envelope = read('src/shared/demo-envelope.ts')
+    expect(envelope, 'the placeholder is authored by the foundation (`D-328`)').toContain("const DEMO_CONTENTS_ID = 'demo-contents'")
+    expect(envelope, 'and it carries no style, content or handler at its site').toContain("{ type: 'div', css: { id: DEMO_CONTENTS_ID }, props: { id: DEMO_CONTENTS_ID } }")
+    // THE TWO PAGES ARE THE MODULE'S NODES — the envelope keeps their EXPORTED ADDRESSES and nothing else of them.
+    const demo = read('src/modules/demo/index.ts')
+    expect(demo, 'the landing page is the module\'s').toContain('"id": "tabs-landing-page"')
+    expect(demo, 'and the error page').toContain('"id": "tabs-error-page"')
+    expect(envelope.includes('css: { id: TABS_LANDING_PAGE_ID'), 'the envelope no longer authors the page\'s NODE (it keeps the exported ADDRESS)').toBe(false)
+    expect(envelope.includes('css: { id: TABS_ERROR_PAGE_ID'), 'nor the error page\'s').toBe(false)
+    // THE PANE'S NODE IS THE MODULE'S TOO (`AN-40`): `gutter-pane` and its head/body are authored there.
+    for (const id of ['gutter-pane', 'gutter-head', 'gutter-body', 'gutter-collapse', 'gutter-grab']) {
+      expect(demo, `the demo module authors \`${id}\``).toContain(`"${id}"`)
+      expect(envelope, `and the envelope authors no node under it`).not.toContain(`id: '${id}'`)
+    }
+  })
+
+  it('M-28(iii) · THE CENSUS IS THE OWNER\'S FIGURE AND THE TABLE IS TOTAL OVER WHAT THE FOUNDATION STILL DECLARES', () => {
+    // **THE FIGURE IS `theme-control`'S AND IS READ FROM ITS OWN LITERAL** (`D-26`, `D-43`): a copy here would be a second
+    // authority. `76` = the 75 objects the previous head counted (32 of them the demo module\'s now) + the placeholder.
+    const census = read('tests/theme-control.test.ts')
+    expect(/const POST_CENSUS = 76\b/.test(census), 'the authored-object census is the re-read `76`').toBe(true)
+    expect(/const DEMO_PLACEHOLDER_AUTHORED_DELTA = 1\b/.test(census), 'and the placeholder is its own named term').toBe(true)
+    // AND THE FOUNDATION'S PANE TABLES ARE TOTAL OVER ITS ONE PANE, WITH THE COMPOSED FALLBACK ONE LINE AWAY (`S-18`).
+    const renderer = read('src/renderer/renderer.ts')
+    for (const table of ['PANE_NODE_IDS', 'PANE_HEAD_IDS', 'PANE_BODY_IDS']) {
+      expect(renderer, `${table} is still the foundation's table`).toContain(`const ${table}`)
+    }
+    expect(renderer, 'the lookups answer `composedPanes` for a module pane').toContain('composedPanes.get(paneId)')
+  })
+
+  it('M-28(iv) · THE LIVE COUNTS ARE THEIR INSTRUMENTS\' AND ARE NAMED, NOT RE-MEASURED HERE', () => {
+    // **WHAT THIS ROW DOES NOT SEE, SAID PLAINLY** (`D-27`, brief §6): `AL-6` and `AL-7` count the menus turn's items and
+    // roles through `provident.get_rendered_html` on the built bundle, and `AL-1`/`AL-2`/`AL-10` read the demo contents'
+    // rendered pages. Those rows are `tests/e2e/app-layout/`, they are unmarked and gating, and this row would be a second
+    // instrument over the same surface. What it CAN say is that the three rows the subtraction names exist and are live.
+    const layout = read('tests/e2e/app-layout/app-layout.test.ts')
+    for (const row of ['AL-1', 'AL-2', 'AL-6', 'AL-7', 'AL-10']) {
+      expect(layout, `${row} stands in the app-layout battery`).toContain(row)
+    }
+  })
+})
