@@ -125,7 +125,10 @@ describe('renderer-wiring — the module shape: the graph composition and the ac
     expect(runtime.elementForNodeId('alpha-two'), 'the new node stands').toBeTruthy()
   })
 
-  it('RW-M6 — a new module installs ITS OWN handlers and does not re-apply the earlier module\'s (`AN-7`)', () => {
+  // **RW-M6 RE-GRAINED** (`AN-48`, `D-343`): the composition re-loads the authored document, so the earlier module's
+  // node handler is re-created with its authored body; the all-table action install re-applies the closure, and the
+  // one-module filter (`AN-7`) would leave it uninstalled. The ONE action the frame reports is alpha's.
+  it('RW-M6 — a new module\'s frame RE-APPLIES the earlier modules\' actions, because the composition re-loads the document (`AN-48`, `D-343`)', () => {
     const runtime = runtimeOf()
     const router = routerOf()
     router.registerModule('alpha', (ctx) => {
@@ -138,7 +141,11 @@ describe('renderer-wiring — the module shape: the graph composition and the ac
     })
     const second = startModuleShape(runtime, router, 'beta')
     expect(second.added, 'the second module composes its own node').toEqual(['beta-panel'])
-    expect(second.actions, 'and installs NO handler — alpha\'s closure is not re-applied on beta\'s frame').toBe(0)
+    // **THE EARLIER ACTION MUST BE RE-APPLIED** (`AN-48`; `D-343`'s second store surfaced it): `composeModuleGraph`
+    // re-loads the authored document, so alpha's node handler is re-created with its authored body and the one-module
+    // filter (`AN-7`) would leave alpha's closure uninstalled. The all-table re-apply is idempotent; `beta` itself
+    // declares no action, so the ONE installed is alpha's.
+    expect(second.actions, 'the re-load re-applies alpha\'s action and beta declares none').toBe(1)
   })
 
   it('RW-M5 — an ID-LESS contribution is composed ONCE, not once per later module\'s frame (`AN-6`: the live-graph id check cannot see it, so the seat\'s per-router key set does)', () => {

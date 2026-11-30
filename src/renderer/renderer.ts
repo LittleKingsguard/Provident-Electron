@@ -5,6 +5,10 @@ import { Runtime } from './runtime.js'
 import type { ContributionResult } from './runtime.js'
 import { CapabilityRouter } from './extensions.js'
 import { createModuleChannelClient } from './module-channel-client.js'
+// **THE RENDERER'S SECOND STORE** (`D-343`, the user's ruling): the wasm arm's `initSync` is the package surface, and
+// `createRealmStore` is the seam. The `.wasm` is the host's data input; esbuild inlines it as base64 (`--loader:.wasm=base64`).
+import { initSync } from '@auspicion/provident-storeroom-js-wasm'
+import { createRealmStore } from '../shared/store-realm.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_AFFORDANCE_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
@@ -2257,9 +2261,24 @@ async function main(): Promise<void> {
   // fires the listener's client half with the ENTRY (`ASM-MC-6`). **STARTED BEFORE `ready()`** so main's boot re-send of
   // the census's registration frames is received rather than dropped.
   if (bridge?.channel) {
+    // **THE RENDERER'S SECOND STORE — THE CENTRAL DATA REPOSITORY MODULES INTERACT WITH** (`D-343`): the wasm arm's
+    // `initSync` (the package surface) answers the bindings, and `createRealmStore` constructs the store. It is
+    // **renderer-side and separate from the main-side profile store**; the module client half's `ctx.store` is this
+    // store's async surface, and the app's own records stay on the main store. The bytes are the host's data input;
+    // the store is `mem`/`saveCall` (no `filePath` by domain), so no profile file is opened here.
+    // @ts-expect-error — the `.wasm` is a DATA input, not a TS module: esbuild's base64 loader answers its default string.
+    const realmModule = (await import('../../node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm')) as {
+      readonly default: string
+    }
+    const realmBindings = initSync({ module: Uint8Array.from(atob(realmModule.default), (char) => char.charCodeAt(0)) })
+    const realmStore = createRealmStore(realmBindings, { journalLength: 4096 })
     let moduleRouter: CapabilityRouter | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,
+      // **THE MODULE CLIENT HALF'S `ctx.store` IS THE RENDERER'S STORE** (`D-343`): the nine async data verbs and the
+      // constraint reads are the realm store's, and the six registration verbs are refused by `createClientStore`'s
+      // direct-store arm. The main-side store remains the channel's writer for the module MAIN halves.
+      store: realmStore,
       evaluate: (frame) => {
         if (moduleRouter === null) return
         // ONE ANSWER, NOT A COUNT (`S-23`'s realm inverse, `D-318`): a repeated frame of the SAME text evaluates nothing and
@@ -2426,7 +2445,11 @@ export function startModuleShape(
   templates: readonly TabTemplateDeclaration[] = [],
 ): ModuleShapeInstall {
   const composed = composeModuleGraph(runtime, router)
-  const actions = installModuleActions(runtime, router, installed)
+  // **EVERY MODULE'S ACTION, NOT ONLY THE ONE JUST COMPOSED** (`AN-48`; `D-343`'s second store surfaced it): the
+  // composition RE-LOADS the authored document (`D-317`), so the previous modules' node handlers are re-created with
+  // their authored bodies and the one-module filter (`AN-7`) would leave every earlier module's action uninstalled.
+  // The all-table re-apply is idempotent: a handler already carrying its closure is re-defined with the same function.
+  const actions = installModuleActions(runtime, router)
   // **THE COMPOSED CENSUS'S ONE TURN** (`S-18` §3): resolve every declared module pane against ITS OWN contribution, then —
   // **AND ONLY WHEN THE SET GREW** — wire the two affordances the new entries name. **THE FOUNDATION'S CONTROLS ARE NOT
   // TOUCHED**: only the added panes' ids are installed, and `startPaneMove` skips a grip it already captured, so a re-run

@@ -6844,8 +6844,22 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS:** the version pins, the lock and the optional platform addon; the seam and parity batteries return to the suite. **WHAT IT DOES NOT TOUCH:** the app-layout rows, the renderer, the demo, and the rule that a missing function is a feature request.
 
+## D-343 — THE RENDERER HOSTS THE SECOND STORE, AND THE MODULE CLIENT HALF'S `ctx.store` IS IT
+
+**Status:** ACTIVE · **Date:** 2026-11-29 · **Source:** the user's *"Add the second store"* and *"Renderer-side, as a central data repository that modules can interact with in the same manner as the main-side store"*.
+
+**THE RULING, AND THE BOUNDARY IT RE-READS.** The Electron app has **two hosts**: the main process and the renderer. `C-13`'s one-store-per-host boundary stands — **each host has ONE store** — and the renderer now has its own. The main process keeps the **profile store** (`src/main/storeroom.ts`, the app's tabs/view/security/data). The renderer constructs the **WebAssembly** store through the package's own surface: `initSync` (the entry's bindings step, `FR-1`/`2.1.0`) with the `.wasm` bytes as the host's data input, then `createRealmStore` (`src/shared/store-realm.ts`). **IT IS A SECOND STORE IN A SECOND HOST, NOT A CO-RESIDENCY IN ONE PROCESS**, and the app's profile file is never opened by it (`filePath` is absent by domain; the store is `mem`/`saveCall`).
+
+**WHAT IT SERVES.** The renderer's store is the **central data repository modules interact with**: the module **client half's `ctx.store`** is the realm store's async surface (`createClientStore({store})`; the nine data verbs and the constraint reads; the six registration verbs refused by name). The module **main half's `ctx.store`** stays the contract's refusing store (`C-1`/`D-311`), and the main-side channel keeps the app's profile store for its own records. **THE CLIENT HALF AND THE MAIN HALF THEREFORE STAND ON DIFFERENT STORES**, and that is the ruling's consequence: the client half's writes are the realm's, the main half's listeners the main profile's.
+
+**THE BUILD AND THE DATA INPUT.** The renderer bundle includes the wasm package's entry and inlines the `.wasm` as base64 (`esbuild --loader:.wasm=base64`); the module is imported **inside `main()`** so a Node import of `renderer.ts` (the `theme-control` drive) does not execute it. **NO PACKAGE FUNCTION IS BYPASSED**: the bytes are the host's data input, and `initSync` is the package's surface. The esbuild namespace's accessor properties are normalized to own data members in the seam (`AN-47`); the package's `storeCreate` is still the class test.
+
+**THE TWO FINDINGS IT SURFACED.** `AN-47` — the package's `initSync` answers a namespace whose members are accessor properties under a bundler, and the package's `isBindings` requires own data members; the seam copies the answer and the upstream fix is named. `AN-48` — the action install's one-module filter was the `AN-7` optimization, but a composition **re-loads** the document, so every earlier module's action must be re-installed; the all-table re-apply is now taken, and two modules sharing an action **name** shadow each other until the install is module-scoped (the `M-11`/`M-13` fixtures use unique names).
+
+**WHAT IT COSTS:** the renderer bundle grows by the wasm base64; the demo build carries the loader; the `M-11`/`M-13` witnesses move from the main `data.read` to the module's own action (the client half's store is the realm's); `RW-M6` now expects the re-applied action; the `bundle-boot-seam` renderer command gains the loader. **WHAT IT DOES NOT TOUCH:** the main profile store, the module main halves, the `M-29` parity, the app-layout rows, and `D-340`'s rule.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-342: ... and D-342 (2.1.0 answers FR-1; initSync on the entry; the seam and parity return)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-343: ... and D-343 (the renderer's second store; the module client half's ctx.store; AN-47/AN-48)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

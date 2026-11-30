@@ -94,6 +94,10 @@ async function bundle() {
     metafile: true,
     logLevel: 'silent',
     legalComments: 'none',
+    // THE RENDERER'S SECOND STORE INLINES THE WASM AS DATA (`D-343`): the app's renderer imports the `.wasm` with
+    // esbuild's base64 loader; the demo imports the same module for its pane-drag composition, so the loader must be
+    // declared here too, or the demo's build refuses the import before tree-shaking can drop the dead boot.
+    loader: { '.wasm': 'base64' },
     plugins: [bootGuardPlugin],
   })
   const inputs = Object.keys(result.metafile.inputs).sort()

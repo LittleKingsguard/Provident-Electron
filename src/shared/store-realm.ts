@@ -71,5 +71,15 @@ export function createRealmStore(bindings: unknown, options: RealmStoreOptions =
   // SUPPLIED IS NOT ABSENT (`C-16`): `saveCall` and `initialImage` join the cfg only where the caller named them.
   if (options.saveCall !== undefined) config = { ...config, saveCall: options.saveCall }
   if (options.initialImage !== undefined) config = { ...config, initialImage: options.initialImage }
-  return storeCreate(bindings, config) as unknown as StoreSurface
+  // **THE SURFACE'S ANSWER IS NORMALIZED TO OWN DATA MEMBERS** (`AN-47`): `initSync` answers the glue module's
+  // namespace, whose members are own DATA properties in Node's native ESM but own ACCESSOR properties under a bundler
+  // (esbuild's `__export` helper). The package's `isBindings` requires own data members, so a bundled host's namespace
+  // is refused as "a Proxy" even though it is the package's own `initSync` answer. Copying the answer's own enumerable
+  // members into a plain object is the same bindings with data properties; it reaches no package internal and adds no
+  // class test. **THE PACKAGE FIX IS `AN-47`** (return a plain data object from `initSync`, or accept the accessor form).
+  const plain =
+    bindings !== null && typeof bindings === 'object'
+      ? Object.fromEntries(Object.entries(bindings as Record<string, unknown>))
+      : bindings
+  return storeCreate(plain, config) as unknown as StoreSurface
 }

@@ -41,7 +41,7 @@ esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electr
 esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/preload.cjs
 esbuild src/main/standalone.ts --bundle --platform=node --format=esm --outfile=dist/main/standalone.mjs
 esbuild src/main/battery-host.ts --bundle --platform=node --format=esm --outfile=dist/main/battery-host.mjs
-esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --outdir=dist/renderer
+esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --loader:.wasm=base64 --outdir=dist/renderer
 cp src/renderer/index.html dist/renderer/index.html
 ```
 
@@ -98,3 +98,7 @@ npm run build
 - **The four legs are the floor, and three of them cannot see a bundle**: `npm run typecheck`, `npm run typecheck:tests` and `npm run build` stop at source, types and the artifacts' existence; the fourth, `npm test`, **does** see one, because vitest collects `tests/e2e/bundle-boot-seam/` (`vitest.config.ts`'s `test.include` row) — the floor reaches a spawned bundle and the stdio/HTTP transports it opens. That narrowing is the boot unit's, not a repeal of the shim rule: **this is one battery among the suite's files, and the count is not restated here** — `strata/brief.md` §6 owns it (D-26) — and even its green is a **process green, never a rendered-surface one** — so a green floor is still not a green seam (`brief.md` §6, D-27; `docs/L1/bundle-boot-seam.md` §7).
 - **`npx vitest run tests/integration/bundle-boot-seam` is the narrower command for L2's own rows, which `npm test` collects too** (`vitest.config.ts`'s `test.include` row): it is L2's and green at this head — all five rows, `A-1`..`A-3` and `A-4` on E-1's and E-2's landing, `A-5` on `harness`'s E-5, which that row has filed — so no row of it is this unit's L4's to write, and an L4 that reaches `A-5` by editing `scripts/` writes outside its row (`design.md` §6; `interface.md` §7; `modules.json`'s `harness` row; D-3).
 - **`tests/e2e/bundle-boot-seam/` is L1's and needs a `DISPLAY`**: its rows spawn Electron and are not this layer's green (`docs/L1/bundle-boot-seam.md` §6, L1 §9 ASM-1).
+
+```boundary-declared
+{"unit":"modularity","layer":"L3","module":"bundle-boot-seam","writes":[{"path":"docs/L3/bundle-boot-seam/signatures.md","d":"D-343","why":"the renderer command line in this page gains the wasm base64 loader"}]}
+```

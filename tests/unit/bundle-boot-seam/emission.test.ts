@@ -62,7 +62,8 @@ const DIST_RENDERER = join(repoRoot, 'dist', 'renderer')
 const DECLARED_MODULE_SYSTEM = 'esm'
 
 /** THE ARMS THIS UNIT MAY NOT MOVE (`design.md` §4 `G-4`), pinned as the declared text: the siblings
- *  and the renderer are other rows' entry points and stay byte-identical (L1 §8, ASM-L2-6), the
+ *  and the renderer are other rows' entry points (L1 §8, ASM-L2-6); **THE RENDERER'S COMMAND GAINS THE WASM BASE64
+ *  LOADER** (`D-343`: the renderer's second store inlines the `.wasm`), and the other entry points stay byte-identical, the
  *  preload stays CJS (ASM-L2-5), and `clean` is what retires the old name rather than leaving it
  *  behind (persistence.md §1). */
 const DECLARED_ARMS = {
@@ -70,7 +71,7 @@ const DECLARED_ARMS = {
   preload: 'esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/preload.cjs',
   standalone: 'esbuild src/main/standalone.ts --bundle --platform=node --format=esm --outfile=dist/main/standalone.mjs',
   batteryHost: 'esbuild src/main/battery-host.ts --bundle --platform=node --format=esm --outfile=dist/main/battery-host.mjs',
-  renderer: 'esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --outdir=dist/renderer',
+  renderer: 'esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --loader:.wasm=base64 --outdir=dist/renderer',
   rendererHtml: 'cp src/renderer/index.html dist/renderer/index.html',
 } as const
 

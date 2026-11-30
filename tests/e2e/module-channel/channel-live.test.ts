@@ -10,9 +10,11 @@
 // which is why the `return` arm suspends and the `refused` arm settles on a FUNCTION (`AN-1`'s upstream half).
 //
 // THE WITNESS USES ONLY THE APP'S EXTERNAL SURFACE (`AN-22`). The module's client half records every entry it is handed
-// with `ctx.store.write(<address>, 'temp', …)` — the client store is async and the channel owns the turn — and the row
-// reads it back with `provident.data.read`, whose payload member is `path`. No graph contribution, no
-// `provident.dispatch` and no `get_node_state`: `M-2b` owns those.
+// and writes it to `ctx.store` — **THE RENDERER'S SECOND STORE** (`D-343`), whose surface the client half holds — and the
+// row reads it back through the module's OWN ACTION: the client half contributes one graph node whose handler name is
+// the action's, and `provident.dispatch` at that node answers the action's return in `results`. **THE MAIN-SIDE
+// `data.read` CANNOT SEE THE CLIENT HALF'S STORE**, because the client half and the main half stand on different hosts'
+// stores (`D-343`); the action is the realm-side witness. `M-2b` owns the source/update crossing.
 //
 // THE HARNESS IS THE EXECUTOR BATTERY'S, CARRIED VERBATIM (`AN-20`): the host-wide live-boot lock, the reap with a zero
 // proof, the artifact ensure, the bounded waits, the scratch profile and the stdio transport. One boot, held under the
@@ -63,6 +65,8 @@ const BATCH_CLIENT = [
   '    seen.push({ listener: entry.listener, outcome: entry.outcome, turn: entry.turn, address: entry.address, data: entry.data, refusal: entry.refusal })',
   '    ctx.store.write(["matrix-batch-log"], "temp", JSON.stringify(seen))',
   '  }',
+  '  ctx.action("batch-log", function () { return JSON.stringify(seen) })',
+  '  ctx.graph({ parent: "app-surface", nodes: [{ type: "pre", css: { id: "matrix-batch-log-node" }, props: { id: "matrix-batch-log-node" }, content: "", handlers: [{ name: "batch-log", event: "click" }] }] })',
   '  ctx.onDelivery("ret", record)',
   '  ctx.onDelivery("pass", record)',
   '  ctx.onDelivery("empty", record)',
@@ -157,29 +161,10 @@ describe('module-channel — U3: the batch, measured at the app\'s own surface (
     const written = await call(client(), 'provident.data.write', { path: [...BATCH_ADDRESS], value: { go: 1 }, tier: 'file' })
     expect(written.ok, `the stimulus write did not answer: ${written.text}`).toBe(true)
 
-    // THE WITNESS IS THE MODULE'S OWN LOG, read over the app's surface. The client half's write crosses the channel, so
-    // the read is polled to a stated bound rather than assumed to have landed (`AN-22`).
-    const entries = await (async (): Promise<readonly unknown[]> => {
-      let held: readonly unknown[] = []
-      for (let attempt = 0; attempt < 50; attempt += 1) {
-        const read = await call(client(), 'provident.data.read', { path: [...BATCH_LOG] })
-        const answer = asObject(read.value)
-        const node = answer === null ? null : asObject(answer['value'])
-        const text = node === null ? null : str(node['value'])
-        if (text !== null) {
-          try {
-            held = JSON.parse(text) as readonly unknown[]
-          } catch {
-            held = []
-          }
-          if (held.length >= 5) return held
-        }
-        await sleep(100)
-      }
-      return held
-    })()
-    expect(entries.length, `the module recorded ${String(entries.length)} entries — its log answered nothing, or fewer than the five the turn fired; the last read answered ${JSON.stringify(entries).slice(0, 400)}`).toBe(5)
-
+    // THE WITNESS IS THE MODULE'S OWN LOG, read through the module's own ACTION (`D-343`): the client half's
+    // `ctx.store` is the renderer's second store, so the main-side `data.read` cannot see it; the action returns the
+    // same JSON the client half writes, and `dispatch`'s `results` carries it.
+    const entries = await readNodeLog('matrix-batch-log-node', 5)
     const rows = entries.map((entry) => asObject(entry)).filter((entry): entry is Record<string, unknown> => entry !== null)
     const turns = new Set(rows.map((row) => String(row['turn'])))
     expect(turns.size, `ONE delivery: every entry of the turn carries ONE turn, and this run saw ${JSON.stringify([...turns])}`).toBe(1)
@@ -237,6 +222,8 @@ const CROSS_CLIENT = [
   '    seen.push({ listener: entry.listener, address: entry.address, outcome: entry.outcome })',
   '    ctx.store.write(["matrix-cross-log"], "temp", JSON.stringify(seen))',
   '  }',
+  '  ctx.action("cross-log", function () { return JSON.stringify(seen) })',
+  '  ctx.graph({ parent: "app-surface", nodes: [{ type: "pre", css: { id: "matrix-cross-log-node" }, props: { id: "matrix-cross-log-node" }, content: "", handlers: [{ name: "cross-log", event: "click" }] }] })',
   '  ctx.onDelivery("root", record)',
   '  ctx.onDelivery("leaf", record)',
   '}',
@@ -270,19 +257,26 @@ const quietSource = (): string => JSON.stringify({
   entry: 'function (ctx) { ctx.declare({ kind: "listener", address: ["matrix-quiet"], client: "note" }) }',
   client: [
     'function (ctx) {',
-    '  ctx.onDelivery("note", function (entry) { ctx.store.write(["matrix-quiet-log"], "temp", JSON.stringify(entry.address)) })',
+    '  var seen = []',
+    '  ctx.action("quiet-log", function () { return JSON.stringify(seen) })',
+    '  ctx.graph({ parent: "app-surface", nodes: [{ type: "pre", css: { id: "matrix-quiet-log-node" }, props: { id: "matrix-quiet-log-node" }, content: "", handlers: [{ name: "quiet-log", event: "click" }] }] })',
+    '  ctx.onDelivery("note", function (entry) { seen.push(entry.address); ctx.store.write(["matrix-quiet-log"], "temp", JSON.stringify(seen)) })',
     '}',
   ].join('\n'),
 })
 
-/** The module's own log, read over the app's surface — the `M-11` recipe (`AN-22`), polled to a stated bound. */
-async function readLog(path: readonly string[], want: number): Promise<readonly Record<string, unknown>[]> {
+/** **THE MODULE'S OWN LOG, READ THROUGH ITS OWN ACTION** (`D-343`): the client half's `ctx.store` is the renderer's
+ *  second store, so the main-side `data.read` cannot see it. The client half registers an action that returns the same
+ *  JSON it writes, and a graph node carrying the action's name; `dispatch` at that node answers the action's return in
+ *  `results`. The read is polled to a stated bound because the action's node arrives with the module's composition. */
+async function readNodeLog(node: string, want: number): Promise<readonly Record<string, unknown>[]> {
   let held: readonly unknown[] = []
+  let last = '(no dispatch)'
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    const read = await call(client(), 'provident.data.read', { path: [...path] })
-    const answer = asObject(read.value)
-    const node = answer === null ? null : asObject(answer['value'])
-    const text = node === null ? null : str(node['value'])
+    const answer = await call(client(), 'provident.dispatch', { target: { kind: 'cssId', cssId: node }, event: 'click' })
+    last = answer.ok ? answer.text : `${answer.text}`
+    const results = asObject(answer.value)?.['results']
+    const text = Array.isArray(results) ? str(results[0]) : null
     if (text !== null) {
       try {
         const parsed = JSON.parse(text) as unknown
@@ -294,6 +288,7 @@ async function readLog(path: readonly string[], want: number): Promise<readonly 
     }
     await sleep(100)
   }
+  if (held.length === 0) console.error(`[M-13 diagnostic] ${node}: ${last}`)
   return held.map((entry) => asObject(entry)).filter((entry): entry is Record<string, unknown> => entry !== null)
 }
 const write = async (path: readonly string[], value: unknown): Promise<Record<string, unknown>> => {
@@ -316,23 +311,23 @@ describe('module-channel — U3: the fan-out is PREFIX and not identity, and con
     // THE ROOT MUST EXIST FIRST (a nested write does not create its parent). Its own listener hears the creation, which
     // is the row's FIRST datum: a declaration at the written address is notified.
     await write(TREE_ROOT, {})
-    const afterBirth = await readLog(CROSS_LOG, 1)
+    const afterBirth = await readNodeLog('matrix-cross-log-node', 1)
     expect(afterBirth.length, 'the creation of the root notified the root\'s own declaration').toBe(1)
     expect(listenersIn(afterBirth), 'and it was the ROOT that heard it').toEqual([handleOf('root')])
 
     // (1) THE LEAF WRITE: the leaf's declaration prefixes itself and the ROOT's prefixes it too, so BOTH hear it.
     await write(TREE_LEAF, { seat: 'leaf' })
-    const afterLeaf = await readLog(CROSS_LOG, 3)
+    const afterLeaf = await readNodeLog('matrix-cross-log-node', 3)
     expect(afterLeaf.length, `after ONE write at the leaf the crossing heard ${String(afterLeaf.length - 1)} entries, and PREFIX says two`).toBe(3)
     const leafEntries = afterLeaf.filter((entry) => JSON.stringify(entry['address']) === JSON.stringify(TREE_LEAF))
     expect([...listenersIn(leafEntries)].sort(), 'the root AND the leaf heard it, by their own handles').toEqual([handleOf('leaf'), handleOf('root')].sort())
     // (2) CONTAINMENT: the thrower's half threw on that same delivery, and the crossing's two entries stand — one module's
     //     fault stops neither the batch nor another module.
     expect(leafEntries.length, 'a client half that threw did not stop the crossing from recording its own two').toBe(2)
-    // (3) THE QUIET MODULE: nothing in the turn reached it, so its log does not exist at all.
-    const quiet = await call(client(), 'provident.data.read', { path: [...QUIET_LOG] })
-    const quietAnswer = asObject(quiet.value)
-    expect(str(quietAnswer?.['status']), `a module with no entry in the turn must hear nothing, and its log answered ${quiet.text}`).toBe('absent')
+    // (3) THE QUIET MODULE: nothing in the turn reached it, so its own log carries no entry (`D-343`: the log is the
+    //     renderer's second store, read through the module's own action).
+    const quiet = await readNodeLog('matrix-quiet-log-node', 0)
+    expect(quiet.length, 'a module with no entry in the turn must hear nothing').toBe(0)
     // (4) **THE ROOT WRITE IS NOT READ, AND THAT IS THE MEASUREMENT (`AN-24`).** The pages said a write at the ROOT
     //     reaches the root ALONE. Run twice, the same row read it as BOTH (the leaf told — the store's touched arm,
     //     `D-66`/`Q-6`) and as ROOT-ONLY (the leaf's own literal unchanged, `D-193`'s value condition) — the reach

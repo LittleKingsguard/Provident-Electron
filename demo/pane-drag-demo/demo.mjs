@@ -6,11 +6,31 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 45
-// @body-sha256 d46fd57cb0c0a28354b74990201a736674b4093d5d0457ab1db417095f1c49cc
-// @source b9d0892225756daaaef6b40b5cf27eb1aa69c19e3b96252aa57d085797204324 demo/pane-drag-demo/build.mjs
+// @source-count 66
+// @body-sha256 5b07ddeadc0181f782e0426d89161c397468b3cce923493717abffa039bb479f
+// @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
+// @source f92ee5640dc6ddc0c4982189f566649fec75f9f91226640c227c002c68271b47 node_modules/@auspicion/provident-storeroom-js-wasm/index.mjs
+// @source 11818463fd81a1340d1ef01452ee2dcb4dad7705a69dc0856ef4432b9e2f8f5e node_modules/@auspicion/provident-storeroom-js-wasm/src/constraint-kernel.mjs
+// @source ed8e7c1dd6b5d53aaec74e53c1636bc768a51290ae9051247c9fee7e2a124f2b node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/addon-slot.mjs
+// @source 2a563b0b631a0cbfadfb3ac1ef3c84c5b31cda6ed3f414cc1f5eb7ea8320d0bc node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/carrier.mjs
+// @source e17fe9833d7d33bfe7a96b6758952c594e6adcef1a6acb048c62e7a4565b5a6e node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-decision.mjs
+// @source 95b772fff50133531b98599f1222f55968320dd9fc88df229e1a32b5ac534aac node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-instrument.mjs
+// @source 23152f4ee4a1e82a49ae447fa34107c169b9861a144de55492690cd4fbc48869 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/constraints.mjs
+// @source 15690e281f7d4cd3573f92e3d7115b2e1db5b2889130587440da0f2829c552e6 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/delivery.mjs
+// @source 90b9c2033004e9f73492d41ab600fd4cfce2432e06b89fa2bf14e463008ec87d node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/frame.mjs
+// @source 2c294eec3f40c100b88a73bdc66b2d94cda2d55d6185ebcc60c9a6e57d977cf9 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/instance.mjs
+// @source a057359d539210e105c4e8356fc722713bf07371368a601e1f3ec2106ae39d9f node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-attempt.mjs
+// @source 59d5da8fbe552e4b80c517be4a3e7113c197770fef11e7c3e00f633e47923986 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-commit.mjs
+// @source 0e9bf1740c0eaa180738eb68f112c5f5198d4bef6960d308207a716c3fcfa5aa node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-foundations.mjs
+// @source 73fdf559a059279e4adb7d0ca070395e7307a0344f8f64ea95b3cbac1085959f node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-loader.mjs
+// @source f77013ebe4f862e19bb972bbc8c964fdb5f146ac42fa97d9ff20d27710653543 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-registration.mjs
+// @source 59895c147780a5d9a7925dc61c04049ebf8f7de258b3a9273e6df0c0378747e1 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-terminal.mjs
+// @source e1170f22852c78b72ada308cf69292fb41f746dca306aff8429d1bfb7182f58d node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/refusal.mjs
+// @source db3f5fa36f940cd06c8a7ed72472e834a41f7fd0c76115e3e67ad3b95c4f89f4 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/state.mjs
+// @source da6aee7fd52496ca42c1df0f254fb024f7b5a17537e0b232bcf5ec802f5fa9a4 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding.js
+// @source 402e3d5a050f6dd61781f94d769c5a3c01be6b0c4ef28cdadcc41e9ab1454860 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm
 // @source 75b6817e000498d6d9b5eb36d74def28d20202c5ce1af4ee155e2b99bfbe87fe node_modules/provident-ssr/dist/core/adapters.js
 // @source 4bd7c4c2528b8422835abd1ee4e3e51bab329691aac63d25e78933240d594f04 node_modules/provident-ssr/dist/core/body-runs.js
 // @source d399540bae257c5a3775132148d06867e9169265bfbd2eec98aee6504c7fa1bb node_modules/provident-ssr/dist/core/client.js
@@ -34,11 +54,11 @@
 // @source 24099326489f88d46e1a6c3073750e8ea2b15c4160d151e0953aef6c0805e93a node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source 60ca5cbb874ccc5d3f4921da0fa08ec41d8d43c30307617040c913079514851f package.json
+// @source eaad870b6534304bc98a90cdcf3fcf2683b288dd5d86f0168aef8c378cdaf1ec package.json
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
-// @source 3087d502eb47b0e398e3bef478c7615ddbc2bd142e21f61a07dea09a0d26d34a src/renderer/renderer.ts
+// @source 54d187bedcb38cc7cf0c4de9a7ed87fb94a99461f4e763b5359cfa10c678de2c src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source b1cf26873c2424ff1363978d0f8e066a7e2578fc03ee1a4b177034ad88d03561 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -51,9 +71,16 @@
 // @source ed0e44572619011c2d1d67f98efaced44fedd147dc147dbe1bf1fd88186d90b6 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
+// @source d78e587bb1eb0a9af45df8863a8db2f6b683fa38c5e7e077cd1208e7c7feb28d src/shared/store-realm.ts
 // @source 7337051c34ab078c70b24ca8ff8d2cb0fe3ec10df5b4548fc4203c87d8cf02dc src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
+var __defProp = Object.defineProperty;
+var __export = (target2, all) => {
+  for (var name in all)
+    __defProp(target2, name, { get: all[name], enumerable: true });
+};
+
 // src/shared/gesture-session.ts
 var POINTER_TYPES = Object.freeze({
   start: "pointerdown",
@@ -91,7 +118,7 @@ function resolveOptions(input) {
 function createGestureSession(options) {
   const seam = callableSource(readMember(options, "source"));
   const commitMember = readMember(options, "commit");
-  const commit = typeof commitMember === "function" ? commitMember : null;
+  const commit2 = typeof commitMember === "function" ? commitMember : null;
   const entries = [];
   const counters = { calls: 0, gestures: 0, commits: 0, lastCode: "ok" };
   let slot = null;
@@ -207,11 +234,11 @@ function createGestureSession(options) {
     }
     slot = null;
     let commitError = null;
-    if (commit !== null) {
+    if (commit2 !== null) {
       counters.commits += 1;
       record.commits = 1;
       try {
-        commit(record.handle, final);
+        commit2(record.handle, final);
       } catch (error) {
         commitError = error;
       }
@@ -440,7 +467,7 @@ function createResizeController(options) {
   const seamDefault = callableMember(options, "defaultSizeFor");
   const seamResizable = callableMember(options, "isResizable");
   const seamSize = callableMember(options, "sizeFor");
-  const commit = callableMember(options, "commit");
+  const commit2 = callableMember(options, "commit");
   const inert = !usableSession(session2);
   const entries = [];
   const counters = { attached: 0, gestures: 0, sinkCalls: 0, written: 0, resets: 0, lastCode: "ok" };
@@ -466,7 +493,7 @@ function createResizeController(options) {
       return false;
     }
   };
-  const entryOf = (element) => {
+  const entryOf2 = (element) => {
     for (const entry of entries) {
       if (entry.element === element) return entry;
     }
@@ -493,11 +520,11 @@ function createResizeController(options) {
     if (typeof narrowed !== "number" || narrowed !== narrowed) {
       return;
     }
-    if (commit === null) return;
+    if (commit2 === null) return;
     counters.sinkCalls += 1;
     try {
       if (reset2 === true) gesture.set(narrowed);
-      commit(gesture, narrowed);
+      commit2(gesture, narrowed);
       counters.written += 1;
     } catch {
       return;
@@ -578,7 +605,7 @@ function createResizeController(options) {
   const attach = (element, hooks) => {
     if (ended || inert || sessionEnded()) return false;
     if (element === null || element === void 0) return false;
-    if (entryOf(element) !== null) return false;
+    if (entryOf2(element) !== null) return false;
     const installer = callableMember(session2, "install");
     if (installer === null) return false;
     const entry = buildEntry(element, hooks === null || hooks === void 0 ? {} : hooks);
@@ -605,9 +632,9 @@ function createResizeController(options) {
     if (attachedCount() > 1) return false;
     const closer = callableMember(session2, "dispose");
     if (closer === null) return false;
-    let report;
+    let report2;
     try {
-      report = closer.call(session2);
+      report2 = closer.call(session2);
     } catch {
       return false;
     }
@@ -620,7 +647,7 @@ function createResizeController(options) {
       entry.spent = false;
     }
     counters.attached = 0;
-    const record = report;
+    const record = report2;
     return record !== null && record !== void 0 && record.complete === true;
   };
   const reset = (element) => {
@@ -642,15 +669,15 @@ function createResizeController(options) {
     }
     const pair = pairFor(element, entry.axis);
     const narrowed = clampToBounds(supplied, pair);
-    const terminal = callableMember(session2, "reset");
-    if (terminal === null) return refusal("no-gesture");
+    const terminal2 = callableMember(session2, "reset");
+    if (terminal2 === null) return refusal("no-gesture");
     const before = counters.written;
     entry.narrowed = narrowed;
     entry.narrowedSet = true;
     entry.spent = false;
     let answer;
     try {
-      answer = terminal.call(session2, element, gesture, narrowed);
+      answer = terminal2.call(session2, element, gesture, narrowed);
     } catch {
       entry.narrowed = void 0;
       entry.narrowedSet = false;
@@ -817,7 +844,7 @@ function createGutterAffordance(options) {
   const startSizeOf = read("startSizeOf");
   const boundsOf = read("boundsOf");
   const resizableOf = read("resizableOf");
-  const commit = read("commit");
+  const commit2 = read("commit");
   const isDragValid = read("isDragValid");
   const counters = { moves: 0, previews: 0, cursorWrites: 0, cursorClears: 0, resets: 0, drops: 0, lastCursor: "" };
   let record = null;
@@ -1005,7 +1032,7 @@ function createGutterAffordance(options) {
       return decision.answered ? decision.value : void 0;
     },
     sizeFor: (_el, gesture) => gesture.value,
-    commit
+    commit: commit2
   });
   const resetEntry = (() => {
     const member = controller["reset"];
@@ -1179,6 +1206,2811 @@ function gutterSeamExample() {
 }
 var TABS_ROW_HOOKS_KIND = { [TABS_ROWS_ID]: "placement" };
 
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/constraint-kernel.mjs
+var constraint_kernel_exports = {};
+__export(constraint_kernel_exports, {
+  commit: () => commit,
+  log: () => log,
+  register: () => register,
+  remove: () => remove,
+  report: () => report,
+  runAttempt: () => runAttempt
+});
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-foundations.mjs
+var KC = {
+  address: "KC-1",
+  // ConstraintAddressRefused
+  arg: "KC-2",
+  // ConstraintArgRefused
+  violated: "KC-3",
+  // ConstraintViolated
+  repairFailed: "KC-4",
+  // ConstraintRepairFailed
+  repairRepeat: "KC-5",
+  // ConstraintRepairRepeat
+  repeat: "KC-6",
+  // ConstraintRepeat
+  attemptOpen: "KC-7",
+  // ConstraintAttemptOpen
+  rollbackFloor: "KC-8",
+  // ConstraintRollbackFloor
+  saveFailed: "KC-9"
+  // ConstraintSaveFailed
+};
+var KC_TOKENS = Object.values(KC);
+var STORE_FLOOR_CODES = ["RollbackCompacted", "JournalOpUnknown"];
+var SETTLED_ON_THE_PASSING_ARM = /* @__PURE__ */ Symbol.for("provident-storeroom.settled-on-the-passing-arm");
+var SAVE_FAILED_AT_THE_TERMINAL_ARM = /* @__PURE__ */ Symbol.for("provident-storeroom.save-failed-at-the-terminal-arm");
+var KERNEL_REFUSAL = /* @__PURE__ */ Symbol.for("provident-storeroom.kernel-refusal");
+var TERMINAL_ARM = /* @__PURE__ */ Symbol.for("provident-storeroom.terminal-arm");
+function refuse(status, message, log2, address) {
+  throw {
+    status,
+    message,
+    log: log2 === void 0 ? [] : log2,
+    address: kernelRefusalAddress(address),
+    [KERNEL_REFUSAL]: true
+  };
+}
+function kernelRefusalAddress(address) {
+  if (Array.isArray(address) === false) return null;
+  const segments = [];
+  for (let i = 0; i < address.length; i += 1) appendOwn(segments, address[i]);
+  return segments;
+}
+var CONSTRAINT_BODY_THREW = /* @__PURE__ */ Symbol.for("provident-storeroom.constraint-body-threw");
+function markBodyThrow(thrown, address, log2) {
+  const carried = /* @__PURE__ */ Object.create(null);
+  carried.address = address.map((segment) => String(segment)).join("/");
+  carried.segments = kernelRefusalAddress(address);
+  carried.log = Array.isArray(log2) ? log2 : [];
+  const isObject = thrown !== null && (typeof thrown === "object" || typeof thrown === "function");
+  if (isObject === false) return { value: thrown, [CONSTRAINT_BODY_THREW]: carried };
+  try {
+    Object.defineProperty(thrown, CONSTRAINT_BODY_THREW, {
+      value: carried,
+      writable: true,
+      enumerable: false,
+      configurable: true
+    });
+    return thrown;
+  } catch {
+    return { value: thrown, [CONSTRAINT_BODY_THREW]: carried };
+  }
+}
+var MESSAGE_CEILING = 307;
+function clipText(text, limit) {
+  if (typeof text !== "string") return "";
+  if (limit <= 0) return "";
+  if (text.length <= limit) return text;
+  let kept = "";
+  for (let i = 0; i < limit; i += 1) kept += text[i];
+  return kept;
+}
+function bordered(text, limit) {
+  const budget = limit - 1;
+  if (text.length <= limit) return text;
+  if (budget <= 0) return "\u2026";
+  return `${clipText(text, budget)}\u2026`;
+}
+function throwableForm(thrown, room) {
+  const limit = room === void 0 ? MESSAGE_CEILING : typeof room === "number" && room > 1 ? room : 1;
+  if (thrown === null) return bordered("`null`", limit);
+  const kind = typeof thrown;
+  if (kind === "undefined") return bordered("no value at all (the body threw `void 0`)", limit);
+  if (kind === "string") return bordered(`a string whose text is ${quoted(thrown, limit)}`, limit);
+  if (kind === "number") return bordered(`a number whose value is ${String(thrown)}`, limit);
+  if (kind === "boolean") return bordered(`a boolean whose value is ${String(thrown)}`, limit);
+  if (kind === "bigint") return bordered(`a bigint whose value is ${String(thrown)}`, limit);
+  if (kind === "symbol") return bordered("a symbol, which carries no text a log can print", limit);
+  if (kind === "function") return bordered("a function, which carries no message", limit);
+  let message;
+  let name;
+  let log2;
+  let status;
+  try {
+    message = ownMember(thrown, "message");
+    name = ownMember(thrown, "name");
+    status = ownMember(thrown, "status");
+    log2 = ownMember(thrown, "log");
+  } catch {
+    return bordered("an object this frame could not read, so its form is not printed", limit);
+  }
+  if (typeof status === "string" && status.length > 0 && typeof message === "string" && message.length > 0 && Array.isArray(log2) === true) {
+    const count = log2.length;
+    const counted = count === 1 ? "1 log entry" : `${count} log entries`;
+    let first = null;
+    if (count > 0) {
+      const head = log2[0];
+      if (head !== null && typeof head === "object") {
+        const said = ownMember(head, "message");
+        if (typeof said === "string") first = said;
+      }
+    }
+    const quotedFirst = first === null ? "" : ` \u2014 its first message is ${quoted(first, limit)}`;
+    return bordered(`a refusal, ${quoted(status, limit)}, carrying ${count === 0 ? "no log entry" : counted}${quotedFirst}`, limit);
+  }
+  const named = typeof name === "string" && name.length > 0 ? ` named ${quoted(name, limit)}` : "";
+  if (typeof message === "string") {
+    return bordered(`an object${named} whose own \`message\` member is the string ${quoted(message, limit)}`, limit);
+  }
+  return bordered(`an object${named} carrying no own string \`message\` member`, limit);
+}
+function boundedEntryMessage(head, detail, tail) {
+  const before = typeof head === "string" ? head : "";
+  const middle = typeof detail === "string" ? detail : "";
+  const after = typeof tail === "string" ? tail : "";
+  return bordered(`${before}${middle}${after}`, MESSAGE_CEILING);
+}
+function quoted(text, limit) {
+  const room = limit - 2;
+  const kept = clipText(text, room > 1 ? room : 1);
+  try {
+    const spelled = JSON.stringify(kept);
+    return typeof spelled === "string" ? spelled : "a value this frame could not quote";
+  } catch {
+    return "a value this frame could not quote";
+  }
+}
+function boundedQuotation(text, limit) {
+  return quoted(text, limit === void 0 ? MESSAGE_CEILING : limit);
+}
+function isKernelRefusal(value) {
+  return value !== null && typeof value === "object" && value[KERNEL_REFUSAL] === true;
+}
+function inDomainAddress(address) {
+  if (!Array.isArray(address)) return false;
+  for (let i = 0; i < address.length; i += 1) {
+    const segment = address[i];
+    if (typeof segment === "string") continue;
+    if (typeof segment === "number" && Number.isInteger(segment) && segment >= 0) continue;
+    return false;
+  }
+  return true;
+}
+function inDomainId(id) {
+  return typeof id === "string" && id.length > 0;
+}
+function pairSpelling(pair, address) {
+  return `${addressSpelling(address === void 0 ? pair.addresses[0] : address)}#${pair.id}`;
+}
+function addressSpelling(address) {
+  let spelled = "";
+  for (let position = 0; position < address.length; position += 1) {
+    spelled += position === 0 ? `${String(address[position])}` : `/${String(address[position])}`;
+  }
+  return spelled;
+}
+function pairRowAt(kernel, address, id) {
+  for (const [key, pair] of kernel.pairs) {
+    if (pair.id !== id) continue;
+    if (pair.addresses.some((standing) => sameAddress(standing, address))) return { key, pair };
+  }
+  return null;
+}
+function sameAddress(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right)) return false;
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    const a = left[i];
+    const b = right[i];
+    if (typeof a !== typeof b) return false;
+    if (a !== b) return false;
+  }
+  return true;
+}
+var KERNEL_SLOT = /* @__PURE__ */ Symbol.for("provident-storeroom.kernel");
+function sealClosedReport(kernel, ref, report2) {
+  if (ref === null || typeof ref !== "object") return;
+  kernel.closed.set(ref, report2);
+  if (typeof ref.id !== "string") return;
+  try {
+    kernel.closedIds.set(ref.id, new WeakRef(ref));
+    pruneClosedIds(kernel);
+  } catch {
+  }
+}
+var CLOSED_ID_SWEEP = 256;
+function pruneClosedIds(kernel) {
+  kernel.closedSeals += 1;
+  if (kernel.closedSeals % CLOSED_ID_SWEEP !== 0) return;
+  const kept = /* @__PURE__ */ new Map();
+  for (const [id, ref] of kernel.closedIds) {
+    if (ref.deref() !== void 0) kept.set(id, ref);
+  }
+  kernel.closedIds = kept;
+}
+function kernelFor(store) {
+  let kernel = store[KERNEL_SLOT];
+  if (kernel === void 0) {
+    kernel = {
+      // **THE REGISTRATION REGISTRY, KEYED BY THE PAIR — `(address, id)` — AND UNIQUE OVER THAT TUPLE**
+      // (`contract.md §5.1`'s `S-KEY`; `kernel-surface.md §2.1` item 1, `CC-7`), in first-registration order.
+      // **ONE ROW PER PAIR, CARRYING EVERY ADDRESS IT STANDS AT** — `{ addresses, id, constraint }` — so *"one
+      // pair, N registry rows, removal clears all N"* is one row here and N at the store (`contract.md §2.6`
+      // item 4). **THE KEY IS A STRUCTURAL `[address, id]` TUPLE AND NOT A SPELLED STRING** (`pairKey` above):
+      // no separator exists to collide, `addressToken` is not reintroduced, and a pair at a different address
+      // is a DIFFERENT row however the two pairs would spell.
+      pairs: /* @__PURE__ */ new Map(),
+      // **⟶ `byAddress` IS DELETED** (`P: docs/pending.md · R-B3`, the operative ruling, verbatim: *"Delete
+      // byAddress — attempt.address already carries it"*; `contract.md §2.8` item 2 item (1)): `evaluate` and
+      // `registrationRerun` READ THE PAIR LIST OFF `attempt.address`, which is IN HAND ONE FRAME ABOVE the
+      // only two `byAddress.get` calls. **THEY SO READING `kernel.pairs` BY ADDRESS IS A SCAN, NOT AN INDEX.**
+      //
+      // **⟶ AND `kernel.homes` IS DELETED WHOLE, with its `has` guard in ONE ACT** (`P: docs/pending.md ·
+      // D-v`, verbatim: *"`kernel.homes` … DELETED. It is written once and READ NOWHERE in the file — dead
+      // state"*; `contract.md §2.8` item 3): **the guard and the map's declaration leave together, so no
+      // intermediate tree holds a guarded write to a deleted map** (`kernel-selection.md §2` item 5).
+      //
+      // pair id -> THE STORE'S OWN HANDLE the pair's registration answered. The kernel "mints no token for a
+      // store-minted handle" (`§2.2` item 1) and "THE ONE THING THE KERNEL DOES WITH THE HANDLE IS RECORD IT"
+      // (`§2.2` item 3) — so the handle the delivery is keyed by is recorded here and nowhere else.
+      // **THIS IS NOT RETIRED** (`P: docs/pending.md · R-B3`, item (ii), verbatim: *"it is what the
+      // `pending`/check-off machinery keys on, and P-7's pair shape lands in that same list"*).
+      handles: /* @__PURE__ */ new Map(),
+      // **⟶ `kernel.held` IS DELETED WITH `addressToken`'s site (v)**: the `KC-7` membership test is now a
+      // STRUCTURAL comparison against the live attempts' addresses (`P: docs/pending.md · M-3`, items (iii)
+      // and (v)), and **THE REFUSAL ITSELF IS UNMOVED** — a second `K-2` at a HELD address is refused
+      // (`contract.md §2.8` item 7; `S-20`).
+      //
+      // **AND THE INSTANCE IS RECORDED BESIDE THE STATE SO A KERNEL-SIDE ACT CAN REACH THE APP'S OWN PUBLISHED
+      // MEMBERS WITHOUT A SECOND POSITION BEING THREADED THROUGH** (`contract.md §2.9` item 2: `K-6` calls
+      // `removeListener`, and this is how the kernel holds the instance it acts on).
+      // **THE INSTANCE'S OWN ATTEMPT STATE — THE LIVE RECORDS, THE CLOSED RECORDS AND THE COUNTER THE ATTEMPT
+      // `id` IS MINTED FROM** (`D-30`'s clause above). **`live` IS ALSO WHAT `KC-7`'s HOLD READS**: an attempt
+      // is placed here the instant the store's write verb returns and is removed by its own terminal act
+      // (`release`), so THIS map's membership IS the hold and no second structure is taken
+      // (`attempt-lifecycle.md §2.4` item 8 (ii) (g); `contract.md §2.8` item 7).
+      live: /* @__PURE__ */ new Map(),
+      // **⟶ A `WeakMap` KEYED BY THE ATTEMPT'S REF OBJECT — `D-175`.**
+      // **⟶ A `WeakMap` KEYED BY THE ATTEMPT'S REF — `D-175` — WITH A WEAK ID INDEX BESIDE IT, so `§2.15`'s two forms both answer.
+      closed: /* @__PURE__ */ new WeakMap(),
+      closedIds: /* @__PURE__ */ new Map(),
+      closedSeals: 0,
+      attempts: 0,
+      // **⟶ AND THE COMMIT'S FRAME, 2026-10-28 (`D-53`)**: the stack of attempts whose commit the kernel is, at
+      // this instant, invoking caller code inside. `K-2` reads its top and joins that attempt's list; a write
+      // reached with no frame standing OPENS a commit and starts its own list. It is the instance's own, exactly
+      // as `live`/`closed` are (`D-30`), so no two stores share a frame and no module-level stack exists.
+      frames: [],
+      store
+    };
+    Object.defineProperty(store, KERNEL_SLOT, {
+      value: kernel,
+      enumerable: false,
+      writable: false,
+      configurable: false
+    });
+  }
+  return kernel;
+}
+var EXTERNAL_CALL = /* @__PURE__ */ Symbol.for("provident-storeroom.external-call");
+function externalCall(store, run) {
+  const channel = store !== null && typeof store === "object" ? store[EXTERNAL_CALL] : void 0;
+  if (typeof channel === "function") return channel(run);
+  return run();
+}
+function appendOwn(list, value) {
+  Object.defineProperty(list, list.length, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
+  return list;
+}
+function ownMember(value, name) {
+  const descriptor = Object.getOwnPropertyDescriptor(value, name);
+  if (descriptor === void 0 || !Object.hasOwn(descriptor, "value")) return void 0;
+  return descriptor.value;
+}
+var COMMIT_LOG = /* @__PURE__ */ Symbol.for("provident-storeroom.commit-log");
+var COMMIT_LOG_SHARED = /* @__PURE__ */ Symbol.for("provident-storeroom.commit-log-shared");
+function sealHandoff(report2, shared) {
+  if (report2 === null || typeof report2 !== "object") return report2;
+  const log2 = report2.log;
+  if (shared !== true && Array.isArray(log2) === true) Object.freeze(log2);
+  if (Object.isExtensible(report2) === true) {
+    Object.defineProperty(report2, COMMIT_LOG_SHARED, {
+      value: shared === true,
+      writable: false,
+      enumerable: false,
+      configurable: true
+    });
+  }
+  Object.freeze(report2);
+  return report2;
+}
+function enterCommitFrame(kernel, log2) {
+  appendOwn(kernel.frames, { log: log2 });
+}
+function leaveCommitFrame(kernel) {
+  const kept = [];
+  for (let i = 0; i + 1 < kernel.frames.length; i += 1) appendOwn(kept, kernel.frames[i]);
+  kernel.frames = kept;
+}
+function commitLogInFlight(kernel) {
+  return kernel.frames.length === 0 ? null : kernel.frames[kernel.frames.length - 1].log;
+}
+function append(attempt, kind, iteration, message, state) {
+  const held = iteration !== null && typeof iteration === "object" ? iteration : null;
+  const pair = held === null ? void 0 : ownMember(held, "pair");
+  const op = held === null ? void 0 : ownMember(held, "op");
+  const id = pair === void 0 || pair === null || typeof pair.id !== "string" ? null : pair.id;
+  const opId = op === void 0 || op === null || typeof op.opId !== "string" ? null : op.opId;
+  appendOwn(attempt.log, {
+    kind,
+    id,
+    opId,
+    message,
+    state: state === void 0 ? null : state
+  });
+}
+function withdraw(attempt, entry) {
+  const at = attempt.log.indexOf(entry);
+  if (at === -1) return;
+  attempt.log.splice(at, 1);
+}
+function landedOp(attempt, returned, invokedFor) {
+  const candidate = ownMember(returned, "op");
+  if (candidate === void 0) return null;
+  if (candidate === null || typeof candidate !== "object") return null;
+  const candidateOpId = ownMember(candidate, "opId");
+  if (typeof candidateOpId !== "string" || candidateOpId.length === 0) return null;
+  for (const held of attempt.ops) {
+    if (held !== null && typeof held === "object" && held.opId === candidateOpId) return null;
+  }
+  const floor = invokedFor !== null && invokedFor !== void 0 && typeof invokedFor.seq === "number" ? invokedFor.seq : null;
+  const candidateSeq = ownMember(candidate, "seq");
+  if (floor !== null && (typeof candidateSeq !== "number" || candidateSeq <= floor)) return null;
+  return candidate;
+}
+var PAIR_APPLICABLE = "applicable";
+var PAIR_SKIPPED_ABSENT = "absent";
+function pairApplication(store, address) {
+  const parent = address.slice(0, address.length - 1);
+  try {
+    store.readLiteral(parent);
+  } catch (refused) {
+    const status = refused !== null && typeof refused === "object" ? ownMember(refused, "status") : void 0;
+    return status === "ReadTargetIsBranch" ? PAIR_APPLICABLE : PAIR_SKIPPED_ABSENT;
+  }
+  return PAIR_APPLICABLE;
+}
+function pairAppliesAt(store, pair) {
+  const addresses = pair !== null && typeof pair === "object" ? pair.addresses : void 0;
+  if (!Array.isArray(addresses)) return false;
+  for (let i = 0; i < addresses.length; i += 1) {
+    if (pairApplication(store, addresses[i]) === PAIR_APPLICABLE) return true;
+  }
+  return false;
+}
+function pairsTriggered(kernel, triggered, joined) {
+  const out = [];
+  if (!Array.isArray(triggered)) return out;
+  for (const [key, pair] of kernel.pairs) {
+    if (triggeredNames(triggered, pair.id) || triggeredNames(joined, pair.id)) appendOwn(out, key);
+  }
+  return out;
+}
+function triggeredNames(triggered, id) {
+  if (!Array.isArray(triggered)) return false;
+  for (let i = 0; i < triggered.length; i += 1) {
+    const element = triggered[i];
+    if (element === null || typeof element !== "object") continue;
+    if (ownMember(element, "handle") === id) return true;
+  }
+  return false;
+}
+function attemptHeldAt(kernel, address) {
+  for (const attempt of kernel.live.values()) {
+    if (sameAddress(attempt.address, address)) return true;
+  }
+  return false;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-terminal.mjs
+function attemptIdOf(reference) {
+  if (typeof reference === "string") return reference;
+  if (reference !== null && typeof reference === "object" && typeof reference.id === "string") {
+    return reference.id;
+  }
+  return null;
+}
+function commitAttemptIdOf(commitRecord) {
+  if (commitRecord !== null && typeof commitRecord === "object" && commitRecord.attempt !== null && typeof commitRecord.attempt === "object" && typeof commitRecord.attempt.id === "string") {
+    return commitRecord.attempt.id;
+  }
+  return attemptIdOf(commitRecord);
+}
+function terminal(kernel, attempt, status, message) {
+  const floor = composeRollback(kernel, attempt, attempt.ops);
+  const floorGoverns = floor !== null && status !== KC.saveFailed;
+  const finalStatus = floorGoverns ? KC.rollbackFloor : status;
+  const finalMessage = floorGoverns ? `the per-op rollback met the store's own ${floor.code} at ${floor.opId}` : floor === null ? message : `${message} \u2014 the per-op rollback then met the store's own ${floor.code} at ${floor.opId}`;
+  append(attempt, "outcome", { pair: null, op: attempt.ops[attempt.ops.length - 1] }, finalMessage, finalStatus);
+  if (attempt.record !== void 0) {
+    const returnedSet = attempt.write.triggered.map((element) => element.handle);
+    const repairSet = Array.isArray(attempt.repairTriggered) ? attempt.repairTriggered : [];
+    attempt.record.pending = attempt.record.pending.filter((entry) => !returnedSet.includes(entry.handle) && !repairSet.includes(entry.handle));
+  }
+  attempt.status = "closed";
+  attempt.throwState = finalStatus;
+  attempt.throwMessage = finalMessage;
+  attempt.report = {
+    attempt: attempt.ref,
+    // THE `outcome` MEMBER IS THE ATTEMPT'S OWN TWO-ARM ANSWER — `'passed'` or `'failed'` — and NEVER
+    // the arm's `KC` token, which belongs to the thrown form's `status` and to the `outcome` ENTRY's
+    // `state` (`PAR-C-5`'s observable: "its terminal record placed with `outcome: 'failed'`"; the two
+    // members read the same token string only in `status`/`state`, `fail-surface.md §1.1` item 1 (c)).
+    outcome: "failed",
+    ops: attempt.ops.slice(),
+    log: attempt.log,
+    rollback: attempt.rollback.slice()
+  };
+  sealClosedReport(kernel, attempt.ref, attempt.report);
+  release(kernel, attempt);
+}
+function release(kernel, attempt) {
+  kernel.live.delete(attempt.ref.id);
+}
+function close(kernel, attempt, outcome) {
+  attempt.status = "closed";
+  const report2 = {
+    attempt: attempt.ref,
+    outcome,
+    ops: attempt.ops.slice(),
+    log: attempt.log,
+    rollback: []
+  };
+  attempt.report = report2;
+  sealClosedReport(kernel, attempt.ref, report2);
+  release(kernel, attempt);
+  return report2;
+}
+function composeRollback(kernel, attempt, ops) {
+  if (ops.length === 0) return null;
+  const first = ops[0];
+  if (attempt.checkpoint !== null && first.opId === attempt.checkpoint) return null;
+  const plan = floorCallPlan(attempt, ops);
+  let floor = null;
+  for (let index = 0; index < plan.length; index += 1) {
+    const call = plan[index];
+    let answer = "ok";
+    let failed = false;
+    let record = null;
+    try {
+      record = attempt.store.rollback(call.opId);
+    } catch (thrown) {
+      failed = true;
+      answer = thrown !== null && typeof thrown === "object" && typeof thrown.status === "string" ? thrown.status : "the call threw";
+    }
+    if (floor === null && failed && STORE_FLOOR_CODES.includes(answer)) {
+      floor = { opId: call.opId, code: answer };
+    }
+    const undoneOps = record !== null && Array.isArray(record.undoneOps) ? record.undoneOps : [];
+    appendOwn(attempt.rollback, {
+      opId: call.opId,
+      answer,
+      failed,
+      undoneOps,
+      // THE THROWING ARM CANNOT READ A RETURNED `RollbackResult`: the state stands at the NAMED OP's own
+      // subtree, read at the store's own verb (item 3) — the subtree of THIS call's address.
+      restoredTo: record !== null && record.restoredTo !== void 0 && record.restoredTo !== null ? record.restoredTo : baseState(attempt.store, call.address),
+      checkpoint: attempt.checkpoint
+    });
+  }
+  return floor;
+}
+function floorCallPlan(attempt, ops) {
+  const candidates = [];
+  for (let index = 0; index < ops.length; index += 1) {
+    const op = ops[index];
+    let known = false;
+    for (let seen = 0; seen < candidates.length; seen += 1) {
+      if (sameSegments(candidates[seen].address, op.address)) {
+        known = true;
+        break;
+      }
+    }
+    if (known === false) appendOwn(candidates, { address: op.address, order: index });
+  }
+  for (let index = 1; index < candidates.length; index += 1) {
+    const held = candidates[index];
+    let at = index - 1;
+    while (at >= 0 && (candidates[at].address.length > held.address.length || candidates[at].address.length === held.address.length && candidates[at].order > held.order)) {
+      candidates[at + 1] = candidates[at];
+      at -= 1;
+    }
+    candidates[at + 1] = held;
+  }
+  const issued = [];
+  const plan = [];
+  for (let index = 0; index < candidates.length; index += 1) {
+    const candidate = candidates[index];
+    let covered = false;
+    let unreachable = false;
+    for (let seen = 0; seen < issued.length; seen += 1) {
+      const one = issued[seen];
+      if (addressBelow(one.address, candidate.address) === false) continue;
+      if (one.floor <= candidate.order) {
+        covered = true;
+        break;
+      }
+      for (let scan = one.floor; scan < ops.length; scan += 1) {
+        if (addressBelow(candidate.address, ops[scan].address)) {
+          unreachable = true;
+          break;
+        }
+      }
+      if (unreachable) break;
+    }
+    if (covered || unreachable) continue;
+    const floorOp = ops[candidate.order];
+    appendOwn(issued, { address: candidate.address, floor: candidate.order });
+    appendOwn(plan, { address: candidate.address, opId: floorOp.opId });
+  }
+  return plan;
+}
+function addressBelow(outer, inner) {
+  if (outer.length > inner.length) return false;
+  for (let index = 0; index < outer.length; index += 1) {
+    if (!sameSegment(outer[index], inner[index])) return false;
+  }
+  return true;
+}
+function sameSegment(left, right) {
+  return typeof left === typeof right && left === right;
+}
+function sameSegments(left, right) {
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    if (!sameSegment(left[index], right[index])) return false;
+  }
+  return true;
+}
+function baseState(store, address) {
+  try {
+    return { present: true, value: store.read(address) };
+  } catch (refused) {
+    return { present: false, value: void 0 };
+  }
+}
+function log(store, reference) {
+  const kernel = kernelFor(store);
+  const id = attemptIdOf(reference);
+  const live = kernel.live.get(id);
+  if (live !== void 0) {
+    refuse(KC.attemptOpen, `the constraint attempt ${id} is still open`, []);
+  }
+  const key = reference !== null && typeof reference === "object" ? reference : kernel.closedIds.get(id)?.deref();
+  const closed = key === void 0 ? void 0 : kernel.closed.get(key);
+  if (closed !== void 0) return Array.isArray(closed.log) ? closed.log : [];
+  refuse(KC.arg, `no constraint attempt answers to ${id}`, []);
+}
+function dropHandoff(kernel, report2) {
+  if (report2 === null || typeof report2 !== "object") return;
+  const attempt = report2.attempt;
+  if (attempt === null || typeof attempt !== "object" || typeof attempt.id !== "string") return;
+  sealClosedReport(kernel, attempt, {
+    attempt,
+    outcome: report2.outcome,
+    ops: report2.ops,
+    rollback: report2.rollback
+  });
+}
+function report(store, reference) {
+  const kernel = kernelFor(store);
+  const id = attemptIdOf(reference);
+  const live = kernel.live.get(id);
+  if (live !== void 0) {
+    refuse(KC.attemptOpen, `the constraint attempt ${id} is still open`, []);
+  }
+  const key = reference !== null && typeof reference === "object" ? reference : kernel.closedIds.get(id)?.deref();
+  const closed = key === void 0 ? void 0 : kernel.closed.get(key);
+  if (closed !== void 0) return closed;
+  refuse(KC.arg, `no constraint attempt answers to ${id}`, []);
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-registration.mjs
+var EXTERNAL_CALL2 = /* @__PURE__ */ Symbol.for("provident-storeroom.external-call");
+var REGISTER_BODY = /* @__PURE__ */ Symbol.for("provident-storeroom.register-body");
+var LISTEN_ROUTE = /* @__PURE__ */ Symbol.for("provident-storeroom.listen-route");
+var REGISTRATION_SAVE = /* @__PURE__ */ Symbol.for("provident-storeroom.registration-save");
+var REGISTRATION_DELIVER = /* @__PURE__ */ Symbol.for("provident-storeroom.registration-deliver");
+var REPAIR_LEG = /* @__PURE__ */ Symbol.for("provident-storeroom.repair-leg");
+function repairInCommit(store, commit2, run, invocation) {
+  const channel = store !== null && typeof store === "object" ? store[EXTERNAL_CALL2] : void 0;
+  if (typeof channel === "function") {
+    invocation.bracketed = true;
+    return channel(run, commit2);
+  }
+  return run();
+}
+function repairLegs(store, kernel, invocation, attemptsBefore) {
+  if (invocation.bracketed !== true) return [];
+  if (kernel.attempts !== attemptsBefore) return [];
+  const channel = store !== null && typeof store === "object" ? store[REPAIR_LEG] : void 0;
+  if (typeof channel !== "function") return [];
+  try {
+    const legs = Reflect.apply(channel, store, []);
+    return Array.isArray(legs) ? legs : [];
+  } catch (unanswered) {
+    return [];
+  }
+}
+function constraintInCommit(store, commit2, run) {
+  const channel = store !== null && typeof store === "object" ? store[EXTERNAL_CALL2] : void 0;
+  if (typeof channel === "function") return channel(run, commit2);
+  return run();
+}
+function register(store, address, id, constraint) {
+  const kernel = kernelFor(store);
+  if (!inDomainAddress(address)) {
+    refuse(
+      KC.address,
+      "the registration address is outside the store's own address domain: an address is an array of string keys or non-negative integer indices, the empty array included",
+      []
+    );
+  }
+  if (!inDomainId(id) || typeof constraint !== "function") {
+    refuse(
+      KC.arg,
+      "a registration's key is an address and a NON-EMPTY STRING id, and its third argument is a function",
+      [],
+      address
+    );
+  }
+  const key = id;
+  const standing = kernel.pairs.get(key);
+  const set = standing === void 0 ? [address.slice()] : standing.addresses.some((held) => sameAddress(held, address)) ? standing.addresses : [...standing.addresses, address.slice()];
+  const adopted = store[LISTEN_ROUTE](id, set);
+  const install = store[REGISTER_BODY];
+  if (typeof install === "function") install.call(store, id, constraint, "constraint");
+  if (standing === void 0) {
+    kernel.pairs.set(key, { addresses: set, id, constraint });
+    kernel.handles.set(key, adopted);
+  } else {
+    standing.constraint = constraint;
+    standing.addresses = set;
+    kernel.handles.set(key, adopted);
+  }
+  let refused;
+  try {
+    refused = registrationEvaluation(kernel, store, address, id, constraint);
+  } catch (thrown) {
+    withdrawRegistration(kernel, address, id, standing === void 0, adopted);
+    throw thrown;
+  }
+  if (refused !== null) {
+    withdrawRegistration(kernel, address, id, standing === void 0, adopted);
+    throw refused;
+  }
+  return adopted;
+}
+function withdrawRegistration(kernel, address, id, fresh, home) {
+  if (!fresh) return;
+  const key = id;
+  kernel.pairs.delete(key);
+  kernel.handles.delete(key);
+  try {
+    remove(kernel.store, { address: [address], id });
+  } catch {
+  }
+  return home;
+}
+function registrationEvaluation(kernel, store, address, id, constraint) {
+  if (pairApplication(store, address) !== PAIR_APPLICABLE) return null;
+  const commitRecord = { attempt: null, op: null, triggered: [], pending: [] };
+  const commitLog = [];
+  let outcome;
+  const context = registrationContext(store, address, null);
+  enterCommitFrame(kernel, commitLog);
+  try {
+    outcome = constraintInCommit(store, commitRecord, () => constraint(context));
+  } catch (body) {
+    throw markBodyThrow(body, address, commitLog);
+  } finally {
+    leaveCommitFrame(kernel);
+  }
+  if (outcome === true) return null;
+  const outcomeRepair = outcome !== null && typeof outcome === "object" && Object.hasOwn(outcome, "message") ? ownMember(outcome, "repair") : void 0;
+  const repair = typeof outcomeRepair === "function" ? outcomeRepair : null;
+  if (repair === null) return registrationRefusal(address, id, commitLog);
+  return registrationAttempt(kernel, store, { address, id, repair, log: commitLog, commit: commitRecord });
+}
+function registrationContext(store, address, attemptRef) {
+  return {
+    address: address.slice(),
+    // `tier` — ABSENT, and `op` — ABSENT: the two members carrying the landing's own absence, spelled
+    // `null` on that clause's (2) and (5).
+    tier: null,
+    // `value` — READ, not landed, and `undefined` at an address holding nothing (that clause's (3) (e)).
+    value: readCurrent(store, address),
+    attempt: attemptRef,
+    op: null
+  };
+}
+function readCurrent(store, address) {
+  try {
+    return store.read(address);
+  } catch (refused) {
+    return void 0;
+  }
+}
+function registrationRepairContext(store, address, id, commitRecord, landed, purged, owed) {
+  return {
+    address: address.slice(),
+    id,
+    // `tier` — ABSENT, spelled `null`; `value` — READ, not landed; `op` — ABSENT, spelled `null`.
+    tier: null,
+    value: readCurrent(store, address),
+    op: null,
+    // THE COMMIT THE REPAIR IS PART OF — a FRESH LIST, never the record's own member (`§2.3` item 2).
+    pending: Array.isArray(commitRecord.pending) ? commitRecord.pending.slice() : [],
+    // THE SEVENTH MEMBER, AT THIS INSTANT ALONE (`PIN-6` (ii)): the route the repair may take — and it is
+    // handed THE FRAME'S OWN LIST of the ops it lands (`D-106` arm 1), which no record carries — **and the
+    // SECOND frame local beside it, the one `PIN-17` (iv) declares** (`purged`, below). **⟶ AND THE THIRD FRAME
+    // LOCAL BESIDE THEM FROM 2026-11-06 — `owed`: THE WATCHED SETS THE ROUTE'S LANDINGS ANSWER, taken at the act
+    // for the DELIVER seat `D-125` item `1` opens.** It is the route's own datum and no record's.
+    write: registrationRoute(store, commitRecord, landed, purged, owed)
+  };
+}
+function registrationRoute(store, commitRecord, landed, purged, owed) {
+  return function write2(address, tier, value) {
+    if (arguments.length > 3) {
+      throw new TypeError(
+        "the registration write route takes three positions \u2014 (address, tier, value) \u2014 and no fourth: the commit is the registration's own and cannot be named"
+      );
+    }
+    const answered = store.write(address, tier, value, commitRecord);
+    if (answered !== null && typeof answered === "object" && answered.op !== null && answered.op !== void 0) {
+      appendOwn(landed, answered.op);
+      const carried = value !== null && typeof value === "object";
+      const below = answered.op.tier !== "file";
+      if (carried === true && below === true && Array.isArray(purged)) {
+        appendOwn(purged, answered.op.opId);
+      }
+      const fired = ownMember(answered, "triggered");
+      if (Array.isArray(fired) && fired.length > 0 && Array.isArray(owed)) {
+        appendOwn(owed, { triggered: fired, address: answered.op.address });
+      }
+    }
+    return answered;
+  };
+}
+function registrationAttempt(kernel, store, pair) {
+  const address = pair.address;
+  const row = pairRowAt(kernel, address, pair.id);
+  const key = row === null ? pair.id : row.key;
+  kernel.attempts += 1;
+  const attempt = {
+    ref: { id: `attempt-${kernel.attempts}` },
+    store,
+    address: address.slice(),
+    tier: null,
+    value: void 0,
+    // `commit` — THE REGISTRATION ACT'S OWN `CommitRecord` (`3-bis` (a)): this kernel's four members, with
+    // no write's op and no write's triggered set, because a registration lands no `K-2` of its own. **⟶ IT IS THE
+    // RECORD THE EVALUATION ALREADY BUILT AND NAMED (`D-53`), not a second one**, so the commit the constraint
+    // body was asked inside and the commit its repair joins are ONE.
+    commit: pair.commit,
+    write: null,
+    ops: [],
+    // **AND THE LIST IS THAT COMMIT'S OWN, BY REFERENCE** (`D-53`).
+    log: pair.log,
+    ran: [],
+    appliedRepairs: [],
+    rollback: [],
+    checkpoint: null,
+    checkedOff: [],
+    status: "open",
+    report: null
+  };
+  append(attempt, "constraint-check", { pair, op: null }, `the evaluation of ${pair.id}`);
+  appendOwn(attempt.ran, key);
+  append(attempt, "repair-run", { pair, op: null }, "the pair's repair was attempted at registration");
+  const landed = [];
+  const purged = [];
+  const owed = [];
+  const repairInvocation = { bracketed: false };
+  const attemptsBefore = kernel.attempts;
+  let result;
+  const repairContext = registrationRepairContext(store, address, pair.id, attempt.commit, landed, purged, owed);
+  try {
+    enterCommitFrame(kernel, attempt.log);
+    result = repairInCommit(store, attempt.commit, () => pair.repair(repairContext), repairInvocation);
+  } catch (body) {
+    closeRegistrationAttempt(kernel, attempt, landed, "failed", null, owed);
+    return registrationRefusal(address, pair.id, attempt.log);
+  } finally {
+    leaveCommitFrame(kernel);
+  }
+  const repaired = repairLegs(store, kernel, repairInvocation, attemptsBefore);
+  for (let leg = 0; leg < repaired.length; leg += 1) {
+    const one = repaired[leg];
+    if (one === null || typeof one !== "object") continue;
+    const legOp = ownMember(one, "op");
+    if (legOp === null || typeof legOp !== "object") continue;
+    const elements = ownMember(one, "triggered");
+    if (!Array.isArray(elements) || elements.length === 0) continue;
+    appendOwn(owed, { triggered: elements, address: ownMember(legOp, "address") });
+  }
+  const ok = result !== null && typeof result === "object" && ownMember(result, "ok") === true;
+  const produced = ok ? landedOp(attempt, result, null) : null;
+  if (produced === null) {
+    closeRegistrationAttempt(kernel, attempt, landed, "failed", null, owed);
+    return registrationRefusal(address, pair.id, attempt.log);
+  }
+  appendOwn(attempt.ops, produced);
+  appendOwn(attempt.appliedRepairs, key);
+  const entry = attempt.log[attempt.log.length - 1];
+  entry.opId = produced.opId;
+  entry.message = `the repair ${pair.id} landed ${produced.opId}`;
+  let failed;
+  try {
+    failed = registrationRerun(kernel, attempt, produced, key);
+  } catch (body) {
+    closeRegistrationAttempt(kernel, attempt, landed, "failed", null, owed);
+    throw body;
+  }
+  if (failed !== null) {
+    closeRegistrationAttempt(kernel, attempt, landed, "failed", null, owed);
+    if (failed === CYCLE_ARM) return cycleRefusal(address, pair.id, attempt.log);
+    return registrationRefusal(address, pair.id, attempt.log);
+  }
+  closeRegistrationAttempt(kernel, attempt, landed, "passed", purged, owed);
+  return null;
+}
+var CYCLE_ARM = "CYCLE";
+function repairOffered(outcome) {
+  if (outcome === null || typeof outcome !== "object") return false;
+  return typeof ownMember(outcome, "repair") === "function";
+}
+function cycleRefusal(address, id, log2) {
+  return {
+    status: "ConstraintPassRefused",
+    segment: address.map((segment) => String(segment)).join("/"),
+    container: "constraints",
+    id,
+    log: Array.isArray(log2) ? log2 : [],
+    [KERNEL_REFUSAL]: true
+  };
+}
+function registrationRerun(kernel, attempt, produced, key) {
+  const list = [key];
+  for (const evaluated of list) {
+    const pair = kernel.pairs.get(evaluated);
+    if (pair === void 0) continue;
+    if (pairApplication(attempt.store, attempt.address) !== PAIR_APPLICABLE) continue;
+    let outcome;
+    const context = {
+      address: attempt.address.slice(),
+      tier: produced.tier === void 0 ? null : produced.tier,
+      value: produced.after === void 0 ? void 0 : produced.after.value,
+      attempt: attempt.ref,
+      op: produced
+    };
+    enterCommitFrame(kernel, attempt.log);
+    try {
+      outcome = constraintInCommit(attempt.store, attempt.commit, () => pair.constraint(context));
+    } catch (body) {
+      throw markBodyThrow(body, attempt.address, attempt.log);
+    } finally {
+      leaveCommitFrame(kernel);
+    }
+    if (outcome === true) continue;
+    if (attempt.appliedRepairs.includes(key) && repairOffered(outcome) === true) {
+      attempt.terminalArm = CYCLE_ARM;
+      return attempt.terminalArm;
+    }
+    attempt.terminalArm = attempt.appliedRepairs.includes(key) ? "KC-5" : "KC-6";
+    return attempt.terminalArm;
+  }
+  return null;
+}
+function registrationRefusal(address, id, log2) {
+  return {
+    status: "ConstraintRefusedAtRegistration",
+    segment: address.map((segment) => String(segment)).join("/"),
+    container: "constraints",
+    id,
+    log: Array.isArray(log2) ? log2 : [],
+    [KERNEL_REFUSAL]: true
+  };
+}
+function closeRegistrationAttempt(kernel, attempt, landed, outcome = "failed", purged = null, owed = null) {
+  let saveFailure = null;
+  let composedOver = landed;
+  if (outcome === "passed") {
+    const opId = lastFileLanding(landed, purged);
+    if (opId !== null) {
+      const seam = attempt.store !== null && typeof attempt.store === "object" ? attempt.store[REGISTRATION_SAVE] : void 0;
+      if (typeof seam === "function") {
+        try {
+          seam(opId);
+        } catch (thrown) {
+          saveFailure = thrown;
+          outcome = "failed";
+          composedOver = landingsOtherThan(landed, opId);
+        }
+      }
+    }
+  }
+  if (outcome !== "passed") {
+    const floor = composeRollback(kernel, attempt, composedOver);
+    if (floor !== null) {
+      append(
+        attempt,
+        "outcome",
+        { pair: null, op: null },
+        `the registration's rollback met the store's own ${floor.code} at ${floor.opId}`,
+        null
+      );
+    }
+  }
+  attempt.status = "closed";
+  const report2 = {
+    attempt: attempt.ref,
+    outcome,
+    ops: attempt.ops.slice(),
+    log: attempt.log,
+    // **THE COMPOSITION'S STEPS, IN THE REPORT'S EXISTING `rollback` MEMBER** — `[]` on the passing arm, because
+    // nothing is composed there and no member is minted on the report (`PIN-10` (iii)).
+    rollback: attempt.rollback.slice()
+  };
+  attempt.report = report2;
+  sealClosedReport(kernel, attempt.ref, report2);
+  dropHandoff(kernel, report2);
+  kernel.live.delete(attempt.ref.id);
+  if (saveFailure !== null) throw saveFailure;
+  if (outcome === "passed" && Array.isArray(owed) && owed.length > 0) {
+    const channel = attempt.store !== null && typeof attempt.store === "object" ? attempt.store[REGISTRATION_DELIVER] : void 0;
+    if (typeof channel === "function") channel(owed);
+  }
+  return report2;
+}
+function lastFileLanding(landed, purged) {
+  const purging = Array.isArray(purged) ? purged : [];
+  for (let index = landed.length - 1; index >= 0; index -= 1) {
+    const op = landed[index];
+    if (op === null || typeof op !== "object") continue;
+    if (typeof op.opId !== "string" || op.opId.length === 0) continue;
+    const tierless = op.tier === null || op.tier === void 0;
+    let purges = false;
+    for (let at = 0; at < purging.length; at += 1) {
+      if (purging[at] === op.opId) {
+        purges = true;
+        break;
+      }
+    }
+    if (op.tier !== "file" && tierless === false && purges === false) continue;
+    return op.opId;
+  }
+  return null;
+}
+function landingsOtherThan(landed, opId) {
+  const rest = [];
+  for (let index = 0; index < landed.length; index += 1) {
+    const op = landed[index];
+    if (op !== null && typeof op === "object" && op.opId === opId) continue;
+    appendOwn(rest, op);
+  }
+  return rest;
+}
+function remove(store, pair) {
+  const kernel = kernelFor(store);
+  if (pair === null || typeof pair !== "object" || Array.isArray(pair)) {
+    refuse(
+      KC.arg,
+      "a removal's pair is a plain object carrying an `address` SET and a NON-EMPTY STRING id",
+      []
+    );
+  }
+  if (!Array.isArray(pair.address) || !inDomainId(pair.id)) {
+    refuse(
+      KC.arg,
+      "a removal's pair is a plain object carrying an `address` SET and a NON-EMPTY STRING id",
+      []
+    );
+  }
+  const set = pair.address.length > 0 && Array.isArray(pair.address[0]) ? pair.address : [pair.address];
+  for (const address of set) {
+    if (!inDomainAddress(address)) {
+      refuse(
+        KC.arg,
+        "a removal's pair carries an address outside the store's own address domain",
+        []
+      );
+    }
+  }
+  const row = pairRowAt(kernel, set[0], pair.id);
+  if (row === null) {
+    refuse(KC.arg, `no constraint pair answers to '${pair.id}'`, [], set[0]);
+  }
+  const { key } = row;
+  const home = kernel.handles.get(key);
+  kernel.pairs.delete(key);
+  kernel.handles.delete(key);
+  const forget = store[/* @__PURE__ */ Symbol.for("provident-storeroom.forget-pair")];
+  if (typeof forget === "function") forget.call(store, pair.id);
+  if (home !== void 0) store.removeListener(home);
+  return void 0;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-commit.mjs
+function commit(store, address, tier, value) {
+  const kernel = kernelFor(store);
+  const held = inDomainAddress(address);
+  if (held && attemptHeldAt(kernel, address)) {
+    refuse(
+      KC.attemptOpen,
+      `a constraint attempt is already open at ${addressSpelling(address)}; it is disposed of by its own K-3 and by no other act`,
+      [],
+      address
+    );
+  }
+  kernel.attempts += 1;
+  const addressCopy = [];
+  for (let i = 0; i < address.length; i += 1) appendOwn(addressCopy, address[i]);
+  const joined = commitLogInFlight(kernel);
+  const commitLog = joined === null ? [] : joined;
+  const attempt = {
+    ref: { id: `attempt-${kernel.attempts}` },
+    store,
+    address: addressCopy,
+    tier,
+    value,
+    commit,
+    // THE WRITE'S OWN RETURNED SET, HELD ON THE ATTEMPT ITSELF: the failing arm's discard reads it and
+    // never a derivation from the attempt's address (`attempt-lifecycle.md §3` item 8: the failing arm
+    // reads `triggered` as the store's returned set VERBATIM).
+    write: null,
+    ops: [],
+    // THE COMMIT'S OWN LIST, BY REFERENCE (`D-53`): the attempt holds a reference to it and mints no second one.
+    log: commitLog,
+    ran: [],
+    appliedRepairs: [],
+    rollback: [],
+    checkpoint: null,
+    // `A117` (D5): THE IDENTITIES THIS ATTEMPT'S PASSES CHECKED OFF, in the order the check-offs were
+    // taken — the finding the passing arm publishes onto the record (`publishCheckedOff`) so that the
+    // terminal arm resolves each the way the residue is resolved and delivers the firing a registration
+    // at that identity's address still owes (`CHECKED_OFF` above). It is the ATTEMPT'S OWN and never the
+    // record's: no `CommitRecord` member is added (`A117` (D6)).
+    checkedOff: [],
+    // **⟶ ADDED 2026-11-01 — `D-104`: THE HANDLES THIS ATTEMPT'S REPAIRS' WRITES RETURNED, AND NOTHING
+    // ELSE** (`docs/L1/repair-listener-delivery.md` §3.5, §5, §8's `js-constraints` row for this file). **IT IS
+    // THE ATTEMPT'S OWN AND NEVER THE RECORD'S** (`A117` (D6)): no `CommitRecord` member is added, the record keeps
+    // its four members and every census of it moves by nothing, and this object is not a record a consumer holds.
+    // **IT IS MINTED EMPTY AT THIS MINT AND AT `commitRemoval`'s**, appended by the repair arm beside its merge
+    // (`kernel-attempt.mjs`), **read by `terminal`'s discard filter and by nothing else**: the failing arm's
+    // removal is the union of the failed write's own returned set and these sets, so a merged listener that the
+    // failed write never returned loses its entry there too.
+    repairTriggered: [],
+    // **⟶ ADDED 2026-11-01 — `D-105`: THE PAIR HANDLES THIS ATTEMPT'S REPAIRS' WRITES TRIGGERED, AND NOTHING
+    // ELSE** (`docs/L1/op-free-repair-credit.md` §3.3 `JN-1`; `strata/decisions.md` · `D-105` item `3`: *"the only
+    // supported route for repairs is with the commit id so that its triggers can be joined to the commit and the
+    // constraint battery run again over them"*). **IT IS THE ATTEMPT'S OWN AND NEVER THE RECORD'S** (`A117` (D6)):
+    // one internal member beside `repairTriggered`, **`record.triggered` UNMOVED**, and no member added to the
+    // record or to the product. **IT IS MINTED EMPTY AT THIS MINT AND AT `commitRemoval`'s**, filled at the merge
+    // seat (`kernel-attempt.mjs`) by `D-69`'s one membership test — a CARRIED PAIR's `id` joins here and never
+    // `pending` — **and read by the pass's own snapshot** (`pairsTriggered`'s second argument), so **the pairs a
+    // repair's edit fires are asked by the commit's next battery**.
+    repairPaired: [],
+    status: "open",
+    report: null
+  };
+  const record = {
+    attempt: attempt.ref,
+    op: null,
+    triggered: [],
+    // `kernel-surface.md §2.1` item 2 — THE FOURTH MEMBER, AS `A: docs/decisions.md` · `A112` RE-SPELLS
+    // IT: "`pending` IS THE WHOLE RETURNED SET ... THE KERNEL WRITES THE ENTIRE RETURNED SET OF
+    // TRIGGERED CONSTRAINTS AS `pending` AND CHECKS EACH OFF AS IT PASSES", and sifting a subset out of
+    // the returned set is UNNECESSARY AND UNLAWFUL. `K-2` is the caller's own verb call and the kernel
+    // invokes no pair in its window here, so EVERY handle this write returned stands in the member at
+    // this instant; a handle whose pair a LATER pass evaluates leaves it only by being checked off as it
+    // passes (`releasePending`), and where the write failed the registered constraints at its landing
+    // "its set is DISCARDED rather than carried, so its handles appear in `triggered` and in `pending`
+    // NEVER" (`attempt-lifecycle.md §2.4` item 8 (i) (5), the discard rule's one home).
+    pending: []
+  };
+  attempt.record = record;
+  Object.defineProperty(record, COMMIT_LOG, {
+    value: commitLog,
+    enumerable: false,
+    writable: false,
+    configurable: true
+  });
+  let written;
+  try {
+    written = store.write(address, tier, value, record);
+  } catch (refusal) {
+    throw refusal;
+  }
+  attempt.write = written;
+  attempt.ops = [written.op];
+  kernel.live.set(attempt.ref.id, attempt);
+  record.op = written.op;
+  record.triggered = written.triggered;
+  record.pending = written.triggered.slice();
+  return record;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-attempt.mjs
+var BUMP_MARK = /* @__PURE__ */ Symbol.for("provident-storeroom.bump-mark");
+var COMMIT_SCOPE = /* @__PURE__ */ Symbol.for("provident-storeroom.commit-scope");
+var RESTART_DRAIN = /* @__PURE__ */ Symbol.for("provident-storeroom.restart-drain");
+var RESTART_REFUSAL = /* @__PURE__ */ Symbol.for("provident-storeroom.restart-refusal");
+var COMPENSATING = /* @__PURE__ */ Symbol.for("provident-storeroom.compensating-rollback");
+function terminalComposed(kernel, attempt, status, message) {
+  kernel[COMPENSATING] = true;
+  try {
+    terminal(kernel, attempt, status, message);
+  } finally {
+    kernel[COMPENSATING] = false;
+  }
+}
+var EXTERNAL_CALL3 = /* @__PURE__ */ Symbol.for("provident-storeroom.external-call");
+function repairInCommit2(store, commit2, run, invocation) {
+  const channel = store !== null && typeof store === "object" ? store[EXTERNAL_CALL3] : void 0;
+  if (typeof channel === "function") {
+    invocation.bracketed = true;
+    return channel(run, commit2);
+  }
+  return run();
+}
+function constraintInCommit2(store, commit2, run) {
+  const channel = store !== null && typeof store === "object" ? store[EXTERNAL_CALL3] : void 0;
+  if (typeof channel === "function") return channel(run, commit2);
+  return run();
+}
+var REPAIR_LEG2 = /* @__PURE__ */ Symbol.for("provident-storeroom.repair-leg");
+function repairLegs2(store, kernel, invocation, attemptsBefore) {
+  if (invocation.bracketed !== true) return [];
+  if (kernel.attempts !== attemptsBefore) return [];
+  const channel = store !== null && typeof store === "object" ? store[REPAIR_LEG2] : void 0;
+  if (typeof channel !== "function") return [];
+  try {
+    const legs = Reflect.apply(channel, store, []);
+    return Array.isArray(legs) ? legs : [];
+  } catch (unanswered) {
+    return [];
+  }
+}
+function runAttempt(store, commitRecord) {
+  const scope = store !== null && typeof store === "object" ? store[COMMIT_SCOPE] : void 0;
+  if (typeof scope !== "function") {
+    refuse(
+      KC.arg,
+      "the store this constraint attempt would be run against carries no commit-scope channel, so there is no open commit a constraint could be checked in",
+      []
+    );
+  }
+  return scope(() => {
+    let report2;
+    try {
+      report2 = passInCommitScope(store, commitRecord);
+    } catch (thrown) {
+      return drainFailingPass(store, commitRecord, thrown);
+    }
+    const sealed = sealHandoff(drainRestart(store, report2), commitLogInFlight(kernelFor(store)) !== null);
+    dropHandoff(kernelFor(store), sealed);
+    return sealed;
+  }, commitRecord);
+}
+function drainFailingPass(store, commitRecord, thrown) {
+  const closed = commitRecord !== null && typeof commitRecord === "object" && commitRecord.attempt !== null && typeof commitRecord.attempt === "object" ? kernelFor(store).closed.get(commitRecord.attempt) : void 0;
+  if (closed === void 0) throw thrown;
+  const answered = drainRestart(store, closed);
+  sealHandoff(answered, commitLogInFlight(kernelFor(store)) !== null);
+  const restarted = answered !== null && typeof answered === "object" ? answered[RESTART_REFUSAL] : void 0;
+  dropHandoff(kernelFor(store), answered);
+  if (restarted !== void 0 && isKernelRefusal(thrown) === true) throw restarted;
+  throw thrown;
+}
+function drainRestart(store, report2) {
+  const drain = store !== null && typeof store === "object" ? store[RESTART_DRAIN] : void 0;
+  if (typeof drain !== "function") return report2;
+  return drain(report2);
+}
+function passInCommitScope(store, commitRecord) {
+  const kernel = kernelFor(store);
+  const id = commitAttemptIdOf(commitRecord);
+  const attempt = kernel.live.get(id);
+  if (attempt === void 0) {
+    refuse(KC.arg, `no open constraint attempt answers to ${id}`, []);
+  }
+  if (attempt.store !== store) {
+    refuse(
+      KC.arg,
+      `no open constraint attempt answers to ${id}: it was opened through another store instance`,
+      []
+    );
+  }
+  if (attempt.status === "running") {
+    refuse(
+      KC.attemptOpen,
+      `the constraint attempt at ${addressSpelling(attempt.address)} is already running`,
+      [],
+      attempt.address
+    );
+  }
+  attempt.status = "running";
+  const terminalArm2 = runToCompletion(kernel, attempt);
+  if (terminalArm2 !== null) {
+    terminalComposed(kernel, attempt, terminalArm2.status, terminalArm2.message);
+    settleArm(store, attempt);
+    refuse(attempt.throwState, attempt.throwMessage, attempt.log, attempt.address);
+  }
+  const closed = close(kernel, attempt, "passed");
+  bumpMark(store);
+  publishCheckedOff(attempt);
+  if (attempt.record !== void 0) {
+    attempt.record[SETTLED_ON_THE_PASSING_ARM] = true;
+  }
+  try {
+    settleArm(store, attempt);
+  } catch (saveFailure) {
+    if (attempt.record === void 0 || attempt.record[SAVE_FAILED_AT_THE_TERMINAL_ARM] !== saveFailure) {
+      throw saveFailure;
+    }
+    attempt.checkpoint = null;
+    terminalComposed(
+      kernel,
+      attempt,
+      KC.saveFailed,
+      typeof saveFailure.message === "string" ? saveFailure.message : `the attempt's own save at ${addressSpelling(attempt.address)} failed`
+    );
+    throw saveFailure;
+  }
+  append(
+    attempt,
+    "commit",
+    { pair: null, op: attempt.ops[attempt.ops.length - 1] },
+    `every constraint registered at ${addressSpelling(attempt.address)} passed; the commit stands`
+  );
+  return closed;
+}
+function bumpMark(store) {
+  const bump = store !== null && typeof store === "object" ? store[BUMP_MARK] : void 0;
+  if (typeof bump !== "function") return void 0;
+  try {
+    return Reflect.apply(bump, store, []);
+  } catch (unanswered) {
+    return void 0;
+  }
+}
+function settleArm(store, attempt) {
+  const record = attempt.record;
+  if (record === void 0) return;
+  if (typeof store[TERMINAL_ARM] === "function") store[TERMINAL_ARM](record);
+}
+function runToCompletion(kernel, attempt) {
+  for (; ; ) {
+    const landing = attempt.ops[attempt.ops.length - 1];
+    const run = evaluate(kernel, attempt, landing);
+    if (run.terminal !== null) return run.terminal;
+    if (!run.rerun) return null;
+  }
+}
+function evaluate(kernel, attempt, landing) {
+  const stored = attempt.record === void 0 ? void 0 : attempt.record.triggered;
+  const list = pairsTriggered(kernel, stored, attempt.repairPaired);
+  const commitName = attempt.record === void 0 ? attempt.name : attempt.record;
+  if (list !== void 0) {
+    for (const key of list) {
+      const pair = kernel.pairs.get(key);
+      if (pair === void 0) continue;
+      if (!pairAppliesAt(attempt.store, pair)) continue;
+      const op = landing;
+      const context = {
+        address: attempt.address.slice(),
+        attempt: attempt.ref,
+        op,
+        tier: op.tier === void 0 ? null : op.tier,
+        value: op.after === void 0 ? void 0 : op.after.value
+      };
+      append(attempt, "constraint-check", { pair, op }, `the evaluation of ${pair.id}`);
+      const check = attempt.log[attempt.log.length - 1];
+      let outcome;
+      enterCommitFrame(kernel, attempt.log);
+      try {
+        outcome = constraintInCommit2(attempt.store, commitName, () => pair.constraint(context));
+      } catch (body) {
+        withdraw(attempt, check);
+        terminalComposed(kernel, attempt, null, boundedEntryMessage(
+          `the constraint ${pair.id} threw; the attempt is closed \u2014 the value it threw was `,
+          throwableForm(body),
+          ""
+        ));
+        throw markBodyThrow(body, attempt.address, attempt.log);
+      } finally {
+        leaveCommitFrame(kernel);
+      }
+      let text;
+      let repair = null;
+      if (outcome === true) {
+        text = `the constraint ${pair.id} passed at ${addressSpelling(attempt.address)}`;
+      } else if (outcome !== null && typeof outcome === "object" && Object.hasOwn(outcome, "message")) {
+        const outcomeMessage = ownMember(outcome, "message");
+        text = typeof outcomeMessage === "string" && outcomeMessage.length > 0 ? outcomeMessage : unrecognized(pair);
+        const outcomeRepair = ownMember(outcome, "repair");
+        if (typeof outcomeRepair === "function") repair = outcomeRepair;
+      } else {
+        text = unrecognized(pair);
+      }
+      check.message = text;
+      const ran = attempt.ran.includes(key);
+      if (!ran) appendOwn(attempt.ran, key);
+      if (outcome === true) continue;
+      if (repair === null) {
+        if (ran) {
+          return {
+            terminal: attempt.appliedRepairs.includes(key) ? {
+              status: KC.repairRepeat,
+              message: `the pair ${pairSpelling(pair)} violated a re-run and its repair had already been applied`
+            } : {
+              status: KC.repeat,
+              message: `the pair ${pairSpelling(pair)} violated a re-run and no repair had been applied to it`
+            },
+            rerun: false
+          };
+        }
+        return { terminal: { status: KC.violated, message: text }, rerun: false };
+      }
+      if (ran && !attempt.appliedRepairs.includes(key)) {
+        return {
+          terminal: {
+            status: KC.repeat,
+            message: `the pair ${pairSpelling(pair)} violated a re-run and no repair had been applied to it`
+          },
+          rerun: false
+        };
+      }
+      if (ran) {
+        return {
+          terminal: {
+            status: KC.repairRepeat,
+            message: `the pair ${pairSpelling(pair)} violated a re-run and its repair had already been applied`
+          },
+          rerun: false
+        };
+      }
+      append(attempt, "repair-run", { pair, op }, "the pair's repair was attempted");
+      const entry = attempt.log[attempt.log.length - 1];
+      let result;
+      const repairContext = {
+        address: attempt.address.slice(),
+        id: pair.id,
+        op,
+        tier: context.tier,
+        value: context.value,
+        // **⟶ ADDED 2026-10-15 (`surface.md §2.11` clause 6; the architect's ruling of 2026-10-15;
+        // `kernel-surface.md §2.3` item 2).** **THE REPAIR IS PASSED THE COMMIT IT IS PART OF**, and it is
+        // passed THE ONE OBJECT THIS CALL HANDS IT — the context itself — *"so that they can make their
+        // own write call use that commit"*: *"Repair functions are returned by the constraint that they
+        // are triggered by. As externally-provided code, they should be using the package surface
+        // functions, which means they will need to be passed the commit they are part of so that they can
+        // make their own write call use that commit."* **THE FORM IS THE ONE `write`'s FOURTH POSITION
+        // ADMITS** (`ORDINAL CORRECTED 2026-10-21`: the old `"fifth"` was the retired
+        // `call(instance, verb, args)` dispatcher's ARRAY frame, deleted at
+        // `export-set-and-dispatch.md §2`; `write`'s commit position is the FOURTH of the method's four,
+        // `surface.md §2.2`'s `a.write(address, tier, value, commit?)`): **its class test is *"an object
+        // position is a record position only where it CARRIES A
+        // `pending` MEMBER whose value is present and not `undefined`"* (`§2.4` item 9 (g) item 1), and the
+        // member this context carries is THE COMMIT'S OWN `pending`, VERBATIM — the record `K-2` returned,
+        // the one `attempt.record` names, so the repair's write passes THE CONTEXT and the position reads
+        // the commit it stands for. **IT IS A CLASS TEST AND NEVER AN IDENTITY TEST** (the position's own
+        // clause), so a fresh list is handed and the record's own member is not aliased. **NO MEMBER OF
+        // THE DECLARED FIVE IS MOVED**: `address` · `id` · `op` · `tier` · `value` stand as `§2.3` item 2
+        // prints them, and the commit is carried beside them.
+        pending: attempt.record === void 0 ? [] : attempt.record.pending.slice()
+      };
+      const invocation = { bracketed: false };
+      const attemptsBefore = kernel.attempts;
+      try {
+        enterCommitFrame(kernel, attempt.log);
+        result = repairInCommit2(attempt.store, commitName, () => repair(repairContext), invocation);
+      } catch (body) {
+        const bodyStatus = body !== null && typeof body === "object" ? ownMember(body, "status") : void 0;
+        const storeCode = body !== null && typeof body === "object" && isKernelRefusal(body) === false && typeof bodyStatus === "string" && bodyStatus.length > 0 && !KC_TOKENS.includes(bodyStatus) ? bodyStatus : null;
+        if (storeCode !== null) {
+          entry.message = `the repair ${pair.id} was attempted and the store refused its own edit \u2014 the store's answer is ${storeCode}`;
+          terminalComposed(kernel, attempt, KC.repairFailed, entry.message);
+          refuse(attempt.throwState, attempt.throwMessage, attempt.log, attempt.address);
+        }
+        terminalComposed(kernel, attempt, KC.repairFailed, `the repair ${pair.id} threw; the attempt is closed`);
+        throw body;
+      } finally {
+        leaveCommitFrame(kernel);
+      }
+      const okMember = result !== null && typeof result === "object" ? ownMember(result, "ok") : void 0;
+      const messageMember = result !== null && typeof result === "object" ? ownMember(result, "message") : void 0;
+      if (okMember === false && typeof messageMember === "string" && messageMember.length > 0) {
+        entry.message = messageMember;
+        return { terminal: { status: KC.repairFailed, message: messageMember }, rerun: false };
+      }
+      const legs = repairLegs2(attempt.store, kernel, invocation, attemptsBefore);
+      const landed = [];
+      for (let i = 0; i < legs.length; i += 1) {
+        const leg = legs[i];
+        if (leg === null || typeof leg !== "object") continue;
+        const legOp = ownMember(leg, "op");
+        if (legOp === null || typeof legOp !== "object") continue;
+        const legOpId = ownMember(legOp, "opId");
+        if (typeof legOpId !== "string" || legOpId.length === 0) continue;
+        appendOwn(landed, legOp);
+      }
+      if (landed.length === 0) {
+        const carried = `the repair ${pair.id} produced no op at ${addressSpelling(attempt.address)}`;
+        entry.message = carried;
+        return { terminal: { status: KC.repairFailed, message: carried }, rerun: false };
+      }
+      const produced = landed[landed.length - 1];
+      entry.opId = produced.opId;
+      entry.message = `the repair ${pair.id} landed ${produced.opId}`;
+      for (let i = 0; i < landed.length; i += 1) {
+        let held = false;
+        for (let seen = 0; seen < attempt.ops.length; seen += 1) {
+          const opHeld = attempt.ops[seen];
+          if (opHeld !== null && typeof opHeld === "object" && opHeld.opId === landed[i].opId) {
+            held = true;
+            break;
+          }
+        }
+        if (held === false) appendOwn(attempt.ops, landed[i]);
+      }
+      appendOwn(attempt.appliedRepairs, key);
+      mergeRepairListeners(kernel, attempt, legs);
+      releasePending(kernel, attempt, list);
+      return { terminal: null, rerun: true };
+    }
+  }
+  releasePending(kernel, attempt, list);
+  if (sameAddress(landing.address, attempt.address)) attempt.checkpoint = landing.opId;
+  return { terminal: null, rerun: false };
+}
+function releasePending(kernel, attempt, keys) {
+  const record = attempt.record;
+  if (record === void 0 || keys === void 0) return;
+  for (const key of keys) {
+    const handle2 = kernel.handles.get(key);
+    if (handle2 === void 0) continue;
+    record.pending = record.pending.filter((entry) => entry.handle !== handle2);
+  }
+}
+function mergeRepairListeners(kernel, attempt, legs) {
+  const record = attempt.record;
+  if (record === void 0) return;
+  const pending = record.pending;
+  if (!Array.isArray(pending)) return;
+  const repairTriggered = attempt.repairTriggered;
+  const repairPaired = attempt.repairPaired;
+  const commitSet = record.triggered;
+  for (let i = 0; i < legs.length; i += 1) {
+    const leg = legs[i];
+    if (leg === null || typeof leg !== "object") continue;
+    const elements = ownMember(leg, "triggered");
+    if (!Array.isArray(elements)) continue;
+    for (let e = 0; e < elements.length; e += 1) {
+      const element = elements[e];
+      if (element === null || typeof element !== "object") continue;
+      const handle2 = ownMember(element, "handle");
+      if (handle2 === void 0) continue;
+      if (Array.isArray(repairTriggered)) appendOwn(repairTriggered, handle2);
+      if (carriedPairHandle(kernel, handle2)) {
+        if (!Array.isArray(repairPaired)) continue;
+        if (Array.isArray(commitSet) && triggeredNames(commitSet, handle2)) continue;
+        if (triggeredNames(repairPaired, handle2)) continue;
+        appendOwn(repairPaired, { handle: handle2, address: ownMember(element, "address") });
+        continue;
+      }
+      if (pendingNames(pending, handle2)) continue;
+      appendOwn(pending, { handle: handle2, address: ownMember(element, "address") });
+    }
+  }
+}
+function carriedPairHandle(kernel, handle2) {
+  const adopted = kernel.handles;
+  for (const value of adopted.values()) {
+    if (value === handle2) return true;
+  }
+  return false;
+}
+function pendingNames(pending, handle2) {
+  for (let i = 0; i < pending.length; i += 1) {
+    const entry = pending[i];
+    if (entry === null || typeof entry !== "object") continue;
+    if (entry.handle === handle2) return true;
+  }
+  return false;
+}
+function publishCheckedOff(attempt) {
+  return attempt;
+}
+function unrecognized(pair) {
+  return `the constraint ${pair.id} returned a value outside the three declared outcome arms at ${addressSpelling(pair.addresses[0])}`;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding.js
+var cachedTextDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+cachedTextDecoder.decode();
+var cachedTextEncoder = new TextEncoder();
+if (!("encodeInto" in cachedTextEncoder)) {
+  cachedTextEncoder.encodeInto = function(arg, view) {
+    const buf = cachedTextEncoder.encode(arg);
+    view.set(buf);
+    return {
+      read: arg.length,
+      written: buf.length
+    };
+  };
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/refusal.mjs
+function fail(refusal, log2, address) {
+  if (refusal === null || typeof refusal !== "object") {
+    throw refusal;
+  }
+  const status = ownMember2(refusal, "status");
+  const message = ownMember2(refusal, "message");
+  if (typeof status !== "string" || typeof message !== "string") {
+    throw refusal;
+  }
+  refusal = { status, message };
+  throw {
+    status: refusal.status,
+    message: refusal.message,
+    log: refusalLog(log2),
+    address: refusalAddress(address)
+  };
+}
+function refusalAddress(address) {
+  if (Array.isArray(address) === false) return null;
+  const segments = [];
+  for (let i = 0; i < address.length; i += 1) appendOwn2(segments, address[i]);
+  return segments;
+}
+function ownMember2(value, name) {
+  const descriptor = Object.getOwnPropertyDescriptor(value, name);
+  if (descriptor === void 0 || !Object.hasOwn(descriptor, "value")) return void 0;
+  return descriptor.value;
+}
+function refusalLog(log2) {
+  return Array.isArray(log2) ? log2 : [];
+}
+function appendOwn2(list, value) {
+  Object.defineProperty(list, list.length, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true
+  });
+  return list;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-instrument.mjs
+var instrument = null;
+var carrierInstrument = null;
+function installClassInstrument(fn, carrierFn) {
+  if (typeof fn !== "function") {
+    throw new TypeError("installClassInstrument: the class-decision instrument is a function");
+  }
+  if (typeof carrierFn !== "function") {
+    throw new TypeError("installClassInstrument: the carrier class-decision instrument is a function");
+  }
+  instrument = fn;
+  carrierInstrument = carrierFn;
+}
+function isProxyOf(value) {
+  return instrument === null ? false : instrument(value) === true;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-decision.mjs
+var OBJECT_PROTO_STANDARD_NAMES = [
+  "constructor",
+  "__defineGetter__",
+  "__defineSetter__",
+  "hasOwnProperty",
+  "__lookupGetter__",
+  "__lookupSetter__",
+  "isPrototypeOf",
+  "propertyIsEnumerable",
+  "toString",
+  "valueOf",
+  "__proto__",
+  "toLocaleString"
+];
+var ARRAY_PROTO_STANDARD_NAMES = [
+  "length",
+  "constructor",
+  "at",
+  "concat",
+  "copyWithin",
+  "fill",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "lastIndexOf",
+  "pop",
+  "push",
+  "reverse",
+  "shift",
+  "unshift",
+  "slice",
+  "sort",
+  "splice",
+  "includes",
+  "indexOf",
+  "join",
+  "keys",
+  "entries",
+  "values",
+  "forEach",
+  "filter",
+  "flat",
+  "flatMap",
+  "map",
+  "every",
+  "some",
+  "reduce",
+  "reduceRight",
+  "toReversed",
+  "toSorted",
+  "toSpliced",
+  "with",
+  "toLocaleString",
+  "toString"
+];
+var ARRAY_PROTO_STANDARD_SYMBOL_DESCRIPTIONS = ["Symbol.iterator", "Symbol.unscopables"];
+function plainProtoNames(allowance) {
+  const names = Object.getOwnPropertyNames(Object.prototype);
+  if (!spendGuardRead(allowance, 1 + names.length)) return null;
+  return names;
+}
+function arrayProtoNames(allowance) {
+  const names = Object.getOwnPropertyNames(Array.prototype);
+  if (!spendGuardRead(allowance, 1 + names.length)) return null;
+  return names;
+}
+function symbolDescription(symbol) {
+  const spelled = String(symbol);
+  let description = "";
+  for (let i = 7; i < spelled.length - 1; i += 1) description += spelled[i];
+  return description;
+}
+function arrayProtoSymbols(allowance) {
+  const symbols = Object.getOwnPropertySymbols(Array.prototype);
+  const descriptions = [];
+  for (let i = 0; i < symbols.length; i += 1) appendOwn2(descriptions, symbolDescription(symbols[i]));
+  if (!spendGuardRead(allowance, 1 + symbols.length)) return null;
+  return descriptions;
+}
+function referenceSet(standardMembers, liveCensus, allowance) {
+  if (liveCensus === null) return null;
+  const reference = [];
+  for (let i = 0; i < standardMembers.length; i += 1) {
+    const member = standardMembers[i];
+    for (let j = 0; j < liveCensus.length; j += 1) {
+      if (liveCensus[j] === member) {
+        appendOwn2(reference, member);
+        break;
+      }
+    }
+  }
+  return reference;
+}
+function isStandardObjectPrototype(proto, allowance, linkInstrument = isProxyOf) {
+  if (proto === null) return false;
+  if (linkInstrument(proto)) return false;
+  let names;
+  try {
+    if (!spendGuardRead(allowance, 1)) return false;
+    if (Object.getPrototypeOf(proto) !== null) return false;
+    names = Object.getOwnPropertyNames(proto);
+  } catch {
+    return false;
+  }
+  if (!spendGuardRead(allowance, 1 + names.length)) return false;
+  const reference = referenceSet(OBJECT_PROTO_STANDARD_NAMES, plainProtoNames(allowance), allowance);
+  if (reference === null) return false;
+  for (let i = 0; i < reference.length; i += 1) {
+    const name = reference[i];
+    let carried = false;
+    for (let j = 0; j < names.length; j += 1) {
+      if (names[j] === name) {
+        carried = true;
+        break;
+      }
+    }
+    if (!carried) return false;
+  }
+  return true;
+}
+function protoClass(value, linkInstrument = isProxyOf) {
+  const proto = Object.getPrototypeOf(value);
+  if (proto === null) return "null";
+  return isStandardObjectPrototype(proto, void 0, linkInstrument) ? proto === Object.prototype ? "plain" : "foreign" : "class";
+}
+function arrayClass(value, allowance) {
+  const proto = Object.getPrototypeOf(value);
+  if (proto === null) return "null";
+  if (isProxyOf(proto)) return "class";
+  let names;
+  let symbols;
+  let above;
+  try {
+    names = Object.getOwnPropertyNames(proto);
+    const ownSymbols = Object.getOwnPropertySymbols(proto);
+    symbols = [];
+    for (let i = 0; i < ownSymbols.length; i += 1) appendOwn2(symbols, symbolDescription(ownSymbols[i]));
+    above = Object.getPrototypeOf(proto);
+  } catch {
+    return "class";
+  }
+  if (!spendGuardRead(allowance, 1 + names.length)) return "class";
+  if (!spendGuardRead(allowance, 1 + symbols.length)) return "class";
+  if (!spendGuardRead(allowance, 1)) return "class";
+  if (!isStandardObjectPrototype(above, allowance)) return "class";
+  const liveNames = arrayProtoNames(allowance);
+  if (liveNames === null) return "class";
+  const arrayNames = referenceSet(ARRAY_PROTO_STANDARD_NAMES, liveNames, allowance);
+  const liveSymbols = arrayProtoSymbols(allowance);
+  if (liveSymbols === null) return "class";
+  const arraySymbols = referenceSet(ARRAY_PROTO_STANDARD_SYMBOL_DESCRIPTIONS, liveSymbols, allowance);
+  for (let i = 0; i < arrayNames.length; i += 1) {
+    const name = arrayNames[i];
+    let carried = false;
+    for (let j = 0; j < names.length; j += 1) {
+      if (names[j] === name) {
+        carried = true;
+        break;
+      }
+    }
+    if (!carried) return "class";
+  }
+  for (let i = 0; i < arraySymbols.length; i += 1) {
+    const description = arraySymbols[i];
+    let carried = false;
+    for (let j = 0; j < symbols.length; j += 1) {
+      if (symbols[j] === description) {
+        carried = true;
+        break;
+      }
+    }
+    if (!carried) return "class";
+  }
+  return proto === Array.prototype ? "plain" : "foreign";
+}
+function classSpelling(value) {
+  if (value === null) return "null";
+  if (value === void 0) return "undefined";
+  const kind = typeof value;
+  if (kind !== "object" && kind !== "function") return `a ${kind}`;
+  if (isProxyOf(value)) return "a Proxy";
+  if (Array.isArray(value)) return arrayClass(value) === "class" ? "a class extending Array" : "an Array";
+  if (kind === "function") return "a function";
+  return protoClass(value) === "class" ? "a class instance or another prototype-carrying non-plain object" : "a plain object";
+}
+function targetSpelling(value) {
+  try {
+    if (typeof value === "bigint") return `${value}n`;
+    if ((typeof value === "object" || typeof value === "function") && value !== null && isProxyOf(value)) {
+      return classSpelling(value);
+    }
+    return String(value);
+  } catch {
+    return classSpelling(value);
+  }
+}
+function spendGuardPosition(allowance, positions) {
+  if (positions > allowance.positions) {
+    allowance.positions = 0;
+    return false;
+  }
+  allowance.positions -= positions;
+  return true;
+}
+function spendGuardRead(allowance, reads) {
+  if (allowance === null || allowance === void 0) return true;
+  return spendGuardPosition(allowance, reads);
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/addon-slot.mjs
+var addon = null;
+var addonArm = null;
+var loadPath = null;
+var INJECTED_ABSENT_SUBJECT = "bindings";
+function loadAddon() {
+  if (loadPath === null) return;
+  const answered = loadPath.loadAddon();
+  addon = answered.addon;
+  addonArm = answered.arm;
+}
+function absentSubject() {
+  return loadPath === null ? INJECTED_ABSENT_SUBJECT : loadPath.absentSubject();
+}
+function artefactPath() {
+  return loadPath === null ? INJECTED_ABSENT_SUBJECT : loadPath.artefactPath();
+}
+function addonLoadMessage() {
+  loadAddon();
+  const subject = absentSubject();
+  if (addon !== null && typeof addon.errorMessage === "function") {
+    return addon.errorMessage("FilePathUnreachable", subject);
+  }
+  return generatorFilePathUnreachable(subject);
+}
+function generatorFilePathUnreachable(subject) {
+  return `'${subject}' is not reachable at construction, the path must exist or the application must be able to write it`;
+}
+function withAddon() {
+  loadAddon();
+  if (addonArm !== null) fail(addonArm);
+  if (addon === null) {
+    if (loadPath === null) {
+      throw new TypeError(
+        "storeCreate: no bindings are installed, and the first position is the WebAssembly module's own namespace object"
+      );
+    }
+    fail({ status: "FilePathUnreachable", message: addonLoadMessage() });
+  }
+  return addon;
+}
+function spellDottedContainer(container) {
+  let spelled = "";
+  for (let i = 0; i < container.length; i += 1) {
+    spelled += i === 0 ? String(container[i]) : `.${String(container[i])}`;
+  }
+  return spelled;
+}
+function boundaryReject(status, subject, clause, container, token) {
+  const addon_ = withAddon();
+  if (typeof addon_.errorMessage !== "function") {
+    fail({ status: "FilePathUnreachable", message: generatorFilePathUnreachable(artefactPath()) });
+  }
+  const where = container === void 0 ? void 0 : spellDottedContainer(container);
+  const generated = token === void 0 ? where === void 0 ? addon_.errorMessage(status, subject) : addon_.errorMessage(status, subject, where) : addon_.errorMessage(status, subject, where, token);
+  fail({ status, message: `${generated}, ${clause}` });
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-loader.mjs
+var resolver = null;
+function installKernelResolver(fn) {
+  if (typeof fn !== "function") {
+    throw new TypeError("installKernelResolver: the kernel resolver is a function");
+  }
+  resolver = fn;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/carrier.mjs
+function encodeOpId(opId) {
+  if (opId === void 0) return { k: "U" };
+  if (opId === null) return { k: "N" };
+  if (typeof opId === "string") return { k: "s", v: opId };
+  if (typeof opId === "number") return { k: "D", v: opId };
+  boundaryReject(
+    "AddressMalformed",
+    // `OpIdArg` rows 3–6's own declared code, carried and never minted (`DD-40`)
+    targetSpelling(opId),
+    // item 5 (a): the non-segment target printed as its OWN value
+    `the rollback's opId is ${classSpelling(opId)}, and an op id is a non-empty string`
+  );
+  return { k: "U" };
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/frame.mjs
+function decodeSegment(segment) {
+  if (typeof segment === "object" && segment !== null) {
+    if (segment.bad === "null") return null;
+    if (segment.bad === "undefined") return void 0;
+    if (segment.bad === "bool") return false;
+    if (segment.bad === "array") return [];
+    if (segment.bad === "function") return () => {
+    };
+    return {};
+  }
+  return segment;
+}
+function decodeSegments(segments) {
+  const decoded = [];
+  for (let i = 0; i < segments.length; i += 1) appendOwn2(decoded, decodeSegment(segments[i]));
+  return decoded;
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/state.mjs
+var BODY_FAILURES_EMPTY = Object.freeze({});
+var RETURNED_VALUES_EMPTY = Object.freeze({});
+var RESTART_CONSUMER = null;
+function installRestartConsumer(consumer) {
+  RESTART_CONSUMER = consumer;
+}
+var EXTERNAL_CALL4 = /* @__PURE__ */ Symbol.for("provident-storeroom.external-call");
+var EXTERNAL_COMMIT = void 0;
+var EXTERNAL_DEPTH = 0;
+function externalCall2(store, run) {
+  const channel = store !== null && typeof store === "object" ? store[EXTERNAL_CALL4] : void 0;
+  if (typeof channel === "function") return channel(run);
+  return run();
+}
+var ATTEMPT_INDEX = /* @__PURE__ */ new WeakMap();
+function attemptIndex(store) {
+  let index = ATTEMPT_INDEX.get(store);
+  if (index === void 0) {
+    index = { open: 0, observers: [], windows: [], marks: [], externalAt: [], windowSeq: 0 };
+    ATTEMPT_INDEX.set(store, index);
+  }
+  return index;
+}
+function currentWindow(store) {
+  const windows = attemptIndex(store).windows;
+  return windows.length === 0 ? 0 : windows[windows.length - 1];
+}
+function windowMark(store) {
+  const index = attemptIndex(store);
+  if (index.windows.length === 0) return void 0;
+  return index.marks[index.marks.length - 1];
+}
+function journalMarkAtOpening(store) {
+  try {
+    const addon_ = withAddon();
+    return Reflect.apply(addon_.journalMark, store, []);
+  } catch (unanswered) {
+    return void 0;
+  }
+}
+function openCommit(store, commit2) {
+  const index = attemptIndex(store);
+  const named = commit2 !== void 0 ? commit2 : EXTERNAL_COMMIT;
+  if (index.open > 0) {
+    if (named !== void 0) return false;
+    const at = index.externalAt.length === 0 ? 0 : index.externalAt[index.externalAt.length - 1];
+    if (EXTERNAL_DEPTH <= at) return false;
+  }
+  index.open += 1;
+  index.windowSeq += 1;
+  appendOwn2(index.windows, index.windowSeq);
+  appendOwn2(index.marks, journalMarkAtOpening(store));
+  appendOwn2(index.externalAt, EXTERNAL_DEPTH);
+  const observers = index.observers;
+  const copied = [];
+  for (let i = 0; i < observers.length; i += 1) appendOwn2(copied, observers[i]);
+  for (let i = 0; i < copied.length; i += 1) copied[i]();
+  return true;
+}
+function closeCommit(store, opened) {
+  if (!opened) return;
+  const index = attemptIndex(store);
+  index.open -= 1;
+  const kept = [];
+  const keptAt = [];
+  const keptMark = [];
+  for (let i = 0; i + 1 < index.windows.length; i += 1) {
+    appendOwn2(kept, index.windows[i]);
+    appendOwn2(keptAt, index.externalAt[i]);
+    appendOwn2(keptMark, index.marks[i]);
+  }
+  index.windows = kept;
+  index.externalAt = keptAt;
+  index.marks = keptMark;
+}
+var INSTANCES = /* @__PURE__ */ new WeakMap();
+var STORE_RETIREMENT = new FinalizationRegistry((storeIndex) => {
+  try {
+    withAddon().storeRelease(storeIndex);
+  } catch {
+  }
+});
+function notFoundRendering(refusal, addressSegments) {
+  if (refusal === null || typeof refusal !== "object") return refusal;
+  if (refusal.status !== "AddressNotFound") return refusal;
+  if (!Array.isArray(addressSegments)) return refusal;
+  const message = typeof refusal.message === "string" ? refusal.message : "";
+  const parts = message.match(/^(.*) in '([^']*)', (.*)$/);
+  if (parts === null) return refusal;
+  const [, target2, container, available] = parts;
+  if (container !== "") return refusal;
+  const subject = addressSegments.length > 0 ? "keys" : "keys";
+  return {
+    status: refusal.status,
+    message: `${target2} in 'address', ${available.replace(/^keys\b/, subject)}`
+  };
+}
+function entryOf() {
+  return withAddon();
+}
+function carryRefusal(call, args, log2, address) {
+  try {
+    return call();
+  } catch (refusal) {
+    const spelled = address === void 0 ? listedSegments(args[0]) : address;
+    fail(notFoundRendering(refusal, listedSegments(args[0])), log2, spelled);
+  }
+}
+function commitFile(receiver, opId) {
+  const entry = entryOf().commitFile;
+  if (typeof entry !== "function") return void 0;
+  const args = arguments.length >= 2 ? [encodeOpId(opId)] : [];
+  return Reflect.apply(entry, receiver, args);
+}
+function listedSegments(arg) {
+  if (arg === null || typeof arg !== "object" || !Array.isArray(arg.s)) return void 0;
+  return arg.s;
+}
+function homeAddressKey(address) {
+  if (!Array.isArray(address)) return `${typeof address}`;
+  const parts = [];
+  for (let i = 0; i < address.length; i += 1) {
+    const segment = address[i];
+    if (typeof segment === "string") {
+      appendOwn2(parts, `s${segment.length}:${segment}`);
+    } else {
+      const digits = String(segment);
+      appendOwn2(parts, `n${digits.length}:${digits}`);
+    }
+  }
+  return parts.join("\0");
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/delivery.mjs
+function deliver(state, triggered, triggeringAddress, settlement) {
+  const address = typeof triggeringAddress === "object" && triggeringAddress !== null ? triggeringAddress : [];
+  const matched = [];
+  const recipients = [];
+  const invoked = [];
+  for (let i = 0; i < triggered.length; i += 1) {
+    const item = triggered[i];
+    let seen = false;
+    for (let m = 0; m < matched.length; m += 1) {
+      if (matched[m] === item.handle) {
+        seen = true;
+        break;
+      }
+    }
+    if (seen) continue;
+    appendOwn2(matched, item.handle);
+    const entry = state.registry.get(item.handle);
+    appendOwn2(recipients, [
+      item.handle,
+      entry === void 0 || entry.off === true || entry.kind === "constraint" ? void 0 : entry.fn,
+      item.address
+    ]);
+  }
+  for (let r = 0; r < recipients.length; r += 1) {
+    const pair = recipients[r];
+    const listener = pair[1];
+    if (typeof listener === "function") {
+      const returned = externalCall2(state.receiver, () => listener(decodeSegments(address)));
+      appendOwn2(invoked, { handle: pair[0], address: pair[2], returned });
+    }
+  }
+  if (!settlement) return null;
+  let thenable = false;
+  for (let s = 0; s < invoked.length; s += 1) {
+    const answered = invoked[s].returned;
+    if (answered !== null && (typeof answered === "object" || typeof answered === "function") && typeof answered.then === "function") {
+      thenable = true;
+      break;
+    }
+  }
+  if (!thenable) return null;
+  return bodyFailures(invoked);
+}
+async function bodyFailures(invoked) {
+  const answered = [];
+  for (let i = 0; i < invoked.length; i += 1) appendOwn2(answered, invoked[i].returned);
+  const settled = await Promise.allSettled(answered);
+  let failures = BODY_FAILURES_EMPTY;
+  for (let i = 0; i < settled.length; i += 1) {
+    if (settled[i].status !== "rejected") continue;
+    const entry = invoked[i];
+    if (failures === BODY_FAILURES_EMPTY) failures = {};
+    const spelled = Array.isArray(entry.address) ? addressSpelling(entry.address) : "";
+    Object.defineProperty(failures, entry.handle, {
+      value: {
+        status: "ListenerBodyRejected",
+        message: `${spelled} was refused by a listener body that rejected, a fired listener body's rejection refuses the act that fired it`,
+        address: entry.address
+      },
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  }
+  return { failures, settled, invoked };
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/constraints.mjs
+var KERNEL_REFUSAL2 = /* @__PURE__ */ Symbol.for("provident-storeroom.kernel-refusal");
+function isKernelBuiltRefusal(value) {
+  return value !== null && typeof value === "object" && value[KERNEL_REFUSAL2] === true;
+}
+var BODY_THREW_STATUS = "ConstraintBodyThrew";
+var CONSTRAINT_PASS_REFUSED = "ConstraintPassRefused";
+var FILE_COMMIT_FAILED = "FileCommitFailed";
+function saveRefused(refused) {
+  if (refused === null || typeof refused !== "object") return null;
+  const status = ownDataMember(refused, "status");
+  return status === FILE_COMMIT_FAILED ? refused : null;
+}
+var INNER_REFUSAL = /* @__PURE__ */ Symbol.for("provident-storeroom.inner-refusal");
+var PACKAGE_REFUSAL = /* @__PURE__ */ Symbol.for("provident-storeroom.package-refusal");
+function packageRefusal(form) {
+  Object.defineProperty(form, PACKAGE_REFUSAL, {
+    value: true,
+    writable: false,
+    enumerable: false,
+    configurable: true
+  });
+  return form;
+}
+function innerRefusalThrown(thrown) {
+  if (thrown === null || typeof thrown !== "object") return null;
+  if (thrown[PACKAGE_REFUSAL] !== true && isKernelBuiltRefusal(thrown) === false) return null;
+  const status = ownDataMember(thrown, "status");
+  const message = ownDataMember(thrown, "message");
+  const log2 = ownDataMember(thrown, "log");
+  if (typeof status !== "string" || status.length === 0) return null;
+  if (typeof message !== "string" || message.length === 0) return null;
+  if (Array.isArray(log2) === false) return null;
+  return thrown;
+}
+function innerRefusalCarried(value) {
+  if (value === null || typeof value !== "object") return null;
+  const carried = value[INNER_REFUSAL];
+  if (carried === null || typeof carried !== "object") return null;
+  return carried;
+}
+function bodyThrowRefusal(carried, thrown, recorded) {
+  const addon_ = withAddon();
+  if (typeof addon_.errorMessage !== "function") return null;
+  const subject = typeof carried.address === "string" ? carried.address : "";
+  let generated = addon_.errorMessage(BODY_THREW_STATUS, subject);
+  if (typeof generated !== "string" || generated.length === 0) return null;
+  const inner = innerRefusalThrown(thrown);
+  if (inner !== null) {
+    const innerStatus = ownDataMember(inner, "status");
+    const innerSaid = ownDataMember(inner, "message");
+    generated = `${generated} \u2014 the value the constraint body threw does NOT cross as this refusal: it was ITSELF a refusal, ${JSON.stringify(innerStatus)} with the message ${boundedQuotation(innerSaid)}, and it crosses BESIDE this one under Symbol.for('provident-storeroom.inner-refusal') with its own log \u2014 the generated sentence above names the CODE for a body that threw and not the value the body threw`;
+  } else {
+    const where = recorded === true ? `the form the throwable took stands in the \`outcome\` entry of this refusal's \`log\`, which is where a throwable's own message crosses` : `no entry of this failure's \`log\` records the form the throwable took, so nothing of the value crosses: the list this refusal carries is the one the attempt that caught the throwable held, and a throwing RE-RUN appends no entry of it`;
+    generated = `${generated} \u2014 the value the constraint body threw does NOT cross as this refusal: ${where}`;
+  }
+  const crossed = {
+    status: BODY_THREW_STATUS,
+    message: generated,
+    log: refusalLog(carried.log),
+    // **⟶ AND THE FOURTH MEMBER IS THE ADDRESS THE BODY WAS EVALUATED AT — `D-77`.** The mark carries the
+    // segment list itself (`markBodyThrow`'s `segments` slot) as well as the `<SEGMENT>` spelling this
+    // sentence was generated from, because the caller compares the member with the address IT wrote and a
+    // spelling cannot be read back into one.
+    address: refusalAddress(carried.segments)
+  };
+  packageRefusal(crossed);
+  if (inner !== null) {
+    Object.defineProperty(crossed, INNER_REFUSAL, {
+      value: inner,
+      writable: false,
+      enumerable: false,
+      configurable: true
+    });
+  }
+  return crossed;
+}
+var RESTARTS = /* @__PURE__ */ new WeakMap();
+var COMPENSATING2 = /* @__PURE__ */ Symbol.for("provident-storeroom.compensating-rollback");
+var ASKING = /* @__PURE__ */ new WeakMap();
+var THROWN_FORM = /* @__PURE__ */ new WeakMap();
+var RESTART_LIMIT = 3;
+var RESOLUTION_LOG_EMPTY = Object.freeze([]);
+function drainRestartRequests(instance, report2) {
+  const record = RESTARTS.get(instance);
+  if (record === void 0) return report2;
+  const window2 = currentWindow(instance);
+  let rounds = 0;
+  for (; ; ) {
+    const request = record.pending;
+    if (request === null) return report2;
+    if (request.window !== window2) return report2;
+    record.pending = null;
+    consumeRaisedRaises(record, request.window);
+    if (request.watched.length === 0) continue;
+    rounds += 1;
+    if (rounds > RESTART_LIMIT) {
+      const asked = request.asked !== null && request.asked !== void 0 ? request.asked : null;
+      const one = asked === null ? request.watched[0] : { entry: asked.entry, address: asked.address };
+      const after = standingAt(instance, one.address);
+      const undo = restoreReversal(instance, request.watched);
+      return carryRestartRefusal(
+        report2,
+        reversalRefusal(one, after, null, request.reversalId, undo, null, true, asked !== null)
+      );
+    }
+    try {
+      judgeReversal(instance, request.watched, request.reversalId, INSTANCES.get(instance));
+    } catch (refused) {
+      record.pending = null;
+      return carryRestartRefusal(report2, refused);
+    }
+  }
+}
+var RESTART_REFUSAL2 = /* @__PURE__ */ Symbol.for("provident-storeroom.restart-refusal");
+function carryRestartRefusal(report2, refusal) {
+  report2.outcome = "failed";
+  const carried = refusal !== null && typeof refusal === "object" && Array.isArray(refusal.log) ? refusal.log : [];
+  const log2 = { log: report2.log };
+  for (let index = 0; index < carried.length; index += 1) {
+    const entry = carried[index];
+    append(log2, entry.kind, { pair: { id: entry.id }, op: { opId: entry.opId } }, entry.message, entry.state);
+  }
+  Object.defineProperty(report2, RESTART_REFUSAL2, {
+    value: refusal,
+    writable: false,
+    enumerable: false,
+    configurable: true
+  });
+  return report2;
+}
+installRestartConsumer(drainRestartRequests);
+function consumeRaisedRaises(record, window2) {
+  if (record === void 0) return;
+  const standing = record.raises;
+  const kept = [];
+  for (let index = 0; index < standing.length; index += 1) {
+    const raise = standing[index];
+    if (raise.window !== window2) {
+      appendOwn2(kept, raise);
+      continue;
+    }
+    raise.judged = true;
+    raise.decided = true;
+    raise.entry = null;
+  }
+  record.raises = kept;
+}
+var STANDING_TIERS = ["file", "mem", "temp"];
+function movedStanding(instance, watched) {
+  const moved = [];
+  for (let index = 0; index < watched.length; index += 1) {
+    const one = watched[index];
+    const after = standingAt(instance, one.address);
+    if (sameStanding(one.before, after) === true) continue;
+    appendOwn2(moved, {
+      entry: one.entry,
+      address: one.address,
+      before: one.before,
+      beforeTier: one.beforeTier,
+      beforeTiers: one.beforeTiers,
+      after
+    });
+  }
+  return moved;
+}
+function judgeReversal(instance, watched, reversalId, state) {
+  if (kernelFor(instance)[COMPENSATING2] === true) return void 0;
+  if (watched.length === 0) {
+    const record = RESTARTS.get(instance);
+    if (record !== void 0) {
+      const raise = record.lastRaise;
+      if (raise !== null && raise !== void 0 && raise.moved === null && raise.decided === false) {
+        raise.moved = movedStanding(instance, raise.watched);
+        raise.opId = typeof reversalId === "string" ? reversalId : null;
+        if (record.pending !== null && record.pending.reversalId === null) {
+          record.pending.reversalId = raise.opId;
+        }
+      }
+      return void 0;
+    }
+    carryRefusal(() => commitFile(state.receiver), [], [], []);
+    return void 0;
+  }
+  const opened = openCommit(instance);
+  const kernel = kernelFor(instance);
+  const judgementLog = [];
+  const held = [];
+  const ran = [];
+  const credited = [];
+  const judgementName = { attempt: { id: "reversal-judgement" } };
+  let judgedList = false;
+  enterCommitFrame(kernel, judgementLog);
+  try {
+    const moved = movedStanding(instance, watched);
+    const subject = [];
+    for (let index = 0; index < moved.length; index += 1) {
+      appendOwn2(subject, { entry: moved[index].entry, address: moved[index].address });
+    }
+    for (; ; ) {
+      let repaired = false;
+      for (let index = 0; index < subject.length; index += 1) {
+        const one = subject[index];
+        if (pairAppliesAt(instance, one.entry) === false) continue;
+        const key = one.entry.id;
+        let askedBefore = false;
+        for (let seen = 0; seen < ran.length; seen += 1) {
+          if (ran[seen] === key) {
+            askedBefore = true;
+            break;
+          }
+        }
+        if (askedBefore === false) appendOwn2(ran, key);
+        const after = standingAt(instance, one.address);
+        let outcome;
+        ASKING.set(instance, { entry: one.entry, address: one.address });
+        try {
+          outcome = reversalOutcome(instance, one.entry, one.address, after);
+        } catch (thrown) {
+          const undo = restoreReversal(instance, moved);
+          throw reversalRefusal(one, after, null, reversalId, undo, thrown);
+        } finally {
+          ASKING.delete(instance);
+        }
+        if (outcome === true) continue;
+        let repair = null;
+        if (outcome !== null && typeof outcome === "object" && Object.hasOwn(outcome, "message")) {
+          const offered = ownDataMember(outcome, "repair");
+          if (typeof offered === "function") repair = offered;
+        }
+        let applied = false;
+        for (let seen = 0; seen < credited.length; seen += 1) {
+          if (credited[seen] === key) {
+            applied = true;
+            break;
+          }
+        }
+        if (repair === null || askedBefore === true || applied === true) {
+          const undo = restoreReversal(instance, moved);
+          throw reversalRefusal(one, after, reversalSaid(outcome), reversalId, undo, null);
+        }
+        const repairContext = {
+          address: one.address.slice(),
+          tier: null,
+          value: after,
+          attempt: null,
+          op: null,
+          pending: []
+        };
+        const invocation = { bracketed: false };
+        const attemptsBefore = kernel.attempts;
+        appendOwn2(judgementLog, {
+          kind: "repair-run",
+          id: key,
+          opId: null,
+          message: `the repair ${key} was attempted`,
+          state: null
+        });
+        const attemptEntry = judgementLog[judgementLog.length - 1];
+        let result;
+        try {
+          result = repairInCommit2(instance, judgementName, () => repair(repairContext), invocation);
+        } catch (body) {
+          const failure = "the pair's repair threw, so the check does not pass";
+          attemptEntry.message = `${failure}: the value it threw was ${throwableForm(body)}`;
+          const undo = restoreReversal(instance, moved);
+          throw reversalRefusal(one, after, failure, reversalId, undo, null);
+        }
+        const legs = repairLegs2(instance, kernel, invocation, attemptsBefore);
+        for (let leg = 0; leg < legs.length; leg += 1) appendOwn2(held, legs[leg]);
+        let landedOpId = null;
+        for (let leg = 0; leg < legs.length; leg += 1) {
+          const one_ = legs[leg];
+          if (one_ === null || typeof one_ !== "object") continue;
+          const legOp = ownDataMember(one_, "op");
+          if (legOp === null || typeof legOp !== "object") continue;
+          const legOpId = ownDataMember(legOp, "opId");
+          if (typeof legOpId === "string" && legOpId.length > 0) landedOpId = legOpId;
+        }
+        if (landedOpId === null) {
+          const failure = `the repair ${key} produced no op at ${addressSpelling2(one.address)}`;
+          attemptEntry.message = failure;
+          const undo = restoreReversal(instance, moved);
+          throw reversalRefusal(one, after, `${failure}, so the check does not pass`, reversalId, undo, null);
+        }
+        attemptEntry.opId = landedOpId;
+        attemptEntry.message = `the repair ${key} landed ${landedOpId}`;
+        appendOwn2(credited, key);
+        for (let leg = 0; leg < legs.length; leg += 1) {
+          const one_ = legs[leg];
+          if (one_ === null || typeof one_ !== "object") continue;
+          const elements = ownDataMember(one_, "triggered");
+          if (!Array.isArray(elements)) continue;
+          const named = pairsTriggered(kernel, elements, []);
+          for (let position = 0; position < named.length; position += 1) {
+            const pair = kernel.pairs.get(named[position]);
+            if (pair === void 0) continue;
+            for (let element = 0; element < elements.length; element += 1) {
+              const carried = elements[element];
+              if (carried === null || typeof carried !== "object") continue;
+              if (ownDataMember(carried, "handle") !== pair.id) continue;
+              const address = ownDataMember(carried, "address");
+              if (!Array.isArray(address)) continue;
+              let stands = false;
+              for (let seen = 0; seen < subject.length; seen += 1) {
+                if (subject[seen].entry.id !== pair.id) continue;
+                if (homeAddressKey(subject[seen].address) === homeAddressKey(address)) {
+                  stands = true;
+                  break;
+                }
+              }
+              if (stands === true) continue;
+              let row = null;
+              for (const candidate of state.constraints.values()) {
+                if (candidate.id !== pair.id) continue;
+                let holds = false;
+                for (let watched_ = 0; watched_ < candidate.addresses.length; watched_ += 1) {
+                  if (homeAddressKey(candidate.addresses[watched_]) === homeAddressKey(address)) {
+                    holds = true;
+                    break;
+                  }
+                }
+                if (row === null) row = candidate;
+                if (holds === true) {
+                  row = candidate;
+                  break;
+                }
+              }
+              if (row === null) continue;
+              appendOwn2(subject, { entry: row, address });
+            }
+          }
+        }
+        repaired = true;
+        break;
+      }
+      if (repaired === false) break;
+    }
+    carryRefusal(() => commitFile(state.receiver), [], judgementLog, []);
+    const delivered = [];
+    for (let leg = 0; leg < held.length; leg += 1) {
+      const one_ = held[leg];
+      if (one_ === null || typeof one_ !== "object") continue;
+      const elements = ownDataMember(one_, "triggered");
+      const owed = [];
+      if (Array.isArray(elements)) {
+        for (let element = 0; element < elements.length; element += 1) {
+          const carried = elements[element];
+          if (carried === null || typeof carried !== "object") continue;
+          const handle2 = ownDataMember(carried, "handle");
+          if (handle2 === void 0) continue;
+          let seen = false;
+          for (let matched = 0; matched < delivered.length; matched += 1) {
+            if (delivered[matched] === handle2) {
+              seen = true;
+              break;
+            }
+          }
+          if (seen === true) continue;
+          appendOwn2(delivered, handle2);
+          appendOwn2(owed, carried);
+        }
+      }
+      const legOp = ownDataMember(one_, "op");
+      const triggeringAddress = legOp === null || typeof legOp !== "object" ? void 0 : ownDataMember(legOp, "address");
+      deliver(state, owed, triggeringAddress);
+    }
+    judgedList = true;
+    return judgementLog;
+  } finally {
+    if (judgedList === true) Object.freeze(judgementLog);
+    leaveCommitFrame(kernel);
+    closeCommit(instance, opened);
+  }
+}
+function restoreReversal(instance, moved) {
+  const addon_ = withAddon();
+  let refused = null;
+  let cacheless = false;
+  const mark = windowMark(instance);
+  if (mark === void 0) {
+    cacheless = true;
+  } else {
+    try {
+      Reflect.apply(addon_.restoreMark, instance, [mark]);
+    } catch (why) {
+      refused = why;
+    }
+  }
+  const unsaved = saveRefused(refused);
+  const stateRestored = cacheless === false && (refused === null || unsaved !== null);
+  let restored = 0;
+  const failed = [];
+  const wholeCommit = [];
+  const measured = [];
+  for (let index = 0; index < moved.length; index += 1) {
+    const one = moved[index];
+    const key = homeAddressKey(one.address);
+    if (hasOwnSpelling(measured, key) === true) continue;
+    appendOwn2(measured, key);
+    const verdict = standingVerdict(instance, one);
+    if (stateRestored) {
+      restored += 1;
+      if (verdict.exact !== true) {
+        appendOwn2(wholeCommit, {
+          address: one.address,
+          before: one.before,
+          beforeTier: one.beforeTier,
+          beforeTiers: one.beforeTiers,
+          standing: verdict.value,
+          tiers: verdict.tiers
+        });
+      }
+      continue;
+    }
+    if (verdict.exact === true) {
+      restored += 1;
+      continue;
+    }
+    appendOwn2(failed, {
+      address: one.address,
+      before: one.before,
+      beforeTier: one.beforeTier,
+      beforeTiers: one.beforeTiers,
+      standing: verdict.value,
+      tiers: verdict.tiers
+    });
+  }
+  return { restored, total: measured.length, failed, wholeCommit, refused, unsaved, cacheless };
+}
+function hasOwnSpelling(spellings, spelling) {
+  for (let index = 0; index < spellings.length; index += 1) {
+    if (spellings[index] === spelling) return true;
+  }
+  return false;
+}
+function standingVerdict(instance, one) {
+  const value = standingAt(instance, one.address);
+  const tiers = [];
+  for (let index = 0; index < STANDING_TIERS.length; index += 1) {
+    const tier = STANDING_TIERS[index];
+    const stood = standingAtTier(instance, one.address, tier);
+    if (stood.stood === true) appendOwn2(tiers, { tier, value: stood.value });
+  }
+  if (one.beforeTiers.length === 0) {
+    return { exact: value === void 0 && tiers.length === 0, value, tiers };
+  }
+  if (sameStanding(value, one.before) === false) return { exact: false, value, tiers };
+  if (tiers.length !== one.beforeTiers.length) return { exact: false, value, tiers };
+  for (let index = 0; index < tiers.length; index += 1) {
+    if (tiers[index].tier !== one.beforeTiers[index].tier) return { exact: false, value, tiers };
+    if (sameStanding(tiers[index].value, one.beforeTiers[index].value) === false) {
+      return { exact: false, value, tiers };
+    }
+  }
+  return { exact: true, value, tiers };
+}
+function undoSpelling(undo) {
+  let refusal = "";
+  if (undo.cacheless === true) {
+    refusal = "the commit window this reversal ran in carries NO CACHED JOURNAL MARK, so the store was NOT asked to restore it and holds the state the reversal left; ";
+  } else if (undo.unsaved !== null && undo.unsaved !== void 0) {
+    const carried = typeof undo.unsaved === "object";
+    const status = carried === true ? ownDataMember(undo.unsaved, "status") : void 0;
+    const said = carried === true ? ownDataMember(undo.unsaved, "message") : void 0;
+    refusal = `the store restored its own state to the journal mark IN MEMORY and its FILE WAS NOT UPDATED (${JSON.stringify(typeof status === "string" ? status : "a refusal")}: ${typeof said === "string" ? said : ""}) \u2014 the bytes at the store's file path still describe the state that stood before the reversal; `;
+  } else if (undo.refused !== null && undo.refused !== void 0) {
+    const carried = typeof undo.refused === "object";
+    const status = carried === true ? ownDataMember(undo.refused, "status") : void 0;
+    const said = carried === true ? ownDataMember(undo.refused, "message") : void 0;
+    refusal = `the store REFUSED the journal mark (${JSON.stringify(typeof status === "string" ? status : "a refusal")}: ${typeof said === "string" ? said : ""}) and holds the state it held; `;
+  }
+  if (undo.failed.length === 0 && undo.wholeCommit.length === 0) {
+    return `${refusal}the reversal was UNDONE: every address it moved stands again exactly as it stood before the reversal \u2014 the same value at the same tier, or absent where it was absent (the baseline this verdict measured is the pre-reversal standing, which is the state the LAST VALIDATED MARK holds: the position the commit cached at its opening, moved forward by every constraint sweep that has passed since)`;
+  }
+  if (undo.failed.length === 0) {
+    let named2 = "";
+    for (let index = 0; index < undo.wholeCommit.length; index += 1) {
+      const one = undo.wholeCommit[index];
+      named2 += index === 0 ? "" : "; ";
+      named2 += `${addressSpelling2(one.address)} stands ${standingDescription(one.standing, one.tiers)} where it stood ${capturedDescription(one)} immediately before the reversal`;
+    }
+    const movedCount = undo.total === 1 ? "address" : "addresses";
+    const stands = undo.restored === 1 ? "stands" : "stand";
+    return `${refusal}the store was restored to the LAST VALIDATED MARK its commit holds (the position its opening cached, moved forward by every constraint sweep that has passed since), so the reversal was UNDONE \u2014 as a WHOLE-COMMIT UNDO (the baseline this verdict measured is the pre-reversal standing): all ${undo.total} ${movedCount} it moved ${stands} where that mark leaves them, and the difference from the pre-reversal standing is the commit's own work since that validation, undone with it \u2014 ${named2}`;
+  }
+  let named = "";
+  for (let index = 0; index < undo.failed.length; index += 1) {
+    const one = undo.failed[index];
+    named += index === 0 ? "" : "; ";
+    named += `${addressSpelling2(one.address)} could not be restored and stands ${standingDescription(one.standing, one.tiers)} where it stood ${capturedDescription(one)} before the reversal`;
+  }
+  const moved = undo.total === 1 ? "address" : "addresses";
+  const still = undo.restored === 1 ? "stands" : "stand";
+  return `${refusal}the reversal was NOT undone at every address it moved (${undo.restored} of the ${undo.total} ${moved} it moved ${still} again): ${named}`;
+}
+function standingDescription(value, tiers) {
+  if (tiers.length === 0) {
+    return value === void 0 ? "at no value and no tier (absent)" : `at the value ${standingSpelling(value)} and at no tier this act can name`;
+  }
+  let spelled = "at ";
+  for (let index = 0; index < tiers.length; index += 1) {
+    spelled += index === 0 ? "" : " and ";
+    spelled += `tier \`${tiers[index].tier}\` holding ${standingSpelling(tiers[index].value)}`;
+  }
+  return spelled;
+}
+function capturedDescription(one) {
+  const tiers = one.beforeTiers;
+  if (tiers.length === 0) return "at no value and no tier (absent)";
+  let spelled = "at ";
+  for (let index = 0; index < tiers.length; index += 1) {
+    spelled += index === 0 ? "" : " and ";
+    spelled += `tier \`${tiers[index].tier}\` holding ${standingSpelling(tiers[index].value)}`;
+  }
+  if (tiers.length > 1) {
+    spelled += ` (the cross-tier read answered tier \`${one.beforeTier}\`)`;
+  }
+  return spelled;
+}
+function standingAt(instance, address) {
+  try {
+    return instance.read(address);
+  } catch (refused) {
+    return void 0;
+  }
+}
+function standingAtTier(instance, address, tier) {
+  try {
+    return { stood: true, value: instance.read(address, tier) };
+  } catch (refused) {
+    return { stood: false, value: void 0 };
+  }
+}
+function sameStanding(left, right) {
+  if (Object.is(left, right) === true) return true;
+  if (left === null || right === null) return false;
+  if (typeof left !== "object" || typeof right !== "object") return false;
+  const leftIsArray = Array.isArray(left);
+  if (leftIsArray !== Array.isArray(right)) return false;
+  if (leftIsArray === true) {
+    if (left.length !== right.length) return false;
+    for (let index = 0; index < left.length; index += 1) {
+      if (sameStanding(left[index], right[index]) === false) return false;
+    }
+    return true;
+  }
+  const keys = Object.keys(left);
+  if (keys.length !== Object.keys(right).length) return false;
+  for (let index = 0; index < keys.length; index += 1) {
+    const key = keys[index];
+    if (Object.hasOwn(right, key) === false) return false;
+    if (sameStanding(ownDataMember(left, key), ownDataMember(right, key)) === false) return false;
+  }
+  return true;
+}
+function ownDataMember(value, name) {
+  const descriptor = Object.getOwnPropertyDescriptor(value, name);
+  if (descriptor === void 0 || !Object.hasOwn(descriptor, "value")) return void 0;
+  return descriptor.value;
+}
+function reversalOutcome(instance, entry, address, value) {
+  const context = {
+    address: address.slice(),
+    tier: null,
+    value,
+    attempt: null,
+    op: null
+  };
+  try {
+    return externalCall(instance, () => entry.fn(context));
+  } catch (body) {
+    const carried = /* @__PURE__ */ Object.create(null);
+    carried.address = addressSpelling2(address);
+    carried.segments = refusalAddress(address);
+    carried.log = [];
+    const form = throwableForm(body);
+    const converted = bodyThrowRefusal(carried, body, false);
+    if (converted !== null && typeof converted === "object") THROWN_FORM.set(converted, form);
+    throw converted === null ? body : converted;
+  }
+}
+function reversalSaid(outcome) {
+  if (outcome === null || typeof outcome !== "object") return null;
+  const said = ownDataMember(outcome, "message");
+  return typeof said === "string" && said.length > 0 ? said : null;
+}
+function reversalRefusal(one, after, said, reversalId, undo, thrown, unsettled = false, spentAtAsked = true) {
+  const addon_ = withAddon();
+  const subject = addressSpelling2(one.address);
+  const status = thrown === null ? CONSTRAINT_PASS_REFUSED : BODY_THREW_STATUS;
+  let message = "";
+  if (typeof addon_.errorMessage === "function") {
+    const generated = addon_.errorMessage(status, subject, "constraints");
+    if (typeof generated === "string" && generated.length > 0) message = generated;
+  }
+  if (message === "") {
+    message = thrown === null ? "the reversal was refused by a constraint pass, the state it would leave is not one the registered constraints admit" : "the reversal was refused by a constraint body that threw, the state it would leave could not be judged";
+  }
+  if (unsettled === true) {
+    message = `${message} \u2014 this refusal is a RESTART BUDGET EXHAUSTION and NOT a constraint pair refusing a state: no pair refused the state the check was asking it for, a pair body acted inside the check at every restart, the budget of ${RESTART_LIMIT} restarts is spent and the check could not settle`;
+  }
+  const inner = thrown === null ? null : innerRefusalCarried(thrown);
+  if (inner !== null) {
+    const innerStatus = ownDataMember(inner, "status");
+    const innerSaid = ownDataMember(inner, "message");
+    message = `${message} \u2014 the value the constraint body threw does NOT cross as this refusal: it was ITSELF a refusal, ${JSON.stringify(innerStatus)} with the message ${boundedQuotation(innerSaid)}, and it crosses BESIDE this one under Symbol.for('provident-storeroom.inner-refusal') with its own log`;
+  }
+  let spelled;
+  if (unsettled === true) {
+    spelled = spentAtAsked === true ? `the constraint ${one.entry.id} could not be asked a state that would settle at ${addressSpelling2(one.address)}: the value there is ${standingSpelling(after)} \u2014 this pair was being asked when the restart budget ran out, it did not refuse anything, a pair body acted inside the check at every restart, the check was restarted ${RESTART_LIMIT} times and the budget is spent, so the check does not pass \u2014 ${undoSpelling(undo)}` : `no pair was being asked when the restart budget ran out at ${addressSpelling2(one.address)}: the value there is ${standingSpelling(after)} \u2014 a pair body acted inside the check without an ask in flight, the check was restarted ${RESTART_LIMIT} times and the budget is spent, so the check does not pass \u2014 ${undoSpelling(undo)}`;
+  } else if (thrown === null) {
+    spelled = `the constraint ${one.entry.id} refused the state the reversal left at ${addressSpelling2(one.address)}: the value there is ${standingSpelling(after)}` + (said === null ? "" : ` \u2014 ${said}`) + ` \u2014 ${undoSpelling(undo)}`;
+  } else {
+    const took = THROWN_FORM.get(thrown);
+    const form = typeof took === "string" ? took : throwableForm(thrown);
+    spelled = boundedEntryMessage(
+      `the constraint ${one.entry.id} THREW at the judgement of the state the reversal left at ${addressSpelling2(one.address)}: the value there is ${standingSpelling(after)} \u2014 the value it threw was `,
+      form,
+      ` \u2014 ${undoSpelling(undo)}`
+    );
+  }
+  const entry = {
+    // **⟶ AND THE `seq` IS GONE FROM THIS ENTRY TOO, 2026-10-28 — `D-65`: THE ARRAY INDEX IS THE POSITION.**
+    // `RCA-8(g)` ANNOTATE-BESIDE: the 2026-10-28 clause below stands as the reading of its own date and is read
+    // THROUGH this one; **it is RETIRED in its conclusion, not contradicted in its ground.** Its ground was
+    // RIGHT — the two copies of this entry disagreed while the member existed, and the declaration is not
+    // weakened to match an entry — **and the ruling removes the member that could disagree**: `seq`'s declared
+    // domain was *"the append ordinal, strictly increasing from `1` in array order"*, and **that ordinal IS the
+    // index**, so `1` here was the index of the only element of a one-entry list and never a second fact
+    // (`strata/decisions.md` · `D-65`, the architect: *"Drop it"*). **ONE ENTRY, FIVE MEMBERS, NO `seq`**: the
+    // position is this list's index and there is no copy of it to disagree with the journal's ordinal. No other
+    // member, no second entry and no sentence moves.
+    kind: "constraint-check",
+    id: one.entry.id,
+    // **⟶ AND THE ENTRY SAYS WHAT THE ACT DID, 2026-10-26 (`DEF-W`'s `(a)`) and 2026-10-27 (`D-41` item `2`)** —
+    // the refusal's own record, beside the state it refused, so a consumer that catches it knows whether the
+    // store stands again where the reversal found it (and is told plainly, and by address, where it does not).
+    // ONE ENTRY, FIVE MEMBERS: the sentence is this entry's, and no second log entry and no sixth member is
+    // minted.
+    message: spelled,
+    // **THE STORE'S OWN ECHO OF THE ID THE REVERSAL NAMED, OR `null`** — the entry's fifth member is always
+    // present and of the kernel's own domain (`kernel-surface.md §2.5` item 1: a `string | null`), never absent.
+    opId: typeof reversalId === "string" ? reversalId : null,
+    state: null
+  };
+  const log2 = [];
+  appendOwn2(log2, entry);
+  const crossed = packageRefusal({ status, message, log: refusalLog(log2), address: refusalAddress(one.address) });
+  if (inner !== null) {
+    Object.defineProperty(crossed, INNER_REFUSAL, {
+      value: inner,
+      writable: false,
+      enumerable: false,
+      configurable: true
+    });
+  }
+  return crossed;
+}
+function addressSpelling2(address) {
+  let spelled = "";
+  for (let position = 0; position < address.length; position += 1) {
+    spelled += position === 0 ? `${String(address[position])}` : `/${String(address[position])}`;
+  }
+  return spelled;
+}
+function standingSpelling(value) {
+  if (value === void 0) return "no value (the reversal left nothing at that address)";
+  try {
+    const spelled = JSON.stringify(value);
+    return typeof spelled === "string" ? spelled : "a value this judgement cannot spell";
+  } catch {
+    return "a value this judgement cannot spell";
+  }
+}
+
+// node_modules/@auspicion/provident-storeroom-js-wasm/index.mjs
+installKernelResolver(() => constraint_kernel_exports);
+installClassInstrument((value) => {
+  try {
+    structuredClone(value);
+    return false;
+  } catch {
+    return true;
+  }
+}, () => false);
+
 // src/shared/types.ts
 var FOUNDATION_GROUPS = [
   { id: "read", label: "read (get_rendered_html, get_markdown, list_targets, get_node_state, code.get, code.validate)" },
@@ -1344,11 +4176,11 @@ function createPaneDrag(backing, source2) {
     }
   };
   if (view !== null) {
-    const register = view.onWriteOutcome;
-    if (typeof register === "function") {
+    const register2 = view.onWriteOutcome;
+    if (typeof register2 === "function") {
       try {
         ;
-        register.call(view, reportReceipt);
+        register2.call(view, reportReceipt);
       } catch {
       }
     }
@@ -1384,10 +4216,10 @@ function createPaneDrag(backing, source2) {
     if (style === null || style === void 0) return null;
     if (typeof rect !== "function") return null;
     const set = style.setProperty;
-    const remove = style.removeProperty;
-    if (typeof set !== "function" || typeof remove !== "function") return null;
+    const remove2 = style.removeProperty;
+    if (typeof set !== "function" || typeof remove2 !== "function") return null;
     const write2 = set;
-    const erase = remove;
+    const erase = remove2;
     let prior = "";
     try {
       const read = style.getPropertyValue;
@@ -1440,7 +4272,7 @@ function createPaneDrag(backing, source2) {
       return withHeadFloor({ min: fallback.min, max: fallback.max }, floor);
     }
   };
-  const release = (gestureId, final, sink) => {
+  const release2 = (gestureId, final, sink) => {
     try {
       if (typeof final !== "number" || Number.isNaN(final)) return;
       const paneId = paneOfKey(gestureId);
@@ -1532,7 +4364,7 @@ function createPaneDrag(backing, source2) {
      *  STORED, never a policy clamped here (M-3). */
     boundsOf: (element, token) => readPaneBounds(element, token),
     move,
-    release,
+    release: release2,
     cancel: (gestureId) => endReading(gestureId),
     renderGhost
   };
