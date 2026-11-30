@@ -1,4 +1,4 @@
-# handover — 2026-11-30 (rev 64): under its 60-line ceiling; **`AN-36` is answered and `OWED-6` discharged — no item this unit named is open as work**
+# handover — 2026-11-30 (rev 65): under its 60-line ceiling; **`AN-25` is read as the rule it is, `AN-36` answered and `OWED-6` discharged — no item this unit named is open as work**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,191 passed / 2 skipped of 3,193 over 189 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,195 passed / 2 skipped of 3,197 over 190 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -42,7 +42,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
   census's inverse), `AN-39` CLOSED BY RULING (*accept user reorder*), `AN-42` DEFERRED until a roster row reads it; `AN-37` is `AL-6`/`AL-7`'s.
 - **Decisions**: the **harness cap is a GUIDELINE** (`D-329`); the **sink LANDED** (`D-330`); the **move's sources ALL LANDED** (`D-331`/`D-332`); the **group rule follows the
   registry** (`D-333`: `withRule`/`setGroupRule`, recomposed on a census change — `AN-43` closed); **`app-shell`'s L2 rev** (`D-316`) is that seat's.
-- **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`). **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
+- **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`). **`AN-25` IS READ AS THE RULE** (`D-346`, `CH-80`): a write never creates its parent, the ancestry is declared and repaired by constraints (measured in `tests/integration/central-data/ancestry.test.ts`), and no auto-create is owed; **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
 
 ## Three habits, and the next acts in order
 
@@ -55,5 +55,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1` is answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-345","why":"under its 60-line ceiling (rev 64): AN-36 answered, the readings refreshed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-346","why":"under its 60-line ceiling (rev 65): AN-25 read as the rule; the readings refreshed"}]}
 ```

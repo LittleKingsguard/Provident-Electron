@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-345","why":"D-326\u2026D-345: D-345 records the user's ruling - the constraint body crosses as a function-STRING and the owner compiles it at use"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-346","why":"D-326\u2026D-346: D-346 records the user's ruling - the ancestry is enforced by constraint repairs and a write never creates its parent"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6911,3 +6911,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT REJECTS, BY NAME.** A data shape plus an interpreter (a second evaluator beside `C-10`'s one name→function door); a second compiler in main (a fourth spelling of the same act); a body-less pair on the wire (the parse drops it today, and the ruling does not invent a "the host will supply it" spelling).
 
 **WHAT IT DOES NOT TOUCH.** The in-process form stays lawful and driven (`M-19(v)`); the record's six declarations, `order` and `tabsDeclaredRoots()` are unmoved; `S-20`'s stage paint is untouched; the store's surface and both packages are unmodified (`D-5`); and `M-29`'s parity is unchanged, because a tab template's constraint is the record's store's and lives main-side.
+
+## D-346 — A NESTED WRITE NEVER CREATES ITS PARENT; THE ANCESTRY A TREE NEEDS IS ENFORCED BY CONSTRAINT REPAIRS
+
+**Status:** ACTIVE · **Date:** 2026-11-30 · **Source (user, verbatim):** *"A nested write isn't supposed to create its parent, that's why the necessary ancestry tree should be enforced with constraint repairs"* — correcting `AN-25`'s disposition, which had carried auto-create as a conceivable feature request.
+
+**THE RULING.** The store's `AddressNotFound` — this surface's `parent-absent` — is **correct behaviour and not a gap**: a write never creates its parent. The ancestry a tree needs is an **invariant carried by constraints**, declared with the tree and repaired by them: a root stands because its owner's `*-must-stand` pair minted it at the construction's first ask, and a pair re-stands a root that a later act removed, inside that act's own commit. A write's only relation to the ancestry is to **require** it — and its refusal is the signal that the ancestry is **undeclared**, never a request for auto-create.
+
+**THE MECHANISM, MEASURED IN THIS TREE** (`tests/integration/central-data/ancestry.test.ts`, `ANC-1`…`ANC-4`; the real store, surface and view-record batch): `ANC-1` the pair's first ask stands `['panes']` with its declared record, and a nested write at `['panes','pane-inspector','width']` commits — `repaired:false`, `panes-must-stand` named in the `constraint-check`, and the root's member set unchanged, so **the write created nothing**; `ANC-2` over a store carrying no pair the same write refuses `parent-absent` and the root is still absent; `ANC-3` the store's `delete` of the root fires the pair, the repair stands the record again **inside that delete's commit** (`triggered` names it), and the next nested write lands; `ANC-4` an undeclared intermediate refuses and the store's sentence names the keys that do stand.
+
+**WHY THE REFUSAL IS THE RIGHT ANSWER.** A write that minted its parent would make every path self-authorising: a typo'd segment would create a branch, a module's address would silently acquire a container nobody declared, and the record's own `*-must-stand` families would be judging a tree they did not stand. `C-5`'s one-author-per-address rule is the same claim at the declaration layer.
+
+**WHAT IS NOT ADOPTED, BY NAME.** Auto-create (the store's or this surface's); a route-level "mint the ancestors on `AddressNotFound` and retry" (a second writer of the ancestry, and a journal bump nobody asked for); and a constraint that fires on a REFUSED write (the pass runs after the act lands, and the package's `pairAppliesAt` skips a pair whose parent does not resolve — `D-90`, `PIN-3`).
+
+**WHAT DOES NOT MOVE.** The surface's sentence (*"the parent of this address does not stand, and a write never creates one"*), the twelve reason words, the leaf-only `delete`, the packages (`D-5`), and the tab record's measured re-mint (`removed:false` with the record served again) — which is this rule's other witness and stays as it is.
