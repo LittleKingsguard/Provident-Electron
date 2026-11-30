@@ -1,10 +1,10 @@
 # L3 — `declaration-registry`: the file, the composition, the five queries and the consumers' re-grain
 
-- **Layer:** L3 · **Module:** `declaration-registry` · **Unit:** `modularity` (`U2`) · **Branch:** `main` · **Rev:** 2 — **THE CONSTRUCTION IS PER REALM, AND THE PROJECTION FROM A CARRIER IS ONE** (`ASM-DR-4`): rev 1's *"constructed once, at boot"* was main's sentence stated as the app's, so §1 re-grains it, §2 names each realm's inputs and the projection that keeps them from spelling one declaration two ways, and §5 and §6 carry the guardrail and the row. **Rev 1 was NEW**: `docs/L2/declaration-registry/interface.md` rev 1 fixes the module's cells; no page stated the structure, the signatures or the guardrails under them (`D-1`, brief §3)
+- **Layer:** L3 · **Module:** `declaration-registry` · **Unit:** `modularity` (`U2`) · **Branch:** `main` · **Rev:** 3 — **THE STATUS LINE IS CORRECTED: `S-6`'s L4 LANDED AT `CH-31`** (`D-46` kept the status as the reading it was): the registry, its unit battery `R-1`…`R-6`, `FOUNDATION_GROUPS` and `declarationsOf` are on the tree, so *"the L4 is OWED"* is history. Rev 2 was **THE CONSTRUCTION IS PER REALM, AND THE PROJECTION FROM A CARRIER IS ONE** (`ASM-DR-4`): rev 1's *"constructed once, at boot"* was main's sentence stated as the app's, so §1 re-grains it, §2 names each realm's inputs and the projection that keeps them from spelling one declaration two ways, and §5 and §6 carry the guardrail and the row. **Rev 1 was NEW**: `docs/L2/declaration-registry/interface.md` rev 1 fixes the module's cells; no page stated the structure, the signatures or the guardrails under them (`D-1`, brief §3)
 - **Ceiling:** 150 lines (class max); replaced, never appended (`D-1`, `D-2`) · **Citations:** a source cite names its site and never an offset (`D-41`)
 - **Inputs:** `docs/L2/declaration-registry/interface.md` rev 1 §1–§7; `docs/L1/modularity.md` rev 21 §3 `S-6`…`S-10`, §4 `C-4`/`C-9`/`C-11`, §6 `M-6`…`M-10`; `src/shared/view-shape.ts`, `src/shared/types.ts`, `src/renderer/secure-panels.ts` by site; `D-306`, `D-129`, `D-146`
 - **Write scope:** `docs/L3/declaration-registry/` (brief §3); `src/**` is read-only at this layer (`D-3`)
-- **Status:** DESIGN — `S-6`'s structure is below and its signatures are `signatures.md`; **the L4 is OWED**, and `OWED-4` fixes `S-6` and the consuming re-grains (`S-7`…`S-10`, `S-18`) to land in ONE sub-unit
+- **Status:** DESIGN — `S-6`'s structure is below and its signatures are `signatures.md`; **the L4 LANDED at `CH-31`**, and `OWED-4` fixes `S-6` and the consuming re-grains (`S-7`…`S-10`, `S-18`) to land in ONE sub-unit
 
 ## 1. The file, and the three things it holds
 
@@ -56,5 +56,5 @@
 - **No `tests/e2e/` row**: the registry's boundary is a function call in one process, so a booted bundle would measure the same five functions — `M-6`…`M-10` are the rows, and `M-18` is `renderer-wiring`'s.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"declaration-registry","writes":[{"path":"docs/L3/declaration-registry/design.md","d":"D-306","why":"\u00a76 \u2014 the integration battery is FILED (M-6b) and the map's planned marker removed"},{"path":"tests/integration/declaration-registry/composed.test.ts","d":"D-306","why":"M-6b FILED and green: the composition over two carriers, a foundation id refused by name, a consumer reading the registry, and the two realms' one projection","by":"L4"},{"path":"strata/modules.json","d":"D-306","why":"`declaration-registry`'s `planned` integration path removed: the battery is built (D-321)","by":"L4"}]}
+{"unit":"modularity","layer":"L3","module":"declaration-registry","writes":[{"path":"docs/L3/declaration-registry/design.md","d":"D-306","why":"rev 3 - the status line is corrected: S-6's L4 landed at CH-31"}]}
 ```

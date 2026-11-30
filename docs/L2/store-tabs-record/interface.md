@@ -1,6 +1,6 @@
 # L2 — `store-tabs-record`: the interface
 
-- **Layer:** L2 · **Unit:** `store-tabs-record` · **Branch:** `strata` (D-6) · **Rev:** 10 — **rev 10 adds ONE sentence to §1 — the root↔entries pair is `FH-2`'s, and this family is NOT `family-helper`'s object (`docs/L1/family-helper.md` §6, D-292) — and trades two histories and one clause for the room; no route, `reason`, address, tier, export or answer moves and §2 stands byte-for-byte**;
+- **Layer:** L2 · **Unit:** `store-tabs-record` · **Branch:** `strata` (D-6) · **Rev:** 11 — **THE TEMPLATE POINT IS STATED, AND THE RECORD DOES NOT MOVE FOR IT** (`S-19`; the rev `docs/L3/store-tabs-record/tab-template.md` §8 owed): a template-born tab is the record's **ROW**, seated by the OWNER's pass under the module's own key; **the six do not grow** for it, `order` stays the record's seat, and the module never writes `order`. Rev 10 was **rev 10 adds ONE sentence to §1 — the root↔entries pair is `FH-2`'s, and this family is NOT `family-helper`'s object (`docs/L1/family-helper.md` §6, D-292) — and trades two histories and one clause for the room; no route, `reason`, address, tier, export or answer moves and §2 stands byte-for-byte**;
   rev 9 moved nothing at the crossing (design rev 16's private-composer drop, D-155); rev 8 re-grained §2 and §5 to the CREATION as a WRITE at design rev 15 — each act judged against its OWN expectation, stated in §2 (D-157, D-156, D-83, D-70); rev 6 took §5's composer judgement (D-139, D-135, D-73); rev 5 the write paths after D-142, rev 4 the client role.
 - **Inputs:** `docs/L3/store-tabs-record/design.md` rev 16 §3–§8, §10 and §11; `docs/L1/focus-retirement.md` §2, §3 and §6 `E-11`; D-159 (the creation landing these clauses now state), D-158, D-157
   (the removal landing), D-156, D-155 (the composer judgement design §11 cuts one element out of), D-142 (the settled shape `(b)`, a transparent passthrough), D-136, D-141, D-140, D-137, D-129, D-103, D-105, D-101, D-94, D-83, D-76,
@@ -31,7 +31,7 @@ total — the id of the row reading active IS the shown tab, and a second spelli
 goes (D-76, D-140, D-142). **THE RECORD IS ONE ROOT AT ONE TIER**: `tabsDeclaredRoots` publishes `['tabs']`/`file` and nothing
 else, which admits a `file`-tier write there and refuses every other (§5, D-101) — **and that pair is MEASURED**: `FH-2`
 (`tests/integration/store-tabs-record/declared-entries.test.ts`) compares this one root against the delivery's one entry at it, while
-**the family is NOT `family-helper`'s object** and stays hand-spelled — no shared notion of a family, and this root deduplicated by construction rather than by six entries (`docs/L1/family-helper.md` §6, D-292).
+**the family is NOT `family-helper`'s object** and stays hand-spelled — no shared notion of a family, and this root deduplicated by construction rather than by six entries (`docs/L1/family-helper.md` §6, D-292). **AND A ROW MAY BE TEMPLATE-BORN** (`S-19`): a module's tab template is seated by the OWNER's pass — `standTabTemplates` — as a row under its own key, so nothing in this record's shape moves for it: `order` names it, the six judge it, and the module never writes `order` (`docs/L3/store-tabs-record/tab-template.md` §2; `ASM-TT-1`, `C-5`).
 
 ## 2. The bridge member and its four routes
 
@@ -83,7 +83,7 @@ a repair is the `repaired` member of §2 (D-70).
 `tabsConstraintDeclarations` exports SIX declarations, every one of them at `['tabs']`: `tabs-must-stand` (existence), then
 `order-names-its-tabs` (the seat every other judgement is seated from, and the record's MEMBERSHIP in BOTH directions — a seat naming a row the record does not hold and a row the seat does not name are ONE fault, one sentence and one repair, L3 design §4), then `exactly-one-active` (`TABS_CONSTRAINT_ID`), then
 `tab-has-title`, `tab-has-content` and `tab-has-lastActiveAt` (D-65, D-83). The boot batches them into the instance's
-construction; this module registers no second authority over any of them (D-65).
+construction; this module registers no second authority over any of them (D-65). **AND THE SIX DO NOT GROW FOR A TEMPLATE** (`S-19`): a template's own constraint is registered at ITS OWN key — `['tabs', <key>, …]` — and is never gathered into this batch, so `tabsConstraintDeclarations` still answers six and the boot's `constraints:` list is unmoved (`docs/L3/store-tabs-record/tab-template.md` §4).
 
 **AND `exactly-one-active`'S REPAIR ALREADY SETTLES A TWO-ACTIVE WRITE, WHICH IS WHAT MAKES D-142 A DELETION AND NOT A
 BUILD.** A value seating two active rows is normalised down to one inside the write's own commit: the survivor is the WRITTEN
@@ -143,7 +143,8 @@ LEG'S `['focus']` ROWS ARE THAT UNIT'S OWN L1 PASS** (`E-8`), and no battery of 
 
 ## 8. What this document does not decide
 
-The battery's rows — authored under `tests/integration/store-tabs-record/`, and moved at `D-159` by FOUR new rows, THREE
-re-grains and ONE routing, NAMED at `docs/L3/store-tabs-record/design.md` §12 — are LANDED and this document's diff scope is spent on them; rev 9's ONE outstanding item, the `S-9` re-grain of a stale `pending.md` citation (`D-155`), is the landing pass's, per
-D-36's `F-1` and D-3 — also the landing pass's diff scope, and the `§5.U` matrix's operator rows, which stay `PARKED` until a
-human is at the window (L1 §3). It does not decide the `['focus']` deletion's own sites either: one writer each, none this module's (§7, D-3).
+**THIS PAGE DOES NOT DECIDE THE TEMPLATE POINT**: its four members, its five refusals, the owner's `standTabTemplates` and `M-19`'s arms are `docs/L3/store-tabs-record/tab-template.md`'s (`S-19`), and what this page fixes for it is only that the record's six, its `order` seat and its `file` tier do not move. Nor the battery's rows (authored under `tests/integration/store-tabs-record/`, moved at `D-159`, and `design.md` §12's), the `§5.U` matrix's operator rows (PARKED until a human is at the window, L1 §3), or the `['focus']` deletion's own sites (§7, D-3) — one writer each, none this module's.
+
+```boundary-declared
+{"unit":"modularity","layer":"L2","module":"store-tabs-record","writes":[{"path":"docs/L2/store-tabs-record/interface.md","d":"D-306","why":"rev 11 - the template point stated: a template-born row, the six do not grow, order is the record\u2019s"}]}
+```
