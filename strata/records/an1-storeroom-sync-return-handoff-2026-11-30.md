@@ -1,8 +1,22 @@
 # `AN-1` — a synchronous main half's return is carried only when a sibling suspends: the all-synchronous arm installs no `returnedValues`
 
 - **To:** `provident-storeroom` (owner) · **Version read:** 2.1.1 (lock 2.1.1)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-30 · **Status:** OPEN — a behaviour question on ONE arm, with two candidate resolutions in §6; either closes it
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-30 · **Status:** **ANSWERED at `2.1.2`** (`D-348`) — **`(i)` PUBLISH THE SYNC VALUE**, landed as the Node arm's `settledAnswerSync`/`syncSettle` with no `Promise` built; the package's own docblocks name `D-208` / `AN-1`
 - **Authority in this tree:** `AN-1` (`strata/records/modularity-cleanup.md`), `C-2` (`docs/L1/modularity-rows.md` — the channel's five-arm envelope read off the receipt), `D-310` (the receipt's datum adopted), `D-311` (the channel is the writer, so the receipt is its own), `D-5` (a package finding is recorded, never patched)
+
+## ANSWER (2026-11-30, `2.1.2`) — `(i)` PUBLISH THE SYNC VALUE, WITH NO PROMISE BUILT
+
+**THE CHOICE.** The owner took **`(i)`**, and it is the shape §6 asked for, constraint included. `deliver` now hands the all-synchronous set to `syncSettle(invoked)`, which marks each non-thenable return `{status: 'fulfilled', value: returned}` in a local index loop — **no `Promise`, no `await`, no thenable, no scheduler** — and `settledAnswerSync` installs the same two data through the one `installSettled` the awaited arm uses. `returnedValues` therefore carries a synchronous body's value, and `failures` stays the frozen empty constant on that arm (a synchronous throw leaves `deliver` as a throw, so no rejection can be observed there).
+
+**THE THREE MEASUREMENTS NOW AGREE.** Re-run at `2.1.2`: one synchronous listener answers `{h-sync: {direct:true}}`; one async listener answers its own handle; and the two in one set answer both. The datum is **body-scoped at last**, and the request's §3 table becomes one rule.
+
+**THE PACKAGE'S OWN RECORD SAYS SO.** `returnedValues`' docblock gains the clause *"the all-synchronous arm carries its values from 2026-11-30 — `D-208` / `AN-1`"*, and reads the sentence this request §5 quoted (*"the same fact whether no settle ran at all or a settle found none"*) **through** it: the empty constant means *no body returned a value* and no longer means *no body suspended*. The owner's row is `D-208`.
+
+**THE ONE RESIDUAL, NAMED AND NOT OWED.** `Listener` is still declared `(address: Address) => void`: a body's return value remains outside the **declared** type while the runtime carries it. That is the same device `returnedValues` itself already had (a docblock rather than a typed member, because the member census lives outside the owner's write scope), and the docblock now says so at its own site. **It is a type-surface debt, not a behaviour gap**, and no row of this tree reads the type to decide what crosses.
+
+**WHAT CHANGED HERE.** The channel needed no code change: `readMap` already reads the map uniformly, so a main half's direct return now arrives as the `return` arm's data. `M-11` gained its SIXTH arm — a synchronous main half — and `ret`'s thenable became one spelling of two; `C-2`'s cell says both; `empty` is now the `undefined`-returner's silence exactly. The pins moved to `^2.1.2` on both packages, per the coupling rule.
+
+**THE ROW IS CLOSED.** `AN-1` → **ANSWERED at `2.1.2`**; the sweep condition fired (*"the channel's `return` arm may accept the sync form, and the row's thenable becomes one arm of two"*) and was taken in the same landing.
 
 ## 1. The need
 

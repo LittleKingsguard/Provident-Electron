@@ -35,21 +35,25 @@ import {
 } from '../harness/live-boot.js'
 
 // ---- the module this battery installs ---------------------------------------------------------------
-/** ONE address, FIVE declarations (`C-3`'s grain: a declaration is its handle, client-keyed here). Before `AN-23` the
- *  executor keyed its mains by ADDRESS, so five declarations here would have shared ONE main half; the fix keys them by
- *  the handle, which is what makes this fixture lawful. */
+/** ONE address, SIX declarations (`C-3`'s grain: a declaration is its handle, client-keyed here). Before `AN-23` the
+ *  executor keyed its mains by ADDRESS, so the declarations here would have shared ONE main half; the fix keys them by
+ *  the handle, which is what makes this fixture lawful. **THE SIXTH ARRIVED WITH `2.1.2`, WHICH ANSWERS `AN-1`**: a
+ *  SYNCHRONOUS main half's return now reaches `returnedValues`, so `ret` (suspending) and `sync` (direct) are the TWO
+ *  spellings of the same arm, and neither is the only one the store publishes. */
 const BATCH = 'matrix-batch'
 const BATCH_ADDRESS = ['matrix-batch']
 const BATCH_LOG = ['matrix-batch-log']
 const RET_MAIN = 'function () { return Promise.resolve({ ok: 1 }) }'
+const SYNC_MAIN = 'function () { return { ok: 2 } }'
 const EMPTY_MAIN = 'function () { return Promise.resolve(undefined) }'
 const THREW_MAIN = 'function () { throw new Error("matrix-batch-boom") }'
 const REFUSED_MAIN = 'function () { return Promise.resolve(function () { return "not-transport-safe" }) }'
-/** THE ENTRY: the five declarations, each main a LIVE function (the manifest's string is the declared spelling, the
+/** THE ENTRY: the six declarations, each main a LIVE function (the manifest's string is the declared spelling, the
  *  entry's function is the registered half — `activation.ts`'s own two spellings of one thing). */
 const BATCH_ENTRY = [
   'function (ctx) {',
   '  ctx.declare({ kind: "listener", address: ["matrix-batch"], main: function () { return Promise.resolve({ ok: 1 }) }, client: "ret" })',
+  '  ctx.declare({ kind: "listener", address: ["matrix-batch"], main: function () { return { ok: 2 } }, client: "sync" })',
   '  ctx.declare({ kind: "listener", address: ["matrix-batch"], client: "pass" })',
   '  ctx.declare({ kind: "listener", address: ["matrix-batch"], main: function () { return Promise.resolve(undefined) }, client: "empty" })',
   '  ctx.declare({ kind: "listener", address: ["matrix-batch"], main: function () { throw new Error("matrix-batch-boom") }, client: "threw" })',
@@ -68,6 +72,7 @@ const BATCH_CLIENT = [
   '  ctx.action("log", function () { return JSON.stringify(seen) })',
   '  ctx.graph({ parent: "app-surface", nodes: [{ type: "pre", css: { id: "matrix-batch-log-node" }, props: { id: "matrix-batch-log-node" }, content: "", handlers: [{ name: "log", event: "click" }] }] })',
   '  ctx.onDelivery("ret", record)',
+  '  ctx.onDelivery("sync", record)',
   '  ctx.onDelivery("pass", record)',
   '  ctx.onDelivery("empty", record)',
   '  ctx.onDelivery("threw", record)',
@@ -80,6 +85,7 @@ const batchSource = (): string => JSON.stringify({
   capabilities: {
     listeners: [
       { address: BATCH_ADDRESS, main: RET_MAIN, client: 'ret' },
+      { address: BATCH_ADDRESS, main: SYNC_MAIN, client: 'sync' },
       { address: BATCH_ADDRESS, client: 'pass' },
       { address: BATCH_ADDRESS, main: EMPTY_MAIN, client: 'empty' },
       { address: BATCH_ADDRESS, main: THREW_MAIN, client: 'threw' },
@@ -152,19 +158,19 @@ function client(): Client {
 }
 
 describe('module-channel — U3: the batch, measured at the app\'s own surface (docs/L1/modularity.md §6, C-2, D-320)', () => {
-  it('M-11 — ONE write turn is ONE message: five entries share one `turn`, and the five arms answer what `C-2` says', async () => {
+  it('M-11 — ONE write turn is ONE message: six entries share one `turn`, and the six arms answer what `C-2` says', async () => {
     const installed = await call(client(), 'module.install', { name: BATCH, version: '1.0.0', source: batchSource() })
     expect(installed.ok, `module.install answered as a throw rather than a value: ${installed.text}`).toBe(true)
     expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
 
-    // THE STIMULUS: ONE write at the address all five declarations watch. Every entry the turn fires belongs to it.
+    // THE STIMULUS: ONE write at the address all six declarations watch. Every entry the turn fires belongs to it.
     const written = await call(client(), 'provident.data.write', { path: [...BATCH_ADDRESS], value: { go: 1 }, tier: 'file' })
     expect(written.ok, `the stimulus write did not answer: ${written.text}`).toBe(true)
 
     // THE WITNESS IS THE MODULE'S OWN LOG, read through the module's own ACTION (`D-343`): the client half's
     // `ctx.store` is the renderer's second store, so the main-side `data.read` cannot see it; the action returns the
     // same JSON the client half writes, and `dispatch`'s `results` carries it.
-    const entries = await readNodeLog('matrix-batch-log-node', 5)
+    const entries = await readNodeLog('matrix-batch-log-node', 6)
     const rows = entries.map((entry) => asObject(entry)).filter((entry): entry is Record<string, unknown> => entry !== null)
     const turns = new Set(rows.map((row) => String(row['turn'])))
     expect(turns.size, `ONE delivery: every entry of the turn carries ONE turn, and this run saw ${JSON.stringify([...turns])}`).toBe(1)
@@ -172,18 +178,22 @@ describe('module-channel — U3: the batch, measured at the app\'s own surface (
     const byHandle = new Map(rows.map((row) => [String(row['listener']), row]))
     const entryFor = (name: string): Record<string, unknown> | undefined => byHandle.get(`module:${BATCH}#${name}`)
     expect([...byHandle.keys()].sort(), 'every entry names its OWN declaration\'s handle (`C-3`, `ASM-MC-7`)').toEqual(
-      ['empty', 'pass', 'refused', 'ret', 'threw'].map((name) => `module:${BATCH}#${name}`).sort(),
+      ['empty', 'pass', 'refused', 'ret', 'sync', 'threw'].map((name) => `module:${BATCH}#${name}`).sort(),
     )
 
-    // (1) THE `return` ARM: a SUSPENDING main half, its SETTLED value as the entry's data (`AN-1`'s upstream half is why
-    //     the arm suspends rather than returning synchronously).
+    // (1) THE `return` ARM, IN ITS TWO SPELLINGS (`AN-1` ANSWERED AT `2.1.2`): a SUSPENDING main half's settled value,
+    //     and a SYNCHRONOUS main half's direct return — both are `return`, and the store's own all-synchronous installer
+    //     is what carries the second (no `Promise` is built for it).
     expect(entryFor('ret')?.['outcome'], 'the suspending main half\'s settled value is a `return`').toBe('return')
     expect(asObject(entryFor('ret')?.['data'])?.['ok'], 'and the data IS that settled value').toBe(1)
+    expect(entryFor('sync')?.['outcome'], 'the SYNCHRONOUS main half\'s direct return is `return` too — `2.1.2`\'s answer').toBe('return')
+    expect(asObject(entryFor('sync')?.['data'])?.['ok'], 'and its data is the value the body returned, not a settled promise').toBe(2)
     // (2) THE `passthrough` ARM: no main half declared, and the entry carries the address the turn fired at.
     expect(entryFor('pass')?.['outcome'], 'a declaration with no main half is the passthrough arm').toBe('passthrough')
     expect(entryFor('pass')?.['address'], 'and it carries the WRITE\'s address').toEqual(BATCH_ADDRESS)
-    // (3) THE `empty` ARM: a main half that answers nothing.
-    expect(entryFor('empty')?.['outcome'], 'a main half that settles to nothing is `empty`, never `return` with undefined').toBe('empty')
+    // (3) THE `empty` ARM: a main half that RETURNS nothing — after `AN-1`'s answer this arm is the `undefined`-returner's
+    //     silence exactly, and never a synchronous value the store failed to carry.
+    expect(entryFor('empty')?.['outcome'], 'a main half that returns nothing is `empty`, never `return` with undefined').toBe('empty')
     // (4) THE `threw` ARM: contained and NAMED, and the batch carries on to the other four.
     expect(entryFor('threw')?.['outcome'], 'a main half\'s throw is contained as an entry arm').toBe('threw')
     expect(entryFor('threw')?.['refusal'], 'and it is REFUSED BY NAME').toBe('main-half-threw')
@@ -191,7 +201,7 @@ describe('module-channel — U3: the batch, measured at the app\'s own surface (
     expect(entryFor('refused')?.['outcome'], 'a value that cannot cross is `refused`, not `return`').toBe('refused')
     expect(entryFor('refused')?.['refusal'], 'and the refusal names the reason').toBe('not-transport-safe')
 
-    // AND THE BATCH WAS ONE: five entries, one turn, five distinct handles — the reading `D-320` says a module can take.
+    // AND THE BATCH WAS ONE: six entries, one turn, six distinct handles — the reading `D-320` says a module can take.
     expect(rows.every((row) => String(row['turn']) === String(rows[0]?.['turn'])), 'every entry came from the one message').toBe(true)
   }, ROW_MS)
 })

@@ -37,7 +37,7 @@ This page fixes **the realm arm's construction and nothing else**: one factory, 
 
 - **The surface** is `C-16`'s and `module-contract.ts`'s — fifteen members and nothing else; a member one host answers and the other refuses is `M-29`'s red by name, not a per-host contract.
 - **The write turn** is `module-channel`'s (`S-11`, `D-311`): the channel is the writer, the receipt is the channel's, and the seam only constructs what it writes through.
-- **The package's pin and its coupling** are `bundle-boot-seam`'s (`OWED-11`): the wasm sibling's pin tracks the `provident-storeroom` pin, and this tree adopted `2.1.1` with `D-344`; the figure is the review's and never this page's.
+- **The package's pin and its coupling** are `bundle-boot-seam`'s (`OWED-11`): the wasm sibling's pin tracks the `provident-storeroom` pin, and this tree adopted `2.1.2` with `D-348` (`2.1.2` answers `AN-1` on the Node arm); the figure is the review's and never this page's.
 
 ## 6. The battery
 
@@ -55,5 +55,5 @@ This page fixes **the realm arm's construction and nothing else**: one factory, 
 | The boundary is one store per host, enforced by the caller | the seam caching a singleton — rejected: a module or test could then smuggle a second authority |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"central-data","writes":[{"path":"docs/L2/central-data/realm.md","d":"D-343","why":"rev 4 - the renderer host constructs the store; the module client half's ctx.store is it"}]}
+{"unit":"modularity","layer":"L2","module":"central-data","writes":[{"path":"docs/L2/central-data/realm.md","d":"D-348","why":"the coupled pin statement moves to 2.1.2, the release that answers AN-1"}]}
 ```

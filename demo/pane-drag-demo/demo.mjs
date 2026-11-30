@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 66
-// @body-sha256 41a0dea41116fc3c390c50893fb1a6927d9733c96e8104d84d1d6933dc9d1e76
+// @body-sha256 7cc2af456a397159434776df6bb4cd15b4b188d6087b77b416a74cc0b45d7fc2
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -17,10 +17,10 @@
 // @source 2a563b0b631a0cbfadfb3ac1ef3c84c5b31cda6ed3f414cc1f5eb7ea8320d0bc node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/carrier.mjs
 // @source e17fe9833d7d33bfe7a96b6758952c594e6adcef1a6acb048c62e7a4565b5a6e node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-decision.mjs
 // @source 95b772fff50133531b98599f1222f55968320dd9fc88df229e1a32b5ac534aac node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-instrument.mjs
-// @source 23152f4ee4a1e82a49ae447fa34107c169b9861a144de55492690cd4fbc48869 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/constraints.mjs
-// @source 15690e281f7d4cd3573f92e3d7115b2e1db5b2889130587440da0f2829c552e6 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/delivery.mjs
+// @source 53e1fd5c83674228af5c6b590661cd4e1b7714bfb523a4285f1fc9b8a98f35bf node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/constraints.mjs
+// @source 825931af83324336782c91b8da6c756bf92943229d9bf942d9496cb93b6ceeb2 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/delivery.mjs
 // @source 90b9c2033004e9f73492d41ab600fd4cfce2432e06b89fa2bf14e463008ec87d node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/frame.mjs
-// @source 2c294eec3f40c100b88a73bdc66b2d94cda2d55d6185ebcc60c9a6e57d977cf9 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/instance.mjs
+// @source e4081027fb21c4a5a8c7e10d88a5fcb4f1cdf2262373eb9525c0b8d26a8c5b32 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/instance.mjs
 // @source a057359d539210e105c4e8356fc722713bf07371368a601e1f3ec2106ae39d9f node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-attempt.mjs
 // @source 59d5da8fbe552e4b80c517be4a3e7113c197770fef11e7c3e00f633e47923986 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-commit.mjs
 // @source 0e9bf1740c0eaa180738eb68f112c5f5198d4bef6960d308207a716c3fcfa5aa node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/kernel-foundations.mjs
@@ -30,7 +30,7 @@
 // @source e1170f22852c78b72ada308cf69292fb41f746dca306aff8429d1bfb7182f58d node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/refusal.mjs
 // @source db3f5fa36f940cd06c8a7ed72472e834a41f7fd0c76115e3e67ad3b95c4f89f4 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/state.mjs
 // @source da6aee7fd52496ca42c1df0f254fb024f7b5a17537e0b232bcf5ec802f5fa9a4 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding.js
-// @source 3fc283fe64e6993ffe2fb9ceb400d7c8ece8755560678c05427fb18ae681deba node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm
+// @source 83f58406f1276a1c0a198965bfb68079efc5f92130eb24ab6f0db3dd4a70ee02 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm
 // @source 75b6817e000498d6d9b5eb36d74def28d20202c5ce1af4ee155e2b99bfbe87fe node_modules/provident-ssr/dist/core/adapters.js
 // @source 4bd7c4c2528b8422835abd1ee4e3e51bab329691aac63d25e78933240d594f04 node_modules/provident-ssr/dist/core/body-runs.js
 // @source d399540bae257c5a3775132148d06867e9169265bfbd2eec98aee6504c7fa1bb node_modules/provident-ssr/dist/core/client.js
@@ -54,7 +54,7 @@
 // @source 24099326489f88d46e1a6c3073750e8ea2b15c4160d151e0953aef6c0805e93a node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source 9d15d192db2603630ebee6e192caf4d5b86533c1e17b72c25f6649f2dd9c0b99 package.json
+// @source a6763e8db3501b62865bd9408048c19079d4cc825b13d47ef16c42e8796152e8 package.json
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
@@ -3297,8 +3297,15 @@ function deliver(state, triggered, triggeringAddress, settlement) {
       break;
     }
   }
-  if (!thenable) return null;
+  if (!thenable) return syncSettle(invoked);
   return bodyFailures(invoked);
+}
+function syncSettle(invoked) {
+  const settled = [];
+  for (let i = 0; i < invoked.length; i += 1) {
+    appendOwn2(settled, { status: "fulfilled", value: invoked[i].returned });
+  }
+  return { failures: BODY_FAILURES_EMPTY, settled, invoked };
 }
 async function bodyFailures(invoked) {
   const answered = [];

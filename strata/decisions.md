@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-347","why":"D-326\u2026D-347: D-347 records 0.6.1 answering AN-2 (serialized docs are structure only, declared on the shipped surface) and the pin move"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-348","why":"D-326\u2026D-348: D-348 records 2.1.2 answering AN-1 (the all-synchronous installer) and the coupled pin move"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6937,3 +6937,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **AND THE ANSWER CORRECTS THIS UNIT'S OWN FILING IN THREE PLACES THAT MATTER** (all seven corrections are on the handoff's answer block and `AN-2`'s row): **the emitter is `nodeToLegacy`** (`translate.js:1037`), which `reverseTranslate` drives — `reverseTranslate` itself emits nothing; **only the legacy envelope admits a source-string body**, so "the document format admits both spellings" was false; and **the rule was declared at repo level** (`docs/specs/serialize.md` SER-H8) — the gap was the SHIPPED surface, which is what the request actually bought.
 
 **WHAT DOES NOT MOVE.** `D-317` **STANDS AND IS NOT RE-WEIGHABLE**: the answer is `(a)`, so the authored-document route is the answer's own recommendation rather than a workaround; no reverse emission moved, and the sweep condition is discharged unfired. The host's 30 authored handlers stay authored data in the composer, `exportSerialized` stays an export and never a load path, no `src/**` byte moves for the answer itself, and both packages remain unmodified (`D-5`).
+
+## D-348 — `2.1.2` ANSWERS `AN-1`: THE ALL-SYNCHRONOUS ARM INSTALLS `returnedValues`, AND THE RECEIPT'S DATUM IS BODY-SCOPED
+
+**Status:** ACTIVE · **Date:** 2026-11-30 · **Source:** the upstream `provident-storeroom` `2.1.2` patch answering this unit's `AN-1` filing (`D-208` upstream; the handoff `strata/records/an1-storeroom-sync-return-handoff-2026-11-30.md`), adopted on the user's report *"Fix published as 2.1.2"*.
+
+**THE ANSWER IS `(i)` PUBLISH THE SYNC VALUE, WITH THE CONSTRAINT THIS UNIT ASKED FOR KEPT.** `deliver` hands an all-synchronous delivered set to `syncSettle(invoked)`, which marks each non-thenable return `{status: 'fulfilled', value: returned}` in a local index loop — **no `Promise`, no `await`, no thenable, no scheduler** — and `settledAnswerSync` installs the same two data through the one `installSettled` the awaited arm uses. `failures` stays the frozen empty constant on that arm, because a synchronous throw leaves `deliver` as a throw. **So `PIN-6`'s no-suspension property is preserved and the datum is installed.**
+
+**AND THE THREE MEASUREMENTS NOW AGREE**, re-run at `2.1.2`: one synchronous listener answers its own handle; one async listener answers its own; the two in one set answer both. **The datum is BODY-scoped at last** — the defect this unit's filing actually named — and the package's own docblock says so, naming `D-208`/`AN-1` and reading the sentence *"the same fact whether no settle ran at all or a settle found none"* **through** the new clause.
+
+**THE ADOPTION.** Both packages move together to **`^2.1.2`** (lock `2.1.2`), per `OWED-11`'s coupling, with the carriers: `package.json`/lock, `tests/storeroom-surface.test.ts`'s `S-1.3`, `strata/brief.md` §2, the demo bundle, and the realm pages that state the coupled pin.
+
+**AND THIS TREE TOOK ITS OWN SWEEP.** The row's condition — *"the channel's `return` arm may accept the sync form, and the row's thenable becomes one arm of two"* — **fired and was taken in the same landing**: `M-11` gains a SIXTH arm, a synchronous main half whose entry answers `return` with the body's direct value, so both spellings are measured; **no channel code moved**, because `readMap` already reads the map uniformly; `C-2`'s cell states both; and `empty` narrows to the `undefined`-returner's silence exactly.
+
+**THE RESIDUAL IS A TYPE DEBT, NAMED AND NOT OWED.** `Listener` remains declared `(address: Address) => void` while the runtime carries a body's return. That is the same device `returnedValues` itself already had — a docblock rather than a typed member, because the member census sits outside the owner's write scope — and the docblock now declares it at its site. No row of this tree reads the type to decide what crosses.
+
+**WHAT DOES NOT MOVE.** The five-arm shape of `C-2` (a sixth listener is still one entry of five kinds), the channel's facade and writer, `D-311`'s read-the-receipt rule, the wasm arm (the change is the Node delivery), and both packages' files here (`D-5`: nothing under `node_modules` is edited).
