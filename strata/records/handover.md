@@ -1,4 +1,4 @@
-# handover — 2026-11-30 (rev 65): under its 60-line ceiling; **`AN-25` is read as the rule it is, `AN-36` answered and `OWED-6` discharged — no item this unit named is open as work**
+# handover — 2026-11-30 (rev 66): under its 60-line ceiling; **`AN-2`/`OWED-14` is filed upstream as a decision, `AN-25` read as the rule, `AN-36` answered and `OWED-6` discharged**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -42,7 +42,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
   census's inverse), `AN-39` CLOSED BY RULING (*accept user reorder*), `AN-42` DEFERRED until a roster row reads it; `AN-37` is `AL-6`/`AL-7`'s.
 - **Decisions**: the **harness cap is a GUIDELINE** (`D-329`); the **sink LANDED** (`D-330`); the **move's sources ALL LANDED** (`D-331`/`D-332`); the **group rule follows the
   registry** (`D-333`: `withRule`/`setGroupRule`, recomposed on a census change — `AN-43` closed); **`app-shell`'s L2 rev** (`D-316`) is that seat's.
-- **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`). **`AN-25` IS READ AS THE RULE** (`D-346`, `CH-80`): a write never creates its parent, the ancestry is declared and repaired by constraints (measured in `tests/integration/central-data/ancestry.test.ts`), and no auto-create is owed; **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
+- **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`). **`AN-2`/`OWED-14` IS FILED** (`CH-81`, 2026-11-30): `provident-ssr` is asked to decide what a document means by a node's behaviour (three candidates: keep + declare / emit a key for host-injected layers / emit nothing for that class + declare), document `strata/records/an2-ssr-handler-persistence-handoff-2026-11-30.md`; **no row here waits on it**, and `AN-1` stays recorded and unfiled. **`AN-25` IS READ AS THE RULE** (`D-346`, `CH-80`): a write never creates its parent, the ancestry is declared and repaired by constraints (measured in `tests/integration/central-data/ancestry.test.ts`), and no auto-create is owed; **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
 
 ## Three habits, and the next acts in order
 
@@ -55,5 +55,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1` is answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-346","why":"under its 60-line ceiling (rev 65): AN-25 read as the rule; the readings refreshed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-317","why":"under its 60-line ceiling (rev 66): AN-2/OWED-14 filed upstream; the readings stand"}]}
 ```
