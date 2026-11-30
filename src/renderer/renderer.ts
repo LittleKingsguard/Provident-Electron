@@ -2519,19 +2519,54 @@ function contributionKey(module: string, contribution: { readonly parent: string
   return `${module}\u0000${contribution.parent}\u0000${JSON.stringify(contribution.nodes)}`
 }
 
-/** THE ACTION HALF: each `ActionRecord.fn` into the live node's handler entry whose NAME is the record's, by one
- *  `state-slice` on `targetProp:'handlers'` per node. A name no node declares is installed nowhere (`C-10`). */
+/** **THE ACTION HALF, MODULE-SCOPED** (`AN-48`): each `ActionRecord.fn` is installed only on the nodes its OWN module
+ *  contributed, so two modules may use the same action name without shadowing each other. The node-to-module map is the
+ *  router's own contribution records (`ctx.graph`), keyed by the authored `css.id`/`props.id`; a node no module
+ *  contributed is left alone. The all-table call still re-applies every action after a composition re-load, and the
+ *  `installedModule` filter remains for a direct caller that wants one module's frame. */
+function contributionNodeIds(contribution: { readonly nodes: readonly unknown[] }): Set<string> {
+  const ids = new Set<string>()
+  const walk = (nodes: readonly unknown[]): void => {
+    for (const node of nodes) {
+      if (node === null || typeof node !== 'object') continue
+      const held = node as { readonly css?: { readonly id?: unknown }; readonly props?: { readonly id?: unknown }; readonly children?: unknown }
+      if (typeof held.css?.id === 'string') ids.add(held.css.id)
+      if (typeof held.props?.id === 'string') ids.add(held.props.id)
+      if (Array.isArray(held.children)) walk(held.children)
+    }
+  }
+  walk(contribution.nodes)
+  return ids
+}
+
 export function installModuleActions(runtime: Runtime, router: CapabilityRouter, installedModule?: string): number {
-  // ONE MODULE'S FRAME INSTALLS THAT MODULE'S CLOSURES (`AN-7`): the table is cumulative, so without the filter every new
-  // module re-applied every earlier module's closures — idempotent in effect, N−1 redundant writes in cost and a re-dirty
-  // per node. A caller that names no module (the tests' own two-argument form) still reads the whole table.
   const records = router.actions()
   const actions = installedModule === undefined ? records : records.filter((record) => record.module === installedModule)
   if (actions.length === 0) return 0
-  const byName = new Map<string, (ctx: never, ...args: unknown[]) => unknown>()
-  for (const record of actions) byName.set(record.name, record.fn)
+  const byModule = new Map<string, Map<string, (ctx: never, ...args: unknown[]) => unknown>>()
+  for (const record of actions) {
+    const held = byModule.get(record.module) ?? new Map<string, (ctx: never, ...args: unknown[]) => unknown>()
+    held.set(record.name, record.fn)
+    byModule.set(record.module, held)
+  }
+  const moduleOfNode = new Map<string, string>()
+  for (const contribution of router.contributions()) {
+    for (const id of contributionNodeIds(contribution.contribution)) {
+      if (!moduleOfNode.has(id)) moduleOfNode.set(id, contribution.module)
+    }
+  }
+  // **THE AUTHORED-NODE ARM, KEPT AND NAMED** (`RW-M1`): a module's action also targets an AUTHORED node whose handler
+  // name matches, and that node has no contributing module. The all-name map is the original last-wins form; two modules
+  // sharing a name on ONE authored node still shadow each other — `AN-48`'s residual, which no node owner can resolve.
+  const allByName = new Map<string, (ctx: never, ...args: unknown[]) => unknown>()
+  for (const record of actions) allByName.set(record.name, record.fn)
   let installed = 0
   for (const node of runtime.listTargets().nodes) {
+    const id = typeof node.cssId === 'string' ? node.cssId : typeof node.propsId === 'string' ? node.propsId : null
+    if (id === null) continue
+    const owner = moduleOfNode.get(id)
+    const byName = owner !== undefined ? byModule.get(owner) : allByName
+    if (byName === undefined) continue
     const matched = node.handlers.filter((handler) => handler.name !== undefined && byName.has(handler.name))
     if (matched.length === 0) continue
     const value = node.handlers.map((handler) => {

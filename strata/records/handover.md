@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 58): under its 60-line ceiling; **the app-layout rows are green, the realm seam/parity are withdrawn to `FR-1`, and the handoff document is filed**
+# handover — 2026-11-29 (rev 59): under its 60-line ceiling; **the app-layout rows are green, the realm seam/parity are withdrawn to `FR-1`, and the handoff document is filed**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the module action install's name collision (`AN-48`: two modules sharing an action name shadow each other; the fix is module-scoped), the package's `AN-47` namespace return, and whatever the next unit opens. **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
+**Next, in order:** the package's `AN-47` namespace return (upstream), the authored-node action-name residual (`AN-48`'s closed half leaves it named), and whatever the next unit opens. **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
 The seven sub-units are closed; `FR-1` is answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-343","why":"under its 60-line ceiling (rev 58): the renderer's second store; AN-47/AN-48 named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-343","why":"under its 60-line ceiling (rev 59): the module-scoped action install (CH-74); AN-47 and the authored residual named"}]}
 ```
