@@ -26,6 +26,7 @@ import { types } from 'node:util'
 
 import { storeCreate } from 'provident-storeroom'
 import type { TriggerPair } from 'provident-storeroom'
+import { compileSource } from '../modules/activation.js'
 import { TABS_LANDING_ENTRY_ID } from '../../shared/tabs-landing.js'
 import type { TabTemplateDeclaration, TabsRecordRow } from '../../shared/types.js'
 
@@ -1550,12 +1551,30 @@ export function standTabTemplates(
       seated.push(template.key)
     }
     if (template.constraint !== undefined) {
-      try {
-        store.addConstraint({ address: template.constraint.address, id: template.constraint.id }, template.constraint.constraint as never)
-        registered += 1
-      } catch (error) {
-        // A REFUSED REGISTRATION IS THE STORE'S AND IS NOT RE-WORDED: the key still stands, and the sentence travels.
-        constraintRefusals.push({ subject: template.key, reason: error instanceof Error ? error.message : String(error) })
+      // **THE BODY'S TWO LAWFUL SPELLINGS** (`AN-36`, `D-345`): a LIVE FUNCTION from an in-process caller, or a
+      // FUNCTION-STRING that crossed a manifest — compiled here, at use, because the census is persisted JSON and a
+      // compiled closure cannot ride it. The compile site is module-system's one main-side compiler and no second one
+      // exists. **ANY OTHER VALUE IS REFUSED BY NAME AND CONTAINED** (`D-105`): the key still stands, the sentence travels.
+      const spelled: unknown = template.constraint.constraint
+      let body: ((context: never) => unknown) | null = null
+      if (typeof spelled === 'function') body = spelled as (context: never) => unknown
+      else if (typeof spelled === 'string' && spelled !== '') {
+        try {
+          body = compileSource(spelled) as (context: never) => unknown
+        } catch (error) {
+          constraintRefusals.push({ subject: template.key, reason: `template-constraint-unresolved: ${error instanceof Error ? error.message : String(error)}` })
+        }
+      } else {
+        constraintRefusals.push({ subject: template.key, reason: `template-constraint-unresolved: the body is ${spelled === undefined ? 'absent' : typeof spelled}` })
+      }
+      if (body !== null) {
+        try {
+          store.addConstraint({ address: template.constraint.address, id: template.constraint.id }, body as never)
+          registered += 1
+        } catch (error) {
+          // A REFUSED REGISTRATION IS THE STORE'S AND IS NOT RE-WORDED: the key still stands, and the sentence travels.
+          constraintRefusals.push({ subject: template.key, reason: error instanceof Error ? error.message : String(error) })
+        }
       }
     }
   }

@@ -281,7 +281,9 @@ export interface TabTemplateDeclaration {
    *  `['tabs', 'order']` is the record's leaf (`C-5`), so the record's own owner appends the key (`ASM-TT-1`). */
   readonly key: string
   /** An `S-1` declaration PLACED on the key: `{address, id, constraint}` at an address UNDER `['tabs', <key>]` and nowhere
-   *  else. A pair at `TABS_RECORD_ADDRESS` is the record's and is refused by name. */
+   *  else. A pair at `TABS_RECORD_ADDRESS` is the record's and is refused by name. **THE BODY CROSSES AS A FUNCTION-STRING**
+   *  (`AN-36`, `D-345`): the owner compiles it at admission, and a body that is neither a function nor a compilable string
+   *  is refused `template-constraint-unresolved` while the key stands. */
   readonly constraint?: PaneConstraintDeclaration
   /** A SUBSCRIPTION at the crossing's own `['tabs']` — a subscriber adds no registration and no inverse (`C-5`). */
   readonly listener?: ModuleListenerDeclaration
@@ -316,7 +318,13 @@ export interface PaneDeclaration {
   readonly listeners?: readonly ModuleListenerDeclaration[]
 }
 
-/** The store's constraint pair, by reference and not by a second spelling: the ONE construction adopts a list of these. */
+/** The store's constraint pair, by reference and not by a second spelling: the ONE construction adopts a list of these.
+ *  **THE BODY HAS TWO LAWFUL SPELLINGS AND THEY ARE THE TWO HALVES OF ONE WIRE** (`AN-36`; `S-19`'s grammar rev,
+ *  `D-345`): a **live function** where the caller is in-process, and a **function-STRING** where the declaration crossed
+ *  a manifest — which is JSON and can carry no closure. The string is compiled at USE, by the main realm's one compiler
+ *  (`src/main/modules/activation.ts`'s `compileSource`, the same one `entry` and a listener's `main` come through), and
+ *  **no other value is lawful**: a data shape is refused by name at the registering pass, because the store's own domain
+ *  at its second argument is a function (`Constraint`) and nothing else. */
 export interface PaneConstraintDeclaration {
   readonly address: readonly (string | number)[]
   readonly id: string

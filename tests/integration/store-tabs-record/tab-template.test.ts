@@ -140,4 +140,42 @@ describe('store-tabs-record · the tab-template point (`S-19`, `C-5`)', () => {
     expect(again.registered, 'and registers nothing twice').toBe(1)
     expect((store.read(TABS_RECORD_ADDRESS, 'file') as unknown as { order?: string[] }).order, 'the order is unmoved by the second pass').toEqual([...(before.order ?? []), 'fixture-tab'])
   })
+
+  it('M-19(vi) · THE BODY CROSSES AS A FUNCTION-STRING AND THE OWNER COMPILES IT — a data body is refused by name, and the key still stands', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'provident-tab-body-'))
+    dirs.push(dir)
+    const store = createProfileStore({
+      filePath: join(dir, 'provident-profile.json'),
+      constraints: tabsConstraintDeclarations(() => null).map((entry) => ({ address: entry.address, id: entry.id, constraint: entry.constraint })) as never,
+      listeners: [],
+    })
+    // **THE WIRE'S OWN SPELLING** (`AN-36`, `S-19`'s grammar rev, `D-345`): a manifest is JSON and carries no closure, so
+    // the body arrives as source text and the owner compiles it at admission through the main realm's ONE compiler.
+    const wire = (key: string, body: unknown) => ({
+      key,
+      label: key,
+      target: `${key}-content`,
+      constraint: { address: ['tabs', key, 'label'] as (string | number)[], id: `${key}-label`, constraint: body },
+      stage: 'fixture-stage',
+    })
+    const answer = standTabTemplates(store as never, [wire('compiled-tab', '() => true')])
+    expect(answer.refused, 'a compiled body admits the template whole').toEqual([])
+    expect(answer.registered, 'and the store took the compiled function as its Constraint').toBe(1)
+    expect(answer.constraintRefusals, 'with no registration refused').toEqual([])
+    // A DATA BODY IS NOT A CONSTRAINT AND CAN NEVER COMPILE — refused by name, contained, and the key stands.
+    const data = standTabTemplates(store as never, [wire('data-tab', { kind: 'string' })])
+    expect(data.registered, 'a data body registers nothing').toBe(0)
+    expect(data.constraintRefusals, 'and the refusal names the rule and its subject').toHaveLength(1)
+    expect(data.constraintRefusals[0]?.subject).toBe('data-tab')
+    expect(data.constraintRefusals[0]?.reason, 'the rule is named in the sentence').toContain('template-constraint-unresolved')
+    expect(data.seated, 'the tab itself still stands — a key is not lost to a bad body').toEqual(['data-tab'])
+    // A STRING THAT COMPILES TO A NON-FUNCTION, AND ONE THAT WILL NOT COMPILE AT ALL, ARE THE SAME REFUSAL — and neither
+    // throws out of the owner's pass (`D-105`).
+    const nonFunction = standTabTemplates(store as never, [wire('literal-tab', '42')])
+    expect(nonFunction.registered).toBe(0)
+    expect(nonFunction.constraintRefusals[0]?.reason).toContain('template-constraint-unresolved')
+    const unparseable = standTabTemplates(store as never, [wire('broken-tab', '() =>')])
+    expect(unparseable.registered).toBe(0)
+    expect(unparseable.constraintRefusals[0]?.reason).toContain('template-constraint-unresolved')
+  })
 })

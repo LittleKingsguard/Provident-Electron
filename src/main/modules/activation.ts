@@ -66,7 +66,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
         compiled = spelled as (address: readonly string[]) => unknown
       } else if (typeof spelled === 'string' && spelled !== '') {
         try {
-          compiled = compileHalf(spelled) as (address: readonly string[]) => unknown
+          compiled = compileSource(spelled) as (address: readonly string[]) => unknown
         } catch (error) {
           state.refusal ??= refusal('entry-malformed', key, message(error))
         }
@@ -92,7 +92,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
   if (typeof entry === 'string' && entry !== '') {
     let run: (passed: MainHalfCtx) => unknown
     try {
-      run = compileHalf(entry) as (passed: MainHalfCtx) => unknown
+      run = compileSource(entry) as (passed: MainHalfCtx) => unknown
     } catch (error) {
       return { ok: false, reason: 'entry-malformed', subject: message(error) }
     }
@@ -205,10 +205,15 @@ function bindable(body: (address: readonly string[]) => unknown): Listener {
   return ((address: Address) => body(address as readonly string[])) as Listener
 }
 
-/** A function-STRING compiled in the main realm — a half that will not compile is `entry-malformed`. */
-function compileHalf(source: string): (passed: never) => unknown {
+/** **THE MAIN REALM'S ONE COMPILER FOR CODE THAT ARRIVES AS SOURCE TEXT** (`D-345`, `AN-36`): a module's `entry`, a
+ *  listener declaration's `main` half and — since `S-19`'s grammar rev — a constraint body that crossed as a
+ *  function-STRING all come through here, so a fourth spelling would be a second compiler and a review's red. A source
+ *  that will not compile, or that compiles to something other than a function, THROWS: the caller names the refusal
+ *  (`entry-malformed` at activation, `template-constraint-unresolved` at the tab-template owner's pass) and never
+ *  re-words this sentence. */
+export function compileSource(source: string): (passed: never) => unknown {
   const factory: unknown = new Function(`"use strict"; return (${source});`)()
-  if (typeof factory !== 'function') throw new Error('the delivered half is not a function')
+  if (typeof factory !== 'function') throw new Error('the delivered source is not a function')
   return factory as (...args: never[]) => unknown
 }
 

@@ -892,6 +892,11 @@ async function main(): Promise<void> {
       console.error(`[provident-main] tab template: '${refusal.subject}' refused — ${refusal.reason}`)
     }
     if (templates.seated.length > 0) console.error(`[provident-main] tab template: seated ${templates.seated.join(', ')}`)
+    // **A REFUSED REGISTRATION IS LOGGED TOO** (`D-105`, `D-345`): the key stands, so silence here would be a tab whose
+    // constraint never armed and nobody named it. The reason is the store's own sentence, or the compiler's.
+    for (const refusal of templates.constraintRefusals) {
+      console.error(`[provident-main] tab template: '${refusal.subject}' constraint refused — ${refusal.reason}`)
+    }
   }
   const viewStand = viewSurface.standMissingFamilies()
   for (const [family, answer] of [['panes', viewStand.panes], ['zones', viewStand.zones]] as const) {

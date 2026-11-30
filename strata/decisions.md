@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-344: ... and D-344 (2.1.1 answers AN-47; initSync returns a plain data object; the seam's copy is removed)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-345","why":"D-326\u2026D-345: D-345 records the user's ruling - the constraint body crosses as a function-STRING and the owner compiles it at use"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6895,3 +6895,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **AND `disabled` MEANS WITHDRAWN.** The toggle now writes the census row AND moves the executor: disabling is `modulePort.deactivate(name)`, re-enabling is an `install` from the row's own source — one activation path and its inverse. `status().loaded` already said so; this makes the live set agree with it at the toggle's own instant.
 
 **WHAT IT REPLACES, AND WHAT IT DOES NOT.** It replaces `syncModuleRouter`, the retired line that re-synced a second ROUTER table: the published dynamic half IS the executor's `activations()`, so one announcement is enough and no table is minted. It does not touch the gate: groups and the exclusion stay the invocation turn's, and `invoke` still reads the standing record at the turn, so a withdrawn name refuses by value. `M-29` measures the announcement, the lawful no-sink host and the contained throw.
+
+## D-345 — `AN-36` ANSWERED: A CONSTRAINT'S BODY CROSSES AS A FUNCTION-STRING, AND THE OWNER COMPILES IT AT USE
+
+**Status:** ACTIVE · **Date:** 2026-11-30 · **Source (user, verbatim):** *"Proceed with body as function-string"* — the second of the two shapes `AN-36` named, chosen over the body-as-a-NAME shape.
+
+**THE RULING.** A tab template's `constraint` member keeps the store's own pair `{address, id, constraint}`, and its BODY has **two lawful spellings**: a **live function** where the caller is in-process, and a **function-STRING** where the declaration crossed a manifest — which is JSON and carries no closure. The owner's pass compiles the string **at use** (`standTabTemplates`), because the census is persisted JSON and a compiled closure cannot ride it. **NO OTHER VALUE IS LAWFUL**: a data shape is never compilable and is refused by name.
+
+**WHY A STRING AND NOT A NAME.** A NAME would need a table the wire's body could resolve against, which does not exist: the main-half ctx is `{store, declare, tool, log}` and its `store.addConstraint` is a `reentrant-call` refusal (the channel owns every write turn), so a module publishes no body to name. The function-STRING is the door the corpus already uses twice — `entry` and a listener's `main` — and it adds **no new ctx member, no name namespace and no admission rule**.
+
+**THE ONE COMPILER.** `src/main/modules/activation.ts`'s private `compileHalf` is **exported as `compileSource`**: one main-side compile site for `entry`, a listener's `main` and now a wire constraint body. A source that will not parse, or that compiles to a non-function, THROWS; the caller names the refusal (`entry-malformed` at activation, `template-constraint-unresolved` at the tab-template owner's pass). The renderer's own client-code compiler is S-20's and is not this door.
+
+**A REFUSED BODY IS A VALUE AND THE KEY STANDS** (`D-105`, `ASM-TT-2`'s compound read as the tab's own): `standTabTemplates` answers the refusal in `constraintRefusals` with the rule named, the store's sentence never re-worded, and `main.ts` **logs it** rather than holding it silently — the one observability gap the ruling closes.
+
+**WHAT IT REJECTS, BY NAME.** A data shape plus an interpreter (a second evaluator beside `C-10`'s one name→function door); a second compiler in main (a fourth spelling of the same act); a body-less pair on the wire (the parse drops it today, and the ruling does not invent a "the host will supply it" spelling).
+
+**WHAT IT DOES NOT TOUCH.** The in-process form stays lawful and driven (`M-19(v)`); the record's six declarations, `order` and `tabsDeclaredRoots()` are unmoved; `S-20`'s stage paint is untouched; the store's surface and both packages are unmodified (`D-5`); and `M-29`'s parity is unchanged, because a tab template's constraint is the record's store's and lives main-side.
