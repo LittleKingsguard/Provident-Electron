@@ -1,4 +1,4 @@
-# handover — 2026-11-30 (rev 66): under its 60-line ceiling; **`AN-2`/`OWED-14` is filed upstream as a decision, `AN-25` read as the rule, `AN-36` answered and `OWED-6` discharged**
+# handover — 2026-11-30 (rev 67): under its 60-line ceiling; **`0.6.1` answers `AN-2` (keep + declare), and no item this unit named is open as work**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -6,7 +6,7 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
-count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.1.1`, lock 2.1.1; `@auspicion/provident-storeroom-js-wasm ^2.1.1`, lock 2.1.1**; `provident-ssr ^0.6.0`), coupled at `2.1.1`; the demo bundle is regenerated (`D-118`).
+count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.1.1`, lock 2.1.1; `@auspicion/provident-storeroom-js-wasm ^2.1.1`, lock 2.1.1**; `provident-ssr ^0.6.1`), coupled at `2.1.1`; the demo bundle is regenerated (`D-118`).
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
@@ -42,7 +42,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
   census's inverse), `AN-39` CLOSED BY RULING (*accept user reorder*), `AN-42` DEFERRED until a roster row reads it; `AN-37` is `AL-6`/`AL-7`'s.
 - **Decisions**: the **harness cap is a GUIDELINE** (`D-329`); the **sink LANDED** (`D-330`); the **move's sources ALL LANDED** (`D-331`/`D-332`); the **group rule follows the
   registry** (`D-333`: `withRule`/`setGroupRule`, recomposed on a census change — `AN-43` closed); **`app-shell`'s L2 rev** (`D-316`) is that seat's.
-- **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`). **`AN-2`/`OWED-14` IS FILED** (`CH-81`, 2026-11-30): `provident-ssr` is asked to decide what a document means by a node's behaviour (three candidates: keep + declare / emit a key for host-injected layers / emit nothing for that class + declare), document `strata/records/an2-ssr-handler-persistence-handoff-2026-11-30.md`; **no row here waits on it**, and `AN-1` stays recorded and unfiled. **`AN-25` IS READ AS THE RULE** (`D-346`, `CH-80`): a write never creates its parent, the ancestry is declared and repaired by constraints (measured in `tests/integration/central-data/ancestry.test.ts`), and no auto-create is owed; **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
+- **Cleanup**: `AN-15`/`AN-16` (two splits, one blank line), `AN-25` (a nested write creates no parent), `AN-1`/`AN-2` (upstream facts, at the next pin), and the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`). **`AN-2` IS ANSWERED AT `0.6.1`** (`D-347`, `CH-82`): `(a)` keep + declare on the SHIPPED surface (the d.ts and README say a serialized node carries no `handlers` for any class; `parseNodeState` ignores an injected key; the legacy reverse is the only behaviour-bearing direction), and **`D-317` stands and is not re-weighable**. The answer corrected three of our premises (the emitter is `nodeToLegacy`; no authored handler round-trips through the serialized format; the repo-level rule existed and the shipped surface was the gap). **`AN-1` stays recorded and unfiled.** **`AN-25` IS READ AS THE RULE** (`D-346`, `CH-80`): a write never creates its parent, the ancestry is declared and repaired by constraints (measured in `tests/integration/central-data/ancestry.test.ts`), and no auto-create is owed; **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
 
 ## Three habits, and the next acts in order
 
@@ -52,8 +52,8 @@ tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → rep
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
 **Next, in order:** the upstream pins, and whatever the next unit opens — **no in-tree work of this unit is open**. **`AN-47` is answered; `AN-48` is fully closed; `AN-36` is answered by the grammar rev; the renderer's second store and the main profile store stand on their two hosts.** **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
-The seven sub-units are closed; `FR-1` is answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
+The seven sub-units are closed; `FR-1` and `AN-2` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-317","why":"under its 60-line ceiling (rev 66): AN-2/OWED-14 filed upstream; the readings stand"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-347","why":"under its 60-line ceiling (rev 67): 0.6.1 answers AN-2; the pins and readings refreshed"}]}
 ```

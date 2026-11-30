@@ -1,8 +1,28 @@
 # `AN-2` — `serializeNode` emits no `handlers`, and `reverseTranslate` emits them as source: the persistence contract for behaviour
 
 - **To:** `provident-ssr` (owner) · **Version read:** 0.6.0 (lock 0.6.0)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-30 · **Status:** OPEN — an owner DECISION, not a defect report; three candidate resolutions are named in §6 and any of them closes it
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-30 · **Status:** **ANSWERED at `0.6.1`** (`D-347`) — **`(a)` KEEP + DECLARE**, landed on the SHIPPED surface (`dist/core/serialize.d.ts` + `README.md`) and in `parseNodeState`'s ignore rule; the owner's decision row is `SERIALIZED-DOC-CARRIES-NO-BEHAVIOUR` and the gate record is `docs/specs/handoffs-review-12.md`. The answer also CORRECTS seven premises of this document, three of them materially — see the answer block immediately below
 - **Authority in this tree:** `D-317` (the serializer round-trip was measured to drop every authored handler, and the authored-document route was adopted instead), `OWED-14` (`docs/L1/modularity.md` §7), `AN-2` (`strata/records/modularity-cleanup.md`), `H-2` (WITHDRAWN — its premise that a closure cannot ride the graph is false), `C-10` (the host's name→function table), `D-5` (a package finding is recorded, never patched)
+
+## ANSWER (2026-11-30, `0.6.1`) — `(a)` KEEP + DECLARE, on the shipped surface
+
+**THE CHOICE.** The owner took **`(a)` keep + declare**, widened from `docs/` to the *shipped* surface, which is the part of this request that was real: `dist/core/serialize.d.ts`'s `RenderNodeState` now carries the declaration, `README.md`'s serialized-document row repeats it, and `parseNodeState` **ignores an injected `handlers` key rather than seeding it** (a whitelist, so a hand-written document cannot introduce behaviour). The shipped sentence: *a `SerializedRenderDoc` carries structure only — no node state carries `handlers` (no body, name or source) for any handler class; a restore yields a graph whose behaviour the host re-supplies in-process by name; behaviour round-trip is a property of the LEGACY reverse direction alone.* **`(b)` was rejected** (emit is trivial, load is not: a shipped `handlers` key is ignored by the parse while `node.ts` would seed it, and reverse flattens base and non-seam layers with no provenance), and **`(c)`'s class claim was rejected** (authored handlers do not round-trip through the serialized format at all; the authored/injected split exists **only in reverse**).
+
+**THE ANSWER CORRECTS SEVEN PREMISES OF THIS DOCUMENT** (`docs/specs/handoffs-review-12.md` §2, kept here because this document is the record; the body above stands as filed and is read through this block):
+
+| # | As filed | Correction |
+|---|---|---|
+| A-1 | *"not declared where a caller can read it"* (§5, §8) | **PARTLY FALSE**: declared at repo level (`docs/specs/serialize.md` SER-H8); the **shipped** surface was the gap |
+| A-2 | *"`reverseTranslate` … emits `handlers`"* (§2) | **MISATTRIBUTED**: the emission is **`nodeToLegacy`**'s (`dist/core/translate.js:1037`), which `reverseTranslate` (`:1315`) drives; `reverseTranslate` itself emits nothing |
+| A-3 | *"the DOCUMENT format admits both spellings"* (§2) | **FALSE**: only the LEGACY envelope admits a string body; the serialized document has no behaviour slot |
+| A-4 | *"an `originLayer` node is reverse-excluded outright"* (§2, §7) | **IMPRECISE**: it is a child-REF filter with a `preserveByReversal` override; only `runtimeMinted` is unconditional |
+| A-5 | *"(c) authored handlers … DO round-trip"* (§6) | **FALSE**: authored handlers do not round-trip through the serialized format; they round-trip only through the legacy direction |
+| A-6 | *"the same reading its children filter takes"* (§5) | **FALSE**: `serializeNode` has **no origin filter on the node itself**; only the child refs are filtered |
+| A-7 | *"re-loads a graph that renders and dispatches nothing"* (§3) | **IMPRECISE**: it RENDERS; dispatch finds no bodies — and the `handler-body-missing` warn is translate-time only, so that route is silent |
+
+**WHAT IT MEANS IN THIS TREE.** `D-317` **stands and is not re-weighable**: the answer is `(a)`, so the authored-document route is the answer's own recommendation rather than a workaround. The host's 30 authored handlers remain authored data in the composer; `exportSerialized` remains an export (`provident.export`), never a load path; and the sweep condition this document's §7 named is **DISCHARGED** — no reverse emission moved, and none is proposed. The one shipped behaviour change (`parseNodeState` ignoring an injected `handlers` key) touches nothing here: this host never hands a serialized document a `handlers` key, and its composition loads the AUTHORED legacy envelope.
+
+**THE ROW IS CLOSED.** `AN-2` → **ANSWERED at `0.6.1`**; `OWED-14` → answered; the pin moves to `^0.6.1` with its carriers.
 
 ## 1. The need
 

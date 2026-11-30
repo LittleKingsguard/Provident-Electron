@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-346","why":"D-326\u2026D-346: D-346 records the user's ruling - the ancestry is enforced by constraint repairs and a write never creates its parent"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-347","why":"D-326\u2026D-347: D-347 records 0.6.1 answering AN-2 (serialized docs are structure only, declared on the shipped surface) and the pin move"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6925,3 +6925,15 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IS NOT ADOPTED, BY NAME.** Auto-create (the store's or this surface's); a route-level "mint the ancestors on `AddressNotFound` and retry" (a second writer of the ancestry, and a journal bump nobody asked for); and a constraint that fires on a REFUSED write (the pass runs after the act lands, and the package's `pairAppliesAt` skips a pair whose parent does not resolve — `D-90`, `PIN-3`).
 
 **WHAT DOES NOT MOVE.** The surface's sentence (*"the parent of this address does not stand, and a write never creates one"*), the twelve reason words, the leaf-only `delete`, the packages (`D-5`), and the tab record's measured re-mint (`removed:false` with the record served again) — which is this rule's other witness and stays as it is.
+
+## D-347 — `0.6.1` ANSWERS `AN-2`: THE SERIALIZED DOCUMENT CARRIES STRUCTURE ONLY, AND THE DECLARATION IS ON THE SHIPPED SURFACE
+
+**Status:** ACTIVE · **Date:** 2026-11-30 · **Source:** the upstream `0.6.1` patch answering this unit's `AN-2` filing (`docs/specs/handoffs-review-12.md`; owner row `SERIALIZED-DOC-CARRIES-NO-BEHAVIOUR`), adopted on the user's report *"AN-2 doc update pushed in 0.6.1"*.
+
+**THE ANSWER IS `(a)` KEEP + DECLARE, WIDENED TO THE SHIPPED SURFACE.** No node state carries a `handlers` member — no body, name or source — **for any handler class**; a restore yields a graph whose behaviour the host re-supplies in-process by name (`state-slice targetProp:'handlers'`, `layer-apply` with `data.handlers`, the pre-mount `addLayer` seam); and `parseNodeState` now **ignores an injected `handlers` key rather than seeding it**. The LEGACY reverse is the only behaviour-bearing direction and differs by design: it re-emits a live body as its SOURCE text and omits a native/bound one. `(b)` was rejected because emit is trivial and load is not (a shipped key is ignored by the parse while the graph would seed it, and reverse flattens base and non-seam layers with no provenance); `(c)`'s class claim was rejected because **no authored handler round-trips through the serialized format at all**.
+
+**THE ADOPTION.** `provident-ssr` moves `^0.6.0` → `^0.6.1` (lock `0.6.1`) with its carriers: `package.json`/lock, `tests/engine-pin-version.test.ts`'s `R-14` title and literals, `strata/brief.md` §2's row, and the demo bundle (`D-118`, its header digests `package.json`). **A LITERAL MOVE AND NOT A RANGE CHANGE**: on `^0.x.y` a caret pins the MINOR and lets the PATCH move, so the standing `^0.6.0` already admitted `0.6.1`; the row moves because it is the pin's carrier.
+
+**AND THE ANSWER CORRECTS THIS UNIT'S OWN FILING IN THREE PLACES THAT MATTER** (all seven corrections are on the handoff's answer block and `AN-2`'s row): **the emitter is `nodeToLegacy`** (`translate.js:1037`), which `reverseTranslate` drives — `reverseTranslate` itself emits nothing; **only the legacy envelope admits a source-string body**, so "the document format admits both spellings" was false; and **the rule was declared at repo level** (`docs/specs/serialize.md` SER-H8) — the gap was the SHIPPED surface, which is what the request actually bought.
+
+**WHAT DOES NOT MOVE.** `D-317` **STANDS AND IS NOT RE-WEIGHABLE**: the answer is `(a)`, so the authored-document route is the answer's own recommendation rather than a workaround; no reverse emission moved, and the sweep condition is discharged unfired. The host's 30 authored handlers stay authored data in the composer, `exportSerialized` stays an export and never a load path, no `src/**` byte moves for the answer itself, and both packages remain unmodified (`D-5`).

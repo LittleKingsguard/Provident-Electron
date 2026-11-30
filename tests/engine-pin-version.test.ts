@@ -6,10 +6,11 @@
 //
 // Contract (§2.1, §3.7): the ONLY declarative change of this unit is
 // `package.json`'s `dependencies['provident-ssr']`, moving `^0.2.1` → `^0.5.2`
-// (RE-GRAINED FROM `^0.5.1`) and, at REV 15, `^0.5.2` → `^0.6.0` (a CARET cannot
-// admit it — on `^0.x.y` the MINOR is pinned exactly); `R-14`'s own comment says
+// (RE-GRAINED FROM `^0.5.1`), at REV 15 `^0.5.2` → `^0.6.0` (a CARET cannot admit it — on `^0.x.y`
+// the MINOR is pinned exactly), and at REV 26 `^0.6.0` → `^0.6.1` (a PATCH the old caret ALREADY
+// admitted, moved because the row is the pin's carrier); `R-14`'s own comment says
 // WHY each bump came — see below; the row is re-pinned only with the sentence
-// that bought it; the installed dist must resolve to `0.6.0` (the skew protection — a stale
+// that bought it; the installed dist must resolve to `0.6.1` (the skew protection — a stale
 // `node_modules` beneath a moved pin is the signature of a half-installed tree
 // and must NOT be able to produce a green suite). No new MCP surface, no new
 // renderer RPC method, no shim member beyond the one (§2.2.4).
@@ -23,7 +24,7 @@
 // exception (`docs/L1/central-data-census-exception.md` §4), which adds the five
 // `provident.data.*` names in the SAME COMMIT as their registration and gate rows.
 //
-// TDD: the retarget has landed (`package.json:27` = `^0.6.0`, installed `0.6.0`),
+// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.6.1`, installed `0.6.1`),
 // so R-14 PASSES on this tree; R-15/R-14b and the static rows PASS and must stay
 // passing (§4.1: "PASSES until `U-FOCUS-TOOL` lands"). This file is the
 // version/AF-9 half of the second red cycle's re-write.
@@ -51,10 +52,10 @@ function readJson(rel: string): Record<string, unknown> {
 // ---------------------------------------------------------------------------
 
 describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
-  it('R-14 the declared pin is ^0.6.0 and the installed dist is 0.6.0', () => {
+  it('R-14 the declared pin is ^0.6.1 and the installed dist is 0.6.1', () => {
     // States:
-    //   S1 the DECLARED pin: package.json dependencies['provident-ssr'] === '^0.6.0'
-    //   S2 the INSTALLED dist: node_modules/provident-ssr/package.json .version === '0.6.0'
+    //   S1 the DECLARED pin: package.json dependencies['provident-ssr'] === '^0.6.1'
+    //   S2 the INSTALLED dist: node_modules/provident-ssr/package.json .version === '0.6.1'
     //   S3 the two agree — version skew cannot be silently green
     //   S4 the CAPABILITY the reason below rests on is installed, not merely declared
     //
@@ -78,6 +79,19 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     // ADOPTION: it asserts that the two version strings agree and that the mode surface the
     // adoption depends on is really in the installed bytes.
     //
+    // REV 26 / `D-347` RE-GRAINS THIS ROW WHOLE — TITLE AND LITERAL — `^0.6.0` → `^0.6.1`, and the
+    // move is a LITERAL one rather than a range change: on `^0.x.y` a caret pins the MINOR and lets the
+    // PATCH move, so the standing `^0.6.0` ALREADY admitted `0.6.1` — the row moves because the row is
+    // the pin's carrier and a pin row that lags its declared literal is the half-installed signature it
+    // exists to catch. WHAT IT BOUGHT, by reference (`AN-2`'s answer, `strata/records/
+    // an2-ssr-handler-persistence-handoff-2026-11-30.md`): the serialized document's structure-only rule
+    // is DECLARED on the shipped surface (`dist/core/serialize.d.ts`'s `RenderNodeState` docblock and the
+    // README's serialized-document row), the legacy reverse is declared the ONLY behaviour-bearing
+    // direction (a live body as SOURCE text, native/bound omitted; `translate.ts` `nodeToLegacy`), and
+    // `parseNodeState` IGNORES an injected `handlers` key rather than seeding it. No behaviour of this
+    // host's is moved: `D-317`'s authored-document route is the answer's own recommendation, and the
+    // serializer stays behaviour-free.
+    //
     // AND THIS PARAGRAPH IS KEPT AS THE READING IT WAS — the `^0.5.1` → `^0.5.2` bump's own reason,
     // because a pin row that forgets what a bump bought is a row that is re-pinned without review.
     // WHY THE PREVIOUS LITERAL MOVED `^0.5.1` → `^0.5.2`, IN THIS ROW'S OWN WORDS — A PIN ROW THAT DOES
@@ -98,20 +112,20 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     const installed = readJson('node_modules/provident-ssr/package.json')
 
     // S1
-    expect(deps['provident-ssr']).toBe('^0.6.0')
+    expect(deps['provident-ssr']).toBe('^0.6.1')
     // S2
-    expect(installed.version).toBe('0.6.0')
+    expect(installed.version).toBe('0.6.1')
     // S3 — the declared range must be satisfied by the installed version: a
-    // `^0.6.0` pin with a `0.5.2` dist is the half-installed signature, so the
+    // `^0.6.1` pin with a `0.6.0` dist is the half-installed signature, so the
     // caret is read as a caret and not as `minor >= 6`: on `^0.x.y` the MINOR is
-    // pinned exactly and the PATCH moves, which is why a `0.5.2` beneath this pin
+    // pinned exactly and the PATCH moves, which is why a `0.6.0` beneath this pin
     // reds here even though it would have passed the loose form.
     const installedParts = String(installed.version).split('.').map(Number)
     const [installedMajor, installedMinor, installedPatch] = installedParts
     expect(installedParts.length, 'the installed version is a three-part semver').toBe(3)
     expect(installedMajor).toBe(0)
     expect(installedMinor).toBe(6)
-    expect(installedPatch).toBeGreaterThanOrEqual(0)
+    expect(installedPatch).toBeGreaterThanOrEqual(1)
     // S4 — THE REASON'S OWN WITNESS, so the paragraph above is a MEASURED reading
     // and not a comment (`D-43`: a declaration agreeing with itself is not
     // evidence). The installed supervisor carries the compile-mode surface
