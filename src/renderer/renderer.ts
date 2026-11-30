@@ -2555,11 +2555,18 @@ export function installModuleActions(runtime: Runtime, router: CapabilityRouter,
       if (!moduleOfNode.has(id)) moduleOfNode.set(id, contribution.module)
     }
   }
-  // **THE AUTHORED-NODE ARM, KEPT AND NAMED** (`RW-M1`): a module's action also targets an AUTHORED node whose handler
-  // name matches, and that node has no contributing module. The all-name map is the original last-wins form; two modules
-  // sharing a name on ONE authored node still shadow each other — `AN-48`'s residual, which no node owner can resolve.
+  // **THE AUTHORED-NODE ARM, AND THE COLLISION IS A NAMED REFUSAL** (`RW-M1`/`RW-M8`): a module's action also targets
+  // an AUTHORED node whose handler name matches, and that node has no contributing module. If MORE THAN ONE module
+  // supplies the same name, the install REFUSES it — the authored body stands, the count excludes it, and the register
+  // names the collision (`D-117`, `D-105`) — instead of silently letting the last module win (`AN-48`'s residual).
   const allByName = new Map<string, (ctx: never, ...args: unknown[]) => unknown>()
-  for (const record of actions) allByName.set(record.name, record.fn)
+  const allNameOwners = new Map<string, Set<string>>()
+  for (const record of actions) {
+    allByName.set(record.name, record.fn)
+    const owners = allNameOwners.get(record.name) ?? new Set<string>()
+    owners.add(record.module)
+    allNameOwners.set(record.name, owners)
+  }
   let installed = 0
   for (const node of runtime.listTargets().nodes) {
     const id = typeof node.cssId === 'string' ? node.cssId : typeof node.propsId === 'string' ? node.propsId : null
@@ -2569,8 +2576,20 @@ export function installModuleActions(runtime: Runtime, router: CapabilityRouter,
     if (byName === undefined) continue
     const matched = node.handlers.filter((handler) => handler.name !== undefined && byName.has(handler.name))
     if (matched.length === 0) continue
+    const collisions = owner === undefined
+      ? matched
+          .map((handler) => handler.name as string)
+          .filter((name) => (allNameOwners.get(name)?.size ?? 0) > 1)
+      : []
+    if (collisions.length > 0) {
+      console.error(
+        `[provident-renderer] module action: the authored node ${id} declares ${collisions.join(', ')} and more than one module supplies it — the authored handler stands`,
+      )
+    }
     const value = node.handlers.map((handler) => {
-      const fn = handler.name === undefined ? undefined : byName.get(handler.name)
+      if (handler.name === undefined) return { ...handler }
+      if (collisions.includes(handler.name)) return { ...handler }
+      const fn = byName.get(handler.name)
       return fn === undefined ? { ...handler } : { ...handler, body: fn }
     })
     const answer = runtime.applyCommand({
@@ -2578,7 +2597,7 @@ export function installModuleActions(runtime: Runtime, router: CapabilityRouter,
       node: node.nodeId,
       mutation: [{ targetProp: 'handlers', mode: 'replace', value }],
     })
-    if (answer.status !== 'rejected') installed += matched.length
+    if (answer.status !== 'rejected') installed += matched.length - collisions.length
   }
   return installed
 }

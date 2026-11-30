@@ -125,6 +125,22 @@ describe('renderer-wiring — the module shape: the graph composition and the ac
     expect(runtime.elementForNodeId('alpha-two'), 'the new node stands').toBeTruthy()
   })
 
+  // **RW-M8** (`AN-48`'s authored-node residual, closed): two modules supplying the SAME action name for one authored
+  // node are a NAMED REFUSAL — the authored body stands, the install count excludes it, and no module shadows the other.
+  it('RW-M8 — two modules sharing an action name on ONE authored node are refused by name, never last-wins', async () => {
+    let alphaFired = 0
+    let betaFired = 0
+    const runtime = runtimeOf()
+    const router = routerOf()
+    router.registerModule('alpha', (ctx) => { ctx.action('reset', () => { alphaFired += 1 }) })
+    router.registerModule('beta', (ctx) => { ctx.action('reset', () => { betaFired += 1 }) })
+    const install = startModuleShape(runtime, router)
+    expect(install.added, 'no module contributed a node').toEqual([])
+    expect(install.actions, 'the authored node\'s shared name is not installed for either module').toBe(0)
+    await runtime.dispatch({ target: { kind: 'cssId', cssId: 'authored-reset' }, event: 'click' })
+    expect([alphaFired, betaFired], 'the authored handler stands; neither module\'s closure shadowed the other').toEqual([0, 0])
+  })
+
   // **RW-M6 RE-GRAINED** (`AN-48`, `D-343`): the composition re-loads the authored document, so the earlier module's
   // node handler is re-created with its authored body; the all-table action install re-applies the closure, and the
   // one-module filter (`AN-7`) would leave it uninstalled. The ONE action the frame reports is alpha's.
