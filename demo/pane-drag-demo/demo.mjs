@@ -7,13 +7,13 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 66
-// @body-sha256 5b07ddeadc0181f782e0426d89161c397468b3cce923493717abffa039bb479f
+// @body-sha256 41a0dea41116fc3c390c50893fb1a6927d9733c96e8104d84d1d6933dc9d1e76
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
-// @source f92ee5640dc6ddc0c4982189f566649fec75f9f91226640c227c002c68271b47 node_modules/@auspicion/provident-storeroom-js-wasm/index.mjs
+// @source e4ab694c421fcabbcbc715623ec49bf125cf2451837c08d87edb477b7004ab35 node_modules/@auspicion/provident-storeroom-js-wasm/index.mjs
 // @source 11818463fd81a1340d1ef01452ee2dcb4dad7705a69dc0856ef4432b9e2f8f5e node_modules/@auspicion/provident-storeroom-js-wasm/src/constraint-kernel.mjs
-// @source ed8e7c1dd6b5d53aaec74e53c1636bc768a51290ae9051247c9fee7e2a124f2b node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/addon-slot.mjs
+// @source 597de13e476f603be773e15d8515a51c5bf3b28ad415fb92700e2b132327ab21 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/addon-slot.mjs
 // @source 2a563b0b631a0cbfadfb3ac1ef3c84c5b31cda6ed3f414cc1f5eb7ea8320d0bc node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/carrier.mjs
 // @source e17fe9833d7d33bfe7a96b6758952c594e6adcef1a6acb048c62e7a4565b5a6e node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-decision.mjs
 // @source 95b772fff50133531b98599f1222f55968320dd9fc88df229e1a32b5ac534aac node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/class-instrument.mjs
@@ -30,7 +30,7 @@
 // @source e1170f22852c78b72ada308cf69292fb41f746dca306aff8429d1bfb7182f58d node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/refusal.mjs
 // @source db3f5fa36f940cd06c8a7ed72472e834a41f7fd0c76115e3e67ad3b95c4f89f4 node_modules/@auspicion/provident-storeroom-js-wasm/src/entry/state.mjs
 // @source da6aee7fd52496ca42c1df0f254fb024f7b5a17537e0b232bcf5ec802f5fa9a4 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding.js
-// @source 402e3d5a050f6dd61781f94d769c5a3c01be6b0c4ef28cdadcc41e9ab1454860 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm
+// @source 3fc283fe64e6993ffe2fb9ceb400d7c8ece8755560678c05427fb18ae681deba node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm
 // @source 75b6817e000498d6d9b5eb36d74def28d20202c5ce1af4ee155e2b99bfbe87fe node_modules/provident-ssr/dist/core/adapters.js
 // @source 4bd7c4c2528b8422835abd1ee4e3e51bab329691aac63d25e78933240d594f04 node_modules/provident-ssr/dist/core/body-runs.js
 // @source d399540bae257c5a3775132148d06867e9169265bfbd2eec98aee6504c7fa1bb node_modules/provident-ssr/dist/core/client.js
@@ -54,7 +54,7 @@
 // @source 24099326489f88d46e1a6c3073750e8ea2b15c4160d151e0953aef6c0805e93a node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source eaad870b6534304bc98a90cdcf3fcf2683b288dd5d86f0168aef8c378cdaf1ec package.json
+// @source f6f1b5f216833f580a767f4083c2730016238254bdb97f6679eb5fec69f7d502 package.json
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
@@ -71,7 +71,7 @@
 // @source ed0e44572619011c2d1d67f98efaced44fedd147dc147dbe1bf1fd88186d90b6 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
-// @source d78e587bb1eb0a9af45df8863a8db2f6b683fa38c5e7e077cd1208e7c7feb28d src/shared/store-realm.ts
+// @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
 // @source 7337051c34ab078c70b24ca8ff8d2cb0fe3ec10df5b4548fc4203c87d8cf02dc src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
@@ -3054,7 +3054,7 @@ function withAddon() {
   if (addon === null) {
     if (loadPath === null) {
       throw new TypeError(
-        "storeCreate: no bindings are installed, and the first position is the WebAssembly module's own namespace object"
+        "storeCreate: no bindings are installed, and the first position is the object this package's initSync answers"
       );
     }
     fail({ status: "FilePathUnreachable", message: addonLoadMessage() });

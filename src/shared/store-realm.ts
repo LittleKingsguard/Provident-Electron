@@ -4,7 +4,7 @@
 // WHAT THIS FILE IS, IN ONE SENTENCE: the ONE place a realm-hosted store is constructed, so the same module source,
 // the same two-half listener and the same `{turn, entries}` message run against it exactly as against the Node addon.
 //
-// **THE PACKAGE SURFACE IS THE ONLY DOOR** (`D-340`). The wasm package's entry now carries the host's bindings step:
+// **THE PACKAGE SURFACE IS THE ONLY DOOR** (`D-340`). The wasm package's entry carries the host's bindings step:
 //
 //     import { initSync, storeCreate } from '@auspicion/provident-storeroom-js-wasm'
 //     const bindings = initSync({ module: bytesOrCompiledModule })   // the glue namespace
@@ -71,15 +71,8 @@ export function createRealmStore(bindings: unknown, options: RealmStoreOptions =
   // SUPPLIED IS NOT ABSENT (`C-16`): `saveCall` and `initialImage` join the cfg only where the caller named them.
   if (options.saveCall !== undefined) config = { ...config, saveCall: options.saveCall }
   if (options.initialImage !== undefined) config = { ...config, initialImage: options.initialImage }
-  // **THE SURFACE'S ANSWER IS NORMALIZED TO OWN DATA MEMBERS** (`AN-47`): `initSync` answers the glue module's
-  // namespace, whose members are own DATA properties in Node's native ESM but own ACCESSOR properties under a bundler
-  // (esbuild's `__export` helper). The package's `isBindings` requires own data members, so a bundled host's namespace
-  // is refused as "a Proxy" even though it is the package's own `initSync` answer. Copying the answer's own enumerable
-  // members into a plain object is the same bindings with data properties; it reaches no package internal and adds no
-  // class test. **THE PACKAGE FIX IS `AN-47`** (return a plain data object from `initSync`, or accept the accessor form).
-  const plain =
-    bindings !== null && typeof bindings === 'object'
-      ? Object.fromEntries(Object.entries(bindings as Record<string, unknown>))
-      : bindings
-  return storeCreate(plain, config) as unknown as StoreSurface
+  // **THE SURFACE'S ANSWER IS OWN-DATA FROM `2.1.1`** (`AN-47` answered): `initSync` answers a plain object whose own
+  // members are the glue namespace's exports, so a bundled host passes it back unchanged. The seam adds no copy and no
+  // class test; the package's `storeCreate` is the class test.
+  return storeCreate(bindings, config) as unknown as StoreSurface
 }

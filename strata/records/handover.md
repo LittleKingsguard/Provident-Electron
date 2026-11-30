@@ -1,4 +1,4 @@
-# handover — 2026-11-29 (rev 60): under its 60-line ceiling; **the app-layout rows are green, the realm seam/parity are withdrawn to `FR-1`, and the handoff document is filed**
+# handover — 2026-11-29 (rev 61): under its 60-line ceiling; **the app-layout rows are green, the realm seam/parity are withdrawn to `FR-1`, and the handoff document is filed**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -6,7 +6,7 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
-count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.1.0`, lock 2.1.0; `@auspicion/provident-storeroom-js-wasm ^2.1.0`, lock 2.1.0**; `provident-ssr ^0.6.0`), coupled at `2.1.0`; the demo bundle is regenerated (`D-118`).
+count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.1.1`, lock 2.1.1; `@auspicion/provident-storeroom-js-wasm ^2.1.1`, lock 2.1.1**; `provident-ssr ^0.6.0`), coupled at `2.1.1`; the demo bundle is regenerated (`D-118`).
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
@@ -51,9 +51,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `AN-47`'s handoff (`strata/records/an47-wasm-namespace-handoff-2026-11-29.md`: the package must return a data object from `initSync`), the authored-node action-name residual (`AN-48`'s closed half leaves it named), and whatever the next unit opens. **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
+**Next, in order:** the authored-node action-name residual (`AN-48`'s closed half leaves it named), the upstream pins, and whatever the next unit opens. **`AN-47` is answered; the seam's normalization is removed.** **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
 The seven sub-units are closed; `FR-1` is answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-343","why":"under its 60-line ceiling (rev 60): AN-47's handoff filed and named as the next"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-344","why":"under its 60-line ceiling (rev 61): AN-47 answered at 2.1.1; the seam's copy removed"}]}
 ```

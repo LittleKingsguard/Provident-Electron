@@ -6858,8 +6858,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS:** the renderer bundle grows by the wasm base64; the demo build carries the loader; the `M-11`/`M-13` witnesses move from the main `data.read` to the module's own action (the client half's store is the realm's); `RW-M6` now expects the re-applied action; the `bundle-boot-seam` renderer command gains the loader. **WHAT IT DOES NOT TOUCH:** the main profile store, the module main halves, the `M-29` parity, the app-layout rows, and `D-340`'s rule.
 
+## D-344 — `2.1.1` ANSWERS `AN-47`: `initSync` RETURNS A PLAIN DATA OBJECT, AND THE SEAM'S COPY IS REMOVED
+
+**Status:** ACTIVE · **Date:** 2026-11-30 · **Source:** the upstream `2.1.1` release (`D-207`; the `AN-47` handoff of 2026-11-29), on the user's instruction to check it.
+
+**THE FIX.** `@auspicion/provident-storeroom-js-wasm@2.1.1`'s `initSync` now answers `Object.fromEntries(Object.entries(GLUE))` — a **plain data object** whose own members are the glue namespace's exports, not the namespace itself. A bundled host's namespace had accessor members (esbuild's `__export`), and the package's `isBindings` requires own data members; the new answer is own-data on every host. The raw `InitOutput` is still refused by name. **`AN-47` IS CLOSED.**
+
+**THE ADOPTION.** `provident-storeroom` and the wasm sibling move together to **`^2.1.1`** (lock `2.1.1`; the optional linux-x64 platform addon `2.1.1` is in the lock), per `OWED-11`. **THE NODE ARM MOVES NO BYTE** (`RELEASE-NOTES.md` §2.1.1), so the fifteen members and `readTiered`'s third place are unmoved; `S-1.3`'s pin moves to `^2.1.1`.
+
+**THE SEAM'S COPY IS REMOVED.** `createRealmStore` no longer copies `initSync`'s answer with `Object.fromEntries`; it passes the surface's answer to `storeCreate` unchanged. The renderer's second store (`D-343`) and the two-host parity (`M-29`) both pass the package's answer; the seam adds no class test and no normalization.
+
+**WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-343: ... and D-343 (the renderer's second store; the module client half's ctx.store; AN-47/AN-48)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-current","why":"D-326\u2026D-344: ... and D-344 (2.1.1 answers AN-47; initSync returns a plain data object; the seam's copy is removed)"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP

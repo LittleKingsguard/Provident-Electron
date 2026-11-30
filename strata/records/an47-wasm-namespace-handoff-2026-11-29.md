@@ -1,7 +1,7 @@
 # `AN-47` — `initSync`'s answer is a module namespace, and a bundled host's `storeCreate` refuses it
 
 - **To:** `@auspicion/provident-storeroom-js-wasm` (owner) · **Version read:** 2.1.0 (lock 2.1.0)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-29 · **Status:** OPEN — upstream defect, not a missing surface
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-29 · **Status:** ANSWERED at `2.1.1` (`D-344`) — `initSync` returns a plain data object, and the seam's copy is removed
 - **Authority in this tree:** `D-343` (the renderer's second store), `AN-47` in `strata/records/modularity-cleanup.md`; `FR-1`'s handoff (`strata/records/fr1-wasm-bindings-handoff-2026-11-29.md`) is answered and this is its first follow-up.
 
 ## 1. The need
@@ -104,11 +104,9 @@ A consumer can, from a **bundled** host:
 
 ## 7. What this tree has done, and what it will do on receipt
 
-- **Done (`D-343`, `CH-73`):** the renderer's second store calls the surface and **normalizes** the answer to own data
-  members in `src/shared/store-realm.ts`; the module client half's `ctx.store` is the store; the package is pinned at
-  `2.1.0`; no deep import stands.
-- **On receipt:** remove the normalization from `createRealmStore`; the renderer and the parity then call the surface
-  and pass its answer unchanged. No other consumer changes.
+- **Received at `2.1.1` (`D-344`, `CH-76`):** the package answers `Object.fromEntries(Object.entries(GLUE))`; the seam's
+  normalization is removed from `createRealmStore`; the renderer's second store and the two-host parity pass the
+  surface's answer unchanged; the package is pinned at `2.1.1`; no deep import stands.
 
 ## 8. D-5's four fields, in one table
 

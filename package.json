@@ -1,7 +1,7 @@
 {
   "name": "provident-electron",
   "version": "0.1.0",
-  "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) \u2014 full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure.",
+  "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) — full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "dist/main/main.mjs",
@@ -23,10 +23,10 @@
     "mcp": "npm run build && node scripts/mcp-cli.mjs"
   },
   "dependencies": {
-    "@auspicion/provident-storeroom-js-wasm": "^2.1.0",
+    "@auspicion/provident-storeroom-js-wasm": "^2.1.1",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "provident-ssr": "^0.6.0",
-    "provident-storeroom": "^2.1.0"
+    "provident-storeroom": "^2.1.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.2",
