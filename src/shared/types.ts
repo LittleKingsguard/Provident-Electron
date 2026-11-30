@@ -323,7 +323,7 @@ export interface PaneConstraintDeclaration {
   readonly constraint: unknown
 }
 
-/** A module dependency (M-r9 — declared, no resolver this pass). */
+/** A module dependency — the elements of the contract's `requires.modules` (`C-15`, `S-4`); the resolver reads them. */
 export interface ModuleDependency {
   name: string
   versionRange: string
@@ -336,10 +336,6 @@ export interface ModuleManifest {
   capabilities: ModuleCapabilities
   /** Executable host-side JS (function-STRING). Requires the `code` group. */
   entry?: string
-  /** True if `entry` carries executable code (authoritative: entry !== ''). */
-  needsCode?: boolean
-  /** Declared deps (M-r9 — no resolver; a dep on an absent module is a no-op). */
-  dependsOn?: ModuleDependency[]
 }
 
 /** The `module.install`/`module.update` payload. */

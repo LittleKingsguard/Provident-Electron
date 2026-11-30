@@ -63,8 +63,6 @@ describe('ModuleManifest type shape (§2)', () => {
       version: '1.0.0',
       capabilities: { tools: ['module:capture.screenshot'], hooks: ['after-render'], transforms: ['highlight'] },
       entry: SOURCE,
-      needsCode: true,
-      dependsOn: [{ name: 'embed', versionRange: '^1.0.0' }],
     }
     expect(manifest.name).toBe('capture')
     expect(manifest.version).toBe('1.0.0')
@@ -72,20 +70,17 @@ describe('ModuleManifest type shape (§2)', () => {
     expect(manifest.capabilities.hooks).toContain('after-render')
     expect(manifest.capabilities.transforms).toContain('highlight')
     expect(manifest.entry).toBe(SOURCE)
-    expect(manifest.needsCode).toBe(true)
-    expect(manifest.dependsOn?.[0].name).toBe('embed')
-    expect(manifest.dependsOn?.[0].versionRange).toBe('^1.0.0')
   })
 
-  it('1b. a minimal pure-capability manifest (no entry/needsCode/dependsOn) is constructible', () => {
+  it('1b. a minimal pure-capability manifest (no entry and no retired members) is constructible', () => {
     const manifest: ModuleManifest = {
       name: 'embed',
       version: '0.2.0',
       capabilities: { hooks: ['after-render'] },
     }
     expect(manifest.entry).toBeUndefined()
-    expect(manifest.needsCode).toBeUndefined()
-    expect(manifest.dependsOn).toBeUndefined()
+    // THE RETIREMENT IS COMPILER-ENFORCED (`OWED-6`, `CH-78`, `D-309`): a literal carrying `needsCode` or `dependsOn`
+    // no longer satisfies `ModuleManifest`, so this row's bite is `typecheck:tests` and not a runtime assertion.
   })
 })
 

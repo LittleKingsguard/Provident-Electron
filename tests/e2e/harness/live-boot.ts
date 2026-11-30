@@ -501,7 +501,7 @@ export const statusOf = (answer: CallAnswer): string => {
 }
 export const reasonOf = (answer: CallAnswer): string => str(memberOf(verdictOf(answer), 'reason')) ?? '(no `reason` member)'
 /** **THE ONE MANIFEST SHAPE EVERY SOURCE BELOW SPELLS** — a module's declared source is its manifest, and `entry` is
- *  the function-STRING `src/shared/types.ts:220-230` already declares (`needsCode` says `entry !== ''`). The `entry`
+ *  the function-STRING the contract declares (`C-15`; the old `needsCode` flag is retired, `OWED-6`). The `entry`
  *  text is the module's own code and nothing here rewrites it. */
 export const sourceOf = (name: string, version: string, entry: string, extra: Record<string, unknown> = {}): string =>
   JSON.stringify({ name, version, entry, ...extra })
