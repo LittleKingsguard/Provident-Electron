@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-356","why":"D-326\u2026D-356: D-356 adds theme and drag to the moved set; the title-bar overlay becomes a renderer push"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-357","why":"D-326\u2026D-357: D-357 records Stage 0 - the widened host route, the realm instance, the pair, the image record and the shared leaves"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7061,3 +7061,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT CHANGES IN THE PLAN** (`strata/records/modularity-render-store-migration.md`): §1's table now has five moved rows and no exception; §2(b)'s realm surface declares the five roots at their tiers; §2(c) is new; §3 gains the overlay row; **Stage 1 takes the three small families — `zones`, `theme`, `drag`** — with their repairs and their route retirements; Stage 4 retires all five families from the main modules.
 
 **WHAT IT DOES NOT TOUCH.** The profile and settings, the module registry, the operator settings, the channel and the modules' own data, the packages (`D-5`), and the read-only scope of Stage 0's realm arm (`D-355`).
+
+## D-357 — STAGE 0 LANDS: `data.*` WIDENS WITH `host`, THE REALM ARM IS A SECOND SURFACE INSTANCE, AND THE SHARED LEAVES MAKE BOTH HOSTS ONE IMPLEMENTATION
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Proceed"* on `D-354`/`D-355`/`D-356`'s plan, Stage 0.
+
+**WHAT LANDED.** The five `provident.data.*` tools accept `host?: 'profile' | 'realm'`; an omitted member is `'profile'`, so every existing caller is byte-identical. `createDataRouter` dispatches: the profile arm is the landed surface, the realm arm is a second `createDataSurface` instance over `createRealmStore`'s store (`src/renderer/realm-data.ts`), behind one main→renderer pair (`src/main/data/realm-port.ts`: id-minted, correlated, bounded at 3000 ms). A realm `write`/`delete` answers `read-only` **before the pair is asked**; no renderer store answers `no-store-host`; a silent renderer answers `realm-timeout`. The realm instance runs **store-only** (`probe` absent — the realm store has no file name by domain, `C-16`) and **read-only**. The renderer store's whole image round-trips through the profile's reserved `['realm']` record (`readRealmImage`/`saveRealmImage`), hydrated before construction and saved through the store's own `saveCall`.
+
+**THE SHARED LEAVES, AND WHY THE MODULE GREW AN EIGHTH FILE.** `surface.ts` could not be imported by the renderer while it statically reached `node:fs` (store.ts) and the package-bearing seam (storeroom.ts). The five operations are therefore host-neutral (`DataSurfaceCoreOptions`: injected `probe`, `commitLog`, `readOnly`), the profile wrapper in `index.ts` binds the reading and the seam's reader, and `realm-port.ts` is the pair and the image helpers. **ONE LOG READER**: `src/shared/commit-log.ts` owns the property read and the seam re-exports it, so the renderer's realm arm and the Node profile read a log through the same implementation (`D-103`, `D-107`); `src/shared/store-defaults.ts` owns the one `4096`; `src/shared/data-channels.ts` names the realm pair and the image pair. **`src/main/data/` never names `ipcMain`, `webContents` or `provident-storeroom`**; the transport is the composition's.
+
+**THE MCP OPTION.** `McpServerOptions.dataSurface` accepts `DataAnswerSource = DataSurface | DataRouter` and the handler awaits — a profile battery may still hand a plain surface, while the app hands the router. The five tools' zod schemas now carry `host` (the SDK strips an undeclared member, so the member had to be declared to reach the door).
+
+**THE ROWS.** `tests/integration/central-data/realm-host.test.ts` `H-1`…`H-8`: the two stores answer by `host`; a realm write/delete is `read-only` and never crosses; a missing host is `no-store-host`; a silent one is `realm-timeout`; the reply is correlated by id; the store-only surface reads and refuses the mutating verbs; the image round-trips; and the real MCP server carries `host` through its schema. `message-log.test.ts` `L-6` moves its one-reader claim to `src/shared/commit-log.ts` (the seam re-exports it), and the two isolation batteries' member set gains the twelfth top-level member, `realm`.
+
+**NO RECORD MOVED.** `['panes']`, `['tabs']`, `['zones']`, `['theme']` and `['drag']` still stand in the main profile; Stage 1 (`zones` + `theme` + `drag`) is the next act. The realm surface's declared set is the union main sends with each request, so the two guards cannot drift (D-53).

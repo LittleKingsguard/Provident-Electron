@@ -130,8 +130,11 @@ export const STOREROOM_DECLARED_SURFACE = {
   symbolCount: 14,
 } as const
 
-/** The journal length a profile store opens with when the caller does not decide. */
-export const DEFAULT_JOURNAL_LENGTH = 4096
+/** The journal length a profile store opens with when the caller does not decide. **ONE SPELLING, SHARED WITH THE
+ *  REALM ARM** (`D-357`): `src/shared/store-defaults.ts` owns the figure, and this seam re-exports it so no import
+ *  site moves. */
+import { DEFAULT_JOURNAL_LENGTH } from '../shared/store-defaults.js'
+export { DEFAULT_JOURNAL_LENGTH }
 
 export interface ProfileStoreOptions {
   /** The journal length. Defaults to {@link DEFAULT_JOURNAL_LENGTH}. */
@@ -221,14 +224,7 @@ export type { LogEntry }
  * `null` is also the answer for anything that is not an object or whose member is not an array, so a caller can
  * treat the return as total and never catch: this seam throws nothing, at any argument.
  */
-export function commitLog(record: unknown): readonly LogEntry[] | null {
-  if (record === null || typeof record !== 'object') return null
-  // A PROPERTY READ FINDS A NON-ENUMERABLE OWN MEMBER; enumeration does not (`Object.keys` drops it, measured).
-  // **AND THE MEMBER IS TYPED SINCE `2.2.0`** (`D-349`, `AN-49` answered): `log` is a `readonly LogEntry[]` on the
-  // package's own record, so the narrowing is against THAT declaration and a rename reds at `typecheck` — the
-  // hand-spelled `{ log?: unknown }` this read used to carry is gone with the release that typed the line.
-  const carried = (record as Partial<Pick<WriteRecord, 'log'>>).log
-  if (!Array.isArray(carried)) return null
-  // COPIED ONE BY ONE, so neither the array nor an entry aliases the store's own release (G10).
-  return carried.map((entry) => ({ ...entry }))
-}
+// **THE IMPLEMENTATION LIVES IN `src/shared/commit-log.ts` FROM `D-357`, AND THIS SEAM RE-EXPORTS IT.** The renderer's
+// realm arm reads a commit's log through the same reader over the WebAssembly instance, so there is still ONE declared
+// reader and no second `.log` read under `src/`. The docblock above is the reader's contract; the code is there.
+export { commitLog } from '../shared/commit-log.js'

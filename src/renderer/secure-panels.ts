@@ -58,6 +58,7 @@ import type { SecurityShape } from './security-client.js'
 // `D-112` answers five routes over the boot's one profile store and this half declares what they answer rather than a
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataWriteAnswer } from '../main/data/index.js'
+import type { RealmDataReply, RealmDataRequest, RealmImageAnswer } from '../shared/data-channels.js'
 
 declare global {
   interface Window {
@@ -155,6 +156,15 @@ declare global {
         delete(args: unknown): Promise<DataDeleteAnswer>
         list(args: unknown): Promise<DataListAnswer>
         journal(args: unknown): Promise<DataJournalAnswer>
+      },
+      /** **THE REALM MEMBER'S LOCKSTEP HALF** (`D-355`, `D-357`): the image pair and the main→renderer data pair. It
+       *  carries no change push and decides nothing; the renderer's realm surface answers the request. A
+       *  half-declaration FAILS, exactly as the `security`, `tabs`, `view`, `module` and `data` pairs do. */
+      realm?: {
+        readImage(): Promise<string | null>
+        saveImage(image: string): Promise<RealmImageAnswer>
+        onDataRequest(handler: (request: RealmDataRequest) => void): () => void
+        sendDataReply(reply: RealmDataReply): void
       },
       // **THE MENUS ROUTE'S ONE MEMBER — THE TENTH — AND ITS LOCKSTEP HALF HERE** (`D-181`, `D-196`; the
       // `docs/L3/app-shell/signatures.md` §2(a) text verbatim): `main`'s ONE handler answers `{status:'admitted', role}` only

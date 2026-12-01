@@ -1,0 +1,47 @@
+// src/renderer/realm-data.ts — **THE RENDERER'S REALM DATA ARM** (`D-355`, `D-357`): the second `createDataSurface`
+// instance, over the renderer's store, behind the main→renderer pair. The surface is host-neutral (`surface.ts`), the
+// declared roots arrive with the request so the guard is the composition's and not a second spelling (D-53), and
+// `readOnly` makes the two mutating verbs answer `read-only` before any byte moves.
+//
+// **WHY THIS FILE IS NOT UNDER `src/main/data/`.** The five operations are shared, but the INSTANCE is the renderer's
+// and its store is the WebAssembly arm. The module's entry (`src/main/data/index.ts`) binds the profile's reading and
+// this file binds neither — the store-only mode of `DataSurfaceCoreOptions`.
+
+import { commitLog } from '../shared/commit-log.js'
+import { createDataSurface } from '../main/data/surface.js'
+import type { DataSurface, DataDeclaredRoot } from '../main/data/types.js'
+import type { RealmDataAnswer, RealmDataReply, RealmDataRequest } from '../shared/data-channels.js'
+import type { StoreSurface } from '../shared/module-contract.js'
+
+/** The store the answerer drives: the realm construction's own `StoreSurface` (`createRealmStore`). */
+export type RealmDataStore = StoreSurface
+
+/**
+ * **THE ONE ANSWERER, KEYED BY THE ROOTS THE REQUEST CARRIES.** The roots are identical on every request from one
+ * composition, so the surface is constructed once and a changed set reconstructs it — the cache is a comparison of
+ * the request's own declaration and never a clock or a second source. A `read`/`list`/`journal` answer is the module's
+ * own shape; the surface is synchronous, so the reply is too.
+ */
+export function createRealmDataAnswerer(store: RealmDataStore): (request: RealmDataRequest) => RealmDataReply {
+  let held: { readonly key: string; readonly surface: DataSurface } | null = null
+  const surfaceFor = (roots: readonly DataDeclaredRoot[]): DataSurface => {
+    const key = JSON.stringify(roots)
+    if (held === null || held.key !== key) {
+      held = {
+        key,
+        surface: createDataSurface({ store, declaredRoots: roots, readOnly: true, commitLog }),
+      }
+    }
+    return held.surface
+  }
+  return (request: RealmDataRequest): RealmDataReply => {
+    const surface = surfaceFor(request.declaredRoots)
+    const answer: RealmDataAnswer =
+      request.verb === 'read'
+        ? surface.read(request.args)
+        : request.verb === 'list'
+          ? surface.list(request.args)
+          : surface.journal(request.args)
+    return { id: request.id, answer }
+  }
+}

@@ -31,7 +31,7 @@ import { accessSync, constants, lstatSync, statSync, type Stats } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { createProfileStore } from '../storeroom.js'
 import { unreachableLedger } from './mapper.js'
-import type { DataLedger, DataSurfaceOptions } from './types.js'
+import type { DataLedger } from './types.js'
 
 /** The one written name this module adds: `<profileDir>/provident-profile.json` (D-13). The
  *  directory is the caller's; the name is this module's own choice, so no other module spells it. */
@@ -41,20 +41,14 @@ export const PROFILE_FILE_NAME = 'provident-profile.json'
  *  import alone: the seam's runtime export is not reached from this file (D-80). */
 export type ProfileStore = ReturnType<typeof createProfileStore>
 
-/** THE READING, as one word (`design.md` §2; `signatures.md` §2). */
+/** THE READING, as one word (`design.md` §2; `signatures.md` §2). **THE PORT THAT USED TO DRIVE IT IS DELETED AT
+ *  `D-357`**: the five operations are host-neutral and build their own probe from `DataSurfaceCoreOptions.probe`; the
+ *  profile wrapper passes `() => readProfile(profileDir)`, and the realm arm passes none. A second port type would be a
+ *  second spelling of one seam. */
 export type ProfileReading =
   | { kind: 'occupied' }
   | { kind: 'absent' }
   | { kind: 'unreachable'; ledger: DataLedger }
-
-export type StorePort = {
-  /** Taken first, at the top of every operation, before the store is consulted (§2). */
-  probe(): ProfileReading
-  /** **THE CALLER'S INSTANCE, AND THE ONLY ONE** (D-80): returned as handed in — not copied, not
-   *  wrapped, not re-pointed, and with no arm that could answer a construction's refusal, because
-   *  no construction stands here. */
-  store(): ProfileStore
-}
 
 function unreachable(): ProfileReading {
   return { kind: 'unreachable', ledger: unreachableLedger() }
@@ -117,19 +111,4 @@ export function readProfile(profileDir: string): ProfileReading {
   }
 }
 
-export function createStorePort(options: DataSurfaceOptions): StorePort {
-  return {
-    probe: () => {
-      try {
-        return readProfile(options.profileDir)
-      } catch {
-        return unreachable()
-      }
-    },
-    // **A SUPPLIED INSTANCE IS THE ANSWER, AND NOTHING IS BUILT FOR IT** (D-79, D-80). The handle the
-    // boot constructed is the handle every `data.*` operation acts through, so the tab record's
-    // constraint pass sees these writes and one file has one register. There is no second arm: the
-    // options make the store non-optional, so a caller that has no instance cannot stand a surface.
-    store: () => options.store,
-  }
-}
+

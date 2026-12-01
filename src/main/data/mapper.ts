@@ -14,7 +14,7 @@
 // that, `mapper.ts` included). The refusal's own member is ENUMERABLE and the passing arm's is not — measured
 // on the installed `1.9.2` — so the same accessor serves both and no second one is minted.
 
-import { commitLog } from '../storeroom.js'
+import type { CommitLogEntry } from '../../shared/commit-log.js'
 
 import type { DataLedger, DataPath, DataRefusalReason } from './types.js'
 
@@ -36,6 +36,9 @@ const SENTENCES: Record<DataRefusalReason, string> = {
   'value-not-admitted': 'the value is outside the tree the store admits at its boundary',
   'write-failed': 'the file-tier save did not land',
   'store-refused': 'the store refused this call with a status outside the set this module maps',
+  'read-only': "this surface's realm arm answers reads only; the renderer's records are the renderer's and an agent write to them is a later ruling",
+  'no-store-host': 'no renderer store stands behind this answer, so the realm arm has no host to ask',
+  'realm-timeout': 'the renderer did not answer the realm request inside the bounded wait, so the ask was abandoned as a value',
 }
 
 /** The fixed module sentence for one reason word. */
@@ -85,11 +88,15 @@ function messageOf(caught: unknown): string | null {
  *  that is not a package refusal at all (a `TypeError` from a malformed call) carries no list, and answering
  *  `log: []` for it would say a pass ran and appended nothing. So the member appears exactly where a list
  *  exists, which is the same rule `storeStatus` follows one member below it. */
-export function refusalLedger(caught: unknown, path?: DataPath): DataLedger {
+export function refusalLedger(
+  caught: unknown,
+  path?: DataPath,
+  logOf?: (record: unknown) => readonly CommitLogEntry[] | null,
+): DataLedger {
   const status = statusOf(caught)
   const reason: DataRefusalReason = status === null ? 'store-refused' : (REASONS[status] ?? 'store-refused')
   const message = status === null ? sentence(reason) : (messageOf(caught) ?? sentence(reason))
-  const log = commitLog(caught)
+  const log = logOf === undefined ? null : logOf(caught)
   return {
     status: 'refused',
     reason,
@@ -111,11 +118,12 @@ export function refusalLedger(caught: unknown, path?: DataPath): DataLedger {
  *  receipt off this arm, so the two verbs would disagree about one absence if it did not. */
 export function readOutcome(
   caught: unknown,
+  logOf?: (record: unknown) => readonly CommitLogEntry[] | null,
 ): { kind: 'branch' } | { kind: 'absent' } | { kind: 'ledger'; ledger: DataLedger } {
   const status = statusOf(caught)
   if (status === 'ReadTargetIsBranch') return { kind: 'branch' }
   if (status === 'AddressNotFound' || status === 'LeafHasNoDownstream' || status === 'TierNotFound') return { kind: 'absent' }
-  return { kind: 'ledger', ledger: refusalLedger(caught) }
+  return { kind: 'ledger', ledger: refusalLedger(caught, undefined, logOf) }
 }
 
 /** The reading's refusal: the profile's one name cannot be occupied, so NO store is built, nothing

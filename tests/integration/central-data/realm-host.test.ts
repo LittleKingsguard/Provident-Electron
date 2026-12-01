@@ -1,0 +1,233 @@
+// tests/integration/central-data/realm-host.test.ts — **STAGE 0's WIDENED `data.*` AND THE REALM STORE** (`D-355`,
+// `D-354` §2a; `D-357`). AUTHORED AFTER the `D-30` sweep, so this file carries NO `strata:marked` marker and GATES
+// (`D-40`, `AGENTS.md`).
+//
+// WHAT IS DRIVEN: the REAL `createDataRouter` over a REAL profile surface (the Node seam, a temp profile) and a REAL
+// realm store (`initSync` + `createRealmStore`, the package surface) behind the REAL renderer answerer. The rows prove
+// the five claims Stage 0 owns — the `host` argument routes to the two stores, a realm write/delete answers `read-only`
+// without crossing, a missing renderer store answers `no-store-host`, the pair times out as a value, and the realm
+// image round-trips through the profile's reserved record — plus the MCP registration's own `host` member (the SDK
+// parses against the declared schema, so a member missing there would be stripped before the door).
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { initSync } from '@auspicion/provident-storeroom-js-wasm'
+import { afterAll, describe, expect, it } from 'vitest'
+
+import {
+  createDataRouter,
+  createDataSurface,
+  createRealmDataPort,
+  readRealmImage,
+  saveRealmImage,
+  REALM_IMAGE_ADDRESS,
+  type DataRealmPort,
+  type RealmDataPortTransport,
+} from '../../../src/main/data'
+import { ProvidentMcpServer, type McpBackend } from '../../../src/main/mcp-server.js'
+import { SecurityGate } from '../../../src/main/security.js'
+import { createProfileStore } from '../../../src/main/storeroom.js'
+import { tabsDeclaredRoots } from '../../../src/main/tabs-record'
+import { viewDeclaredRoots } from '../../../src/main/view-record'
+import { createDataSurface as createCoreDataSurface } from '../../../src/main/data/surface.js'
+import { createRealmDataAnswerer } from '../../../src/renderer/realm-data.js'
+import type { RealmDataAnswer, RealmDataReply, RealmDataRequest } from '../../../src/shared/data-channels.js'
+import type { StoreSurface } from '../../../src/shared/module-contract.js'
+import { createRealmStore } from '../../../src/shared/store-realm.js'
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+const wasm = join(repoRoot, 'node_modules', '@auspicion', 'provident-storeroom-js-wasm', 'storeroom_js_binding_bg.wasm')
+const bindings = initSync({ module: readFileSync(wasm) })
+const scratch: string[] = []
+
+afterAll(() => {
+  for (const dir of scratch) rmSync(dir, { recursive: true, force: true })
+})
+
+const roots = [...tabsDeclaredRoots(), ...viewDeclaredRoots()]
+
+function profileStore(): { dir: string; store: ReturnType<typeof createProfileStore> } {
+  const dir = mkdtempSync(join(tmpdir(), 'central-data-realm-host-'))
+  scratch.push(dir)
+  const store = createProfileStore({ filePath: join(dir, 'provident-profile.json') })
+  return { dir, store }
+}
+
+function profileSurface(store: ReturnType<typeof createProfileStore>, dir: string) {
+  return createDataSurface({ profileDir: dir, store, declaredRoots: roots })
+}
+
+/** The realm store's one row: a `file`-tier pane, the shape a moved family will carry. */
+function realmWithPane(): StoreSurface {
+  // A `file`-tier write is the saveCall arm's (`C-16`): without a saver the root stays `mem` and a `file` child is
+  // refused `ParentAnchorMonotonicityViolation`, which is the store's own rule and not this battery's.
+  const store = createRealmStore(bindings, { journalLength: 4096, saveCall: () => ({ success: true, message: [] }) })
+  store.write(['panes'], 'file', { 'pane-a': { id: 'pane-a', zone: 'left', width: 240 } })
+  return store
+}
+
+/** A port that answers from the real renderer answerer — the pair's far end, without an Electron hop. */
+function answererPort(store: StoreSurface): DataRealmPort {
+  const answer = createRealmDataAnswerer(store)
+  return {
+    request: async (verb, args, declaredRoots): Promise<RealmDataAnswer> =>
+      answer({ id: 1, verb, args, declaredRoots }).answer,
+  }
+}
+
+const refusal = (answer: unknown): { reason?: string; message?: string } =>
+  answer !== null && typeof answer === 'object' ? (answer as { reason?: string; message?: string }) : {}
+
+describe('central-data · Stage 0 — the widened data surface reaches the renderer store (`D-355`)', () => {
+  it('H-1 — the same five tools answer TWO stores: the default arm reads the profile, `host:"realm"` reads the realm', async () => {
+    const profile = profileStore()
+    profile.store.write(['alpha'], 'file', 'profile-row')
+    const route = createDataRouter({
+      profile: profileSurface(profile.store, profile.dir),
+      realm: answererPort(realmWithPane()),
+      realmRoots: roots,
+    })
+    const fromProfile = (await route.read({ path: ['alpha'] })) as { status: string; value?: unknown }
+    expect(fromProfile.status, 'the omitted host is the profile').toBe('read')
+    expect(fromProfile.value, 'and the row is the profile store\'s').toEqual({ _tier: 'file', value: 'profile-row' })
+
+    const fromRealm = (await route.read({ path: ['panes', 'pane-a'], host: 'realm' })) as { status: string; value?: unknown }
+    expect(fromRealm.status, 'the realm arm answers the renderer store\'s row').toBe('read')
+    expect(fromRealm.value, 'the pane the realm store holds — every member a node, as the tiered read answers').toMatchObject({
+      _tier: 'file',
+      id: { _tier: 'file', value: 'pane-a' },
+      zone: { _tier: 'file', value: 'left' },
+      width: { _tier: 'file', value: 240 },
+    })
+  })
+
+  it('H-2 — a realm WRITE and a realm DELETE answer `read-only` and the port is never asked', async () => {
+    const profile = profileStore()
+    let asked = 0
+    const route = createDataRouter({
+      profile: profileSurface(profile.store, profile.dir),
+      realm: {
+        request: async (): Promise<RealmDataAnswer> => {
+          asked += 1
+          return { status: 'absent', path: [] }
+        },
+      },
+    })
+    const written = (await route.write({ path: ['panes', 'pane-a'], value: 1, host: 'realm' })) as { status: string; reason?: string; path?: unknown }
+    expect({ status: written.status, reason: written.reason }).toEqual({ status: 'refused', reason: 'read-only' })
+    expect(written.path, 'and the answer names the caller\'s address').toEqual(['panes', 'pane-a'])
+    const deleted = (await route.delete({ path: ['panes', 'pane-a'], host: 'realm' })) as { status: string; reason?: string }
+    expect({ status: deleted.status, reason: deleted.reason }).toEqual({ status: 'refused', reason: 'read-only' })
+    expect(asked, 'no mutating verb crossed the pair').toBe(0)
+  })
+
+  it('H-3 — with no renderer store the realm arm answers `no-store-host`, and an unknown host is malformed', async () => {
+    const profile = profileStore()
+    const route = createDataRouter({ profile: profileSurface(profile.store, profile.dir) })
+    const absent = (await route.read({ path: ['panes'], host: 'realm' })) as { status: string; reason?: string }
+    expect({ status: absent.status, reason: absent.reason }).toEqual({ status: 'refused', reason: 'no-store-host' })
+
+    const wrong = (await route.read({ path: ['alpha'], host: 'elsewhere' })) as { status: string; reason?: string; message?: string }
+    expect({ status: wrong.status, reason: wrong.reason }).toEqual({ status: 'refused', reason: 'malformed-arguments' })
+    expect(wrong.message, 'the sentence names the member').toContain("'host'")
+  })
+
+  it('H-4 — the pair times out as a VALUE and has no host as a VALUE: both are the module\'s words, never a hang', async () => {
+    const silent: RealmDataPortTransport = { canSend: () => true, send: () => {}, onReply: () => {} }
+    const timed = createRealmDataPort(silent, 5)
+    expect(await timed.request('read', { path: ['x'] }, [])).toMatchObject({ status: 'refused', reason: 'realm-timeout' })
+
+    const absent: RealmDataPortTransport = { canSend: () => false, send: () => {}, onReply: () => {} }
+    const noHost = createRealmDataPort(absent, 5)
+    expect(await noHost.request('read', { path: ['x'] }, [])).toMatchObject({ status: 'refused', reason: 'no-store-host' })
+  })
+
+  it('H-5 — the reply is correlated by id, and only the matching request settles', async () => {
+    let reply: ((answer: RealmDataReply) => void) | null = null
+    let sent: RealmDataRequest | null = null
+    const transport: RealmDataPortTransport = {
+      canSend: () => true,
+      send: (request) => {
+        sent = request
+        // A reply for another id is ignored; the request's own id settles it, synchronously and deterministically.
+        reply!({ id: request.id + 1, answer: { status: 'absent', path: [] } })
+        reply!({ id: request.id, answer: { status: 'read', prefix: null, paths: [], count: 0 } })
+      },
+      onReply: (handler) => {
+        reply = handler
+      },
+    }
+    const answer = await createRealmDataPort(transport, 1000).request('list', {}, [])
+    expect(sent, 'the request crossed').not.toBeNull()
+    expect(answer).toMatchObject({ status: 'read', count: 0 })
+  })
+
+  it('H-6 — the realm surface is STORE-ONLY and read-only: no profileDir, reads answer, a write answers `read-only`', () => {
+    const realm = realmWithPane()
+    const surface = createCoreDataSurface({ store: realm, declaredRoots: [], readOnly: true })
+    const read = surface.read({ path: ['panes', 'pane-a'] }) as { status: string; value?: unknown }
+    expect(read.status, 'the store-only mode answers without a file reading').toBe('read')
+    expect(read.value).toMatchObject({ _tier: 'file', id: { _tier: 'file', value: 'pane-a' } })
+    expect(surface.list({}), 'the walk answers the three members beneath the pane').toMatchObject({ status: 'read', count: 3 })
+    expect(surface.journal({})).toMatchObject({ status: 'read', count: 0 })
+    expect(surface.write({ path: ['panes', 'pane-a'], tier: 'file', value: 1 })).toMatchObject({
+      status: 'refused',
+      reason: 'read-only',
+    })
+    expect(surface.delete({ path: ['panes', 'pane-a'], tier: 'file' })).toMatchObject({
+      status: 'refused',
+      reason: 'read-only',
+    })
+  })
+
+  it('H-7 — the realm image round-trips through the profile\'s reserved record, with no second writer', () => {
+    const profile = profileStore()
+    let image: string | null = null
+    const realm = createRealmStore(bindings, {
+      journalLength: 4096,
+      saveCall: (text) => {
+        image = text
+        return { success: true, message: [] }
+      },
+    })
+    realm.write(['panes'], 'file', { 'pane-a': { id: 'pane-a', width: 240 } })
+    expect(image, 'the file-tier write handed the whole image out').not.toBeNull()
+    expect(readRealmImage(profile.store), 'the fresh profile holds no image').toBeNull()
+    expect(saveRealmImage(profile.store, image), 'the image lands at the reserved record').toEqual({ success: true, message: [] })
+    expect(readRealmImage(profile.store), 'and reads back byte for byte').toBe(image)
+    expect(REALM_IMAGE_ADDRESS, 'the reserved address is spelled once').toEqual(['realm'])
+
+    const second = createRealmStore(bindings, { journalLength: 4096, initialImage: readRealmImage(profile.store) as string })
+    expect(second.read(['panes', 'pane-a']), 'the seeded store holds the row').toEqual({ id: 'pane-a', width: 240 })
+    expect(saveRealmImage(profile.store, ''), 'an empty image is refused before the record').toMatchObject({ success: false })
+  })
+
+  it('H-8 — the MCP schema carries `host` to the door: the real server lists the tool and the realm arm answers through it', async () => {
+    const profile = profileStore()
+    const route = createDataRouter({
+      profile: profileSurface(profile.store, profile.dir),
+      realm: answererPort(realmWithPane()),
+      realmRoots: roots,
+    })
+    const backend: McpBackend = { invoke: async () => ({}) }
+    const server = new ProvidentMcpServer({ backend, gate: new SecurityGate({ token: null, enabled: ['read', 'dispatch', 'data'] }), transport: 'stdio', dataSurface: route })
+    const mcp = server.ensureServerRegistered()
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    await mcp.connect(serverTransport)
+    const client = new Client({ name: 'realm-host-battery', version: '0.0.0' })
+    await client.connect(clientTransport)
+    try {
+      const names = (await client.listTools()).tools.map((tool) => tool.name)
+      expect(names, 'the five data names are registered').toContain('provident.data.read')
+      const result = (await client.callTool({ name: 'provident.data.read', arguments: { path: ['panes', 'pane-a'], host: 'realm' } })) as unknown
+      const text = (result as { content?: Array<{ text?: string }> }).content?.[0]?.text ?? ''
+      expect(JSON.parse(text), 'the host member survives the schema and reaches the router').toMatchObject({ status: 'read', kind: 'branch' })
+    } finally {
+      await client.close()
+    }
+  })
+})

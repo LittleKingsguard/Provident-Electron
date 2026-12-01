@@ -23,7 +23,7 @@ export type DataPath = readonly (string | number)[]
  *  `write` call created a `file` version of a root a crossing declares at `mem`. */
 export type DataTier = 'file' | 'mem' | 'temp'
 
-/** **THE CLOSED LEDGER, TWELVE WORDS, AND THE TWELFTH IS THIS PASS'S** (`D-101`). `declared-tier` is a write
+/** **THE CLOSED LEDGER, FIFTEEN WORDS FROM `D-357`, AND THE TWELFTH WAS `D-101`'S** (`D-101`). `declared-tier` is a write
  *  or a delete at an address whose ROOT one of the app's two crossings declares, asking for a tier that is not
  *  the family's. It is not `volatile-path`: that word refuses a path by its SPELLING, and its sentence says
  *  this surface "holds the durable profile only" — false from the moment the tier is the caller's — so reusing
@@ -32,6 +32,7 @@ export type DataRefusalReason =
   | 'malformed-arguments' | 'root-not-writable' | 'volatile-path' | 'cursor-unknown' | 'store-unreachable'
   | 'address-malformed' | 'parent-absent' | 'container-kind-conflict' | 'value-not-admitted' | 'write-failed'
   | 'declared-tier' | 'store-refused'
+  | 'read-only' | 'no-store-host' | 'realm-timeout'
 
 /**
  * The closed refusal ledger: a VALUE, never a throw (`interface.md` §3; D-11). `floor` and
@@ -211,6 +212,78 @@ export interface DataSurfaceOptions {
    */
   declaredRoots: readonly DataDeclaredRoot[]
 }
+
+/**
+ * **THE REACHABILITY READING, AND THE REALM ARM'S STORE-ONLY FORM** (`D-357`, taking `D-80`'s reading one host over).
+ * The profile surface asks whether `<profileDir>/provident-profile.json` can be occupied; the renderer's realm store
+ * has no file name by domain (`C-16`), so its surface asks nothing and answers `occupied` — the declared store-only
+ * mode. The reading is a value and the surface still never constructs a store (D-79, D-342).
+ */
+export type DataReading =
+  | { kind: 'occupied' }
+  | { kind: 'absent' }
+  | { kind: 'unreachable'; ledger: DataLedger }
+
+/** **WHICH STORE ANSWERS A `provident.data.*` CALL** (`D-355`): `profile` is the durable app profile and the default;
+ *  `realm` is the renderer's store, read-only in Stage 0. The member is additive, so every existing caller is
+ *  byte-identical. */
+export type DataHost = 'profile' | 'realm'
+
+/**
+ * **THE FIVE STORE VERBS THIS SURFACE MAY DRIVE, SPELLED STRUCTURALLY** (`D-357`). The profile surface's store is the
+ * Node seam's `ProfileStore`; the realm arm's is the WebAssembly arm's `StoreSurface`. Both satisfy this five-member
+ * projection, and neither host's full surface is imported here — the package is named by no file under
+ * `src/main/data/` (S-9).
+ */
+export interface DataStoreVerbs {
+  read(address: DataPath, tier?: DataTier): unknown
+  readLiteral(address: DataPath, tier?: DataTier): unknown
+  readTiered(address: DataPath, tier?: DataTier): unknown
+  write(address: DataPath, tier: DataTier, value: unknown): unknown
+  delete(address: DataPath, tier?: DataTier): { readonly tiers: readonly DataTier[] }
+}
+
+/**
+ * **THE FACTORY'S HOST-NEUTRAL OPTIONS** (`D-357`): the five operations take these, and each host supplies the two
+ * things it owns. The profile wrapper (`index.ts`) supplies `probe` (the file reading) and `commitLog` (the seam's
+ * reader); the realm arm supplies neither, so it runs store-only with the shared reader, and `readOnly` makes the two
+ * mutating verbs answer `read-only` before any byte moves. `declaredRoots` is REQUIRED for `store`'s reason (D-101).
+ */
+export interface DataSurfaceCoreOptions {
+  store: DataStoreVerbs
+  declaredRoots: readonly DataDeclaredRoot[]
+  journalLength?: number
+  probe?: () => DataReading
+  commitLog?: (record: unknown) => readonly DataLogEntry[] | null
+  readOnly?: boolean
+}
+
+/** **THE REALM ARM'S TRANSPORT BEHIND THE ROUTER** (`D-355`): one bounded request over the main→renderer pair. The
+ *  verb type excludes the mutating two because Stage 0 refuses those before the port is asked. */
+export interface DataRealmPort {
+  request(
+    verb: 'read' | 'list' | 'journal',
+    args: unknown,
+    declaredRoots: readonly DataDeclaredRoot[],
+  ): Promise<DataReadAnswer | DataListAnswer | DataJournalAnswer>
+}
+
+/**
+ * **THE WIDENED ANSWER SITE** (`D-355`, `D-357`): the five async methods the MCP tools and the bridge routes call.
+ * A `host` of `'profile'` (the default) dispatches to the profile surface; `'realm'` asks the renderer's store and, for
+ * `write`/`delete`, answers `read-only` without crossing. The router is a separate value from the surface because the
+ * surface is synchronous (`DataSurface`) and the profile batteries drive it so.
+ */
+export interface DataRouter {
+  read(args: unknown): Promise<DataReadAnswer>
+  write(args: unknown): Promise<DataWriteAnswer>
+  delete(args: unknown): Promise<DataDeleteAnswer>
+  list(args: unknown): Promise<DataListAnswer>
+  journal(args: unknown): Promise<DataJournalAnswer>
+}
+
+/** What the MCP server's `dataSurface` option accepts: the router in the app, a plain surface in a profile battery. */
+export type DataAnswerSource = DataSurface | DataRouter
 
 export interface DataSurface {
   read(args: unknown): DataReadAnswer

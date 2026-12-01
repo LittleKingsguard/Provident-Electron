@@ -323,13 +323,17 @@ describe('a passing act answers the commit’s log, and the two arms are disting
     const module = commentElided(sourceOf('src/main/data/surface.ts'))
     expect(module.includes('.log'), 'the surface\'s CODE reads no `.log` member; it calls the seam\'s accessor').toBe(false)
     expect(module.includes('commitLog'), 'and it does call it, so the absence above is not a module that never asks').toBe(true)
-    // THE CONTROL: the same elision keeps the seam's read, so the assertion above is about the module and not about the
-    // instrument being blind to the member.
+    // THE CONTROL: **THE ONE DECLARED READER MOVED TO `src/shared/commit-log.ts` AT `D-357`** and the seam re-exports
+    // it, so the renderer's realm arm reads a log through the SAME implementation over the WebAssembly instance. The
+    // seam's own code carries no `.log` because the property read lives in the shared leaf; this row's claim — ONE
+    // reader, and no `.log` under `src/main/data/` — is preserved and strengthened to both hosts.
     const seam = commentElided(sourceOf('src/main/storeroom.ts'))
-    expect(seam.includes('.log'), 'the seam\'s own code DOES read it — which is what makes it the one declared reader').toBe(true)
+    expect(seam.includes('commitLog') && seam.includes("shared/commit-log"), 'the seam re-exports the shared reader').toBe(true)
+    const shared = commentElided(sourceOf('src/shared/commit-log.ts'))
+    expect(shared.includes('.log'), 'and the shared leaf DOES read it — which is what makes it the one declared reader').toBe(true)
     // AND THE OTHER FILES OF THE MODULE ARE COVERED BY THE SAME RULE, so a `.log` read cannot move one file sideways into
-    // `store.ts`, `mapper.ts`, `args.ts` or `journal.ts` and stay green.
-    for (const file of ['store.ts', 'mapper.ts', 'args.ts', 'journal.ts', 'types.ts']) {
+    // `store.ts`, `mapper.ts`, `args.ts`, `journal.ts`, `realm-port.ts` or `types.ts` and stay green.
+    for (const file of ['store.ts', 'mapper.ts', 'args.ts', 'journal.ts', 'realm-port.ts', 'types.ts']) {
       expect(commentElided(sourceOf(`src/main/data/${file}`)).includes('.log'), `src/main/data/${file} reads no \`.log\` member either`).toBe(false)
     }
   })

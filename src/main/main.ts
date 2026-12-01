@@ -39,7 +39,11 @@ import {SecurityGate, composedGroupRule, foundationGroupRule, type GroupRule} fr
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
-import {createDataSurface} from './data/index.js'
+import {createDataSurface, createDataRouter, createRealmDataPort, readRealmImage, saveRealmImage} from './data/index.js'
+// **THE REALM DATA PAIR AND THE IMAGE PAIR** (`D-355`, `D-354` §2a; `D-357`): the renderer's store is reached through
+// the same `provident.data.*` vocabulary, widened by a `host` argument; these four channel names are the composition's
+// transport and the renderer's, never the module's (`src/main/data/realm-port.ts` takes the transport by injection).
+import {IPC_REALM_DATA_REQUEST, IPC_REALM_DATA_REPLY, IPC_REALM_IMAGE_READ, IPC_REALM_IMAGE_SAVE, type RealmDataReply} from '../shared/data-channels.js'
 // **THE DECLARATION REGISTRY, CONSTRUCTED AT THE BOOT AND READ BY THE TWO SEATS THAT NEED A COMPOSED SET** (`S-6`, `S-9`;
 // `docs/L3/declaration-registry/design.md` §2): the foundation's five literals are handed here, and the module half is the
 // census's own activated records through `declarationsOf` — the ONE projection both realms use (`ASM-DR-4`, `D-18`).
@@ -918,7 +922,25 @@ async function main(): Promise<void> {
   // other instance wrote (measured 2026-11-02). Two instances are the ruling's whole number, so the handle is passed
   // and the surface constructs nothing — **and now it CANNOT**: `DataSurfaceOptions.store` is required and the
   // fallback construction is deleted, so this line is the surface's only source of an instance (D-80).
-  const dataSurface = createDataSurface({ profileDir: app.getPath('userData'), store: appStore, declaredRoots: [...tabsDeclaredRoots(), ...viewDeclaredRoots()] })
+  // **THE DECLARED ROOTS ARE ONE ARRAY AND TWO SURFACES READ IT** (`D-355`, `D-357`): the profile surface guards a
+  // write at a crossing's root, and the same pairs cross to the renderer so its realm surface guards the same roots
+  // when the families move (Stage 1). One spelling here, so the two guards cannot drift (D-53).
+  const dataDeclaredRoots = [...tabsDeclaredRoots(), ...viewDeclaredRoots()]
+  const profileDataSurface = createDataSurface({ profileDir: app.getPath('userData'), store: appStore, declaredRoots: dataDeclaredRoots })
+  // **THE WIDENED ANSWER SITE** (`D-355`): the `host` member dispatches to the profile surface or to the renderer's
+  // store behind one main→renderer pair. The port is the composition's transport only; the id, the bounded wait and the
+  // two named refusals are the module's (`src/main/data/realm-port.ts`).
+  const dataSurface = createDataRouter({
+    profile: profileDataSurface,
+    realmRoots: dataDeclaredRoots,
+    realm: createRealmDataPort({
+      canSend: () => channelWindow !== null && !channelWindow.isDestroyed(),
+      send: (request) => channelWindow?.webContents.send(IPC_REALM_DATA_REQUEST, request),
+      onReply: (handler) => {
+        ipcMain.on(IPC_REALM_DATA_REPLY, (_event, reply: RealmDataReply) => handler(reply))
+      },
+    }),
+  })
   // **AND THE SURFACE IS NAMED ONCE HERE BECAUSE THE FIVE ROUTES ARE ANSWERED FROM IT** (`D-112`; `interface.md` §5): the
   // handlers below and the server's option are the SAME object, so a bridge request and a `provident.data.*` tool call
   // reach one adapter and cannot carry two answers. Nothing else about the options pass moves — it is still ONE line, the
@@ -1025,6 +1047,11 @@ async function main(): Promise<void> {
   ipcMain.handle(IPC_DATA_DELETE, (_event, args: unknown) => dataSurface.delete(args))
   ipcMain.handle(IPC_DATA_LIST, (_event, args: unknown) => dataSurface.list(args))
   ipcMain.handle(IPC_DATA_JOURNAL, (_event, args: unknown) => dataSurface.journal(args))
+  // **THE REALM IMAGE PAIR** (`D-354` §2a; `D-357`): the profile holds the renderer store's whole image at the reserved
+  // record `['realm']`. The read answers the literal or `null`; the save answers the store's own `{success, message}`.
+  // Neither handler inspects a frame, exactly as the five `data.*` sites beside them (`BR-10`'s sibling rule).
+  ipcMain.handle(IPC_REALM_IMAGE_READ, () => readRealmImage(appStore))
+  ipcMain.handle(IPC_REALM_IMAGE_SAVE, (_event, image: unknown) => saveRealmImage(appStore, image))
   ipcMain.handle(IPC_SECURITY_GET, () => settingsSurface.read())
   ipcMain.handle(IPC_SECURITY_SET, (_event, patch: { token?: string | null; groups?: string[]; disable?: string[]; maxJournalLength?: number | null }) => {
     // THE RECEIPT'S ADDITIVE DELIVERY (§2.3 items 2/4 — the C-11 NON-BREAKING reading, G3

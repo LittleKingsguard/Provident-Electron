@@ -5,7 +5,7 @@
 // (`design.md` §3).
 
 import { sentence } from './mapper.js'
-import type { DataLedger, DataPath, DataTier } from './types.js'
+import type { DataHost, DataLedger, DataPath, DataTier } from './types.js'
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; ledger: DataLedger }
 
@@ -35,6 +35,24 @@ export const DATA_TIER_DOMAIN: readonly DataTier[] = ['file', 'mem', 'temp']
  *  constant told: a reader that wants one tier's version names it, and gets `absent` where that tier holds none. */
 export const DEFAULT_WRITE_TIER: DataTier = 'file'
 export const DEFAULT_DELETE_TIER: DataTier = 'file'
+
+/** **THE `host` MEMBER'S DOMAIN** (`D-355`): the profile (the default) and the renderer's store. The member is
+ *  accepted by every verb and validated here; the router dispatches on it, and the surface itself reads it only to
+ *  refuse a value outside the domain. */
+export const DATA_HOST_DOMAIN: readonly DataHost[] = ['profile', 'realm']
+
+/** An omitted `host` is `profile`, the arm every existing caller already reaches. A supplied value outside the domain
+ *  is `malformed-arguments` naming the member and the domain, in the register of `tierOf` (`behaviour.md` §4). */
+export function parseHost(args: unknown): { ok: true; host: DataHost } | { ok: false; ledger: DataLedger } {
+  // A shape this function cannot read is the surface's own `members` arm's refusal, not this member's.
+  if (args === null || typeof args !== 'object' || Array.isArray(args)) return { ok: true, host: 'profile' }
+  const carried = args as Record<string, unknown>
+  if (!Object.prototype.hasOwnProperty.call(carried, 'host')) return { ok: true, host: 'profile' }
+  for (const admitted of DATA_HOST_DOMAIN) {
+    if (carried.host === admitted) return { ok: true, host: admitted }
+  }
+  return malformed("the member 'host' is outside the domain ('profile', 'realm')")
+}
 
 /** A refused call, naming the member it refused. Never a throw (`interface.md` §6; G1). */
 function malformed(detail: string): { ok: false; ledger: DataLedger } {
@@ -118,7 +136,10 @@ function tierOf(
 }
 
 export function parseRead(args: unknown): Parsed<{ path: DataPath; tier: DataTier | null }> {
-  const own = members('provident.data.read', args, ['path', 'tier'])
+  const own = members('provident.data.read', args, ['path', 'tier', 'host'])
+  if (!own.ok) return own
+  const host = parseHost(own.carried)
+  if (!host.ok) return host
   if (!own.ok) return own
   if (!carries(own.carried, 'path')) return malformed("provident.data.read carries no 'path' member")
   const path = asPath(own.carried.path)
@@ -138,7 +159,10 @@ export function parseRead(args: unknown): Parsed<{ path: DataPath; tier: DataTie
  *  (G9). An absent `tier` is `file`, the tier this surface has always written and the one token the store
  *  requires a writer to name (`D-101`). */
 export function parseWrite(args: unknown): Parsed<{ path: DataPath; value: unknown; tier: DataTier }> {
-  const own = members('provident.data.write', args, ['path', 'value', 'tier'])
+  const own = members('provident.data.write', args, ['path', 'value', 'tier', 'host'])
+  if (!own.ok) return own
+  const host = parseHost(own.carried)
+  if (!host.ok) return host
   if (!own.ok) return own
   if (!carries(own.carried, 'path')) return malformed("provident.data.write carries no 'path' member")
   const path = asPath(own.carried.path)
@@ -152,7 +176,10 @@ export function parseWrite(args: unknown): Parsed<{ path: DataPath; value: unkno
 }
 
 export function parseDelete(args: unknown): Parsed<{ path: DataPath; tier: DataTier }> {
-  const own = members('provident.data.delete', args, ['path', 'tier'])
+  const own = members('provident.data.delete', args, ['path', 'tier', 'host'])
+  if (!own.ok) return own
+  const host = parseHost(own.carried)
+  if (!host.ok) return host
   if (!own.ok) return own
   if (!carries(own.carried, 'path')) return malformed("provident.data.delete carries no 'path' member")
   const path = asPath(own.carried.path)
@@ -167,7 +194,10 @@ export function parseDelete(args: unknown): Parsed<{ path: DataPath; tier: DataT
 /** `prefix` is optional and an omitted one is the same call as `{}`: the whole profile. A supplied
  *  one is a path, and `[]` narrows nothing (`interface.md` §1; ASM-L3-1 — no volatile refusal). */
 export function parseList(args: unknown): Parsed<{ prefix: DataPath | null }> {
-  const own = members('provident.data.list', args, ['prefix'])
+  const own = members('provident.data.list', args, ['prefix', 'host'])
+  if (!own.ok) return own
+  const host = parseHost(own.carried)
+  if (!host.ok) return host
   if (!own.ok) return own
   if (!carries(own.carried, 'prefix')) return { ok: true, value: { prefix: null } }
   const prefix = asPath(own.carried.prefix)
@@ -178,7 +208,10 @@ export function parseList(args: unknown): Parsed<{ prefix: DataPath | null }> {
 /** `cursor` is optional and an omitted one is the same call as `{}`: the whole retained window. A
  *  supplied one is a non-negative integer, refused `malformed-arguments` otherwise (D-12). */
 export function parseJournal(args: unknown): Parsed<{ from: number }> {
-  const own = members('provident.data.journal', args, ['cursor'])
+  const own = members('provident.data.journal', args, ['cursor', 'host'])
+  if (!own.ok) return own
+  const host = parseHost(own.carried)
+  if (!host.ok) return host
   if (!own.ok) return own
   if (!carries(own.carried, 'cursor')) return { ok: true, value: { from: 0 } }
   const cursor = own.carried.cursor

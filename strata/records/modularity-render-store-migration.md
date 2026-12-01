@@ -51,6 +51,13 @@
 4. **Stage 3 — `tabs`.** The six declarations, the `order`/`landing` seats, `standTabTemplates`; `IPC_TABS_*` retire (the client half's `ctx.store` is the same store). Rows: the order/landing/row shape; a template seated post-boot; a close removes the row and the order key. *This is where `D-6`'s data half closes.*
 5. **Stage 4 — the retirement.** The main-side view/tabs record modules lose the five families; the `data.*` declared roots shrink; the bridge's layout read/commit routes retire (the realm arm reads the records locally through its own surface); the census/figures/carriers re-grain. **No partial state may ship between stages**: each stage's leg is four legs green and a suite on a clean tree.
 
+## 4a. Stage 0 landed (`D-357`, `CH-101`)
+
+- **The widened `data.*` is real, not declared**: each of the five tools accepts `host?: 'profile' | 'realm'` (`'profile'` default), and `createDataRouter` dispatches. The realm arm is a second `createDataSurface` instance over `createRealmStore`'s store (`src/renderer/realm-data.ts`), constructed **store-only** (`probe` absent, so no file reading) and **read-only**; a realm `write`/`delete` answers `read-only` before the pair is asked.
+- **The pair is bounded and total**: `createRealmDataPort` mints an id, waits `REALM_DATA_TIMEOUT_MS` (3000), correlates the reply, and answers `no-store-host` where no renderer stands and `realm-timeout` where a silent one does. The transport is injected by `src/main/main.ts`; no file under `src/main/data/` names `ipcMain` or `webContents`.
+- **The image round-trips**: `['realm']` (`file`) holds the store's whole image; `readRealmImage`/`saveRealmImage` are the composition's two acts, the renderer hydrates with `initialImage` and hands every `file` commit back through `saveCall`.
+- **The rows stand**: `tests/integration/central-data/realm-host.test.ts` `H-1`…`H-8` drive the two stores, the mutating refusal, the two named arms, the correlation, the store-only surface, the image round-trip and the MCP `host` member. `npm test`, `typecheck`, `typecheck:tests` and `build` are green at the landing.
+
 ## 5. What must be true before Stage 1
 
 - **The realm store's image round-trips** a restart through the profile record, with no second writer.
@@ -60,5 +67,5 @@
 - **The title-bar overlay has its source** (§2c): the renderer's push is the one main-side effect of the theme's move, and it lands in Stage 1 with the theme.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-354","why":"NEW - the migration plan: the three render-driving records move to the realm store, with the durability and agent-reading questions named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-357","why":"\u00a74a - Stage 0 landed: the widened data.*, the realm instance, the pair and the image record"}]}
 ```

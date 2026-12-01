@@ -1568,6 +1568,11 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   //    NAME, exactly as `renderer.ts` already was, and the DENIED predicate is untouched: a `src/renderer/**` path this
   //    list does not name STILL fails the row (the positive control two paragraphs down drives one).** */
   'src/renderer/view-client.ts', // `strata/decisions.md` D-88/D-89 — the shape's client, the sibling's own artifact
+  // **ADDED 2026-12-01 (THE `F-9(b)` REPAIR, `D-357`)**: the `central-data`/render-stage unit's renderer-side
+  // realm answerer — the second `createDataSurface` instance over the renderer's store behind the main→renderer pair.
+  // A later unit's declared artifact, excluded BY NAME as `view-client.ts` above; the DENIED predicate and the
+  // `src/renderer/**` positive control are untouched.
+  'src/renderer/realm-data.ts', // `strata/decisions.md` D-357 — the realm data arm
   'src/main/view-record/index.ts', // `strata/decisions.md` D-87/D-89 — the crossing's two declarations, the same sibling's
   // **ADDED 2026-11-28 (THE `F-9(b)` REPAIR, `S-26`/`D-326`)**: the `modularity` unit's module census seed — a seeded row
   // must carry its manifest's `capabilities`, found at `S-26`'s first boot. A later unit's declared artifact, excluded BY
@@ -1627,6 +1632,9 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/data/args.ts', // `D-101` — the tier's domain, its two defaults and the arm that refuses a tier outside it
   'src/main/data/mapper.ts', // `D-101` — the `declared-tier` sentence, and `TierNotFound` read as an ABSENCE
   'src/main/data/surface.ts', // `D-101` — the declared-root guard, and the tier threaded into write, delete and read
+  'src/main/data/journal.ts', // `D-357` — the shared 4096, the module's change window (a later unit's artifact)
+  'src/main/data/realm-port.ts', // `D-357` — the main→renderer pair and the reserved image record
+  'src/main/data/store.ts', // `D-357` — the reading only; the port moved to the host-neutral core
   'src/main/tabs-record/index.ts', // `D-101` — `TABS_RECORD_TIER` and `tabsDeclaredRoots`, the family's own pair
   'src/main/mcp-server.ts', // `D-101` — the three `data` tools' declared members gain `tier`; nothing registers anew
   // **⟶ ADDED 2026-11-03 (THE `F-9(b)` REPAIR, RE-GRAINED BY `D-103`): THE SAME UNIT'S TWO REMAINING PATHS.** The pass

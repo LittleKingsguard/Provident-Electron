@@ -44,11 +44,9 @@
 // the seam's one reader, and an `[]` there means the refusal was composed before any pass ran — so the two arms now
 // speak ONE vocabulary with two different members' provenance, which is what `D-103`'s asymmetry was named for.
 
-import { commitLog } from '../storeroom.js'
 import { parseDelete, parseJournal, parseList, parseRead, parseWrite, pathText } from './args.js'
 import { createJournal } from './journal.js'
 import { readOutcome, refusalLedger, sentence } from './mapper.js'
-import { createStorePort } from './store.js'
 import type {
   DataDeclaredRoot,
   DataDeleteAnswer,
@@ -59,8 +57,10 @@ import type {
   DataPath,
   DataReadAnswer,
   DataReadNode,
+  DataReading,
+  DataStoreVerbs,
   DataSurface,
-  DataSurfaceOptions,
+  DataSurfaceCoreOptions,
   DataTier,
   DataWriteAnswer,
 } from './types.js'
@@ -148,9 +148,13 @@ function emptyReceipt(path: DataPath): DataDeleteAnswer {
  *  module never reads: `write` and `delete` below read the TOP-LEVEL record they drove, which carries the member on
  *  every arm measured (`D-103`). So the empty arm is unreachable from this surface, and the three measured answers
  *  stand beside it: FOUR entries where a pair repaired, TWO where a pair passed, ONE over a store carrying no pair. */
-function logOf(record: unknown): readonly DataLogEntry[] {
-  return commitLog(record) ?? []
+function logOf(record: unknown, read: CommitLog | null): readonly DataLogEntry[] {
+  return read === null ? [] : (read(record) ?? [])
 }
+
+/** **THE READER'S TYPE, NAMED WITHOUT THE SEAM** (`D-357`): the profile wrapper hands `storeroom.commitLog`, the realm
+ *  arm hands the shared reader of the same name, and the surface names neither implementation. */
+type CommitLog = (record: unknown) => readonly DataLogEntry[] | null
 
 /** **THE ONE DERIVATION OF `repaired`, AND IT IS A PRESENCE AND NEVER AN ABSENCE** (`D-103`). A commit in which a
  *  declared pair refused the caller's value and a repair wrote the one that stands carries an entry of
@@ -204,10 +208,24 @@ function order(left: DataPath, right: DataPath): number {
   return a < b ? -1 : a > b ? 1 : 0
 }
 
-export function createDataSurface(options: DataSurfaceOptions): DataSurface {
-  const port = once(() => createStorePort(options))
+export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface {
+  // **THE HOST-NEUTRAL PORT AND READER** (`D-357`): the profile wrapper supplies the file reading and the seam's log
+  // reader; the realm arm supplies neither and runs STORE-ONLY — its probe answers `occupied` because the realm store
+  // has no file name by domain (`C-16`), and its log reader is the shared one. The surface still constructs nothing.
+  const port = once(() => ({
+    probe: (): DataReading => (options.probe === undefined ? { kind: 'occupied' } : options.probe()),
+    store: (): DataStoreVerbs => options.store,
+  }))
+  const readLog: CommitLog | null = options.commitLog ?? null
   const window = once(() => createJournal(options.journalLength))
   const declared = once(() => declaredRootTable(options.declaredRoots))
+  const readOnly = options.readOnly === true
+
+  /** The realm arm's one mutating refusal (`D-355`, Stage 0): the renderer's records are the renderer's, and an agent
+   *  write to them is a later ruling. It answers before the reading and before any byte. */
+  function readOnlyLedger(): DataLedger {
+    return { status: 'refused', reason: 'read-only', message: sentence('read-only') }
+  }
 
   function read(args: unknown): DataReadAnswer {
     try {
@@ -232,16 +250,16 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
       // meet. **THE TIER POSITION IS OMITTED WHERE NO TIER WAS NAMED — never a supplied `undefined`** (G11),
       // and a named token NARROWS the read: the node names what the STORE answered, never what the caller asked.
       try {
-        const node = tier === null ? store.readTiered(path) : store.readTiered(path, tier)
+        const node = (tier === null ? store.readTiered(path) : store.readTiered(path, tier)) as DataReadNode
         return { status: 'read', kind: kindOf(node), path: copy(path), value: node }
       } catch (caught) {
         // A caught refusal is classified once, and the `branch` arm is another verb's: `list`'s walk and
         // `delete`'s standing probe still ask `read`/`readLiteral` (`interface.md` §9 `H-4`).
-        const outcome = readOutcome(caught)
+        const outcome = readOutcome(caught, readLog ?? undefined)
         return outcome.kind === 'ledger' ? outcome.ledger : { status: 'absent', path: copy(path) }
       }
     } catch (caught) {
-      return refusalLedger(caught)
+      return refusalLedger(caught, undefined, readLog ?? undefined)
     }
   }
 
@@ -249,6 +267,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
     try {
       const parsed = parseWrite(args)
       if (!parsed.ok) return parsed.ledger
+      if (readOnly) return readOnlyLedger()
       const { path, value, tier } = parsed.value
       // THE DECLARED ROOT IS THE CROSSING'S, AHEAD OF THE READING AND OF ANY BYTE (`D-101`).
       const disagreement = declaredTierLedger(declared(), path, tier, 'write')
@@ -265,7 +284,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
         // both the verdict (`repaired`) and its evidence (`log`) — so the dishonest `committed` `D-79` recorded,
         // where a caller's value was rewritten inside its own commit and the answer said only `committed`, dies
         // here. The cursor is minted BEFORE the answer is built, exactly as it was, so nothing about the window moves.
-        const log = logOf(record)
+        const log = logOf(record, readLog)
         return {
           status: 'committed',
           path: copy(path),
@@ -276,10 +295,10 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
       } catch (caught) {
         // A refused call mints no cursor and appends no entry: the store's own rollback has already
         // run, and this module adds no compensation (G2; `behaviour.md` §4).
-        return refusalLedger(caught, path)
+        return refusalLedger(caught, path, readLog ?? undefined)
       }
     } catch (caught) {
-      return refusalLedger(caught)
+      return refusalLedger(caught, undefined, readLog ?? undefined)
     }
   }
 
@@ -287,6 +306,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
     try {
       const parsed = parseDelete(args)
       if (!parsed.ok) return parsed.ledger
+      if (readOnly) return readOnlyLedger()
       const { path, tier } = parsed.value
       // A DELETE OF A DECLARED ROOT IS THE SAME CROSSING (`D-101`): the tier is the family's, and a delete that
       // named another one would report `removed:false` over a row that stands — the second half of the defect.
@@ -304,7 +324,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
       try {
         store.readLiteral(path, tier)
       } catch (caught) {
-        const outcome = readOutcome(caught)
+        const outcome = readOutcome(caught, readLog ?? undefined)
         return outcome.kind === 'ledger' ? outcome.ledger : emptyReceipt(path)
       }
       try {
@@ -315,7 +335,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
         // record's root pair re-mints the record INSIDE this delete — measured at `1.9.1`, `removed:false` while
         // `read(['tabs'])` served the record the repair wrote — so `repaired:true` beside `removed:false` is the
         // pair of members that tells that truth, from the one derivation `passRepaired` holds.
-        const log = logOf(record)
+        const log = logOf(record, readLog)
         return {
           status: 'committed',
           path: copy(path),
@@ -326,11 +346,11 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
           log,
         }
       } catch (caught) {
-        const outcome = readOutcome(caught)
+        const outcome = readOutcome(caught, readLog ?? undefined)
         return outcome.kind === 'ledger' ? outcome.ledger : emptyReceipt(path)
       }
     } catch (caught) {
-      return refusalLedger(caught)
+      return refusalLedger(caught, undefined, readLog ?? undefined)
     }
   }
 
@@ -353,7 +373,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
           store.readLiteral(prefix)
           rows.push(copy(prefix))
         } catch (caught) {
-          const outcome = readOutcome(caught)
+          const outcome = readOutcome(caught, readLog ?? undefined)
           if (outcome.kind === 'ledger') return outcome.ledger
           if (outcome.kind === 'branch') rows.push(...walk(store.read(prefix), copy(prefix)))
         }
@@ -361,7 +381,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
       rows.sort(order)
       return { status: 'read', prefix: prefix === null ? null : copy(prefix), paths: rows, count: rows.length }
     } catch (caught) {
-      return refusalLedger(caught)
+      return refusalLedger(caught, undefined, readLog ?? undefined)
     }
   }
 
@@ -392,7 +412,7 @@ export function createDataSurface(options: DataSurfaceOptions): DataSurface {
         count: retained.entries.length,
       }
     } catch (caught) {
-      return refusalLedger(caught)
+      return refusalLedger(caught, undefined, readLog ?? undefined)
     }
   }
 

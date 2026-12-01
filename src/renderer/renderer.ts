@@ -9,6 +9,9 @@ import { createModuleChannelClient } from './module-channel-client.js'
 // `createRealmStore` is the seam. The `.wasm` is the host's data input; esbuild inlines it as base64 (`--loader:.wasm=base64`).
 import { initSync } from '@auspicion/provident-storeroom-js-wasm'
 import { createRealmStore } from '../shared/store-realm.js'
+// **THE RENDERER'S REALM DATA ARM** (`D-355`, `D-357`): the second `createDataSurface` instance over this store,
+// behind the main→renderer pair. `readOnly` in Stage 0; the declared roots arrive with each request.
+import { createRealmDataAnswerer } from './realm-data.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_AFFORDANCE_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
@@ -2273,7 +2276,25 @@ async function main(): Promise<void> {
       readonly default: string
     }
     const realmBindings = initSync({ module: Uint8Array.from(atob(realmModule.default), (char) => char.charCodeAt(0)) })
-    const realmStore = createRealmStore(realmBindings, { journalLength: 4096 })
+    // **`D-354` §2a — THE IMAGE IS THE STORE'S WHOLE DURABILITY** (`D-357`): the profile holds it at `['realm']`, the
+    // renderer reads it before construction, and `saveCall` hands every `file`-tier commit's image back. A missing or
+    // empty record seeds nothing (absence alone means *no seed*, `C-16` item (ii)).
+    const realmBridge = bridge.realm
+    const realmImage = realmBridge === undefined ? null : await realmBridge.readImage()
+    const realmStore = createRealmStore(realmBindings, {
+      journalLength: 4096,
+      ...(typeof realmImage === 'string' && realmImage !== '' ? { initialImage: realmImage } : {}),
+      ...(realmBridge === undefined ? {} : { saveCall: (image: string) => realmBridge.saveImage(image) }),
+    })
+    // **THE DATA REQUEST'S ONE ANSWERER** (`D-355`): a read/list/journal from the widened `data.*` is answered here by
+    // the host-neutral surface over this store, read-only in Stage 0. Registered beside the store so no request can
+    // arrive before the pair has an arm.
+    if (realmBridge !== undefined) {
+      const answerRealmData = createRealmDataAnswerer(realmStore)
+      realmBridge.onDataRequest((request) => {
+        realmBridge.sendDataReply(answerRealmData(request))
+      })
+    }
     let moduleRouter: CapabilityRouter | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,

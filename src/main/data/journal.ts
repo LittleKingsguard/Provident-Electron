@@ -8,7 +8,7 @@
 // previous process's position is `cursor-unknown`, and the refusal carries both bounds so a caller
 // re-anchors (`behaviour.md` §3, §6; D-12).
 
-import { DEFAULT_JOURNAL_LENGTH } from '../storeroom.js'
+import { DEFAULT_JOURNAL_LENGTH } from '../../shared/store-defaults.js'
 import type { DataJournalEntry, DataPath } from './types.js'
 
 export type ChangeJournal = {

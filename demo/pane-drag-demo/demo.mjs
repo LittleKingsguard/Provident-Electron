@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 67
-// @body-sha256 7cc2af456a397159434776df6bb4cd15b4b188d6087b77b416a74cc0b45d7fc2
+// @source-count 74
+// @body-sha256 41e1b0bc00389ce4fdb1aea196b612e90e9fcc3151ec9bfe0b208974390bb92c
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -56,15 +56,21 @@
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
 // @source 70018051fffb6f55d22356ba0c1a24ffadb1104bdfb4861e602c04f2c8cf1cd6 package.json
+// @source 8d68e841d5eaa10240b9bac13947a1b83b5a41f9d15a5edcfb63854fc52c1754 src/main/data/args.ts
+// @source 9696d3c56973881a348b8b114a813fc2e8392e46db9313898a0f2b880b312dc2 src/main/data/journal.ts
+// @source c9f34dad03d757821a85cc6471b73c2d489f3dcb67ecc1a11282098beb00a272 src/main/data/mapper.ts
+// @source 3b5a90e6b7b62f59cc2bdba95b5fa69a0091010e6a94de2be51a111d85d6d829 src/main/data/surface.ts
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
-// @source 676b609660a342d421a6a8c7d5f8c6c1aea3a7e4848e46c16204502461bd0112 src/renderer/renderer.ts
+// @source 5d9871d93257a1901ccd2c15a105f71c51e4d7c03a55899056fa68866b80f4d3 src/renderer/realm-data.ts
+// @source b6cd558b1213ca401079e322026854ff85f11909db22a99fd0e69354f625294a src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source b1cf26873c2424ff1363978d0f8e066a7e2578fc03ee1a4b177034ad88d03561 src/renderer/secure-panels.ts
+// @source 9da8f708f58133e811231069714a00f0ff0f556a26129399c31080652a81ee72 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
+// @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
 // @source b28c148cf61b331e77bef70f6521ea83a80cfdeec6078d02fffd5748a13b38f5 src/shared/demo-envelope.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
@@ -72,6 +78,7 @@
 // @source 4c9655d9ba071056c1e7dc6c0f9d03bc28b9faab65c11e23b1632c8045f4649f src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
+// @source 2b90757c29ab7b847ed0193e470e3905a2eaf1fbda75a2e85934ac989482ef25 src/shared/store-defaults.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
 // @source 69d7a0108f456f5f9f2657edea722d21f32ed2b86da0e5807c826cd9c3b5121d src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
@@ -1904,22 +1911,22 @@ function withdrawRegistration(kernel, address, id, fresh, home) {
 function registrationEvaluation(kernel, store, address, id, constraint) {
   if (pairApplication(store, address) !== PAIR_APPLICABLE) return null;
   const commitRecord = { attempt: null, op: null, triggered: [], pending: [] };
-  const commitLog = [];
+  const commitLog2 = [];
   let outcome;
   const context = registrationContext(store, address, null);
-  enterCommitFrame(kernel, commitLog);
+  enterCommitFrame(kernel, commitLog2);
   try {
     outcome = constraintInCommit(store, commitRecord, () => constraint(context));
   } catch (body) {
-    throw markBodyThrow(body, address, commitLog);
+    throw markBodyThrow(body, address, commitLog2);
   } finally {
     leaveCommitFrame(kernel);
   }
   if (outcome === true) return null;
   const outcomeRepair = outcome !== null && typeof outcome === "object" && Object.hasOwn(outcome, "message") ? ownMember(outcome, "repair") : void 0;
   const repair = typeof outcomeRepair === "function" ? outcomeRepair : null;
-  if (repair === null) return registrationRefusal(address, id, commitLog);
-  return registrationAttempt(kernel, store, { address, id, repair, log: commitLog, commit: commitRecord });
+  if (repair === null) return registrationRefusal(address, id, commitLog2);
+  return registrationAttempt(kernel, store, { address, id, repair, log: commitLog2, commit: commitRecord });
 }
 function registrationContext(store, address, attemptRef) {
   return {
@@ -2256,7 +2263,7 @@ function commit(store, address, tier, value) {
   const addressCopy = [];
   for (let i = 0; i < address.length; i += 1) appendOwn(addressCopy, address[i]);
   const joined = commitLogInFlight(kernel);
-  const commitLog = joined === null ? [] : joined;
+  const commitLog2 = joined === null ? [] : joined;
   const attempt = {
     ref: { id: `attempt-${kernel.attempts}` },
     store,
@@ -2270,7 +2277,7 @@ function commit(store, address, tier, value) {
     write: null,
     ops: [],
     // THE COMMIT'S OWN LIST, BY REFERENCE (`D-53`): the attempt holds a reference to it and mints no second one.
-    log: commitLog,
+    log: commitLog2,
     ran: [],
     appliedRepairs: [],
     rollback: [],
@@ -2320,7 +2327,7 @@ function commit(store, address, tier, value) {
   };
   attempt.record = record;
   Object.defineProperty(record, COMMIT_LOG, {
-    value: commitLog,
+    value: commitLog2,
     enumerable: false,
     writable: false,
     configurable: true

@@ -35,7 +35,7 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, 
 import {appVersion} from '../shared/module-contract.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
-import type {DataSurface} from './data/index.js'
+import type {DataAnswerSource} from './data/index.js'
 
 const TOOL_PREFIX = 'provident.'
 
@@ -716,7 +716,7 @@ export interface McpServerOptions {
    *  site's one options pass (`interface.md` §5; E-3). A server constructed WITHOUT it registers
    *  no `data` tool, even with the group enabled: the five names are enumerated in `ALL_TOOLS` and
    *  would otherwise register nothing (D-11). */
-  dataSurface?: DataSurface
+  dataSurface?: DataAnswerSource
 }
 
 export interface SecuritySnapshot { token: string | null; enabled: ToolGroup[] }
@@ -737,7 +737,7 @@ export class ProvidentMcpServer {
    *  option member when one was injected, the imported accessor otherwise. One field, so `createServer`'s
    *  construction spells one call and no number (`docs/L2/mcp-surface/interface.md` §11). */
   private readonly versionReader: () => string
-  private readonly dataSurface: DataSurface | null
+  private readonly dataSurface: DataAnswerSource | null
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
   private _gate: SecurityGate
@@ -1248,7 +1248,7 @@ export class ProvidentMcpServer {
     allowed: string[],
     registered: Map<string, RegisteredTool>,
     moduleStore: ModuleStore | null,
-    dataSurface: DataSurface | null,
+    dataSurface: DataAnswerSource | null,
     liveGate: () => SecurityGate,
     /** **THE INSTALL/UPDATE ARM'S RE-REGISTRATION CALL** (`docs/L3/mcp-surface/design.md` §5's first caller):
      *  the callback the delivery arm makes in the SAME act as the activation, so the live server's tool set
@@ -1544,16 +1544,17 @@ export class ProvidentMcpServer {
       title: string
       description: string
       members: Record<string, z.ZodTypeAny>
-      run: (surface: DataSurface, args: unknown) => unknown
+      run: (surface: DataAnswerSource, args: unknown) => unknown
     }> = [
       {
         name: 'provident.data.read',
         title: 'Read the profile data register',
         description:
-          'Read one address of the app\'s data profile. A literal standing at the address answers kind:"row"; a container answers kind:"branch"; an address holding nothing answers status:"absent". The answer\'s value is the node read, and EVERY node inside it names its own _tier — "file", "mem" or "temp", one token and never a set — minted at the node and never echoed once for the call, so one call can answer nodes at DIFFERENT tiers: a literal is {_tier, value}, an array is {_tier, value:[…]}, and a container carries its members inline beside _tier with no value wrapper. A readout is what the store answered at that node, never an echo of the tier the call asked for, and the status:"absent" arm answers no node and carries no _tier. The addresses are the register\'s own key space: an array of string keys and non-negative indices, and [] names the whole register. An omitted tier reads across the tiers — the lowest persistence present — and a named one narrows the read to that tier alone, where nothing standing there answers "absent".',
+          'Read one address of the app\'s data profile, or the renderer\'s store with host:"realm". A literal standing at the address answers kind:"row"; a container answers kind:"branch"; an address holding nothing answers status:"absent". The answer\'s value is the node read, and EVERY node inside it names its own _tier — "file", "mem" or "temp", one token and never a set — minted at the node and never echoed once for the call, so one call can answer nodes at DIFFERENT tiers: a literal is {_tier, value}, an array is {_tier, value:[…]}, and a container carries its members inline beside _tier with no value wrapper. A readout is what the store answered at that node, never an echo of the tier the call asked for, and the status:"absent" arm answers no node and carries no _tier. The addresses are the register\'s own key space: an array of string keys and non-negative indices, and [] names the whole register. An omitted tier reads across the tiers — the lowest persistence present — and a named one narrows the read to that tier alone, where nothing standing there answers "absent".',
         members: {
           path: z.unknown().optional().describe('The address to read: a dense array of string keys and non-negative indices; [] reads the whole register'),
           tier: z.unknown().optional().describe('The tier to read AT: "file", "mem" or "temp"; omit it to read across every tier'),
+          host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the app's durable profile, the default) or 'realm' (the renderer's store; read-only in Stage 0)"),
         },
         run: (surface, args) => surface.read(args),
       },
@@ -1561,11 +1562,12 @@ export class ProvidentMcpServer {
         name: 'provident.data.write',
         title: 'Write one row into the profile data register',
         description:
-          'Write exactly ONE path/value pair at ONE tier and answer status:"committed" with the change\'s cursor, a `repaired` verdict and the commit\'s `log`. An omitted tier is "file", the durable one; "mem" is this process\'s register and persists nowhere, and "temp" is the transient tier. A nested write does not create its parent, and a container of another kind standing at the address is refused rather than converted. A root a crossing declares is written only at its family\'s own tier and is refused reason:"declared-tier" otherwise. THE PASS THAT JUDGED THE WRITE IS REPORTED, NEVER IMPLIED: `log` is the entries the commit appended — each { kind, id, opId, message, state } — and `repaired:true` means a declared constraint refused this value and a repair wrote the one that now stands, so a value the caller sent may not be the value that landed. A clean write answers entries too and no "repair-run" entry among them. A refused call answers status:"refused" with its reason word and leaves the previous bytes exactly as they stood.',
+          'Write exactly ONE path/value pair at ONE tier into the profile (host:"realm" answers read-only in Stage 0) and answer status:"committed" with the change\'s cursor, a `repaired` verdict and the commit\'s `log`. An omitted tier is "file", the durable one; "mem" is this process\'s register and persists nowhere, and "temp" is the transient tier. A nested write does not create its parent, and a container of another kind standing at the address is refused rather than converted. A root a crossing declares is written only at its family\'s own tier and is refused reason:"declared-tier" otherwise. THE PASS THAT JUDGED THE WRITE IS REPORTED, NEVER IMPLIED: `log` is the entries the commit appended — each { kind, id, opId, message, state } — and `repaired:true` means a declared constraint refused this value and a repair wrote the one that now stands, so a value the caller sent may not be the value that landed. A clean write answers entries too and no "repair-run" entry among them. A refused call answers status:"refused" with its reason word and leaves the previous bytes exactly as they stood.',
         members: {
           path: z.unknown().optional().describe('The address to write: a dense array of string keys and non-negative indices; [] is never writable'),
           value: z.unknown().optional().describe('The value to store: the admitted JSON tree (strings, finite numbers, booleans, dense arrays, plain objects)'),
           tier: z.unknown().optional().describe('The tier to write AT: "file" (durable, the default), "mem" (this process only) or "temp" (transient)'),
+          host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the default) or 'realm' (read-only in Stage 0, so a realm write answers read-only)"),
         },
         run: (surface, args) => surface.write(args),
       },
@@ -1573,10 +1575,11 @@ export class ProvidentMcpServer {
         name: 'provident.data.delete',
         title: 'Delete one row from the profile data register',
         description:
-          'Delete ONE row at the address and answer status:"committed" with removed, the tiers the row stood at, the change\'s cursor, a `repaired` verdict and the commit\'s `log`. An omitted tier is "file", the durable one. An address where no row stands AT THAT TIER answers removed:false, tiers:[] and cursor:null — nothing beneath the address is touched, and no refusal is served for an absence. A delete runs a constraint pass of its own kind, so `repaired:true` beside removed:false says a declared pair re-created something inside this delete; an answer built without reaching the store carries an empty `log` and repaired:false. A root a crossing declares is deleted only at its family\'s own tier and is refused reason:"declared-tier" otherwise.',
+          'Delete ONE row at the address in the profile (host:"realm" answers read-only in Stage 0) and answer status:"committed" with removed, the tiers the row stood at, the change\'s cursor, a `repaired` verdict and the commit\'s `log`. An omitted tier is "file", the durable one. An address where no row stands AT THAT TIER answers removed:false, tiers:[] and cursor:null — nothing beneath the address is touched, and no refusal is served for an absence. A delete runs a constraint pass of its own kind, so `repaired:true` beside removed:false says a declared pair re-created something inside this delete; an answer built without reaching the store carries an empty `log` and repaired:false. A root a crossing declares is deleted only at its family\'s own tier and is refused reason:"declared-tier" otherwise.',
         members: {
           path: z.unknown().optional().describe('The address of the row to delete: a dense array of string keys and non-negative indices; [] is never writable'),
           tier: z.unknown().optional().describe('The tier to delete AT: "file" (the default), "mem" or "temp"'),
+          host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the default) or 'realm' (read-only in Stage 0, so a realm delete answers read-only)"),
         },
         run: (surface, args) => surface.delete(args),
       },
@@ -1584,16 +1587,16 @@ export class ProvidentMcpServer {
         name: 'provident.data.list',
         title: 'List the row paths of the profile data register',
         description:
-          'List the addresses that hold a row, sorted by their JSON text, with count. An omitted prefix lists the whole profile; a supplied one narrows to the row paths beneath it. A branch is never reported as a row.',
-        members: { prefix: z.unknown().optional().describe('The address to list beneath: a dense array of string keys and non-negative indices; omit it for the whole profile') },
+          'List the addresses that hold a row in the profile or the renderer store, sorted by their JSON text, with count. An omitted prefix lists the whole profile; a supplied one narrows to the row paths beneath it. A branch is never reported as a row.',
+        members: { prefix: z.unknown().optional().describe('The address to list beneath: a dense array of string keys and non-negative indices; omit it for the whole profile'), host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the default) or 'realm' (the renderer's store)") },
         run: (surface, args) => surface.list(args),
       },
       {
         name: 'provident.data.journal',
         title: 'Read the change window of the profile data register',
         description:
-          'Read this process\'s committed change window, oldest first, each entry { cursor, kind, path, changedTo } — no value is carried. from echoes the cursor asked for; floor and through bound the window, and a cursor outside it answers reason:"cursor-unknown" carrying both so a caller re-anchors. Nothing on this surface reverses a change.',
-        members: { cursor: z.unknown().optional().describe('The cursor to read after: a non-negative integer; omit it for the whole retained window') },
+          'Read this process\'s committed change window for the profile or the renderer store, oldest first, each entry { cursor, kind, path, changedTo } — no value is carried. from echoes the cursor asked for; floor and through bound the window, and a cursor outside it answers reason:"cursor-unknown" carrying both so a caller re-anchors. Nothing on this surface reverses a change.',
+        members: { cursor: z.unknown().optional().describe('The cursor to read after: a non-negative integer; omit it for the whole retained window'), host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the default) or 'realm' (the renderer's store)") },
         run: (surface, args) => surface.journal(args),
       },
     ]
@@ -1608,7 +1611,7 @@ export class ProvidentMcpServer {
             (carried) => (carried ?? {}),
             z.object(members).passthrough(),
           ),
-        }, guarded(async (args: unknown) => text(run(surface, args)))))
+        }, guarded(async (args: unknown) => text(await run(surface, args)))))
       }
     }
   }

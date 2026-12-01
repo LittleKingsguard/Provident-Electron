@@ -20,6 +20,17 @@ import type { Tier4ClosedRefusal, Tier4WriteAnswer } from './settings-surface/in
 // `src/main/data/` and this file declares what it answers rather than a second spelling of it (D-53). A type import is
 // erased at build, so nothing of the main process reaches the page through these five names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataWriteAnswer } from './data/index.js'
+// **THE REALM DATA PAIR AND THE IMAGE PAIR** (`D-355`, `D-354` §2a; `D-357`): four channels, and the request/reply types
+// are the module's own — this file forwards them and decides nothing.
+import {
+  IPC_REALM_DATA_REQUEST,
+  IPC_REALM_DATA_REPLY,
+  IPC_REALM_IMAGE_READ,
+  IPC_REALM_IMAGE_SAVE,
+  type RealmDataReply,
+  type RealmDataRequest,
+  type RealmImageAnswer,
+} from '../shared/data-channels.js'
 // PAR-13 — the two closed state tokens, imported TYPE-ONLY from the gate module that owns them
 // (erased at build; no runtime coupling). The WIDENING is an intersection at the declaration
 // sites below, never an edit to the shared `SecuritySettings` type (§1.3 item 9).
@@ -137,6 +148,17 @@ export interface ProvidentBridge {
     delete(args: unknown): Promise<DataDeleteAnswer>
     list(args: unknown): Promise<DataListAnswer>
     journal(args: unknown): Promise<DataJournalAnswer>
+  },
+  /** **THE RENDERER'S REALM DATA MEMBER — THE TWELFTH** (`D-355`, `D-357`): the image the realm store hydrates from
+   *  and saves back through (`readImage`/`saveImage`), and the main→renderer request arm the widened `data.*` uses
+   *  (`onDataRequest`/`sendDataReply`). It carries no change push; the request is a read/list/journal ask and the
+   *  reply is the module's own answer. `src/renderer/secure-panels.ts`'s `declare global` half declares the same
+   *  member in lockstep (a half-declaration FAILS). */
+  realm: {
+    readImage(): Promise<string | null>
+    saveImage(image: string): Promise<RealmImageAnswer>
+    onDataRequest(handler: (request: RealmDataRequest) => void): () => void
+    sendDataReply(reply: RealmDataReply): void
   },
   /** **THE MENUS ROUTE'S ONE MEMBER — THE TENTH** (`D-181`, `D-196`; `docs/L2/app-shell/interface.md` §5): the realm hands a
    *  role name, and `main`'s ONE handler answers `{status:'admitted', role}` ONLY after that role's operation ran, or a
@@ -431,6 +453,29 @@ const bridge: ProvidentBridge = {
     },
     journal(args: unknown): Promise<DataJournalAnswer> {
       return ipcRenderer.invoke(IPC_DATA_JOURNAL, args)
+    },
+  },
+  // **THE REALM MEMBER'S FOUR ROUTES** (`D-355`, `D-357`): the image pair is two `invoke`s; the data pair is a
+  // main→renderer request (`ipcRenderer.on`) answered by `send`. Neither direction reads, defaults or re-spells a
+  // member — the surface at the far end does every one of those things.
+  realm: {
+    readImage(): Promise<string | null> {
+      return ipcRenderer.invoke(IPC_REALM_IMAGE_READ)
+    },
+    saveImage(image: string): Promise<RealmImageAnswer> {
+      return ipcRenderer.invoke(IPC_REALM_IMAGE_SAVE, image)
+    },
+    onDataRequest(handler: (request: RealmDataRequest) => void): () => void {
+      const listener = (_event: unknown, request: RealmDataRequest): void => {
+        handler(request)
+      }
+      ipcRenderer.on(IPC_REALM_DATA_REQUEST, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC_REALM_DATA_REQUEST, listener)
+      }
+    },
+    sendDataReply(reply: RealmDataReply): void {
+      ipcRenderer.send(IPC_REALM_DATA_REPLY, reply)
     },
   },
   // THE MENUS ROUTE'S ONE ARM (`D-181`, `D-196`): the role name crosses the ONE channel and the answer is `main`'s total
