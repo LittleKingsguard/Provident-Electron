@@ -1,6 +1,6 @@
 # L2 — `module-system` (services): one declared capability, and the host owns every byte of egress
 
-- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **NEW: THE DECLARED SERVICE CAPABILITY** (`C-17`, `D-350`): a module names the external services it reaches and the host resolves them; this page fixes the declaration, the admission rules, the door's answer and the inverse, and `docs/L3/module-system/services.md` carries the structure.
+- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE IMPLEMENTER'S GUIDE AND THE README POINT HERE** (`D-350`): `docs/guides/modules.md` is the module author's guide (the manifest, the two ctxs and this capability with a worked call), and `README.md` carries a short Modules section. Rev 1 was **NEW: THE DECLARED SERVICE CAPABILITY** (`C-17`, `D-350`): a module names the external services it reaches and the host resolves them; this page fixes the declaration, the admission rules, the door's answer and the inverse, and `docs/L3/module-system/services.md` carries the structure.
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
 - **Status:** LANDED — the capability, its admission, the runtime and the battery are on the tree; the group and the client route are deferred by name, not implied.
@@ -53,5 +53,5 @@
 - **`ASM-MS-S4` — one aborter per activation, aborted first at withdraw.** Rejected: per-request controllers only, which would leave nothing for the module's inverse to stop.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/services.md","d":"D-350","why":"NEW - the declared service capability: the declaration, admission, the door, the inverse, the deferred group and client route"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/services.md","d":"D-350","why":"rev 2 - the guide and the README point here"},{"path":"docs/guides/modules.md","d":"D-350","why":"NEW - the module implementer's guide: the manifest, the two ctxs, the declared service with a worked call, and the refusals"},{"path":"README.md","d":"D-350","why":"a Modules section: the manifest, the declared services and where the guide and design live"}]}
 ```

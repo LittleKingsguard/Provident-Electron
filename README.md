@@ -55,6 +55,22 @@ other five, and a group the gate gains without a pane row is a `tsc` error rathe
 A drive is `provident.dispatch` (by css.id, nodeId or wire); observations are `get_rendered_html`,
 `get_markdown`, `list_targets` and `get_node_state`; every emitted element carries `data-node-id`.
 
+## Modules
+
+**A production app is configured to connect/service by a MODULE CHANGE** (`strata/decisions.md` `D-350`): a module is one
+JSON manifest with an optional main half (`entry`) and client half (`client`), installed through `module.install` (the
+`module` and `code` groups). It declares its tools (`module:<name>.<tool>`), listeners, groups, panes, tab templates,
+placeholders — and, since `C-17`, **the external services it connects to**:
+
+```json
+"capabilities": { "services": [{ "name": "wiki", "endpoint": "https://wiki.example/api", "methods": ["GET"] }] }
+```
+
+The **host** resolves the declared endpoint, joins the relative path a call names, refuses any origin move or redirect,
+bounds the answer, and aborts on deactivate; the module never composes a URL. The implementer's guide is
+`docs/guides/modules.md`; the contract is `src/shared/module-contract.ts`; the design is `docs/L2/module-system/` and
+`docs/L3/module-system/`.
+
 ## License
 
 AGPL-3.0, matching the `provident-ssr` package license.

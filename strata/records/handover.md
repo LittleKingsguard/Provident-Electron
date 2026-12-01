@@ -29,7 +29,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 - **`U2`'s L4 — FOUR STEPS LANDED** (`CH-31`…`CH-35`): `S-6`'s registry and its unit battery; `S-9`'s group domain as an optional thunk with the PATCH its
   one gate (`AN-30` swept); `S-8`'s `GroupRule` and the gate moved after the registry (`M-8`, and the bare/published name defect its first arm found);
   `S-7`'s composed pane/zone domains at two instants (`AN-31` swept); **`S-10` LANDED** (`CH-36`: the roster as the registry's projection, `PLACEHOLDER_IDS`, the constructor delta, `M-10`'s three arms, and the renderer's ONE census read over the loaded rows).
-- **`C-17` — THE DECLARED SERVICE CAPABILITY** (`D-350`, `CH-91`): a module names the external services it reaches and the host resolves, bounds and aborts them — `capabilities.services[]`, the main ctx's fifth key `service(name)`, `admitServices`, and `SV-1`…`SV-8`; **the capability lands once, so a production app is configured to connect by a module change**, with the seventh gate group and the client route deferred by name.
+- **`C-17` — THE DECLARED SERVICE CAPABILITY** (`D-350`, `CH-91`): a module names the external services it reaches and the host resolves, bounds and aborts them — `capabilities.services[]`, the main ctx's fifth key `service(name)`, `admitServices`, and `SV-1`…`SV-8`; **the capability lands once, so a production app is configured to connect by a module change** — documented for implementers in `docs/guides/modules.md` and the README's Modules section (`CH-93`), with the seventh gate group and the client route deferred by name.
 - **The corpus caught up**: `docs/L1/modularity.md` rev 22, the `app-shell` pages' ELEVENTH member, the map's `D-321` `planned` member with `MF-1`…`MF-5` stat-ing both arms; `D-319`–`D-321` are the pass's decisions.
 
 ## What is open, named not hidden
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-350","why":"under its 60-line ceiling (rev 77): the two named next slices; AN-50 recorded"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-350","why":"under its 60-line ceiling: the implementer's guide and the README point at C-17"}]}
 ```
