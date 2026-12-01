@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-355","why":"D-326\u2026D-355: D-355 widens data.* with a host argument; the realm arm is a second surface instance behind one main-to-renderer pair"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-356","why":"D-326\u2026D-356: D-356 adds theme and drag to the moved set; the title-bar overlay becomes a renderer push"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7047,3 +7047,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **STAGE 0's REALM ARM IS READ-ONLY** — `read`, `list`, `journal` answer; a realm `write`/`delete` answers a named `read-only` refusal. The records are the renderer's, and an agent WRITING the layout is a later ruling with its own gate; this row does not slip it in.
 
 **WHAT DOES NOT MOVE.** The five answer shapes and the twelve reason words (plus the two this row names: `read-only` and the pair's timeout/no-store arm), the `data` group's gate, the main surface's behaviour until Stage 4, the declared roots until Stage 4, the channel, the module data, and both packages (`D-5`). **The plan is `D-354`'s record**: Stage 0 now names the `host` argument, the second instance, the pair and the store-only mode; Stage 4 retires the layout read/commit bridge routes in favour of the realm arm.
+
+## D-356 — `['theme']` AND `['drag']` JOIN THE MOVE: ALL FIVE RENDER-DRIVING RECORDS BECOME THE RENDERER'S
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source (user, verbatim):** *"Also include 'theme' and 'drag'"* — extending `D-354`'s record set.
+
+**THE RULING.** `D-354`'s three become **five**: `['panes']`, `['tabs']`, `['zones']`, **`['theme']`** and **`['drag']`** all leave the main-side profile for the renderer's store. `D-354`'s clause *"`['theme']` is not named and does not move"* is SUPERSEDED; every other clause of `D-354` (the profile keeping its own records, the five stages, the two preconditions) stands.
+
+**THE TWO ADDITIONS, EACH WITH ITS OWN INSTANT AND ITS OWN TIER.** `['theme']` is `file`, the third view family, minted by **`theme-must-stand`** — the family and its repair move to the realm construction, so a realm boot stands the theme exactly as the main boot did. `['drag']` is `temp`, the view record's **unpaired root** (no constraint, no repair): the gesture's transient, which belongs on the render host by nature. **THE TIERS SURVIVE**: `panes`/`tabs`/`theme` at `file` are durable through the realm's image (`D-354` §2a); `zones` at `mem` and `drag` at `temp` are process-lifetime and never reach the image.
+
+**AND `['theme']` HAS ONE MAIN-SIDE EFFECT THAT MUST BE ROUTED** (`D-354`'s §2(c)): the native window's title-bar overlay is repainted from the theme record — `main.ts`'s view-delivery sink calls `repaintTitleBarOverlay()` on the theme address, and `titleBarOverlayFor` reads the record. **The renderer owns the theme after the move**, so the overlay comes from a **renderer push** (the renderer already resolves and applies the theme; it sends the overlay's `color`/`symbolColor` on a change). The push lands in Stage 1 with the theme; it is named here so the move cannot silently lose the window chrome.
+
+**WHAT IT CHANGES IN THE PLAN** (`strata/records/modularity-render-store-migration.md`): §1's table now has five moved rows and no exception; §2(b)'s realm surface declares the five roots at their tiers; §2(c) is new; §3 gains the overlay row; **Stage 1 takes the three small families — `zones`, `theme`, `drag`** — with their repairs and their route retirements; Stage 4 retires all five families from the main modules.
+
+**WHAT IT DOES NOT TOUCH.** The profile and settings, the module registry, the operator settings, the channel and the modules' own data, the packages (`D-5`), and the read-only scope of Stage 0's realm arm (`D-355`).
