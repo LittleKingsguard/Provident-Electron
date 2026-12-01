@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-354","why":"D-326\u2026D-354: D-354 records the ruling - panes/tabs/zones move to the renderer store; the plan is a record"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-355","why":"D-326\u2026D-355: D-355 widens data.* with a host argument; the realm arm is a second surface instance behind one main-to-renderer pair"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7031,3 +7031,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT DOES NOT TOUCH.** `['theme']` (not ruled), `['drag']` (a transient), the profile and settings, the module registry, the operator settings, the `data.*` surface's identity (only its declared roots shrink, at Stage 4), the channel and the modules' own data, and both packages (`D-5`).
 
 **THE NEXT ACT.** Stage 0 — the two routes and their rows, with no record moving.
+
+## D-355 — THE AGENT REACHES THE RENDERER'S STORE THROUGH THE DATA SURFACE: `data.*` WIDENS WITH A `host` ARGUMENT, AND THE REALM ARM IS A SECOND SURFACE INSTANCE
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source (user, verbatim):** *"Instead of the layout route, widen the data route or add a second one to be able to reach the renderer store"* — settling `D-354`'s precondition (b).
+
+**THE RULING.** There is no `layout.*` vocabulary. The **five `provident.data.*` tools widen**: each gains an optional `host` argument — `'profile'` (the default, today's arm) or `'realm'` (the renderer's store) — and the realm arm is answered by a **second `createDataSurface` instance over the realm store**, the factory reused with the same five operations, the same answer shapes and the same `data` group. The user's two options are therefore ONE shape: the *route* widens, and the *second one* is the surface INSTANCE behind it, never a second tool set.
+
+**WHY WIDEN AND NOT A SECOND TOOL SET.** A second set would need distinct tool names — the `layout.*` prefix this row removes — or a duplicate of `provident.data.*`, which one MCP server cannot hold. Widening keeps one vocabulary, one answer union, one group and one set of reason words; **the `host` member is the only new position**, and it defaults to `'profile'`, so every existing caller is byte-identical.
+
+**THE TRANSPORT IS ONE PAIR, AND IT IS MAIN→RENDERER.** Today main *answers* the renderer (`view.read`, `tabs.read`); nothing asks the renderer. The realm arm needs a **request/reply pair** — an id minted by the caller, a bounded wait, the reply resolved as the surface's own answer value, a timeout as a named refusal, and `no-store-host` where no renderer store stands. **IT IS THE DATA TOOL'S ROUTE AND NOBODY ELSE'S**: a module cannot call it (`ctx.store` is the realm store locally), and the channel is untouched.
+
+**THE FACTORY'S ONE CHANGE.** `DataSurfaceOptions.profileDir` is required today because the surface reads the profile's NAME (`occupied`/`absent`/`unreachable`, the cold tier, the `profile` in every refusal sentence). **The realm store has no file name**, so the realm instance runs in a declared **store-only mode** — the file reading skipped, the name-dependent refusals unreachable there — an option on the same factory, never a second surface type.
+
+**STAGE 0's REALM ARM IS READ-ONLY** — `read`, `list`, `journal` answer; a realm `write`/`delete` answers a named `read-only` refusal. The records are the renderer's, and an agent WRITING the layout is a later ruling with its own gate; this row does not slip it in.
+
+**WHAT DOES NOT MOVE.** The five answer shapes and the twelve reason words (plus the two this row names: `read-only` and the pair's timeout/no-store arm), the `data` group's gate, the main surface's behaviour until Stage 4, the declared roots until Stage 4, the channel, the module data, and both packages (`D-5`). **The plan is `D-354`'s record**: Stage 0 now names the `host` argument, the second instance, the pair and the store-only mode; Stage 4 retires the layout read/commit bridge routes in favour of the realm arm.
