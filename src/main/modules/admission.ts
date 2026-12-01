@@ -35,9 +35,13 @@ export interface Registrations {
 export const FOUNDATION_TOOL_PREFIX = 'provident.'
 export const FOUNDATION: ReadonlySet<string> = new Set<string>()
 
-/** The host-API tokens a module's source may not name (`L2` §5's `host-api-token`). Longest first, so
- *  the SUBJECT reported is the token actually found and never its prefix. */
-const HOST_API_TOKENS: readonly string[] = ['window.provident', 'ipcRenderer', 'contextBridge', 'ipcMain', 'webContents', 'window']
+/** **THE HOST-API TOKENS A MODULE'S SOURCE MAY NOT NAME** (`L2` §5's `host-api-token`; narrowed by `D-15`, `D-351`):
+ *  the BRIDGE spellings and the IPC/WebContents names — **never the bare word `window`**, which is legitimate text (a
+ *  hint reading *"Content-window template"* was refused by the old list) and a DOM global a client half may lawfully
+ *  use. Longest first, so the SUBJECT is the token actually found and never its prefix. **AND THE SCAN IS NOT A
+ *  BOUNDARY**: `globalThis['provident']`, a computed member or a dynamic `import()` evade any textual list, which is
+ *  why the guide says the gate is not a sandbox — this list only refuses the obvious spellings, by name. */
+const HOST_API_TOKENS: readonly string[] = ['window.provident', 'globalThis.provident', 'window["provident"]', "window['provident']", 'ipcRenderer', 'contextBridge', 'ipcMain', 'webContents']
 
 const MODULE_TOOL_PREFIX = /^module:[^.]*\./
 

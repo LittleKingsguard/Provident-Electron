@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ServiceMethod } from './types.js'
+import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod } from './types.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
   Address,
@@ -30,35 +30,11 @@ import type {
 /** THE BUILD'S OWN NUMBER — read off the manifest, never re-spelled beside it (`C-11`, `D-44`). */
 import build from '../../package.json'
 
-/** Both members optional: `L2` §12's own manifests carry one or the other. */
-export interface ModuleRequires {
-  readonly modules?: readonly ModuleDependency[]
-  readonly app?: string
-}
-
-/** CARRIED and judged by nobody until `L1` §3 `S-22`: manifest data, never a ctx member. */
-export interface ModuleCoeffects {
-  readonly modules?: readonly ModuleDependency[]
-  readonly addresses?: readonly (readonly (string | number)[])[]
-  readonly panes?: readonly string[]
-  readonly groups?: readonly string[]
-  readonly placeholders?: readonly string[]
-}
-
-/** THE ONE manifest; `src/shared/types.ts` keeps the name by re-export (`OWED-6`). */
-export interface ModuleManifest {
-  /** No '.' and no ':' — the `module:<name>.<tool>` namespace is injective only under that rule. */
-  readonly name: string
-  readonly version: string
-  readonly requires?: ModuleRequires
-  readonly capabilities: ModuleCapabilities
-  /** MAIN half: a function-STRING; absent or '' is NO half. */
-  readonly entry?: string
-  /** CLIENT half: a function-STRING, transport-safe DATA (`C-15`, `D-308`). */
-  readonly client?: string
-  /** Manifest data only; nothing reads it before `S-22`. */
-  readonly coeffects?: ModuleCoeffects
-}
+/** **THE MANIFEST AND ITS TWO OPTIONAL RECORDS ARE `types.ts`'S, RE-EXPORTED — ONE DECLARATION** (`D-18`'s fix,
+ *  `D-351`): this file carried a second copy that omitted `client`, while the legacy copy omitted `client`, `requires`
+ *  and `coeffects`. A name re-exported here still binds for every `from '.../module-contract.js'` reader (the loader,
+ *  the resolver, the executor and the two shipped modules), and `types.ts` imports nothing back, so there is no cycle. */
+export type { ModuleCoeffects, ModuleManifest, ModuleRequires } from './types.js'
 
 /** `C-16`: the instance's fifteen own members, satisfied by both hosts (`D-312`). */
 export interface StoreSurface {

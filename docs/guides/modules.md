@@ -16,7 +16,7 @@ app, no bridge route, no second store.
 {
   "name": "notes",
   "version": "1.0.0",
-  "requires": { "modules": [], "app": "^0.1.0" },
+  "requires": { "modules": [], "app": "0.1.0" },
   "capabilities": {
     "tools": ["add"],
     "listeners": [{ "address": ["notes"], "main": "function (address) { return { seen: address } }", "client": "note" }],
@@ -27,7 +27,7 @@ app, no bridge route, no second store.
 }
 ```
 
-**The install gate.** `module.install`/`module.update` require the **`module` and `code`** groups: a module carries
+**Version ranges are comparison-only** (`satisfies`, `src/main/modules/resolver.ts`): `>`, `>=`, `<`, `<=`, `=` or an exact `x.y.z` — **a caret or a tilde is not a range here**, and an unsupported spelling reads as *unsatisfied*, so a manifest written with `^0.1.0` never activates. **The install gate.** `module.install`/`module.update` require the **`module` and `code`** groups: a module carries
 executable code and is trusted-equivalent to `code`. The declaration is checked in BOTH directions at activation — a
 declared tool the entry did not register is `declaration-overstated`, a registration the manifest did not declare is
 `declaration-undeclared` — and nothing reaches the store before that comparison.

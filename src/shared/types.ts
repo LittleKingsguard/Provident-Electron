@@ -357,6 +357,40 @@ export interface PaneConstraintDeclaration {
   readonly constraint: unknown
 }
 
+/** Both members optional: `L2` §12's own manifests carry one or the other. */
+export interface ModuleRequires {
+  readonly modules?: readonly ModuleDependency[]
+  readonly app?: string
+}
+
+/** What the module consumes, judged by the executor's classification (`S-22`): manifest data, never a ctx member. */
+export interface ModuleCoeffects {
+  readonly modules?: readonly ModuleDependency[]
+  readonly addresses?: readonly (readonly (string | number)[])[]
+  readonly panes?: readonly string[]
+  readonly groups?: readonly string[]
+  readonly placeholders?: readonly string[]
+}
+
+/**
+ * **THE ONE MANIFEST, AND IT IS THIS FILE'S** (`D-18`'s fix, `D-351`): `module-contract.ts` re-exports it, so a reader
+ * who finds the name in either file reads ONE shape. Before this, the legacy declaration here omitted `client`,
+ * `requires` and `coeffects`, and the live one in the contract carried them — two manifests, one of them false.
+ */
+export interface ModuleManifest {
+  /** No '.' and no ':' — the `module:<name>.<tool>` namespace is injective only under that rule. */
+  readonly name: string
+  readonly version: string
+  readonly requires?: ModuleRequires
+  readonly capabilities: ModuleCapabilities
+  /** MAIN half: a function-STRING; absent or '' is NO half. */
+  readonly entry?: string
+  /** CLIENT half: a function-STRING, transport-safe DATA (`C-15`, `D-308`). */
+  readonly client?: string
+  /** What the module consumes — the executor classifies it (`S-22`). */
+  readonly coeffects?: ModuleCoeffects
+}
+
 /** A module dependency — the elements of the contract's `requires.modules` (`C-15`, `S-4`); the resolver reads them. */
 export interface ModuleDependency {
   name: string
@@ -364,13 +398,7 @@ export interface ModuleDependency {
 }
 
 /** The loaded-module contract (module-import-proposal.md §2). */
-export interface ModuleManifest {
-  name: string
-  version: string
-  capabilities: ModuleCapabilities
-  /** Executable host-side JS (function-STRING). Requires the `code` group. */
-  entry?: string
-}
+
 
 /** The `module.install`/`module.update` payload. */
 export interface ModuleInstallPayload {

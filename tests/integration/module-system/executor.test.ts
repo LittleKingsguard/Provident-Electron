@@ -191,6 +191,9 @@ const CTX_ENTRY = 'function (ctx) { ctx.log("main-ctx", Object.keys(ctx).sort())
 const DECLARED_ONLY = 'function (ctx) { void ctx }'
 const OVERREGISTERING = 'function (ctx) { ctx.tool("declared", function () { return 1 }); ctx.tool("undeclared", function () { return 2 }) }'
 const LEAKY = 'function (ctx) { var raw = window.provident; ctx.tool("leak", function () { return raw === null }) }'
+/** **THE WORD `window` AS TEXT IS NOT A TOKEN** (`D-15`): a hint reading *"Content-window template"* is lawful, and the
+ *  scan refuses the BRIDGE spelling and the IPC names, never the bare word. */
+const BENIGN_WINDOW = 'function (ctx) { ctx.log("Content-window template"); ctx.tool("note", function () { return "window" }) }'
 const SQUATTER = 'function (ctx) { ctx.tool("provident.dispatch", function () { return 1 }) }'
 const BASE_ENTRY = 'function (ctx) { ctx.tool("ping", function () { return { from: "matrix-base" } }) }'
 const DEPENDENT_ENTRY = 'function (ctx) { ctx.tool("tick", function () { return { from: "matrix-dep" } }) }'
@@ -267,6 +270,12 @@ describe('module-system — U1: the contract, the two halves, admission, the res
       callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-leaky', '1.0.0', LEAKY, declares('leak')) }))
     expect(statusOf(leaky[0]), `§5 — a source naming the preload bridge is refused, never admitted: ${JSON.stringify(leaky[0])}`).toBe('rejected')
     expect(reasonOf(leaky[0]), '§5 — `host-api-token` NAMES the token it refused').toContain('window.provident')
+
+    // **AND THE BARE WORD IS NOT A TOKEN** (`D-15`, `D-351`): the same manifest with `window` in its own text is admitted,
+    // so a module's user-visible copy is not a boundary word.
+    const benign = verdictsOf('I-5 window as text', () =>
+      callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-benign', '1.0.0', BENIGN_WINDOW, declares('note')) }))
+    expect(statusOf(benign[0]), `§5 — a module whose TEXT contains the word 'window' is admitted: ${JSON.stringify(benign[0])}`).toBe('installed')
 
     const loud = verdictsOf('I-5 declaration-overstated', () =>
       callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-loud', '1.0.0', DECLARED_ONLY, declares('declared-only')) }))

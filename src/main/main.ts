@@ -772,7 +772,12 @@ async function main(): Promise<void> {
         panes: [...(moduleRegistry?.declaredPaneIds() ?? DECLARED_PANE_IDS)],
         // **THE ENABLED SET, NOT THE DECLARED ONE** (`D-332`): a group co-effect is satisfied when the group is ON.
         groups: liveGroupFacts?.() ?? [],
-        placeholders: [],
+        // **THE REGISTRY'S PLACEHOLDER DOMAIN, READ AND NOT HARD-CODED** (`D-12b`, `D-351`): it was `[]`, so a module
+        // declaring a placeholder co-effect could never activate. **THE FOUNDATION'S FOUR ARE NOT IN THIS ANSWER YET**:
+        // `PLACEHOLDER_IDS` lives in the renderer's isolated-graph module, and seeding them into the main registry is a
+        // named follow-up — a module that depends on another MODULE's placeholder activates from this line; one that
+        // depends on the foundation's four still waits for that seed.
+        placeholders: [...(moduleRegistry?.declaredPlaceholders() ?? [])],
       }
     },
   }

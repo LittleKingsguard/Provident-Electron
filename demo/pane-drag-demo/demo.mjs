@@ -68,11 +68,11 @@
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
-// @source f46142690bca67bbb0714ebc48871cd14cd8aa7ea0068d81d41b286ff8e8c80b src/shared/module-contract.ts
+// @source 4c9655d9ba071056c1e7dc6c0f9d03bc28b9faab65c11e23b1632c8045f4649f src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
-// @source 6766da37d9bac94bb0cdd8dbdd83ad0b74fc2fa5c3c752cd2ed947a90928a3c7 src/shared/types.ts
+// @source 83622670a5085e728f57cf92307eeb0f866f358d81cccc62ac1136361b10877e src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

@@ -12,7 +12,8 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import {z} from 'zod'
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
-import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, PaneConstraintDeclaration, PaneDeclaration, TabTemplateDeclaration} from '../shared/types.js'
+import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
+import {SERVICE_METHODS} from '../shared/types.js'
 import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed, type GroupRule } from './security.js'
 // **THE MODULE REGISTRY'S INTERFACE LIVES HERE NOW (D-81, 2026-11-02).** It stood in `module-store.ts`
 // — the raw-`fs` registry module, deleted with the Q-5 arm that was its only reader (`D-78`'s second
@@ -369,7 +370,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; hooks?: unknown; transforms?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown }
+    type Raw = { tools?: unknown; hooks?: unknown; transforms?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -489,11 +490,32 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
       for (const refusal of heldTemplates.refused) {
         console.error(`[provident-mcp] tab template '${refusal.subject}' refused — ${refusal.reason}`)
       }
+      // **THE CENSUS ROW CARRIES THE WHOLE DECLARED SURFACE** (`D-12a`, `D-351`): `listeners`, `services` and
+      // `placeholders` were parsed away before this row existed, so `module.list` — and every census reader that composes
+      // from the row — saw a module with a narrower surface than its own manifest. Each entry is kept BY SHAPE and a
+      // malformed one is dropped, never coerced (`D-105`); the ownership checks stay admission's (`C-5`, `C-17`).
+      const servicesOf = (v: unknown): ModuleServiceDeclaration[] | undefined => {
+        if (!Array.isArray(v)) return undefined
+        const out: ModuleServiceDeclaration[] = []
+        for (const entry of v) {
+          if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+          const held = entry as { name?: unknown; endpoint?: unknown; methods?: unknown }
+          if (typeof held.name !== 'string' || held.name === '' || typeof held.endpoint !== 'string' || held.endpoint === '') continue
+          const methods = strArr(held.methods)?.filter((method) => SERVICE_METHODS.has(method))
+          out.push(methods === undefined ? { name: held.name, endpoint: held.endpoint } : { name: held.name, endpoint: held.endpoint, methods: methods as ServiceMethod[] })
+        }
+        return out
+      }
+      const heldServices = servicesOf(c.services)
+      const heldPlaceholders = strArr(c.placeholders)
       return {
         ...(strArr(c.tools) ? { tools: strArr(c.tools) } : {}),
         ...(strArr(c.hooks) ? { hooks: strArr(c.hooks) } : {}),
         ...(strArr(c.transforms) ? { transforms: strArr(c.transforms) } : {}),
         ...(groups === undefined ? {} : { groups }),
+        ...(listenersOf(c.listeners) === undefined ? {} : { listeners: listenersOf(c.listeners) }),
+        ...(heldServices === undefined ? {} : { services: heldServices }),
+        ...(heldPlaceholders === undefined ? {} : { placeholders: heldPlaceholders }),
         ...(heldPanes.panes.length > 0 ? { panes: heldPanes.panes } : {}),
         ...(heldTemplates.templates.length > 0 ? { templates: heldTemplates.templates } : {}),
       }

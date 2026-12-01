@@ -61,8 +61,18 @@ describe('ModuleManifest type shape (§2)', () => {
     const manifest: ModuleManifest = {
       name: 'capture',
       version: '1.0.0',
-      capabilities: { tools: ['module:capture.screenshot'], hooks: ['after-render'], transforms: ['highlight'] },
+      requires: { modules: [{ name: 'embed', versionRange: '>=0.2.0' }], app: '0.1.0' },
+      capabilities: {
+        tools: ['module:capture.screenshot'],
+        hooks: ['after-render'],
+        transforms: ['highlight'],
+        listeners: [{ address: ['capture'], client: 'note' }],
+        services: [{ name: 'wiki', endpoint: 'https://wiki.example/api', methods: ['GET'] }],
+        placeholders: ['module-status'],
+      },
       entry: SOURCE,
+      client: 'function (ctx) { void ctx }',
+      coeffects: { modules: [], panes: [], groups: [], placeholders: ['module-status'] },
     }
     expect(manifest.name).toBe('capture')
     expect(manifest.version).toBe('1.0.0')
@@ -70,6 +80,11 @@ describe('ModuleManifest type shape (§2)', () => {
     expect(manifest.capabilities.hooks).toContain('after-render')
     expect(manifest.capabilities.transforms).toContain('highlight')
     expect(manifest.entry).toBe(SOURCE)
+    // **ONE MANIFEST** (`D-18`, `D-351`): the name from `types.ts` carries `client`, `requires` and `coeffects` — the
+    // legacy twin omitted all three, and a construction with them here would not have compiled against it.
+    expect(manifest.client).toContain('function')
+    expect(manifest.requires?.app).toBe('0.1.0')
+    expect(manifest.coeffects?.placeholders).toEqual(['module-status'])
   })
 
   it('1b. a minimal pure-capability manifest (no entry and no retired members) is constructible', () => {
@@ -87,6 +102,27 @@ describe('ModuleManifest type shape (§2)', () => {
 // ---- handleModuleTool: module.install ---------------------------------------
 
 describe('handleModuleTool — module.install (§3)', () => {
+  it('2b. the census row carries the WHOLE declared surface — listeners, services and placeholders too (`D-12a`)', () => {
+    const { store } = storeWithDir()
+    const source = JSON.stringify({
+      name: 'surface',
+      version: '1.0.0',
+      capabilities: {
+        tools: ['echo'],
+        listeners: [{ address: ['surface'], main: 'function (a) { return a }', client: 'note' }],
+        services: [{ name: 'wiki', endpoint: 'https://wiki.example/api', methods: ['GET', 'POST'] }],
+        placeholders: ['module-status'],
+      },
+      entry: 'function (ctx) { void ctx }',
+    })
+    handleModuleTool(store, 'module.install', { name: 'surface', source, version: '1.0.0' })
+    const listed = handleModuleTool(store, 'module.list', {}) as Array<{ name: string; capabilities?: { listeners?: unknown[]; services?: unknown[]; placeholders?: string[] } }>
+    const held = listed.find((entry) => entry.name === 'surface')
+    expect(held?.capabilities?.listeners, 'a listener declaration survives the census row').toHaveLength(1)
+    expect(held?.capabilities?.services, 'and so does a service declaration').toEqual([{ name: 'wiki', endpoint: 'https://wiki.example/api', methods: ['GET', 'POST'] }])
+    expect(held?.capabilities?.placeholders, 'and the placeholder ids').toEqual(['module-status'])
+  })
+
   it('2. installs a module and persists it (a later module.list includes it)', () => {
     const { store, dir } = storeWithDir()
     try {
