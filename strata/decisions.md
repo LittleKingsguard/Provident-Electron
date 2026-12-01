@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-353","why":"D-326\u2026D-353: D-353 records 0.6.2 answering AN-51 as (d) at the state boundary, and the correction of our own diagnosis"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-354","why":"D-326\u2026D-354: D-354 records the ruling - panes/tabs/zones move to the renderer store; the plan is a record"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7017,3 +7017,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **AND THIS TREE RE-MEASURED IT.** `tests/integration/producing-runtime/css-style-boundary.test.ts` drives the real `Runtime` over the DOM shim: an object write answers `applied`, `nodeState`'s `css.style` is `'display: none; height: 40px;'`, `renderedHtml()` carries the declarations, and a string is byte-identical. **The host's `D-203` workaround is unchanged and still lawful** — every paint writes CSS text — and the guide now says either spelling lands. The legacy reverse export can still carry the slice layer's raw object, so nothing here reads a reversed document as graph text (`D-317`).
 
 **THE ROW CLOSES.** `AN-51` → **ANSWERED at `0.6.2`**; no upstream ask of this unit stands.
+
+## D-354 — THE RENDER-DRIVING RECORDS (PANES, TABS, ZONES) MOVE TO THE RENDERER'S STORE, AND THE MOVE OWES ITS DURABILITY AND ITS AGENT READING
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source (user, verbatim):** *"Since the render-side store has been made standard, move the most directly render-driving store data (panes, tabs, zones) from the main-side to the renderer-side. Before migrating, consider what defects/gaps can be closed while the work is being done"*.
+
+**THE RULING.** The three records the paint consumes — **`['panes']`, `['tabs']`, `['zones']`** — leave the main-side profile store and live in the **renderer's store**, the one `createRealmStore` builds (`D-343`) and the same store the module client half's `ctx.store` is (`C-13`'s one-store-per-host). **`['theme']` IS NOT NAMED AND DOES NOT MOVE** until it is ruled: it is render-driving too, and this row moves only the three the user named. The profile keeps its own records, the settings, the registry and the operator's state.
+
+**THE PLAN IS A RECORD, NOT THIS ROW** (`strata/records/modularity-render-store-migration.md`): five stages — the routes, `zones`, `panes`, `tabs`, the retirement — each with its rows and each landing on four legs and a clean-tree suite. **TWO PRECONDITIONS STAND AHEAD OF STAGE 1**, and neither is optional: **(a) durability** — the realm store has no `filePath` by domain and its only durability is `saveCall`/`initialImage`, so the plan puts the realm's **image** in the profile as one record (`['realm']`, `file`), hydrated at boot and saved through a new bridge pair; **(b) the agent's layout reading** — `provident.data.*` reads the main store and today sees the three through the declared roots, so the move must land a **named read route** to the realm (a read-only layout surface, not a federated `data.*`) or it silently deletes a surface the replica's matrix calls equivalence.
+
+**WHAT THE MOVE CLOSES, AT ITS STAGES.** `D-1`'s **core** — the UI's own data becomes a local store act, and the layout's bridge round-trip leaves the render path (the main-only data stays FR-02/03's); `D-6`'s **data half** — the tab record is local, so a client tabs API is a local write plus the owner's repair, and post-boot template seating moves to the renderer, where the census already is; `D-7`'s **placement data half** — a `zone`/`index` write is local (the re-parent is still a graph attach, the resize strip still FR-07's); and **the two-store policy question** the replica's review raised is answered by the ruling itself. **WHAT IT OPENS, NAMED**: the agent's layout reading (closed only by (b)) and the realm image's save cadence.
+
+**WHAT IT DOES NOT TOUCH.** `['theme']` (not ruled), `['drag']` (a transient), the profile and settings, the module registry, the operator settings, the `data.*` surface's identity (only its declared roots shrink, at Stage 4), the channel and the modules' own data, and both packages (`D-5`).
+
+**THE NEXT ACT.** Stage 0 — the two routes and their rows, with no record moving.
