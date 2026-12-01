@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-349","why":"D-326\u2026D-349: D-349 records 2.2.0 answering AN-49 (typed receipt members, runtime unmoved) and the coupled pin move"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-350","why":"D-326\u2026D-350: D-350 records the user's ruling - a module declares its external services, the host owns the egress"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6967,3 +6967,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT DOES NOT MOVE.** The seam and its construction, the channel (`C-2`'s five arms, `M-11`'s six entries), the parity, `Listener`'s `void` position (`D-208`'s declared reading, unchanged), and **every reader here**: `readMap` and `commitLog` still narrow structurally, and the release states that a consumer reading through a cast continues to compile. **Dropping the casts is a FOLLOW-UP and not a debt** — one narrowing each, no row of ours red on either arm.
 
 **AND THE ROW CLOSES.** `AN-49` → **ANSWERED at `2.2.0`**; no upstream ask of this unit stands.
+
+## D-350 — A MODULE MAY DECLARE THE EXTERNAL SERVICES IT CONNECTS TO: THE CAPABILITY LANDS ONCE, AND EVERY PRODUCTION APP IS CONFIGURED BY A MODULE CHANGE
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source (user, verbatim):** *"Proceed on b. The design intent is that a production app can be configured to connect/service entirely by a module change, without needing to make any direct change to the foundation app except for installing the appropriate module"* — shape `(b)` of the two `AN`-class routes named for `AN-50`, over `(a)`'s foundation-owned connector.
+
+**THE RULING.** The module contract gains a **declared service capability**: `capabilities.services[]` names the external services a module may reach, the entry reaches them through a fifth `MainHalfCtx` member (`service(name)`), and **the host — never the module — resolves the endpoint**. The capability is the **one foundation change, taken once** (`D-306` (a)); after it, a production app's connections are manifests, and installing the module is the whole foundation-side act.
+
+**THE DECLARATION IS THE ALLOW-LIST** (`C-17`). A service is `{name, endpoint, methods?}`: the name is the module's own namespace; the endpoint is an absolute `http:`/`https:` base; the methods subtract from a closed set (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`). **A CALL NAMES A SERVICE AND A RELATIVE PATH — NO URL POSITION EXISTS**, so the endpoint a module can reach is the one the operator reviewed in the manifest and never one its code composes at run time. Admission refuses a malformed name, a duplicate name, a non-`http(s)` endpoint and a method outside the closed set, each **by name** (`service-malformed`, `service-endpoint-refused`).
+
+**THE HOST OWNS THE EGRESS.** `request({method, path, body?})` joins the path to the declared endpoint and refuses anything whose **origin moves**; it follows **no redirect** (a 3xx is `service-unreachable`), bounds the answer body, and runs the whole call under **one timeout**. The answer is a **value**: `{status:'answered', code, body}` where it landed — a non-2xx is an answer the caller reads — or a `Refusal` by name (`service-unknown`, `service-method-refused`, `service-path-refused`, `service-timeout`, `service-aborted`, `service-unreachable`, `service-body-refused`).
+
+**AND EVERY USE HAS AN INVERSE** (`S-23`'s rule at this door): one `AbortController` per activation; `withdraw` aborts it **before** the store teardown, so an in-flight request answers `service-aborted` instead of outliving the module that raised it.
+
+**WHAT IT DOES NOT BUY, SAID PLAINLY.** Not a sandbox: a module's source is trusted-equivalent to `code` (`module`+`code` gate the install), and an **undeclared** `fetch` remains possible — the manifest review is the control, exactly as it is for code, and no token scan is attempted. Not client-side: the door is the **main half's**, because egress belongs where the store and the process are; the client half's route over the channel is a **later slice**, named rather than implied. And **no seventh gate group** in this landing: the capability is reachable only from an entry, which `module`+`code` already gate, so a dedicated `service` group is a policy refinement deferred with its reason (the six ids are the roster's shape, and a seventh row is a UI/group-domain pass).
+
+**WHAT LANDS.** `src/main/modules/services.ts` (the table, the bounds, the inverse), `admitServices`, the fifth ctx member, `SERVICE_METHODS` and `ModuleServiceDeclaration` in the shared grammar, and the battery `tests/integration/module-system/services.test.ts` (`SV-1`…`SV-8`: the answered call, the method allow-list, the unknown name, the origin rule, the redirect refusal, admission's six refusals, the abort, and the ctx door through a real `activate`/`withdraw`).

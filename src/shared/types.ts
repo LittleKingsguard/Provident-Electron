@@ -246,6 +246,28 @@ export const FOUNDATION_GROUPS: readonly FoundationGroup[] = [
  *  default set (`S-8`), projected from the pairs so no second spelling exists. */
 export const TOOL_GROUP_IDS: readonly string[] = FOUNDATION_GROUPS.map((group) => group.id)
 
+/** **THE METHODS A DECLARED SERVICE MAY BE CALLED WITH, AND THE ONLY ONES** (`D-350`'s `C-17`): a closed set, so a
+ *  declaration's `methods` is a SUBTRACTION from it and never a vocabulary of its own. */
+export type ServiceMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD'
+
+/** The closed set as a VALUE, for the runtime and the admission — ONE spelling, never a second literal (`D-129`). */
+export const SERVICE_METHODS: ReadonlySet<string> = new Set<ServiceMethod>(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'])
+
+/** **ONE EXTERNAL SERVICE A MODULE DECLARES** (`C-17`, `D-350`): the production app is configured to connect by a MODULE
+ *  CHANGE — the manifest names the services and their endpoints, and the host resolves them. **THE MODULE NAMES A SERVICE
+ *  AND NEVER A URL AT THE CALL**: the runtime resolves `name` against this declaration, so the endpoint the module can
+ *  reach is the one the operator reviewed in the manifest, not one the code composes at run time. */
+export interface ModuleServiceDeclaration {
+  /** The module-scoped name the entry's `ctx.service(name)` resolves: lowercase, no `.` and no `:` (the module's own
+   *  namespace). **A DUPLICATE NAME IS ONE REFUSAL AND NOT TWO** (`D-129`'s rule applied to this domain). */
+  readonly name: string
+  /** The absolute `http:`/`https:` base URL. The HOST joins a request's relative path to it and refuses anything that
+   *  would leave its origin, so no declaration can be redirected into a second host. */
+  readonly endpoint: string
+  /** A SUBTRACTION from `ServiceMethod`: absent means the whole closed set; present means those methods and no others. */
+  readonly methods?: readonly ServiceMethod[]
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   hooks?: string[]
@@ -262,6 +284,10 @@ export interface ModuleCapabilities {
    *  address, a subscription at the crossing's `['tabs']`, and an action NAME as the stage (`docs/L3/store-tabs-record/
    *  tab-template.md` §2). The record's own six declarations and its `order` seat do not move for any of them. */
   templates?: readonly TabTemplateDeclaration[]
+  /** **The external services this module declares** (`C-17`, `D-350`): one entry per connector the host resolves and
+   *  the entry's `ctx.service(name)` reaches. **THE DECLARATION IS THE ALLOW-LIST** — the call names a service, never a
+   *  URL — and every use has an inverse at deactivate. Carried here as manifest data; the host's admission judges it. */
+  services?: readonly ModuleServiceDeclaration[]
   /** **The overlay's placeholder ids** (`S-21`, `C-8`): the pinned regions this module FILLS — each one of
    *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`
    *  whose `parent` is one of these carries the nodes, and they are merged into the isolated graph BEFORE its translation. */

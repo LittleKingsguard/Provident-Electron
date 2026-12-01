@@ -1,4 +1,5 @@
-// src/main/modules/activation.ts — compile `entry`, run it with the MAIN half's four-member ctx,
+// src/main/modules/activation.ts — compile `entry`, run it with the MAIN half's five-member ctx (`C-17`'s service
+// door is the fifth, `D-350`),
 // collect the runtime declarations and tool registrations, register ONE store entry per DECLARED
 // listener, mint the `ActiveRecord`, and run the inverse (`L2` §6, §9, §10; `design.md` §4).
 //
@@ -19,6 +20,7 @@ import {
 import type { Address, Listener } from 'provident-storeroom'
 import { FOUNDATION, compare, declaredListeners, isFoundationTool, type Registrations } from './admission.js'
 import { listenerHandle } from './handles.js'
+import { serviceTable, type ServiceTable } from './services.js'
 import type { LoadedModule } from './loader.js'
 
 export interface ActiveRecord {
@@ -31,6 +33,9 @@ export interface ActiveRecord {
    *  `invoke` reads AT THE TURN. It rides the RECORD and never `Activation`, so no listing consumer is
    *  handed a callable that outlives its activation (`L2` §11, `ASM-MS-4`). */
   readonly handlers: ReadonlyMap<string, (args: unknown) => unknown>
+  /** **THE ACTIVATION'S SERVICE TABLE** (`C-17`, `D-350`): one aborter per activation, so `withdraw` has ONE inverse to
+   *  run and an in-flight request cannot outlive the module that raised it. */
+  readonly services: ServiceTable
 }
 
 export type ActivationOutcome =
@@ -49,9 +54,13 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
   const manifest = module.manifest
   const state: RegistrationState = { tools: new Set(), mains: new Map(), handlers: new Map(), refusal: null }
   const registrations: Registrations = state
+  // THE TABLE IS BUILT BEFORE THE ENTRY RUNS, so a `ctx.service` call from the entry's own body resolves; its `abort` is
+  // the activation's inverse, and the table is dropped with the record.
+  const services = serviceTable(manifest.capabilities)
 
   const ctx: MainHalfCtx = {
     store: refusingStore(),
+    service: (name) => services.handle(name),
     declare: (declaration) => {
       // THE DECLARATION'S HANDLE, AND NOT ITS ADDRESS (`AN-23`): two declarations at ONE address with distinct `client`
       // names are two declarations (`C-3`, `ASM-MC-7`), so keying this map by the address collapsed the second main over
@@ -139,6 +148,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
       tools: [...state.tools],
       listeners: bindings,
       handlers: state.handlers,
+      services,
     },
   }
 }
@@ -148,6 +158,9 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
  *  so the watching the retry needs is never consumed (`L2` §6, guardrail 10). */
 export function withdraw(record: ActiveRecord, store: StoreSurface): readonly string[] {
   const failures: string[] = []
+  // **THE SERVICE INVERSE RUNS FIRST** (`C-17`, `S-23`): a withdrawal stops the module's egress before its store entries
+  // are torn down, so nothing a deactivate leaves in flight can land after the module is gone. Idempotent, and total.
+  record.services.abort()
   for (const binding of [...record.listeners].reverse()) {
     for (const verb of ['removeListener', 'unlisten'] as const) {
       try {

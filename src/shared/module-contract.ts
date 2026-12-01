@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration } from './types.js'
+import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ServiceMethod } from './types.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
   Address,
@@ -112,6 +112,16 @@ export type RefusalName =
   /** THE DOOR's two (`L2` §11): a name no standing record publishes, and a body that threw. */
   | 'tool-unknown'
   | 'handler-threw'
+  /** THE SERVICE DOOR's (`C-17`, `D-350`): admission's three and the runtime's six, each naming its subject. */
+  | 'service-malformed'
+  | 'service-endpoint-refused'
+  | 'service-unknown'
+  | 'service-method-refused'
+  | 'service-path-refused'
+  | 'service-timeout'
+  | 'service-aborted'
+  | 'service-unreachable'
+  | 'service-body-refused'
   | 'entry-malformed'
   | 'entry-threw'
   | 'dependency-cycle'
@@ -139,12 +149,37 @@ export type CapabilityDeclaration = {
   readonly client?: string
 }
 
-/** EXACTLY four keys (`L2` §3, `ASM-MS-1`): a member present-but-inert is unspellable. */
+/** **ONE SERVICE CALL** (`C-17`, `D-350`): a closed request — the METHOD, a path RELATIVE to the declared endpoint, and
+ *  an optional text body. **NO URL POSITION EXISTS**: the module names the service at the door, and the host joins this
+ *  path to the declared endpoint, refusing any path that would leave its origin. */
+export interface ServiceRequest {
+  readonly method: ServiceMethod
+  readonly path: string
+  readonly body?: string
+}
+
+/** **ONE SERVICE ANSWER** (`C-17`, `D-350`): the host's status and text body where the request landed — a non-2xx is an
+ *  ANSWER (`code`) and the caller's to read — or the `Refusal`'s arm, by name, never a throw (`D-105`). */
+export type ServiceAnswer =
+  | { readonly status: 'answered'; readonly code: number; readonly body: string }
+  | Refusal
+
+/** **THE DOOR'S HANDLE FOR ONE DECLARED SERVICE** (`C-17`, `D-350`): `request` is the only member, and its answer is a
+ *  Promise of a VALUE — the host sets the timeout, refuses a redirect, bounds the body, and aborts on deactivate. */
+export interface ServiceHandle {
+  request(request: ServiceRequest): Promise<ServiceAnswer>
+}
+
+/** EXACTLY five keys (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, `D-350`): a member present-but-inert is
+ *  unspellable. */
 export interface MainHalfCtx {
   /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
   readonly store: StoreSurface
   declare(declaration: CapabilityDeclaration): DeclarationHandle
   tool(tool: string, handler: (args: unknown) => unknown): ToolHandle
+  /** **THE SERVICE DOOR** (`C-17`): `service(name)` answers a handle for a DECLARED service, and a name the manifest did
+   *  not declare answers a `service-unknown` refusal AT THE CALL — the module never composes a URL. */
+  service(name: string): ServiceHandle
   log(line: string, detail?: unknown): void
 }
 

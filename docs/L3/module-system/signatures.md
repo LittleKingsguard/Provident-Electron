@@ -33,21 +33,22 @@ export interface StoreSurface {                       // C-16: the instance's fi
   removeConstraint(pair: ConstraintPair): void; register(handle: Handle, listener: Listener): void
   removeListener(handle: Handle): void                // THROWS on every arm that is not a real removal
 }
-export type DeclarationHandle = string; export type DeliveryHandle = string; export type ContributionHandle = string
-export type ToolHandle = string                       // the FULL published name, `module:<name>.<tool>`
+export type DeclarationHandle = string; export type DeliveryHandle = string; export type ContributionHandle = string; export type ToolHandle = string; export type ServiceHandle = { request(request: ServiceRequest): Promise<ServiceAnswer> }
 export interface Refusal { readonly status: 'refused'; readonly reason: RefusalName; readonly subject: string; readonly message: string }
 export type RefusalName =
   | 'host-api-token' | 'declaration-overstated' | 'foundation-tool' | 'declaration-undeclared'    // L2 §5's admission refusals
   | 'tool-unknown' | 'handler-threw'                  // THE DOOR's two: a name that does not stand, a body that threw (L2 §11)
   | 'dependency-cycle' | 'dependency-unsatisfied' | 'application-version-unsatisfied' | 'reentrant-call'    // L2 §7, §8, §10
   | 'entry-malformed' | 'entry-threw' | 'no-store-host'    // L3 ADDS these three, because L2 names no value for their arms: design §2
+  | 'service-malformed' | 'service-endpoint-refused' | 'service-unknown' | 'service-method-refused' | 'service-path-refused' | 'service-timeout' | 'service-aborted' | 'service-unreachable' | 'service-body-refused'    // C-17's nine: admission's two and the door's seven (`D-350`)
 export type InvocationRefusal = Refusal & { readonly reason: 'tool-unknown' | 'handler-threw' }   // the door's TWO answers, each naming its subject (`L2` §11)
-export interface ListenerDeclaration { readonly address: readonly string[]; readonly main?: string; readonly client?: string }
-export type CapabilityDeclaration = { readonly kind: 'listener'; readonly address: readonly string[]; readonly main?: string; readonly client?: string }
-export interface MainHalfCtx {                        // EXACTLY four keys
+export type ListenerDeclaration = { readonly address: readonly string[]; readonly main?: string; readonly client?: string }; export type CapabilityDeclaration = { readonly kind: 'listener'; readonly address: readonly string[]; readonly main?: string; readonly client?: string }
+export interface ServiceRequest { readonly method: ServiceMethod; readonly path: string; readonly body?: string }; export type ServiceAnswer = { readonly status: 'answered'; readonly code: number; readonly body: string } | Refusal   // C-17 (`D-350`)
+export interface MainHalfCtx {                        // EXACTLY five keys (the fifth is C-17's service door)
   readonly store: StoreSurface                        // every verb answers Refusal 'reentrant-call'
   declare(declaration: CapabilityDeclaration): DeclarationHandle
   tool(tool: string, handler: (args: unknown) => unknown): ToolHandle
+  service(name: string): ServiceHandle                 // C-17 (`D-350`): a DECLARED service, never a URL
   log(line: string, detail?: unknown): void
 }
 export interface ClientHalfCtx {                      // EXACTLY five keys
@@ -145,5 +146,5 @@ export declare class CapabilityRouter {
 - **A STUB HERE IS A DECLARATION, AND THE BATTERY IS NEVER A CONTRACT AGAINST IT** — a row's own local helpers (`manifestOf`, `fromSource`, `install`, …) belong to `tests/unit/module-system/executor.test.ts` and to nothing on this page: an argument list there that does not match that helper is the ROW's defect, corrected in the row with its subject, its assertions and its line count unmoved; only a stub whose MEMBER, name, arity or type the design fixes wrongly makes the *stub* the defect, and then the stub is re-grained here and the row left alone (rev 3, `D-306`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","why":"this page, rev 4 — the DOOR'S STUBS ADDED and no other declaration moved: `ModuleExecutor` gains its fifth member `invoke(toolName: string, args: unknown): unknown` with `activations()`'s comment now stating that NO TOOL HANDLER leaves that answer, `ModuleHost`'s docblock saying FOUR members and NO FIFTH (the shape `ASM-MS-4` rejects), `RefusalName` gaining the door's two names, `InvocationRefusal` stating the two answer shapes as VALUES that name their subject, `Registrations.handlers` and `ActiveRecord.handlers` naming the map the door reads at the turn, and §4's door invariant naming the two `src/` docblocks that still read \"no fifth\" — `src/shared/module-contract.ts`'s `ModuleExecutor` docblock and `src/main/modules/index.ts`'s header — as L4's edit. NO `src/**` byte and NO test file is this pass's: the unit battery's door row (`MS-9`, `design.md` §8) is the test writer's, and `docs/L3/module-system/design.md` rev 4 is declared by THAT page's own block and never here, because one path is declared by the page that WRITES it and a path two pages declare reds `P-7` for both (`D-146`, `D-3`).","d":"D-105"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-350","why":"rev 10 - C-17's door, shapes and nine refusals transcribed; the ctx reads five keys"}]}
 ```

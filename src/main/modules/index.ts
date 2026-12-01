@@ -20,7 +20,7 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitDeclaration, admitSource } from './admission.js'
+import { FOUNDATION, admitDeclaration, admitServices, admitSource } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -201,7 +201,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
 
     const refused = new Map<string, Reasoned>()
     for (const module of loaded) {
-      for (const check of [admitSource, (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION)]) {
+      for (const check of [admitSource, admitServices, (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION)]) {
         const admission = check(module)
         if (!admission.ok && !refused.has(module.manifest.name)) refused.set(module.manifest.name, admission)
       }

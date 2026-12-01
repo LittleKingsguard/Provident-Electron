@@ -10,6 +10,7 @@
 // lawful, and still ONE registered store entry (`D-307`).
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
+import { SERVICE_METHODS } from '../../shared/types.js'
 import { listenerHandle } from './handles.js'
 import type { LoadedModule } from './loader.js'
 
@@ -75,6 +76,33 @@ export function admitSource(module: LoadedModule): Admission {
 export function admitDeclaration(module: LoadedModule, foundationTools: ReadonlySet<string>): Admission {
   for (const tool of declaredTools(module.manifest.capabilities ?? {})) {
     if (isFoundationTool(tool, foundationTools)) return { ok: false, reason: 'foundation-tool', subject: tool }
+  }
+  return { ok: true }
+}
+
+/** **`C-17`'s THREE ADMISSION RULES** (`D-350`): every declared service names itself in the module's own namespace, names
+ *  an `http:`/`https:` endpoint with a host, and subtracts its methods from the closed set. **A DUPLICATE NAME IS ONE
+ *  REFUSAL AND NOT TWO** (`D-129` applied here): the second sighting is the refusal's subject, so a manifest cannot carry
+ *  the same service twice and reach one endpoint under two review rows. Each answer is a VALUE naming its subject. */
+export function admitServices(module: LoadedModule): Admission {
+  const seen = new Set<string>()
+  for (const service of module.manifest.capabilities?.services ?? []) {
+    const name = typeof service?.name === 'string' ? service.name : ''
+    if (name === '') return { ok: false, reason: 'service-malformed', subject: '(no name)' }
+    if (!/^[a-z][a-z0-9-]*$/.test(name) || seen.has(name)) return { ok: false, reason: 'service-malformed', subject: name }
+    seen.add(name)
+    let endpoint: URL
+    try {
+      endpoint = new URL(String(service.endpoint))
+    } catch {
+      return { ok: false, reason: 'service-malformed', subject: `${name}:endpoint` }
+    }
+    if ((endpoint.protocol !== 'http:' && endpoint.protocol !== 'https:') || endpoint.host === '') {
+      return { ok: false, reason: 'service-endpoint-refused', subject: `${name}:${endpoint.protocol}` }
+    }
+    for (const method of service.methods ?? []) {
+      if (!SERVICE_METHODS.has(method)) return { ok: false, reason: 'service-malformed', subject: `${name}:${String(method)}` }
+    }
   }
   return { ok: true }
 }
