@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-348","why":"D-326\u2026D-348: D-348 records 2.1.2 answering AN-1 (the all-synchronous installer) and the coupled pin move"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-349","why":"D-326\u2026D-349: D-349 records 2.2.0 answering AN-49 (typed receipt members, runtime unmoved) and the coupled pin move"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6953,3 +6953,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE RESIDUAL IS A TYPE DEBT, NAMED AND NOT OWED.** `Listener` remains declared `(address: Address) => void` while the runtime carries a body's return. That is the same device `returnedValues` itself already had — a docblock rather than a typed member, because the member census sits outside the owner's write scope — and the docblock now declares it at its site. No row of this tree reads the type to decide what crosses.
 
 **WHAT DOES NOT MOVE.** The five-arm shape of `C-2` (a sixth listener is still one entry of five kinds), the channel's facade and writer, `D-311`'s read-the-receipt rule, the wasm arm (the change is the Node delivery), and both packages' files here (`D-5`: nothing under `node_modules` is edited).
+
+## D-349 — `2.2.0` ANSWERS `AN-49`: THE RECEIPT'S RUNTIME MEMBERS ARE TYPED, AND NO RUNTIME BYTE MOVES
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the upstream `provident-storeroom` `2.2.0` MINOR answering this unit's `AN-49` handoff (`D-209` upstream; `strata/records/an49-storeroom-typed-receipt-members-handoff-2026-11-30.md`), adopted on the user's report *"2.2.0 published, check for compliance"*.
+
+**THE ANSWER IS THE REQUEST, WHOLE.** Eleven typed members join the three pass-running records: `WriteRecord` gains `discarded`, `log`, `bodyFailures` and `returnedValues`; `DeleteRecord` gains `log`, `bodyFailures` and `returnedValues`; `RollbackRecord` gains `discarded`, `log`, `bodyFailures` and `returnedValues`. **THE SHAPES ARE THE PROSE'S OWN** (`{ opId, addresses }[]`; `readonly LogEntry[]`; the handle-keyed failure map; the handle-keyed settled-value map), and **the prose clauses stand byte-for-byte, read through the dated typed-line clause** (`RCA-8(g)` annotate-beside) — which is the acceptance the handoff's §6 asked for.
+
+**THE COMPLIANCE CHECK, MEASURED RATHER THAN ASSUMED.** The runtime did not move: all eleven stay non-enumerable own accessors, `Object.keys(write(…))` is still the three declared members, and **this tree's surface census (`tests/storeroom-surface.test.ts` `S-1.1`/`S-1.2`) reads the same fifteen own members and the same symbol counts at `2.2.0`** — that row is the control the release's own change list names, and it stands. The package's census moved where it should: its three declared-member rows re-cut to seven / nine / seven.
+
+**THE ADOPTION.** Both packages move together to **`^2.2.0`** (lock `2.2.0`) per `OWED-11`'s coupling — a LITERAL move, because a `^2.x.y` caret already admits the minor. Carriers: `package.json`/lock, `tests/storeroom-surface.test.ts`'s `S-1.3` (with the reason in its own words), `strata/brief.md` §2, the realm pages that state the coupled pin, and the demo bundle.
+
+**WHAT DOES NOT MOVE.** The seam and its construction, the channel (`C-2`'s five arms, `M-11`'s six entries), the parity, `Listener`'s `void` position (`D-208`'s declared reading, unchanged), and **every reader here**: `readMap` and `commitLog` still narrow structurally, and the release states that a consumer reading through a cast continues to compile. **Dropping the casts is a FOLLOW-UP and not a debt** — one narrowing each, no row of ours red on either arm.
+
+**AND THE ROW CLOSES.** `AN-49` → **ANSWERED at `2.2.0`**; no upstream ask of this unit stands.

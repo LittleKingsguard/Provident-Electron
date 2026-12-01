@@ -153,12 +153,13 @@ describe('S-1 — the seam module is what the app imports', () => {
     // passes it back unchanged — and **the Node arm moves no byte**, so `S-1.1`/`S-1.2` read the same fifteen members and
     // `readTiered` the same third place. The figure follows the reviewed install, never the resolver's discretion (the
     // paragraph above).
-    // **AND THE PIN MOVED `^2.1.1` → `^2.1.2` FOR `AN-1`'s ANSWER** (`D-348`): the all-synchronous delivered set now
-    // installs `returnedValues` through the store's own `settledAnswerSync` — no `Promise` built, `PIN-6`'s no-suspension
-    // property kept — so a synchronous main half's return reaches the receipt as the `return` arm's data. The member
-    // counts above do not move: the new device is symbol-keyed and non-enumerable, and `S-1.1`/`S-1.2` read the same
-    // fifteen.
-    expect(pkg.dependencies['provident-storeroom']).toBe('^2.1.2')
+    // **AND THE PIN MOVED `^2.1.2` → `^2.2.0` FOR `AN-49`'s ANSWER** (`D-349`, the package's `D-209`): a MINOR that adds ELEVEN
+    // TYPED members across `WriteRecord` (+`discarded`, `log`, `bodyFailures`, `returnedValues`), `DeleteRecord` (+`log`,
+    // `bodyFailures`, `returnedValues`) and `RollbackRecord` (+`discarded`, `log`, `bodyFailures`, `returnedValues`), the
+    // shapes the prose's own. **THE RUNTIME IS UNMOVED**: all eleven stay non-enumerable own accessors, so the member counts
+    // above do not move and `S-1.1`/`S-1.2` read the same fifteen — that is the compliance this row checks, and the caret
+    // move is a LITERAL one (a `^2.x.y` range already admitted the minor).
+    expect(pkg.dependencies['provident-storeroom']).toBe('^2.2.0')
   })
 
   it('S-1.2 — the store `createProfileStore` returns IS a storeroom store, member for member', () => {

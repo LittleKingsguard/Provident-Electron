@@ -1,8 +1,26 @@
 # `AN-49` — six receipt members are declared by PROSE, not by typed lines: the typed surface the census pass owes
 
 - **To:** `provident-storeroom` (owner) · **Version read:** 2.1.2 (lock 2.1.2)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-30 · **Status:** OPEN — a **typed-surface** request, not a behaviour change; the `Listener` half of this finding is **ANSWERED BY DECLARATION** at `2.1.2` and is not asked for
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-11-30 · **Status:** **ANSWERED at `2.2.0`** (`D-349`; the package's `D-209`) — a MINOR that adds **eleven typed receipt members**, the shapes this document asked for, and **moves no runtime byte**; the `Listener` half remains ANSWERED BY DECLARATION (`D-208`, `2.1.2`) and was not asked for
 - **Authority in this tree:** `AN-49` (`strata/records/modularity-cleanup.md`), `AN-1`/`D-348` (the behaviour the members carry), `C-2` (`docs/L1/modularity-rows.md` — the channel reads these maps), `D-5` (a package finding is recorded, never patched)
+
+## ANSWER (2026-12-01, `2.2.0`) — the typed lines landed, and the runtime did not move
+
+**THE CHOICE.** The owner took the request whole, as a MINOR (`D-209`): **eleven typed members** beside the ones the records carried —
+
+| Record | Added |
+|---|---|
+| `WriteRecord` | `discarded`, `log`, `bodyFailures`, `returnedValues` (beside `op`, `watched`, `triggered`) |
+| `DeleteRecord` | `log`, `bodyFailures`, `returnedValues` (beside its six) |
+| `RollbackRecord` | `discarded`, `log`, `bodyFailures`, `returnedValues` (beside `opId`, `undoneOps`, `restoredTo`) |
+
+**THE SHAPES ARE THE PROSE'S OWN** — `discarded` the `{ opId, addresses }[]` witness, `log` `readonly LogEntry[]`, `bodyFailures` the handle-keyed map of `{ status: 'ListenerBodyRejected', message, address }`, `returnedValues` the handle-keyed map of settled values — and **the prose clauses stand byte-for-byte, read through the dated typed-line clause** (`RCA-8(g)` annotate-beside), which is the acceptance §6 asked for.
+
+**AND THE RUNTIME IS UNMOVED**, which is the compliance this unit checked rather than assumed: all eleven stay non-enumerable own accessors, so `Object.keys(write(...))` is still the three declared members, and **this tree's surface census (`tests/storeroom-surface.test.ts` `S-1.1`/`S-1.2`) reads the same fifteen own members and the same symbol counts at `2.2.0`**. The package's own census moved where it should: its three declared-member rows re-cut to seven / nine / seven, with the runtime `Object.getOwnPropertyNames` rows standing as the control.
+
+**WHAT CHANGED HERE.** The pin moved to `^2.2.0` on both packages (a literal move — a `^2.x.y` caret already admitted the minor), and `S-1.3` carries the reason. **No reader changed**: `readMap` and `commitLog` still narrow structurally, and the release states that every consumer reading these members through a cast continues to compile. **Dropping the casts is a follow-up and not a debt** — it costs one narrowing each and no row of ours reds either way.
+
+**THE ROW IS CLOSED.** `AN-49` → **ANSWERED at `2.2.0`**.
 
 ## 1. The need
 
