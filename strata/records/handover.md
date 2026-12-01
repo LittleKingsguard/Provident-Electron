@@ -1,4 +1,4 @@
-# handover — 2026-12-01 (rev 76): under its 60-line ceiling; **`2.1.2` answers `AN-1` and both upstream asks are closed — no item in this tree is open as work**
+# handover — 2026-12-01 (rev 77): under its 60-line ceiling; **`2.1.2` answers `AN-1` and both upstream asks are closed — no item in this tree is open as work**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** whatever the next unit opens — **no in-tree work of this unit is open, and no upstream ask is outstanding**. **`AN-47` is answered; `AN-48` is fully closed; `AN-36` is answered by the grammar rev; the renderer's second store and the main profile store stand on their two hosts.** **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
+**Next, in order:** `C-17`'s two NAMED SLICES — a seventh `service` gate group (a policy/roster pass) and the client half's wire route — or whatever the next unit opens; **no in-tree work of this unit is open as a debt, and no upstream ask is outstanding** (`AN-50` records the egress gap `D-350` cited, answered by `C-17`). **`AN-47` is answered; `AN-48` is fully closed; `AN-36` is answered by the grammar rev; the renderer's second store and the main profile store stand on their two hosts.** **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-350","why":"under its 60-line ceiling (rev 76): C-17 lands - the declared service capability"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-350","why":"under its 60-line ceiling (rev 77): the two named next slices; AN-50 recorded"}]}
 ```
