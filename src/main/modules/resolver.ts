@@ -105,6 +105,17 @@ function parseVersion(text: string): readonly number[] | null {
   return trimmed.split('.').map((part) => Number(part))
 }
 
+/** **`D-16`'S ONE QUESTION** (`D-352`): is the artifact's version NEWER than the standing row's? An unparsable standing
+ *  version (an older row, a missing member) is treated as the oldest, so a sound artifact seeds forward over it. **THE
+ *  SEED NEVER MOVES BACKWARD**: the operator's newer row is theirs, and a shipped artifact cannot downgrade it. */
+export function isNewerVersion(candidate: string, standing: string): boolean {
+  const wanted = parseVersion(candidate)
+  if (wanted === null) return false
+  const held = parseVersion(standing)
+  if (held === null) return true
+  return compareVersions(wanted, held) > 0
+}
+
 function compareVersions(left: readonly number[], right: readonly number[]): number {
   const length = Math.max(left.length, right.length)
   for (let index = 0; index < length; index += 1) {

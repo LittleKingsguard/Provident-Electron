@@ -808,6 +808,8 @@ async function main(): Promise<void> {
       console.error(`[provident-main] module seed: '${refusal.name}' refused — ${refusal.reason}`)
     }
     if (seeded.seeded.length > 0) console.error(`[provident-main] module seed: ${seeded.seeded.join(', ')}`)
+    // **AN UPDATED ARTIFACT IS NAMED TOO** (`D-16`, `D-352`): a changed module is replaced in place, so the boot says so.
+    if (seeded.updated.length > 0) console.error(`[provident-main] module seed: updated ${seeded.updated.join(', ')}`)
   }
   const bootCensus = moduleSurface.status().loaded
     .map((name) => moduleSurface.get(name))

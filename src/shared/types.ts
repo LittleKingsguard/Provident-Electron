@@ -268,10 +268,12 @@ export interface ModuleServiceDeclaration {
   readonly methods?: readonly ServiceMethod[]
 }
 
+/** **TWO MEMBERS LEFT THE GRAMMAR** (`D-352`): `hooks` and `transforms` were declared and parsed and **no consumer ever
+ *  ran them**, so a module author read a promise the host did not keep. They are retired whole — the `OWED-6` precedent:
+ *  a member with no executor is deleted, not documented around. A grammar that wants a render hook or a transform must
+ *  land its consumer in the same edit that declares the member. */
 export interface ModuleCapabilities {
   tools?: string[]
-  hooks?: string[]
-  transforms?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
   listeners?: ModuleListenerDeclaration[]
   /** The group domain's module half (`S-8`): one entry per group the module declares, its label its own. */

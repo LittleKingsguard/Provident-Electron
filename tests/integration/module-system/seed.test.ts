@@ -26,17 +26,19 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-/** A store whose `put` records — the two verbs the seeder narrows to, and nothing wider. */
-const storeWith = (held: readonly string[] = []): SeedStore & { readonly written: Map<string, { version: string; source: string; capabilities?: Record<string, unknown> }> } => {
+/** A store whose `put` records and REPLACES — the two verbs the seeder narrows to, and nothing wider. A held row carries
+ *  the version (and the operator's `disabled`) the seeder judges; `put` is an UPSERT, as the real registry's is. */
+const storeWith = (
+  held: readonly { readonly name: string; readonly version?: string; readonly disabled?: boolean }[] = [],
+): SeedStore & { readonly written: Map<string, { version: string; source: string; capabilities?: Record<string, unknown> }> } => {
   const written = new Map<string, { version: string; source: string; capabilities?: Record<string, unknown> }>()
-  const rows = new Set(held)
+  const rows = new Map<string, { readonly version?: string; readonly disabled?: boolean }>(held.map((row) => [row.name, { ...(row.version === undefined ? {} : { version: row.version }), ...(row.disabled === undefined ? {} : { disabled: row.disabled }) }]))
   return {
     written,
-    get: (name) => (rows.has(name) ? { name } : undefined),
+    get: (name) => (rows.has(name) ? rows.get(name) : undefined),
     put: (record) => {
-      if (rows.has(record.name)) throw new Error(`seed: '${record.name}' already stands`)
       written.set(record.name, { version: record.version, source: record.source, ...(record.capabilities === undefined ? {} : { capabilities: record.capabilities as Record<string, unknown> }) })
-      rows.add(record.name)
+      rows.set(record.name, { version: record.version })
       return record
     },
   }
@@ -53,17 +55,41 @@ const artifactWith = (name: string, capabilities: Record<string, unknown>): { na
 })
 
 describe('module-system · the census seed (`S-26` shape (a), `D-326`)', () => {
-  it('M-26-SEED(i) · A MISSING ROW IS SEEDED ONCE WITH ITS MANIFEST\'S VERSION; A STANDING ROW IS SKIPPED AND UNTOUCHED', () => {
-    const store = storeWith(['held-module'])
-    const answer = seedModuleCensus(store, [artifact('new-module', '2.1.0'), artifact('held-module')])
-    expect(answer.seeded, 'the absent name is written, the standing one is not').toEqual(['new-module'])
-    expect(answer.skipped, 'and the standing name is NAMED as skipped — never silently re-written').toEqual(['held-module'])
+  it('M-26-SEED(i) · AN ABSENT NAME IS SEEDED AND A SAME-VERSION ROW IS SKIPPED — and a CHANGED version REPLACES its row (`D-16`)', () => {
+    const store = storeWith([{ name: 'held-module', version: '1.0.0' }, { name: 'changed-module', version: '1.0.0' }])
+    const answer = seedModuleCensus(store, [
+      artifact('new-module', '2.1.0'),
+      artifact('held-module', '1.0.0'),
+      artifact('changed-module', '1.1.0'),
+    ])
+    expect(answer.seeded, 'the absent name is written').toEqual(['new-module'])
+    expect(answer.skipped, 'the same-version row is NAMED as skipped — never silently re-written').toEqual(['held-module'])
+    expect(answer.updated, 'and the changed artifact REPLACES its row, named as updated (`D-16`)').toEqual(['changed-module'])
     expect(store.written.get('new-module'), 'the version comes from the manifest, not a default').toEqual({
       version: '2.1.0',
       source: expect.stringContaining('"new-module"') as unknown as string,
       capabilities: {},
     })
-    expect([...store.written.keys()], 'and the held module is not in the write set').toEqual(['new-module'])
+    expect(store.written.get('changed-module')?.version, 'the update carries the artifact\'s version').toBe('1.1.0')
+    expect([...store.written.keys()], 'and the held module is not in the write set').toEqual(['new-module', 'changed-module'])
+  })
+
+  it('M-26-SEED(i-a) · THE SEED NEVER MOVES BACKWARD — an operator row NEWER than the artifact is skipped, not downgraded (`D-16`)', () => {
+    const store = storeWith([{ name: 'operator-newer', version: '2.0.0' }])
+    const answer = seedModuleCensus(store, [artifact('operator-newer', '1.0.0')])
+    expect(answer.seeded, 'nothing is written').toEqual([])
+    expect(answer.updated, 'and nothing is updated').toEqual([])
+    expect(answer.skipped, 'the newer row is skipped by name').toEqual(['operator-newer'])
+    expect(store.written.size, 'the store saw no write, so the operator\'s row stands').toBe(0)
+  })
+
+  it('M-26-SEED(i-b) · AN OPERATOR-DISABLED ROW IS NEVER RE-SEEDED OVER, WHATEVER ITS ARTIFACT SAYS (`D-16`)', () => {
+    const store = storeWith([{ name: 'disabled-module', version: '1.0.0', disabled: true }])
+    const answer = seedModuleCensus(store, [artifact('disabled-module', '9.9.9')])
+    expect(answer.seeded, 'nothing is written for it').toEqual([])
+    expect(answer.updated, 'and it is not updated either').toEqual([])
+    expect(answer.skipped, 'it is skipped by name').toEqual(['disabled-module'])
+    expect(store.written.size, 'the store saw no write').toBe(0)
   })
 
   it('M-26-SEED(ii) · SEEDING TWICE CHANGES NOTHING — the second pass is all skips', () => {

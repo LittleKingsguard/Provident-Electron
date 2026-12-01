@@ -1,6 +1,6 @@
 # L3 — `mcp-surface`: the group domain's signature stubs — the rule, its default, its composition, and the two cross-seat members
 
-- **Layer:** L3 · **Module:** `mcp-surface` · **Unit:** `modularity` (`U2`'s `S-8`) · **Branch:** `main` · **Rev:** 1 — **NEW**: `group-domain.md` rev 1 fixes the structure; this page fixes the declarations under it, and the split is the ceiling's (`design.md` 142/150, `signatures.md` 150/150; `D-1`, `D-2`, `AN-15`)
+- **Layer:** L3 · **Module:** `mcp-surface` · **Unit:** `modularity` (`U2`'s `S-8`) · **Branch:** `main` · **Rev:** 2 — **`hooks`/`transforms` ARE RETIRED** (`D-352`): the member comment reads the four that stand. Rev 1 was **NEW**: `group-domain.md` rev 1 fixes the structure; this page fixes the declarations under it, and the split is the ceiling's (`design.md` 142/150, `signatures.md` 150/150; `D-1`, `D-2`, `AN-15`)
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **A stub is a DECLARATION and never a body** (D-3) · **Citations:** a site, never an offset (D-41)
 - **Inputs:** `group-domain.md` §1–§8; `docs/L2/mcp-surface/interface.md` §10; `docs/L2/declaration-registry/interface.md` §4; `docs/L3/declaration-registry/signatures.md` §2 (`DeclarationCarrier`); `docs/L3/mcp-surface/design.md` §4/§9 `G-8`/`G-11`; `src/main/security.ts`, `src/shared/types.ts` by site; `D-16`, `D-105`, `D-129` · **`S-8` LANDED (2026-11-27)**: the rule, the gate's seam, the two free-predicate call sites and the record's `capabilities.groups` are in `src/`; **`M-8`'s seeded-profile e2e is still owed** (the in-process arms are `tests/security-gate.test.ts` and `tests/integration/mcp-surface/group-rule.test.ts`) · **Read order:** §1 the rule and its default → §2 the composition → §3 the moved functions → §4 the two cross-seat members → §5 the invariants
 
@@ -128,7 +128,7 @@ export interface ModuleGroupDeclaration {
 }
 
 export interface ModuleCapabilities {
-  /** …the landed members unmoved (`tools`, `hooks`, `transforms`, `listeners`) */
+  /** …the landed members unmoved (`tools`, `listeners`) */
   groups?: readonly ModuleGroupDeclaration[]
 }
 ```
@@ -146,5 +146,5 @@ export interface ModuleCapabilities {
 - **No body on this page and no literal in it**: the ids live in `TOOL_GROUP_IDS`, the rows in `TOOL_GROUPS`, and the number in `appVersion()` (`design.md` §6; `D-41`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"mcp-surface","writes":[{"path":"docs/L3/mcp-surface/group-domain-signatures.md","d":"D-306","why":"this page \u2014 the block is replaced rather than appended (D-2) so it names only this pass's writes: the eight cross-module census batteries `S-8`'s retirement of the literal obliged, and `main.ts`'s construction-site comment","by":"L4"},{"path":"src/main/main.ts","d":"D-306","why":"the exclusion record's initialization is stated at the NEW gate construction site (`D-19`, `\u00a72.1` item 4), because `S-8` moved the construction there and the comment stayed behind","by":"L4"},{"path":"tests/census.test.ts","d":"D-306","why":"`R-7` re-grained (`D-146`): the live six are read from `FOUNDATION_GROUPS`, the new source of truth, through a local `foundationGroupIds()` \u2014 no copy, no count","by":"L4"},{"path":"tests/gesture-session.test.ts","d":"D-306","why":"`R-6(c)` and `F-9(b)` re-grained (`D-146`): both read the six from `FOUNDATION_GROUPS`; the literal they measured retired with the union","by":"L4"},{"path":"tests/zones.test.ts","d":"D-306","why":"`R-6` re-grained (`D-146`): the six read from `FOUNDATION_GROUPS` through the same helper","by":"L4"},{"path":"tests/slot-host.test.ts","d":"D-306","why":"`S-5` re-grained (`D-146`): the five-seam negative reads the foundation set at its new home, and the behavioural probe through `applyPatch` is unchanged","by":"L4"},{"path":"tests/gutter-ui.test.ts","d":"D-306","why":"`R-11` re-grained (`D-146`): the pinned surface's third file is `src/shared/types.ts` and its name is `TOOL_GROUP_IDS`, because `VALID_GROUPS` retired \u2014 the set equality stays a set equality","by":"L4"},{"path":"tests/focus-tool-register.ts","d":"D-306","why":"the export fence's declaration site gains the four `S-8` names WITH their owner and clause (`GroupRule`, `foundationGroupRule`, `composedGroupRule`, `GroupRefusal`) \u2014 the instrument's designed path, never a hatch","by":"L4"}]}
+{"unit":"modularity","layer":"L3","module":"mcp-surface","writes":[{"path":"docs/L3/mcp-surface/group-domain-signatures.md","d":"D-352","why":"rev - the member comment reads the four that stand; hooks/transforms retired"}]}
 ```

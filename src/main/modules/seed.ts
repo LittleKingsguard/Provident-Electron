@@ -2,15 +2,19 @@
 //
 // WHAT THIS IS. `npm run build` emits one JSON manifest per module under `dist/modules/` (`scripts/build-modules.mjs`). This
 // file turns those artifacts into CENSUS ROWS — the store rows `D-316`'s boot reads — so a fresh profile carries the shipped
-// modules without an install call, and a profile that already holds a row is left alone.
+// modules without an install call.
 //
-// **IDEMPOTENT BY NAME, AND THAT IS THE WHOLE CONTRACT**: a row that stands is `skipped`, never rewritten, so a module the
-// operator has disabled (a `disabled: true` row) is not re-seeded over. **A MALFORMED ARTIFACT IS NAMED AND NOT THROWN**
-// (`D-105`): the boot continues with the rows it could admit.
+// **FORWARD-ONLY BY VERSION, AND THAT IS THE WHOLE CONTRACT** (`D-16`'s fix, `D-352`): a standing row the artifact does not
+// out-version is `skipped`; a standing row whose artifact is NEWER is `updated` in place, so an edited module ships without
+// a profile reset; and **a module the operator has disabled (a `disabled: true` row) is never touched**, whatever its
+// artifact says. **THE SEED NEVER MOVES BACKWARD**: an operator's newer install is theirs, and the artifact cannot
+// downgrade it — which is what `D-326`'s *"a module the operator … updated survives a restart"* still means.
+// **A MALFORMED ARTIFACT IS NAMED AND NOT THROWN** (`D-105`): the boot continues with the rows it could admit.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 import type { ModuleCapabilities } from '../../shared/types.js'
+import { isNewerVersion } from './resolver.js'
 
 /** The two verbs the seeder needs, narrowed from the store's literal so a row can drive a fake. */
 export interface SeedStore {
@@ -34,20 +38,20 @@ export interface ModuleArtifact {
 
 export interface SeedAnswer {
   readonly seeded: readonly string[]
+  /** A standing row whose artifact's version CHANGED, replaced in place (`D-16`, `D-352`). */
+  readonly updated: readonly string[]
   readonly skipped: readonly string[]
   readonly refused: readonly { readonly name: string; readonly reason: string }[]
 }
 
-/** **SEED THE CENSUS**: a name the store already holds is skipped; a name it does not is written as ONE row. */
+/** **SEED THE CENSUS**: an absent name is written; a standing row with the SAME version is skipped; a standing row with a
+ *  DIFFERENT version is replaced; and an operator-disabled row is never touched (`D-16`, `D-352`). */
 export function seedModuleCensus(store: SeedStore, artifacts: readonly ModuleArtifact[]): SeedAnswer {
   const seeded: string[] = []
+  const updated: string[] = []
   const skipped: string[] = []
   const refused: { name: string; reason: string }[] = []
   for (const artifact of artifacts) {
-    if (store.get(artifact.name) !== undefined) {
-      skipped.push(artifact.name)
-      continue
-    }
     let version = '0.0.0'
     let capabilities: ModuleCapabilities | undefined
     try {
@@ -66,14 +70,30 @@ export function seedModuleCensus(store: SeedStore, artifacts: readonly ModuleArt
       refused.push({ name: artifact.name, reason: 'artifact-unparsable' })
       continue
     }
+    const standing = store.get(artifact.name) as { readonly version?: unknown; readonly disabled?: unknown } | undefined
+    if (standing !== undefined) {
+      // **THE OPERATOR'S DISABLE WINS OVER ANY ARTIFACT** (`D-16`): a row the operator has disabled is never re-seeded
+      // over, whatever the artifact says — the census is the operator's after the first boot (`D-326`'s own posture).
+      if (standing.disabled === true) {
+        skipped.push(artifact.name)
+        continue
+      }
+      // **FORWARD ONLY** (`D-16`, `D-352`): an artifact seeds over a standing row only when its version is NEWER. An equal
+      // version is the same module (skip); an OLDER one is an operator's newer install, and the seed cannot downgrade it.
+      if (!isNewerVersion(version, typeof standing.version === 'string' ? standing.version : '')) {
+        skipped.push(artifact.name)
+        continue
+      }
+    }
     try {
       store.put({ name: artifact.name, version, source: artifact.source, capabilities })
-      seeded.push(artifact.name)
+      if (standing === undefined) seeded.push(artifact.name)
+      else updated.push(artifact.name)
     } catch (error) {
       refused.push({ name: artifact.name, reason: error instanceof Error ? error.message : String(error) })
     }
   }
-  return { seeded, skipped, refused }
+  return { seeded, updated, skipped, refused }
 }
 
 /** **THE ARTIFACTS ON DISK**: every `*.json` under `dir`, its base as the name. A missing directory is an empty set — a

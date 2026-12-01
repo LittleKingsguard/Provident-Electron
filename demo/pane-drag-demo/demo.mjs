@@ -72,7 +72,7 @@
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
-// @source 83622670a5085e728f57cf92307eeb0f866f358d81cccc62ac1136361b10877e src/shared/types.ts
+// @source 69d7a0108f456f5f9f2657edea722d21f32ed2b86da0e5807c826cd9c3b5121d src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

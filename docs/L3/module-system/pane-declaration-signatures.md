@@ -1,6 +1,6 @@
 # L3 — `module-system`: the pane declaration's signature stubs
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` (`U5`'s `S-17`) · **Branch:** `main` · **Rev:** 2 — **LANDED, AND THE STUB IS PRIVATE** (`CH-37`): `panesOf` is a module-private function in `mcp-server.ts` (`groupsOf`'s own shape), so no `endpoints` figure moves and `M-17` drives `handleModuleTool`. The refusal union is the THREE the parse can name; the zone and address-ownership checks are owed to the admission and named in §2. Rev 1 was NEW; the split is the ceiling's (`design.md` 148/150, `signatures.md` 149/150; `D-1`, `D-2`)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` (`U5`'s `S-17`) · **Branch:** `main` · **Rev:** 3 — **`hooks`/`transforms` ARE RETIRED** (`D-352`): the comment reads the five members that stand. Rev 2 was **LANDED, AND THE STUB IS PRIVATE** (`CH-37`): `panesOf` is a module-private function in `mcp-server.ts` (`groupsOf`'s own shape), so no `endpoints` figure moves and `M-17` drives `handleModuleTool`. The refusal union is the THREE the parse can name; the zone and address-ownership checks are owed to the admission and named in §2. Rev 1 was NEW; the split is the ceiling's (`design.md` 148/150, `signatures.md` 149/150; `D-1`, `D-2`)
 - **Inputs:** `pane-declaration.md` §2–§3; `docs/L3/module-system/signatures.md`'s `ModuleCapabilities` and `ActionRecord`; `src/main/mcp-server.ts`'s `parseCapabilities` (`:331-369`) and `groupsOf` (`:349-360`); `src/shared/types.ts`'s `ModuleListenerDeclaration` (`:211-215`)
 - **Read order:** §1 the declaration → §2 the parse → §3 the invariants
 
@@ -45,7 +45,7 @@ export interface PaneConstraintDeclaration {
 }
 
 export interface ModuleCapabilities {
-  // … `tools`, `hooks`, `transforms`, `listeners`, `groups` unmoved …
+  // … `tools`, `listeners`, `groups` unmoved …
   /** The pane domain's module half (`S-17`): one entry per pane the module declares, `C-9`'s five nouns plus the two placed
    *  arrays. **`S-17`'s owed member**: before it, `declarationsOf` read this shape structurally and no parse kept it. */
   readonly panes?: readonly PaneDeclaration[]
@@ -81,5 +81,5 @@ function panesOf(raw: unknown): { readonly panes: readonly PaneDeclaration[]; re
 - **No second refusal**: a duplicate id, a foundation collision and the set's own admission are `S-6`'s, named once.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/pane-declaration-signatures.md","d":"D-306","why":"this page, rev 2 \u2014 the stub is PRIVATE (`groupsOf`'s shape, no endpoint moves), the refusal union is the three the parse can name with the two deferred ones named, and the projection's `paneIds` is recorded beside the return line"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/pane-declaration-signatures.md","d":"D-352","why":"rev - the member comment reads the five that stand; hooks/transforms retired"}]}
 ```

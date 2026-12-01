@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-351","why":"D-326\u2026D-351: D-351 disposes the downstream replica's defects - six fixed, one not reproduced"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-352","why":"D-326\u2026D-352: D-352 retires hooks/transforms and makes the census seed forward-only by version"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -6993,3 +6993,13 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **AND ONE IS NOT REPRODUCED: `D-10b`.** The replica reported that the HTTP transport drops dynamic module tools. **At this head the per-POST builder registers them**: `createServer()` — the one builder both transports use — takes `allowedToolNames()`, which composes the port's `activations()` and the gate, and `tests/integration/mcp-surface/dynamic-http.test.ts` reads the capture map it fills. The reported absence is consistent with a client that listed before the install and never re-listed; **the row is the witness, and no code changed for it.**
 
 **WHAT IS NOT TOUCHED, SAID PLAINLY.** The design asks (`FR-01`…`FR-09`, `FR-11`, `FR-13`) are not decided here — each is a capability unit in the `C-17` pattern; `FR-10a`'s app-owned namespace is refused as written (one namespace, one owner); `FR-12c`'s `hooks`/`transforms` stay carried-but-unexecuted until a consumer lands or they are retired by the `OWED-6` precedent. **And the fixes are fixes**: no refusal name moved except the token list's subject, no behaviour beyond the four lines named above, and no package byte was read for them.
+
+## D-352 — TWO MEMBERS WITH NO EXECUTOR ARE RETIRED, AND THE CENSUS SEED IS FORWARD-ONLY BY VERSION
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the downstream replica's `D-13` and `D-16` (`/home/rarasey/Projects/Provident-Demo/DEFECTS.md`), on the user's instruction *"proceed with remaining open defects"* — the two defects that are the foundation's to fix without a capability ruling.
+
+**`hooks` AND `transforms` LEAVE THE GRAMMAR.** Both were declared in `ModuleCapabilities`, parsed by `parseCapabilities` and **executed by nothing** — a module author read a promise the host did not keep. They are retired whole: **the `OWED-6` precedent**, where a member with no reader is deleted rather than documented around. The `capabilities` row in `docs/L2/module-system/interface.md` and the three L3 comments that quoted the list are re-grained to the members that stand, and `tests/module-tools.test.ts` loses its two assertions while gaining the compiler-enforced note. **A FUTURE GRAMMAR THAT WANTS A RENDER HOOK OR A TRANSFORM MUST LAND ITS CONSUMER IN THE SAME EDIT THAT DECLARES THE MEMBER** — a declaration without an executor is the defect this row closes.
+
+**AND `D-326`'S *"IDEMPOTENT BY NAME"* IS SUPERSEDED BY A FORWARD-ONLY RULE.** An artifact that equals a standing row's version is skipped; an artifact whose version is **NEWER** replaces the row in place (`updated`, named in the boot's log); an artifact **older** than the standing row is skipped — an operator's newer install is theirs and the seed cannot downgrade it; and a **disabled** row is never touched, whatever its artifact says. The version is the change detector (a hash would need a second spelling of "changed"); a source edit without a version bump is not a shipped change, and `D-326`'s own clause (*"a module the operator … updated survives a restart"*) is preserved in the forward-only shape. `isNewerVersion` is the resolver's one comparison, exported rather than re-spelled.
+
+**WHAT THIS DOES NOT TOUCH.** The census's authority after first boot (the operator's), the `disabled`/`quarantined` semantics, the artifact reader and its order, the build (`dist/modules/*.json`), and every module's manifest. **The rows**: `M-26-SEED(i)`, `(i-a)`, `(i-b)` and the module-tools manifest row; the seed's own docblock and the menus design's seed bullet say the new rule in their own words.

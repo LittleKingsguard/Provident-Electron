@@ -1,4 +1,4 @@
-# handover — 2026-12-01 (rev 79): under its 60-line ceiling; **`2.1.2` answers `AN-1` and both upstream asks are closed — no item in this tree is open as work**
+# handover — 2026-12-01 (rev 80): under its 60-line ceiling; **`2.1.2` answers `AN-1` and both upstream asks are closed — no item in this tree is open as work**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,195 passed / 2 skipped of 3,197 over 190 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,211 passed / 2 skipped of 3,213 over 193 files**, all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** `C-17`'s two NAMED SLICES — a seventh `service` gate group (a policy/roster pass) and the client half's wire route — or whatever the next unit opens; **no in-tree work of this unit is open as a debt, and no upstream ask is outstanding** (`AN-50` records the egress gap `D-350` cited, answered by `C-17`). **AND `AN-51` IS FILED UPSTREAM** (`CH-95`): a managed `css.style` write with an object answers `applied` and writes an empty attribute (`D-203` measured it; the replica's `D-19` matched), with three candidate fixes — this tree writes CSS text everywhere and waits on nothing. **AND THE DOWNSTREAM REPLICA'S DEFECTS ARE DISPOSED** (`D-351`, `CH-94`): six fixed in the foundation (`D-12a` census surface, `D-12b` placeholders, `D-15` token list, `D-17` range grammar, `D-18` one manifest) and `D-10b` not reproduced — a per-POST HTTP server DOES carry the dynamic module tools, witnessed by `tests/integration/mcp-surface/dynamic-http.test.ts`. **`AN-47` is answered; `AN-48` is fully closed; `AN-36` is answered by the grammar rev; the renderer's second store and the main profile store stand on their two hosts.** **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
+**Next, in order:** `C-17`'s two NAMED SLICES — a seventh `service` gate group (a policy/roster pass) and the client half's wire route — or whatever the next unit opens; **no in-tree work of this unit is open as a debt, and no upstream ask is outstanding** (`AN-50` records the egress gap `D-350` cited, answered by `C-17`). **AND TWO MORE DOWNSTREAM DEFECTS ARE FIXED** (`D-352`, `CH-96`): `capabilities.hooks`/`.transforms` are retired (no executor ever ran them), and the census seed is **forward-only by version** (newer replaces, equal/older/disabled skip). **`AN-51` IS FILED UPSTREAM** (`CH-95`): a managed `css.style` write with an object answers `applied` and writes an empty attribute (`D-203` measured it; the replica's `D-19` matched), with three candidate fixes — this tree writes CSS text everywhere and waits on nothing. **AND THE DOWNSTREAM REPLICA'S DEFECTS ARE DISPOSED** (`D-351`, `CH-94`): six fixed in the foundation (`D-12a` census surface, `D-12b` placeholders, `D-15` token list, `D-17` range grammar, `D-18` one manifest) and `D-10b` not reproduced — a per-POST HTTP server DOES carry the dynamic module tools, witnessed by `tests/integration/mcp-surface/dynamic-http.test.ts`. **`AN-47` is answered; `AN-48` is fully closed; `AN-36` is answered by the grammar rev; the renderer's second store and the main profile store stand on their two hosts.** **The renderer's second store is the module client half's `ctx.store`; the main process keeps the profile store** (`D-343`). **No code may deep-import a package file to work around it** (`D-340`).
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-203","why":"under its 60-line ceiling (rev 79): AN-51 filed upstream"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-352","why":"under its 60-line ceiling (rev 80): the readings refreshed"}]}
 ```

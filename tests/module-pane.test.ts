@@ -122,7 +122,7 @@ describe('window.provident.module.get — the module store status + modules (§6
     try {
       const store: ModuleStore = createModuleRegistry(dir)
       store.put({ name: 'capture', version: '1.0.0', source: SOURCE, capabilities: { tools: ['module:capture.screenshot'] } })
-      store.put({ name: 'embed', version: '0.2.0', source: SOURCE, capabilities: { hooks: ['after-render'] } })
+      store.put({ name: 'embed', version: '0.2.0', source: SOURCE, capabilities: { tools: ['module:embed.search'] } })
       const bridge = fakeModuleBridge(store)
       const res = await bridge.get()
       expect(res.corrupt).toBe(false)

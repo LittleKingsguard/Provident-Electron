@@ -64,8 +64,6 @@ describe('ModuleManifest type shape (§2)', () => {
       requires: { modules: [{ name: 'embed', versionRange: '>=0.2.0' }], app: '0.1.0' },
       capabilities: {
         tools: ['module:capture.screenshot'],
-        hooks: ['after-render'],
-        transforms: ['highlight'],
         listeners: [{ address: ['capture'], client: 'note' }],
         services: [{ name: 'wiki', endpoint: 'https://wiki.example/api', methods: ['GET'] }],
         placeholders: ['module-status'],
@@ -77,10 +75,9 @@ describe('ModuleManifest type shape (§2)', () => {
     expect(manifest.name).toBe('capture')
     expect(manifest.version).toBe('1.0.0')
     expect(manifest.capabilities.tools).toContain('module:capture.screenshot')
-    expect(manifest.capabilities.hooks).toContain('after-render')
-    expect(manifest.capabilities.transforms).toContain('highlight')
     expect(manifest.entry).toBe(SOURCE)
-    // **ONE MANIFEST** (`D-18`, `D-351`): the name from `types.ts` carries `client`, `requires` and `coeffects` — the
+    // **AND `hooks`/`transforms` ARE RETIRED** (`D-352`): a literal carrying either no longer satisfies the type, so the
+    // retirement is compiler-enforced here and in `typecheck:tests`. **ONE MANIFEST** (`D-18`, `D-351`): the name from `types.ts` carries `client`, `requires` and `coeffects` — the
     // legacy twin omitted all three, and a construction with them here would not have compiled against it.
     expect(manifest.client).toContain('function')
     expect(manifest.requires?.app).toBe('0.1.0')
@@ -91,7 +88,7 @@ describe('ModuleManifest type shape (§2)', () => {
     const manifest: ModuleManifest = {
       name: 'embed',
       version: '0.2.0',
-      capabilities: { hooks: ['after-render'] },
+      capabilities: { tools: ['module:embed.search'] },
     }
     expect(manifest.entry).toBeUndefined()
     // THE RETIREMENT IS COMPILER-ENFORCED (`OWED-6`, `CH-78`, `D-309`): a literal carrying `needsCode` or `dependsOn`

@@ -278,7 +278,7 @@ export interface ModuleRecord {
   source: string
   /** SHA-256 of `source` — ALWAYS derived at put(), never trusted from input. */
   hash: string
-  /** **THE CENSUS ROW CARRIES THE WHOLE DECLARED SURFACE** (`S-8`): `tools`/`hooks`/`transforms` were a narrowing, and the
+  /** **THE CENSUS ROW CARRIES THE WHOLE DECLARED SURFACE** (`S-8`): `tools` were a narrowing, and the
    *  group domain's membership rides `groups` — the member the renderer's roster and main's registry both read
    *  (`docs/L3/mcp-surface/group-domain.md` §3, `src/shared/types.ts`'s `ModuleGroupDeclaration`). */
   capabilities?: ModuleCapabilities
@@ -363,14 +363,14 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   const force = args.force === true
   // U9-FIX (#6) — parse the module `source` manifest into declared capabilities.
   // The source is the module's manifest (a JSON/JS object declaring `name`,
-  // `version`, `capabilities.tools/hooks/transforms`). A best-effort parse: if
+  // `version`, `capabilities.tools`). A best-effort parse: if
   // the source is a plain `{...}` manifest, extract capabilities.tools; else
   // fall back to any `capabilities` arg. The store records the parsed
   // capabilities as the CENSUS row's own members, which `module.list` answers.
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; hooks?: unknown; transforms?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown }
+    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -510,8 +510,6 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
       const heldPlaceholders = strArr(c.placeholders)
       return {
         ...(strArr(c.tools) ? { tools: strArr(c.tools) } : {}),
-        ...(strArr(c.hooks) ? { hooks: strArr(c.hooks) } : {}),
-        ...(strArr(c.transforms) ? { transforms: strArr(c.transforms) } : {}),
         ...(groups === undefined ? {} : { groups }),
         ...(listenersOf(c.listeners) === undefined ? {} : { listeners: listenersOf(c.listeners) }),
         ...(heldServices === undefined ? {} : { services: heldServices }),
