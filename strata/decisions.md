@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-357","why":"D-326\u2026D-357: D-357 records Stage 0 - the widened host route, the realm instance, the pair, the image record and the shared leaves"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-358","why":"D-326\u2026D-358: D-358 records Stage 1's cut and the view-record/node:util blocker, and names the A/B fork"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7075,3 +7075,15 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE ROWS.** `tests/integration/central-data/realm-host.test.ts` `H-1`…`H-8`: the two stores answer by `host`; a realm write/delete is `read-only` and never crosses; a missing host is `no-store-host`; a silent one is `realm-timeout`; the reply is correlated by id; the store-only surface reads and refuses the mutating verbs; the image round-trips; and the real MCP server carries `host` through its schema. `message-log.test.ts` `L-6` moves its one-reader claim to `src/shared/commit-log.ts` (the seam re-exports it), and the two isolation batteries' member set gains the twelfth top-level member, `realm`.
 
 **NO RECORD MOVED.** `['panes']`, `['tabs']`, `['zones']`, `['theme']` and `['drag']` still stand in the main profile; Stage 1 (`zones` + `theme` + `drag`) is the next act. The realm surface's declared set is the union main sends with each request, so the two guards cannot drift (D-53).
+
+## D-358 — STAGE 1'S CUT, AND THE VIEW RECORD IS NOT BROWSER-SAFE: THE CARRIER PREDICATE IS THE ONE VALUE EDGE
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Continue"* on `D-354`…`D-357`, beginning Stage 1.
+
+**THE MEASUREMENT THAT RESHAPES THE STAGE.** `strata/records/modularity-render-store-migration.md` §4 assumed the realm construction reuses the view record's declarations. It cannot as the module stands: `src/main/view-record/index.ts` value-imports `isCommitCarrier` from `src/main/tabs-record/index.ts`, which value-imports `node:util` (`types.isProxy`) and `provident-storeroom`. A browser bundle importing the record fails to resolve `node:util` — measured with esbuild at `--platform=browser` before any Stage 1 code was written. **The record is not browser-safe, and neither are its constraint declarations.**
+
+**THE CUT** (`strata/records/modularity-render-store-stage1-design.md`): inject the carrier predicate rather than import it. `main.ts` passes the tab record's strict `isCommitCarrier` (Proxy + own `pending` + pair-list), so the app's landing repairs are byte-for-byte unchanged; the renderer passes a browser-safe predicate (own `pending` + array, no `node:util`), which the realm store's own commit contexts never exercise. The value import leaves `view-record`; only the `TabsCommitCarrier` **type** stays (erased). `createViewDelivery` and `viewConstraintDeclarations` take the family subset so the realm store adopts `zones`, `theme` and `drag` and not `panes`; the realm record is constructed **before** the store (constraints and listeners are construction options), with one stated boot read after it stands. The view client is untouched: its bridge becomes a composite — main `view.read()` for `panes`, the realm record for `zones`/`theme`, the five local writes, two subscriptions.
+
+**THE FIVE DIRECT ZONE WRITES AND THE OVERLAY.** The renderer's `['zones', <id>, 'collapsed']` writes go through the realm data arm (`host:'realm'`), the smaller cut because `commitZones` does not admit `collapsed`; the zone paint reads the same store. The theme's native title-bar overlay becomes a renderer push over the `realm` member (`setOverlay`), and main's view-delivery theme branch is deleted in that hunk.
+
+**THE ONE FORK, NOT SETTLED HERE.** **A** — inject the predicate and reuse the record (recommended: one implementation, D-53); **B** — extract a browser-safe `src/shared/view-families` and leave `view-record` a facade (cleaner bundle boundary, larger move). **No Stage 1 code is written until the user rules A or B**, because the two shapes put the admissions in different homes and the corpus forbids a layer judging its own design.
