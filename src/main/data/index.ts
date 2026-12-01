@@ -38,12 +38,13 @@ export type {
 export { DATA_TOOL_NAMES } from './types.js'
 export {
   createRealmDataPort,
+  createRealmViewPort,
   readRealmImage,
   saveRealmImage,
   REALM_IMAGE_ADDRESS,
   REALM_DATA_TIMEOUT_MS,
 } from './realm-port.js'
-export type { RealmDataPortTransport } from './realm-port.js'
+export type { RealmDataPortTransport, RealmViewPortTransport } from './realm-port.js'
 
 import { parseHost } from './args.js'
 import { sentence } from './mapper.js'
@@ -86,14 +87,6 @@ function ledger(reason: 'read-only' | 'no-store-host', path?: readonly (string |
   }
 }
 
-/** The address the router refuses a realm write AT, where the caller named one — a member the answer's `path` can
- *  carry without composing a second refusal. It reads the caller's own member and never the store. */
-function namedPath(args: unknown): readonly (string | number)[] | undefined {
-  if (args === null || typeof args !== 'object' || Array.isArray(args)) return undefined
-  const carried = (args as { readonly path?: unknown }).path
-  return Array.isArray(carried) ? (carried as readonly (string | number)[]) : undefined
-}
-
 /** **THE WIDENED ANSWER SITE** (`D-355`): parse the `host` member, then dispatch. An omitted `host` is `'profile'`,
  *  so every existing caller is byte-identical; a value outside the domain is `malformed-arguments` naming the member;
  *  `'realm'` with no renderer store answers `no-store-host`; and the two mutating verbs on the realm answer `read-only`
@@ -113,7 +106,9 @@ export function createDataRouter(options: {
     const parsed = parseHost(args)
     if (!parsed.ok) return parsed.ledger
     if (parsed.host === 'profile') return options.profile[verb](args)
-    if (verb === 'write' || verb === 'delete') return ledger('read-only', namedPath(args))
+    // **THE REALM ARM'S ROOT WHITELIST IS THE REALM SURFACE'S** (`D-359`): from Stage 1 it owns `zones`, the third view root and `drag`, so a
+    // write there crosses and commits while `panes`/`tabs` answers `read-only` at the far end. The router refuses only the
+    // absent host; it does not compose a second whitelist.
     if (options.realm === undefined) return ledger('no-store-host')
     return options.realm.request(verb, args, options.realmRoots ?? [])
   }

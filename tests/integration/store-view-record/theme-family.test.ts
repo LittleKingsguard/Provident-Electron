@@ -391,11 +391,11 @@ describe('view-record · the appearance family, clause 4 — the write census, a
     // THE ROUTE'S ONE WRITE, and it writes the CALLER'S PAIR — never a composed declaration.
     expect(/\.write\(VIEW_THEME_ADDRESS, THEME_TIER, \{ token, attribute: attributeName \}\)/.test(module), 'the route writes the act whole, and nothing else').toBe(true)
     // THE REPAIR'S ONE WRITE, through the module's ONE repair-write path.
-    expect(/writeWholeValue\(getStore\)\(context, VIEW_THEME_ADDRESS, THEME_TIER/.test(module), 'the repair writes ONE whole legal value through ONE helper').toBe(true)
+    expect(/writeWholeValue\(getStore(?:, carrierCheck)?\)\(context, VIEW_THEME_ADDRESS, THEME_TIER/.test(module), 'the repair writes ONE whole legal value through ONE helper').toBe(true)
     // **AND NO THIRD SITE NAMES THIS ADDRESS ON A WRITE**: the two above are the whole of it — the route's act and the repair's
     // whole value — so a fifth write path would red here rather than arrive unnoticed.
     expect(
-      (module.match(/\.write\(VIEW_THEME_ADDRESS|writeWholeValue\(getStore\)\(context, VIEW_THEME_ADDRESS/g) ?? []).length,
+      (module.match(/\.write\(VIEW_THEME_ADDRESS|writeWholeValue\(getStore(?:, carrierCheck)?\)\(context, VIEW_THEME_ADDRESS/g) ?? []).length,
       'exactly TWO sites write this family: the route and the one repair path',
     ).toBe(2)
     expect(

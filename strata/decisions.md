@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-358","why":"D-326\u2026D-358: D-358 records Stage 1's cut and the view-record/node:util blocker, and names the A/B fork"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-359","why":"D-326\u2026D-359: D-359 records Stage 1 - the three families in the realm, AN-52, the widened arm, the forwarded commits and the overlay push"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7087,3 +7087,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE FIVE DIRECT ZONE WRITES AND THE OVERLAY.** The renderer's `['zones', <id>, 'collapsed']` writes go through the realm data arm (`host:'realm'`), the smaller cut because `commitZones` does not admit `collapsed`; the zone paint reads the same store. The theme's native title-bar overlay becomes a renderer push over the `realm` member (`setOverlay`), and main's view-delivery theme branch is deleted in that hunk.
 
 **THE ONE FORK, NOT SETTLED HERE.** **A** — inject the predicate and reuse the record (recommended: one implementation, D-53); **B** — extract a browser-safe `src/shared/view-families` and leave `view-record` a facade (cleaner bundle boundary, larger move). **No Stage 1 code is written until the user rules A or B**, because the two shapes put the admissions in different homes and the corpus forbids a layer judging its own design.
+
+## D-359 — STAGE 1 LANDS: `zones`, `theme` AND `drag` ARE THE RENDERER'S, THE VIEW RECORD IS BROWSER-SAFE, AND THE BRIDGE'S VIEW COMMITS FORWARD
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's ruling **A** on `D-358`'s fork (*"inject and reuse"*), extending `D-354`/`D-355`'s plan.
+
+**THE CARRIER INJECTION IS LANDED (SHAPE A).** `view-record` no longer value-imports `isCommitCarrier`; the predicate is a parameter of `viewConstraintDeclarations`/`viewFamily`/`writeWholeValue`, `main.ts` passes the tab record's strict test, and the browser-safe default is the own-`pending`/array arm. The module now bundles for the browser (measured with esbuild `--platform=browser`), which is what the realm construction needed. `createViewDelivery` and `viewConstraintDeclarations` take the family subset; `VIEW_REALM_ADDRESSES` is `zones`/`theme`/`drag`.
+
+**THE REALM CONSTRUCTION.** `src/renderer/realm-view.ts` builds the delivery and the three declarations **before** `createRealmStore`, which adopts the constraints; the surface attaches over the store and the realm answers. **`AN-52`, UPSTREAM-OWNED**: the wasm arm's `cfg.listeners` at construction do **not** fire (measured: the Node arm delivers, the wasm arm's entries are inert), while the store's own `listen` + `register` pair does. The host therefore registers the delivery's entries after construction, `listen` first (the reverse order is refused). The creation repairs have already run by then; the boot read after attach covers the shape. The bridge's four `view.commit*` routes **forward** to the realm record through a second bounded pair (`IPC_REALM_VIEW_REQUEST/REPLY`) rather than retiring here: an authored body (the demo envelope's zone strip) and a driver keep their route, and the preload's `view` member is unchanged. **The retirement of those channels is Stage 4's** — this row records that it did not happen at Stage 1 as the plan's sketch said.
+
+**THE DATA ARM IS WIDENED, NOT READ-ONLY.** `DataSurfaceCoreOptions.writableRoots` admits `zones`/`theme`/`drag` on the realm surface and refuses `panes`/`tabs` `read-only`; the router forwards all five verbs now (the far end is the whitelist). The five direct `['zones', …, 'collapsed']` writes in the renderer name `host:'realm'`, and the ghost's `['drag']` read does too.
+
+**THE IMAGE'S CREATION SAVE.** The wasm arm refuses a thenable at the registration instant (`FileCommitFailed`), so the host's `saveCall` answers the store's `{success, message}` synchronously and **queues** the actual image write; a failed write is logged and the image may lag one commit. That is a host choice around the arm's construction semantics, recorded with `AN-52` rather than patched in the package (`D-5`).
+
+**THE OVERLAY.** The title-bar pair moved to `src/shared/theme-overlay.ts`; the renderer's appearance application resolves it and pushes it over `realm.setOverlay`; main sets the native pair and its view-delivery theme branch is deleted. A boot push from `setRealmView` gives the window the record's pair at the instant the record stands; the page's attribute still waits for a delivery (`D-98`).
+
+**ROWS AND TESTS.** `realm-host.test.ts` `H-9` drives the realm record's creation and its five routes; `H-2`/`H-2b` move to the widened arm (a realm write crosses; the surface's whitelist refuses `panes`). `tests/unit/theme-overlay.test.ts` pins the pair. The e2e batteries are re-grained: the moved roots use `host:'realm'` (app-layout, pane-drag, tier-readout's T-8 boots a renderer, session snapshots), `P-5` excludes the realm image record from the byte comparison, `P-6` accepts `no-store-host` on a boot with no renderer, and `AN-52`'s workaround makes the realm deliveries fire. **`npm test` readings are in the ledger row.**

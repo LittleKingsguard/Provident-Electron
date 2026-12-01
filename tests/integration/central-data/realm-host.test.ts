@@ -35,7 +35,9 @@ import { tabsDeclaredRoots } from '../../../src/main/tabs-record'
 import { viewDeclaredRoots } from '../../../src/main/view-record'
 import { createDataSurface as createCoreDataSurface } from '../../../src/main/data/surface.js'
 import { createRealmDataAnswerer } from '../../../src/renderer/realm-data.js'
+import { createRealmViewPlan } from '../../../src/renderer/realm-view.js'
 import type { RealmDataAnswer, RealmDataReply, RealmDataRequest } from '../../../src/shared/data-channels.js'
+import { DECLARED_ZONE_IDS } from '../../../src/shared/view-shape.js'
 import type { StoreSurface } from '../../../src/shared/module-contract.js'
 import { createRealmStore } from '../../../src/shared/store-realm.js'
 
@@ -67,6 +69,13 @@ function realmWithPane(): StoreSurface {
   // refused `ParentAnchorMonotonicityViolation`, which is the store's own rule and not this battery's.
   const store = createRealmStore(bindings, { journalLength: 4096, saveCall: () => ({ success: true, message: [] }) })
   store.write(['panes'], 'file', { 'pane-a': { id: 'pane-a', zone: 'left', width: 240 } })
+  return store
+}
+
+/** A realm store carrying the zone family at its `mem` tier — Stage 1's writable root. */
+function realmWithZones(): StoreSurface {
+  const store = createRealmStore(bindings, { journalLength: 4096, saveCall: () => ({ success: true, message: [] }) })
+  store.write(['zones'], 'mem', { top: { size: 120 } })
   return store
 }
 
@@ -105,24 +114,36 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
     })
   })
 
-  it('H-2 — a realm WRITE and a realm DELETE answer `read-only` and the port is never asked', async () => {
+  it('H-2 — from Stage 1 a realm WRITE and DELETE CROSS the pair; the realm surface\'s whitelist is the refusal', async () => {
     const profile = profileStore()
-    let asked = 0
+    const asked: string[] = []
     const route = createDataRouter({
       profile: profileSurface(profile.store, profile.dir),
       realm: {
-        request: async (): Promise<RealmDataAnswer> => {
-          asked += 1
-          return { status: 'absent', path: [] }
+        request: async (verb): Promise<RealmDataAnswer> => {
+          asked.push(verb)
+          return verb === 'delete'
+            ? { status: 'committed', path: ['panes', 'pane-a'], removed: true, tiers: ['file'], cursor: 1, repaired: false, log: [] }
+            : { status: 'committed', path: ['panes', 'pane-a'], cursor: 1, repaired: false, log: [] }
         },
       },
     })
-    const written = (await route.write({ path: ['panes', 'pane-a'], value: 1, host: 'realm' })) as { status: string; reason?: string; path?: unknown }
-    expect({ status: written.status, reason: written.reason }).toEqual({ status: 'refused', reason: 'read-only' })
-    expect(written.path, 'and the answer names the caller\'s address').toEqual(['panes', 'pane-a'])
-    const deleted = (await route.delete({ path: ['panes', 'pane-a'], host: 'realm' })) as { status: string; reason?: string }
-    expect({ status: deleted.status, reason: deleted.reason }).toEqual({ status: 'refused', reason: 'read-only' })
-    expect(asked, 'no mutating verb crossed the pair').toBe(0)
+    const written = (await route.write({ path: ['panes', 'pane-a'], value: 1, host: 'realm' })) as { status: string }
+    expect(written.status, 'the mutating verb reaches the port now').toBe('committed')
+    const deleted = (await route.delete({ path: ['panes', 'pane-a'], host: 'realm' })) as { status: string }
+    expect(deleted.status, 'and so does the delete').toBe('committed')
+    expect(asked, 'both crossed; the whitelist is the far end\'s, not the router\'s').toEqual(['write', 'delete'])
+  })
+
+  it('H-2b — the realm surface owns `zones`/`theme`/`drag`: a zone write commits and a pane write answers `read-only`', () => {
+    const surface = createCoreDataSurface({
+      store: realmWithZones(),
+      declaredRoots: roots,
+      writableRoots: ['zones', 'theme', 'drag'],
+    })
+    expect(surface.write({ path: ['zones', 'top', 'size'], tier: 'mem', value: 140 })).toMatchObject({ status: 'committed' })
+    expect(surface.write({ path: ['panes', 'pane-a'], tier: 'file', value: 1 })).toMatchObject({ status: 'refused', reason: 'read-only' })
+    expect(surface.delete({ path: ['panes', 'pane-a'], tier: 'file' })).toMatchObject({ status: 'refused', reason: 'read-only' })
   })
 
   it('H-3 — with no renderer store the realm arm answers `no-store-host`, and an unknown host is malformed', async () => {
@@ -204,6 +225,29 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
     const second = createRealmStore(bindings, { journalLength: 4096, initialImage: readRealmImage(profile.store) as string })
     expect(second.read(['panes', 'pane-a']), 'the seeded store holds the row').toEqual({ id: 'pane-a', width: 240 })
     expect(saveRealmImage(profile.store, ''), 'an empty image is refused before the record').toMatchObject({ success: false })
+  })
+
+  it('H-9 — the realm construction owns `zones`/`theme`/`drag`: the creation repairs mint them and the five routes write them', () => {
+    const plan = createRealmViewPlan({ zoneIds: () => DECLARED_ZONE_IDS })
+    const store = createRealmStore(bindings, {
+      journalLength: 4096,
+      saveCall: () => ({ success: true, message: [] }),
+      constraints: plan.constraints as never,
+      listeners: plan.delivery.entries as never,
+    })
+    const view = plan.attach(store)
+    const born = view.surface.read()
+    expect(born.source.zones, 'zones-must-stand minted the family in the realm').toBe('record')
+    expect(born.zones.map((zone) => zone.id).sort(), 'every declared zone stands').toEqual([...DECLARED_ZONE_IDS].sort())
+    expect(born.source.theme, 'theme-must-stand minted the appearance record').toBe('record')
+    expect(born.theme.declaration.name, 'the placeholder names no attribute').toBeNull()
+
+    expect(view.surface.commitZones('top', { size: 140 }), 'a size write lands in the realm').toMatchObject({ status: 'committed' })
+    expect(view.surface.read().zones.find((zone) => zone.id === 'top')?.size).toBe(140)
+    expect(view.surface.commitTheme('dark', 'theme'), 'a theme write lands in the realm').toMatchObject({ status: 'committed' })
+    expect(view.surface.read().theme).toMatchObject({ token: 'dark', attribute: 'theme', declaration: { name: 'theme', value: 'dark', removal: false } })
+    expect(view.surface.commitDrag('pane-a', { width: 260 }), 'a drag transient lands at temp').toMatchObject({ status: 'committed' })
+    expect(view.surface.clearDrag(), 'and the gesture ends by deleting it').toMatchObject({ status: 'committed' })
   })
 
   it('H-8 — the MCP schema carries `host` to the door: the real server lists the tool and the realm arm answers through it', async () => {

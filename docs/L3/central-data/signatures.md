@@ -27,7 +27,7 @@ export type DataJournalAnswer = { status: 'read'; from: number; through: number;
 export interface DataDeclaredRoot { readonly address: readonly (string | number)[]; readonly tier: DataTier }
 export type DataHost = 'profile' | 'realm'
 export interface DataSurfaceOptions { profileDir: string; journalLength?: number; store: ProfileStore; declaredRoots: readonly DataDeclaredRoot[] }
-export interface DataSurfaceCoreOptions { store: DataStoreVerbs; declaredRoots: readonly DataDeclaredRoot[]; journalLength?: number; probe?: () => DataReading; commitLog?: (record: unknown) => readonly DataLogEntry[] | null; readOnly?: boolean }
+export interface DataSurfaceCoreOptions { store: DataStoreVerbs; declaredRoots: readonly DataDeclaredRoot[]; journalLength?: number; probe?: () => DataReading; commitLog?: (record: unknown) => readonly DataLogEntry[] | null; readOnly?: boolean; writableRoots?: readonly string[] }
 export interface DataSurface { read(args: unknown): DataReadAnswer; write(args: unknown): DataWriteAnswer; delete(args: unknown): DataDeleteAnswer; list(args: unknown): DataListAnswer; journal(args: unknown): DataJournalAnswer }
 export interface DataRouter { read(args: unknown): Promise<DataReadAnswer>; write(args: unknown): Promise<DataWriteAnswer>; delete(args: unknown): Promise<DataDeleteAnswer>; list(args: unknown): Promise<DataListAnswer>; journal(args: unknown): Promise<DataJournalAnswer> }
 export interface DataRealmPort { request(verb: 'read' | 'list' | 'journal', args: unknown, declaredRoots: readonly DataDeclaredRoot[]): Promise<DataReadAnswer | DataListAnswer | DataJournalAnswer> }
@@ -141,5 +141,5 @@ The battery's rows are written against this closed set, and every operation's re
 | ASM-L3-5 | a thrown value with no string `status` answers `store-refused` with `storeStatus` absent (`guide §8.3`) | a further reason word for the status-less class test, which widens `interface.md` §2's closed vocabulary |
 | ASM-L3-6 | `DataReadNode` is the release's `TieredNode` **reached as `ReturnType<ProfileStore['readTiered']>`** — one spelling, no seam re-export, and the answer carries `TierSet`'s three tokens only one at a time | a seam alias (`export type TieredReadNode = …` in `src/main/storeroom.ts`), which is a second spelling of a package shape and a member the census `S-9` would have to grow (D-53, D-103, D-134) |
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"central-data","writes":[{"path":"docs/L3/central-data/signatures.md","d":"D-357","why":"rev 11 - the widened door\u2019s signatures: host, core options, router, realm port, image helpers"}]}
+{"unit":"modularity","layer":"L3","module":"central-data","writes":[{"path":"docs/L3/central-data/signatures.md","d":"D-359","why":"rev 11 - the widened door and the realm whitelist; writableRoots"}]}
 ```

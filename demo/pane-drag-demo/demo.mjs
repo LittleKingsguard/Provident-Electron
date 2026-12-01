@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 74
-// @body-sha256 41e1b0bc00389ce4fdb1aea196b612e90e9fcc3151ec9bfe0b208974390bb92c
+// @source-count 79
+// @body-sha256 5e705dd274f98877e718ab5ba39149d7ee491a60574556bd124bc5e0860e39f5
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -58,15 +58,18 @@
 // @source 70018051fffb6f55d22356ba0c1a24ffadb1104bdfb4861e602c04f2c8cf1cd6 package.json
 // @source 8d68e841d5eaa10240b9bac13947a1b83b5a41f9d15a5edcfb63854fc52c1754 src/main/data/args.ts
 // @source 9696d3c56973881a348b8b114a813fc2e8392e46db9313898a0f2b880b312dc2 src/main/data/journal.ts
-// @source c9f34dad03d757821a85cc6471b73c2d489f3dcb67ecc1a11282098beb00a272 src/main/data/mapper.ts
-// @source 3b5a90e6b7b62f59cc2bdba95b5fa69a0091010e6a94de2be51a111d85d6d829 src/main/data/surface.ts
+// @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
+// @source e0f09e87fefb5fe74c2b609b73a67ca406ed4e0174e4f1e7375518351a63a5bf src/main/data/surface.ts
+// @source 46eba5c89df0482d6931a23237f092a05b05115790592ef2170de847073505f2 src/main/view-record/index.ts
+// @source f7a4c66ecaf2ce3542548b60ff87197fb73671334e88d06fb33a04195a603a7b src/main/view-surface/index.ts
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
-// @source 5d9871d93257a1901ccd2c15a105f71c51e4d7c03a55899056fa68866b80f4d3 src/renderer/realm-data.ts
-// @source b6cd558b1213ca401079e322026854ff85f11909db22a99fd0e69354f625294a src/renderer/renderer.ts
+// @source 9a01c605daecc0170d2712fbe27fc029625119355fdbb96853db068e5351efa9 src/renderer/realm-data.ts
+// @source 664e086635d66275c3bb055413e3cf73c0d59a44a561f33f2610b86e46bcd866 src/renderer/realm-view.ts
+// @source e9a8a0075b6f894a54c5814a54cf593f0781193070beb50fbe3bb981bc31071c src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source 9da8f708f58133e811231069714a00f0ff0f556a26129399c31080652a81ee72 src/renderer/secure-panels.ts
+// @source 84660cea077a0c098b9e4d7a94923cb1282014f6ee7607469f18088def9155c9 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
@@ -80,6 +83,8 @@
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source 2b90757c29ab7b847ed0193e470e3905a2eaf1fbda75a2e85934ac989482ef25 src/shared/store-defaults.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
+// @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
+// @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
 // @source 69d7a0108f456f5f9f2657edea722d21f32ed2b86da0e5807c826cd9c3b5121d src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
@@ -1169,7 +1174,7 @@ function gutterSeamExample() {
     const authored = attributeOf(element, "axis");
     return authored !== null ? authored : GUTTER_AFFORDANCE_ID;
   };
-  const paneOf = (element) => element?.parentElement;
+  const paneOf2 = (element) => element?.parentElement;
   return {
     /** THE SIZE the drag asks for: the pointer's own coordinate minus the pre-drag size, which
      *  is the mapping the demo's authored pane declares. `start` is whatever the gesture's own
@@ -1186,7 +1191,7 @@ function gutterSeamExample() {
     },
     /** THE RESIZABILITY: the authored pane declares it (`props.resizable` → the bare
      *  `resizable` attribute); an ABSENT attribute is the demo's own "no veto" reading. */
-    resizableOf: (element) => attributeOf(paneOf(element), "resizable") !== "false",
+    resizableOf: (element) => attributeOf(paneOf2(element), "resizable") !== "false",
     /** **THE POINTER RESOLVER — THE EXAMPLE'S OWN READS OF THE FORWARDED EVENT** (`§2.1`'s
      *  `pointerOf` cell, `§2.4` item 1/2, `§3.1 M-12): the wiring's source forwards the DOM event
      *  as the handler's first argument, so the example obtains the pair from it through the SAME
@@ -4026,24 +4031,48 @@ installClassInstrument((value) => {
   }
 }, () => false);
 
-// src/shared/types.ts
-var FOUNDATION_GROUPS = [
-  { id: "read", label: "read (get_rendered_html, get_markdown, list_targets, get_node_state, code.get, code.validate)" },
-  { id: "dispatch", label: "dispatch (synthetic event driving)" },
-  { id: "graph", label: "graph (load, op, export, validate, teardown)" },
-  { id: "code", label: "code (code.set/create/delete/load \u2014 evaluates handler bodies)" },
-  { id: "module", label: "module (module.install/update/list + module:<name>.<tool> extensions \u2014 trusted-equivalent to code)" },
-  { id: "data", label: "data (data.read/write/delete/list/journal \u2014 the central store)" }
-];
-var TOOL_GROUP_IDS = FOUNDATION_GROUPS.map((group) => group.id);
-
-// src/shared/registry/index.ts
-var EMPTY_ENTRIES = Object.freeze([]);
-
 // src/shared/view-shape.ts
+var PANE_STATUS_WORDS = ["busy", "waiting", "done"];
 var DEFAULT_PANE_ID = "pane-a";
+var INSPECTOR_PANE_ID = "pane-inspector";
 var DEFAULT_PANE_SIZE = 100;
 var DEFAULT_PANE_BOUNDS = { min: 0, max: 200 };
+var DECLARED_PANE_IDS = [INSPECTOR_PANE_ID];
+var DECLARED_ZONE_IDS = ["top", "bottom", "left", "right"];
+var MENUS_PANE_ZONE_ID = "top";
+var DEFAULT_ZONE_SIZES = [
+  { id: "top", size: 140 },
+  // a HEIGHT: the bar under the title bar, where the menus pane stands
+  { id: "bottom", size: 60 },
+  // a HEIGHT: the strip at the foot of the window
+  { id: "left", size: 120 },
+  // a WIDTH: the rail at the stage's left
+  { id: "right", size: 90 }
+  // a WIDTH: the rail at the stage's right
+];
+var viewZonesPlaceholder = (ids) => {
+  const family = {};
+  for (const id of ids) family[id] = defaultZoneRecord(id);
+  return family;
+};
+var defaultZoneRecord = (id) => {
+  const held = DEFAULT_ZONE_SIZES.find((entry) => entry.id === id);
+  return held === void 0 ? {} : { size: held.size };
+};
+var viewPanesPlaceholder = (ids) => {
+  const family = {};
+  for (const id of ids) {
+    const geometry = defaultPaneGeometry(id);
+    const record = { width: geometry.width, height: geometry.height };
+    if (id === DEFAULT_PANE_ID) {
+      record["bounds"] = { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max };
+    } else {
+      record["zone"] = MENUS_PANE_ZONE_ID;
+    }
+    family[id] = record;
+  }
+  return family;
+};
 var defaultPaneGeometry = (id) => ({
   id,
   width: DEFAULT_PANE_SIZE,
@@ -4075,6 +4104,401 @@ var zoneIn = (zones, id) => {
   if (held.collapsed !== void 0) zone.collapsed = held.collapsed;
   return zone;
 };
+
+// src/shared/theme.ts
+function memberKey() {
+  const probe = { prefersDark: false };
+  return Object.keys(probe)[0];
+}
+function strictReading(prefersDark) {
+  if (prefersDark === true) return true;
+  if (prefersDark === false) return false;
+  return null;
+}
+function envReading(env) {
+  if (env === null || typeof env !== "object") {
+    return { prefersDark: false, source: "degraded-env" };
+  }
+  try {
+    const descriptor = Object.getOwnPropertyDescriptor(env, memberKey());
+    if (descriptor === void 0) {
+      return { prefersDark: false, source: "degraded-env" };
+    }
+    const accessor = descriptor.get;
+    const read = accessor === void 0 ? descriptor.value : accessor.call(env);
+    const reading = strictReading(read);
+    if (reading === null) {
+      return { prefersDark: false, source: "degraded-env" };
+    }
+    return { prefersDark: reading, source: "env" };
+  } catch {
+    return { prefersDark: false, source: "degraded-env" };
+  }
+}
+function resolveTheme(setting, env) {
+  const carried = typeof setting === "string" && setting !== "" ? setting : null;
+  const reading = envReading(env);
+  return { setting: carried, prefersDark: reading.prefersDark, source: reading.source };
+}
+function applyThemeDeclaration(attributeName, resolved) {
+  const name = typeof attributeName === "string" && attributeName !== "" ? attributeName : null;
+  if (typeof resolved === "string" && resolved !== "") {
+    return { name, value: resolved, removal: false };
+  }
+  return { name, value: "", removal: true };
+}
+
+// src/main/view-record/index.ts
+var VIEW_PANES_ADDRESS = ["panes"];
+var VIEW_PANES_MUST_STAND_ID = "panes-must-stand";
+var VIEW_ZONES_ADDRESS = ["zones"];
+var VIEW_THEME_ADDRESS = ["theme"];
+var VIEW_THEME_MUST_STAND_ID = "theme-must-stand";
+var VIEW_ZONES_MUST_STAND_ID = "zones-must-stand";
+var VIEW_DRAG_ADDRESS = ["drag"];
+var THEME_STALE_MESSAGE = "the appearance record carries a declaration the mechanism would not produce for the setting and the attribute it carries, so the record and its own resolution contradict each other";
+var PANES_TIER = "file";
+var ZONES_TIER = "mem";
+var THEME_TIER = "file";
+var DRAG_TIER = "temp";
+var repairAnswer = (receipt) => ({
+  ok: true,
+  op: plain(receipt) ? receipt["op"] : null
+});
+var viewCarrierCheck = (value) => {
+  if (!plain(value)) return false;
+  try {
+    if (!Object.hasOwn(value, "pending")) return false;
+    const pending = value["pending"];
+    return pending !== void 0 && Array.isArray(pending);
+  } catch {
+    return false;
+  }
+};
+var writeWholeValue = (getStore, carrierCheck = viewCarrierCheck) => (context, address, tier, whole) => {
+  const route = plain(context) ? context["write"] : void 0;
+  if (typeof route === "function") {
+    const routeWrite = route;
+    return repairAnswer(routeWrite(address, tier, whole));
+  }
+  const store = getStore();
+  if (store === null) {
+    return { ok: false, message: "the view record does not stand, and this repair reached no write route" };
+  }
+  if (!carrierCheck(context)) {
+    return { ok: false, message: "the family does not stand, and this repair was handed no commit to create it in" };
+  }
+  return repairAnswer(writeJoinedAt(store, context, address, tier, whole));
+};
+var writeJoinedAt = (store, commit2, address, tier, value) => store.write(address, tier, value, commit2);
+var plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var finiteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+var isBoundary = (value) => {
+  if (typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every(isBoundary);
+  if (plain(value)) return Object.values(value).every(isBoundary);
+  return false;
+};
+var paneOf = (id, held, zoneIds) => {
+  if (!plain(held)) return null;
+  const width = held["width"];
+  const height = held["height"];
+  if (!finiteNumber(width) || width < 0) return null;
+  if (!finiteNumber(height) || height < 0) return null;
+  const pane = { id, width, height };
+  if (Object.hasOwn(held, "bounds")) {
+    const bounds = held["bounds"];
+    if (!plain(bounds)) return null;
+    const min = bounds["min"];
+    const max = bounds["max"];
+    if (!finiteNumber(min) || !finiteNumber(max) || min > max) return null;
+    pane.bounds = { min, max };
+  }
+  if (Object.hasOwn(held, "zone")) {
+    const zone = held["zone"];
+    if (typeof zone !== "string" || !zoneIds.includes(zone)) return null;
+    pane.zone = zone;
+  }
+  if (Object.hasOwn(held, "index")) {
+    const index = held["index"];
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0) return null;
+    pane.index = index;
+  }
+  if (Object.hasOwn(held, "collapsed")) {
+    const collapsed = held["collapsed"];
+    if (typeof collapsed !== "boolean") return null;
+    pane.collapsed = collapsed;
+  }
+  if (Object.hasOwn(held, "status")) {
+    const status = held["status"];
+    if (typeof status !== "string" || !PANE_STATUS_WORDS.includes(status)) return null;
+    pane.status = status;
+  }
+  if (Object.hasOwn(held, "updatedAt")) {
+    const updatedAt = held["updatedAt"];
+    if (typeof updatedAt !== "string") return null;
+    pane.updatedAt = updatedAt;
+  }
+  return pane;
+};
+var zoneOf = (id, held) => {
+  if (!plain(held)) return null;
+  const zone = { id };
+  if (Object.hasOwn(held, "slot")) {
+    const slot = held["slot"];
+    if (!isBoundary(slot)) return null;
+    zone.slot = slot;
+  }
+  if (Object.hasOwn(held, "distance")) {
+    const distance = held["distance"];
+    if (!finiteNumber(distance)) return null;
+    zone.distance = distance;
+  }
+  if (Object.hasOwn(held, "size")) {
+    const size = held["size"];
+    if (!finiteNumber(size) || size < 0) return null;
+    zone.size = size;
+  }
+  if (Object.hasOwn(held, "display")) {
+    const display = held["display"];
+    if (typeof display !== "string") return null;
+    zone.display = display;
+  }
+  if (Object.hasOwn(held, "collapsed")) {
+    const collapsed = held["collapsed"];
+    if (typeof collapsed !== "boolean") return null;
+    zone.collapsed = collapsed;
+  }
+  return zone;
+};
+var carriedThemePair = (held) => ({
+  token: typeof held["token"] === "string" && held["token"] !== "" ? held["token"] : null,
+  attribute: typeof held["attribute"] === "string" && held["attribute"] !== "" ? held["attribute"] : null
+});
+var derivedTheme = (held) => {
+  const pair = carriedThemePair(held);
+  const resolution = resolveTheme(pair.token, void 0);
+  const declaration = applyThemeDeclaration(pair.attribute, resolution.setting);
+  return {
+    token: resolution.setting,
+    attribute: pair.attribute,
+    declaration: { name: declaration.name, value: declaration.value, removal: declaration.removal }
+  };
+};
+var composeTheme = (record) => {
+  const whole = {};
+  if (record.token !== null) whole["token"] = record.token;
+  if (record.attribute !== null) whole["attribute"] = record.attribute;
+  const declaration = {};
+  if (record.declaration.name !== null) declaration["name"] = record.declaration.name;
+  declaration["value"] = record.declaration.value;
+  declaration["removal"] = record.declaration.removal;
+  whole["declaration"] = declaration;
+  return whole;
+};
+var sameThemeValue = (left, right) => {
+  if (left === right) return true;
+  if (left === null || right === null) return false;
+  if (typeof left !== "object" || typeof right !== "object") return false;
+  if (Array.isArray(left) || Array.isArray(right)) {
+    if (!Array.isArray(left) || !Array.isArray(right)) return false;
+    if (left.length !== right.length) return false;
+    return left.every((entry, index) => sameThemeValue(entry, right[index]));
+  }
+  const leftRecord = left;
+  const rightRecord = right;
+  const leftKeys = Object.keys(leftRecord);
+  if (leftKeys.length !== Object.keys(rightRecord).length) return false;
+  return leftKeys.every((key) => Object.hasOwn(rightRecord, key) && sameThemeValue(leftRecord[key], rightRecord[key]));
+};
+var writeInstant = (context) => plain(context) && context["tier"] !== null && context["tier"] !== void 0;
+var nodeOf = (context, root) => {
+  const at = plain(context) ? context["address"] : void 0;
+  if (!Array.isArray(at) || at.length < root.length) return null;
+  for (let index = 0; index < root.length; index += 1) if (at[index] !== root[index]) return null;
+  return at.slice(root.length);
+};
+var boundsAdmit = (value) => {
+  if (!plain(value)) return false;
+  const min = value["min"];
+  const max = value["max"];
+  return finiteNumber(min) && finiteNumber(max) && min <= max;
+};
+var paneNodeAdmits = (node, value, paneIds, zoneIds) => {
+  const id = node[0];
+  if (typeof id !== "string" || id.length === 0) return false;
+  if (!paneIds.includes(id)) return false;
+  if (node.length === 1) return paneOf(id, value, zoneIds) !== null;
+  const member = node[1];
+  if (node.length === 2) {
+    if (member === "width" || member === "height") return finiteNumber(value) && value >= 0;
+    if (member === "bounds") return boundsAdmit(value);
+    if (member === "zone") return typeof value === "string" && zoneIds.includes(value);
+    if (member === "index") return typeof value === "number" && Number.isInteger(value) && value >= 0;
+    if (member === "collapsed") return typeof value === "boolean";
+    if (member === "status") return typeof value === "string" && PANE_STATUS_WORDS.includes(value);
+    if (member === "updatedAt") return typeof value === "string";
+    return false;
+  }
+  return member === "bounds" && (node[2] === "min" || node[2] === "max") && finiteNumber(value);
+};
+var panesAdmitAt = (node, value, paneIds, zoneIds) => {
+  if (node.length > 0) return paneNodeAdmits(node, value, paneIds, zoneIds);
+  if (!plain(value)) return false;
+  for (const id of Object.keys(value)) if (!paneNodeAdmits([id], value[id], paneIds, zoneIds)) return false;
+  return true;
+};
+var zoneNodeAdmits = (node, value, zoneIds) => {
+  const id = node[0];
+  if (typeof id !== "string" || id.length === 0) return false;
+  if (!zoneIds.includes(id)) return false;
+  if (node.length === 1) return zoneOf(id, value) !== null;
+  const member = node[1];
+  if (node.length === 2) return zoneMemberAdmits(member, value);
+  return member === "slot" && isBoundary(value);
+};
+var zoneMemberAdmits = (member, value) => {
+  if (member === "slot") return isBoundary(value);
+  if (member === "distance") return finiteNumber(value);
+  if (member === "size") return finiteNumber(value) && value >= 0;
+  if (member === "display") return typeof value === "string";
+  return member === "collapsed" && typeof value === "boolean";
+};
+var zonesAdmitAt = (node, value, zoneIds) => {
+  if (node.length > 0) return zoneNodeAdmits(node, value, zoneIds);
+  if (!plain(value)) return false;
+  for (const id of Object.keys(value)) if (!zoneNodeAdmits([id], value[id], zoneIds)) return false;
+  return true;
+};
+var PANE_UNUSABLE_MESSAGE = "the pane geometry carries a member that is no geometry \u2014 no finite non-negative width or height, or a bounds pair of two finite numbers whose min does not exceed its max, or a zone the pane names that this record does not declare, or an index that is not a non-negative integer, or a collapsed that is not a boolean, or a status outside busy/waiting/done, or an updatedAt that is not a string, or a pane id this record does not declare";
+var ZONE_UNUSABLE_MESSAGE = "the zone family holds a member that is no record, or a zone carrying a size that is not finite and non-negative, a distance that is not finite, a display that is not a string, a collapsed that is not a boolean, or a slot the crossing refuses, or a zone id this record does not declare";
+var ZONE_UNSTATED_SIZE_MESSAGE = "the zone family leaves a declared zone stating no finite non-negative size, so the zones are written their declared default fixed dimension";
+var panesMustStand = (getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck) => (context) => {
+  const held = plain(context) ? context["value"] : void 0;
+  const node = nodeOf(context, VIEW_PANES_ADDRESS);
+  if ((node === null || node.length === 0) && !plain(held)) {
+    return {
+      message: "the pane geometry does not stand",
+      repair: repairPanes(getStore, paneIds, carrierCheck)
+    };
+  }
+  if (node === null || panesAdmitAt(node, held, paneIds(), zoneIds())) return true;
+  if (!writeInstant(context)) return true;
+  return { message: PANE_UNUSABLE_MESSAGE };
+};
+var repairPanes = (getStore, paneIds, carrierCheck) => (context) => writeWholeValue(getStore, carrierCheck)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds()));
+var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck) => (context) => {
+  const held = plain(context) ? context["value"] : void 0;
+  const node = nodeOf(context, VIEW_ZONES_ADDRESS);
+  if ((node === null || node.length === 0) && !plain(held)) {
+    return {
+      message: "the zone family does not stand",
+      repair: repairZones(getStore, zoneIds, carrierCheck)
+    };
+  }
+  if (node === null) return true;
+  if (node.length > 0) {
+    if (zonesAdmitAt(node, held, zoneIds())) return true;
+    if (!writeInstant(context)) return true;
+    return { message: ZONE_UNUSABLE_MESSAGE };
+  }
+  if (!zonesAdmitAt(node, held, zoneIds())) {
+    if (!writeInstant(context)) return true;
+    return { message: ZONE_UNUSABLE_MESSAGE };
+  }
+  if (zoneFamilyStatesSizes(held, zoneIds())) return true;
+  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck) };
+};
+var repairZones = (getStore, zoneIds, carrierCheck) => (context) => {
+  const held = plain(context) ? context["value"] : void 0;
+  return writeWholeValue(getStore, carrierCheck)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()));
+};
+var repairedZones = (held, zoneIds) => {
+  const placeholder = viewZonesPlaceholder(zoneIds);
+  const family = {};
+  for (const id of zoneIds) {
+    const standing = plain(held) ? held[id] : void 0;
+    if (plain(standing) && zoneStatesSize(standing)) family[id] = { ...standing };
+    else family[id] = placeholder[id];
+  }
+  return family;
+};
+var zoneFamilyStatesSizes = (family, zoneIds) => {
+  if (!plain(family)) return false;
+  for (const id of zoneIds) if (!zoneStatesSize(family[id])) return false;
+  return true;
+};
+var zoneStatesSize = (record) => {
+  if (!plain(record)) return false;
+  if (!Object.hasOwn(record, "size")) return false;
+  const size = record["size"];
+  return finiteNumber(size) && size >= 0;
+};
+var themeMustStand = (getStore, _paneIds, _zoneIds, carrierCheck) => (context) => {
+  const held = plain(context) ? context["value"] : void 0;
+  if (!plain(held)) {
+    return { message: "the appearance record does not stand", repair: repairTheme(getStore, carrierCheck) };
+  }
+  if (sameThemeValue(composeTheme(derivedTheme(held)), held)) return true;
+  return { message: THEME_STALE_MESSAGE, repair: repairTheme(getStore, carrierCheck) };
+};
+var repairTheme = (getStore, carrierCheck) => (context) => {
+  const held = plain(context) ? context["value"] : void 0;
+  const whole = composeTheme(derivedTheme(plain(held) ? held : {}));
+  return writeWholeValue(getStore, carrierCheck)(context, VIEW_THEME_ADDRESS, THEME_TIER, whole);
+};
+function viewFamily(spec) {
+  const root = { address: spec.address, tier: spec.tier };
+  if (spec.tag !== "paired") {
+    return { root, declaration: () => null };
+  }
+  const paired = spec;
+  return {
+    root,
+    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck) {
+      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck) };
+    }
+  };
+}
+var VIEW_FAMILIES = [
+  viewFamily({
+    tag: "paired",
+    address: VIEW_PANES_ADDRESS,
+    tier: PANES_TIER,
+    id: VIEW_PANES_MUST_STAND_ID,
+    body: panesMustStand
+  }),
+  viewFamily({
+    tag: "paired",
+    address: VIEW_ZONES_ADDRESS,
+    tier: ZONES_TIER,
+    id: VIEW_ZONES_MUST_STAND_ID,
+    body: zonesMustStand
+  }),
+  viewFamily({
+    tag: "paired",
+    address: VIEW_THEME_ADDRESS,
+    tier: THEME_TIER,
+    id: VIEW_THEME_MUST_STAND_ID,
+    body: themeMustStand
+  }),
+  viewFamily({ tag: "unpaired", address: VIEW_DRAG_ADDRESS, tier: DRAG_TIER })
+];
+
+// src/shared/types.ts
+var FOUNDATION_GROUPS = [
+  { id: "read", label: "read (get_rendered_html, get_markdown, list_targets, get_node_state, code.get, code.validate)" },
+  { id: "dispatch", label: "dispatch (synthetic event driving)" },
+  { id: "graph", label: "graph (load, op, export, validate, teardown)" },
+  { id: "code", label: "code (code.set/create/delete/load \u2014 evaluates handler bodies)" },
+  { id: "module", label: "module (module.install/update/list + module:<name>.<tool> extensions \u2014 trusted-equivalent to code)" },
+  { id: "data", label: "data (data.read/write/delete/list/journal \u2014 the central store)" }
+];
+var TOOL_GROUP_IDS = FOUNDATION_GROUPS.map((group) => group.id);
+
+// src/shared/registry/index.ts
+var EMPTY_ENTRIES = Object.freeze([]);
 
 // src/renderer/renderer.ts
 function dataRoute(verb, payload) {
@@ -4360,7 +4784,7 @@ function createPaneDrag(backing, source2) {
     ghostEpoch += 1;
     const epoch = ghostEpoch;
     try {
-      void dataRoute("read", { path: ["drag"] }).then(
+      void dataRoute("read", { path: ["drag"], host: "realm" }).then(
         (answer) => {
           settleGhost(epoch, answer);
         },

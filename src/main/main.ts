@@ -39,11 +39,14 @@ import {SecurityGate, composedGroupRule, foundationGroupRule, type GroupRule} fr
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
-import {createDataSurface, createDataRouter, createRealmDataPort, readRealmImage, saveRealmImage} from './data/index.js'
+import {createDataSurface, createDataRouter, createRealmDataPort, createRealmViewPort, readRealmImage, saveRealmImage} from './data/index.js'
 // **THE REALM DATA PAIR AND THE IMAGE PAIR** (`D-355`, `D-354` §2a; `D-357`): the renderer's store is reached through
 // the same `provident.data.*` vocabulary, widened by a `host` argument; these four channel names are the composition's
 // transport and the renderer's, never the module's (`src/main/data/realm-port.ts` takes the transport by injection).
-import {IPC_REALM_DATA_REQUEST, IPC_REALM_DATA_REPLY, IPC_REALM_IMAGE_READ, IPC_REALM_IMAGE_SAVE, type RealmDataReply} from '../shared/data-channels.js'
+import {IPC_REALM_DATA_REQUEST, IPC_REALM_DATA_REPLY, IPC_REALM_IMAGE_READ, IPC_REALM_IMAGE_SAVE, IPC_REALM_OVERLAY, IPC_REALM_VIEW_REQUEST, IPC_REALM_VIEW_REPLY, IPC_REALM_VIEW_CHANGED, IPC_REALM_ARMED, type RealmDataReply, type RealmOverlayPair, type RealmViewReply} from '../shared/data-channels.js'
+// **THE OVERLAY'S PAIR MOVED TO `src/shared` AT `D-359`** (`D-354` §2c): the renderer owns the theme, so the mapping is
+// shared and the renderer pushes the pair back through `realm.setOverlay`.
+import {TITLE_BAR_OVERLAY_LIGHT, titleBarOverlayFor} from '../shared/title-bar.js'
 // **THE DECLARATION REGISTRY, CONSTRUCTED AT THE BOOT AND READ BY THE TWO SEATS THAT NEED A COMPOSED SET** (`S-6`, `S-9`;
 // `docs/L3/declaration-registry/design.md` §2): the foundation's five literals are handed here, and the module half is the
 // census's own activated records through `declarationsOf` — the ONE projection both realms use (`ASM-DR-4`, `D-18`).
@@ -54,7 +57,7 @@ import {TOOL_GROUP_IDS} from '../shared/types.js'
 // of this file moves: it constructs no store, spells no `provident-*.json` literal for one, and reaches the
 // record only through the surface's own read/commit (the arrangement the operator's store already uses).
 import {createTabsSurface} from './tabs-surface/index.js'
-import {createTabsDelivery, standTabTemplates, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
+import {createTabsDelivery, isCommitCarrier, standTabTemplates, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
 import {createProfileStore} from './storeroom.js'
 import {PROFILE_FILE_NAME} from './data/store.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
@@ -93,22 +96,10 @@ const here = dirname(fileURLToPath(import.meta.url))
  *  and the overlay is the one surface where a drift is a user-visible strip rather than a review finding.
  *  **NO `height` IS SPELT, HERE OR ANYWHERE** (`ASM-L3-3`, `OWED-5`): the strip's figure is the platform's, `D-179`
  *  measured the free area at `607×36` with the bare boolean, and the bar's own geometry must not move with its paint. */
-const TITLE_BAR_OVERLAY_LIGHT = { color: '#fff', symbolColor: '#1b2430' } as const
-const TITLE_BAR_OVERLAY_DARK = { color: '#1b222b', symbolColor: '#e8edf4' } as const
-
-/** **THE PAIR A RECORD ASKS FOR, READ OFF THE DECLARATION THE PAGE ITSELF PAINTS.** The appearance record carries the
- *  mechanism's own derivation (`theme-must-stand` writes it, `D-97`) and the renderer applies `declaration.value` — so the
- *  overlay keys on THE SAME MEMBER the sheet's `[theme="dark"]` keys on, and the two surfaces cannot disagree about what
- *  "dark" is. **A PLACEHOLDER ANSWERS THE LIGHT PAIR**, which is not a default but the page's own authored ground: the
- *  removal arm carries no attribute value, so the sheet's base rules stand and the bar is `#fff`. **A FRESH OBJECT EVERY
- *  CALL** (`viewThemePlaceholder`'s rule), so no caller can move a constant by holding one.
- *
- *  **THE MEMBERS ARE STRUCTURAL AND THE RECORD'S TYPE IS NOT IMPORTED**: this reads two members of
- *  `ViewThemeRecord['declaration']` and nothing else, so the crossing's type stays the crossing's. */
-function titleBarOverlayFor(theme: { readonly declaration: { readonly value: string; readonly removal: boolean } }): { color: string; symbolColor: string } {
-  const dark = theme.declaration.removal === false && theme.declaration.value === 'dark'
-  return dark ? { ...TITLE_BAR_OVERLAY_DARK } : { ...TITLE_BAR_OVERLAY_LIGHT }
-}
+// **THE PAIR AND ITS MAPPING ARE `src/shared/title-bar.ts`'S FROM `D-359`** (`D-354` §2c): the renderer owns the theme
+// after Stage 1, applies the declaration and pushes the resolved pair through `realm.setOverlay`; `main` uses the same
+// mapping for the window's initial pair and the boot repaint. The debt the block above names is unchanged — one palette
+// in the sheet and in that shared module — and no `height` is spelled there either.
 
 /** THE RESERVED SETTINGS TOP-LEVEL NAMES (`docs/specs/store-persist.md` §2.7 item 4 / §2.8
  *  item 4 — the collision rule's set, `NW-10`): a module id colliding with one is REFUSED
@@ -339,7 +330,9 @@ async function main(): Promise<void> {
     // this sink runs inside the entry's own contained turn (`D-124`) — so a repaint that failed after the push costs the
     // buttons alone instead of the renderer's whole signal.
     viewDeliveries.deliver(address)
-    if (address.length === VIEW_THEME_ADDRESS.length && address[0] === VIEW_THEME_ADDRESS[0]) repaintTitleBarOverlay()
+    // **THE THEME'S OVERLAY BRANCH IS DELETED AT `D-359`** (`D-354` §2c): the renderer owns the theme after Stage 1, so the
+    // pair arrives on `IPC_REALM_OVERLAY` from the appearance application. The boot repaint (`A-7`) stays for the window's
+    // initial paint; no theme delivery in the profile moves it any more.
   })
 
   // ═══ `A-4` — THE SECURE CROSSING'S TWO PUSH LOOPS, HOISTED FOR THE SAME REASON THE TWO CROSSINGS' ARE (`A-1`), AND THEIR
@@ -491,7 +484,7 @@ async function main(): Promise<void> {
       // call answers — which is exactly why those five bodies judge `context.value` and reach for no handle. The order is
       // each module's own and the two sets do not interleave: the ids are one namespace, and `viewConstraintDeclarations`'
       // three carry a `-must-stand` suffix no tab-record id repeats.
-      constraints: [...tabsConstraintDeclarations(() => storeHolder.current), ...viewConstraintDeclarations(() => storeHolder.current, paneIds, zoneIds)] as never,
+      constraints: [...tabsConstraintDeclarations(() => storeHolder.current), ...viewConstraintDeclarations(() => storeHolder.current, paneIds, zoneIds, isCommitCarrier)] as never,
       // ═══ `A-3` — AND THE SAME CONSTRUCTION ADOPTS THE TWO CROSSINGS' LISTENERS, WHICH IS WHAT MAKES THE INITIAL RENDER A
       // DELIVERY'S (`D-219`, `D-216`, `D-217`) ═══
       // `1.11.0` delivers at FOUR registration instants — the creation, the boot, `addConstraint` and a re-arm — in `D-117`'s
@@ -926,6 +919,9 @@ async function main(): Promise<void> {
   // write at a crossing's root, and the same pairs cross to the renderer so its realm surface guards the same roots
   // when the families move (Stage 1). One spelling here, so the two guards cannot drift (D-53).
   const dataDeclaredRoots = [...tabsDeclaredRoots(), ...viewDeclaredRoots()]
+  // **THE REALM ARMS ONCE ITS DATA/VIEW HANDLERS STAND** (`D-359`): a boot with no renderer answers `no-store-host` at once.
+  let realmArmed = false
+  ipcMain.on(IPC_REALM_ARMED, () => { realmArmed = true })
   const profileDataSurface = createDataSurface({ profileDir: app.getPath('userData'), store: appStore, declaredRoots: dataDeclaredRoots })
   // **THE WIDENED ANSWER SITE** (`D-355`): the `host` member dispatches to the profile surface or to the renderer's
   // store behind one main→renderer pair. The port is the composition's transport only; the id, the bounded wait and the
@@ -934,12 +930,21 @@ async function main(): Promise<void> {
     profile: profileDataSurface,
     realmRoots: dataDeclaredRoots,
     realm: createRealmDataPort({
-      canSend: () => channelWindow !== null && !channelWindow.isDestroyed(),
+      canSend: () => realmArmed && channelWindow !== null && !channelWindow.isDestroyed(),
       send: (request) => channelWindow?.webContents.send(IPC_REALM_DATA_REQUEST, request),
       onReply: (handler) => {
         ipcMain.on(IPC_REALM_DATA_REPLY, (_event, reply: RealmDataReply) => handler(reply))
       },
     }),
+  })
+  // **THE VIEW COMMITS' PAIR** (`D-359`): the bridge's four moved-family routes forward to the renderer's realm record; the
+  // payload and the answer are the record's own.
+  const realmViewPort = createRealmViewPort({
+    canSend: () => realmArmed && channelWindow !== null && !channelWindow.isDestroyed(),
+    send: (request) => channelWindow?.webContents.send(IPC_REALM_VIEW_REQUEST, request),
+    onReply: (handler) => {
+      ipcMain.on(IPC_REALM_VIEW_REPLY, (_event, reply: RealmViewReply) => handler(reply))
+    },
   })
   // **AND THE SURFACE IS NAMED ONCE HERE BECAUSE THE FIVE ROUTES ARE ANSWERED FROM IT** (`D-112`; `interface.md` §5): the
   // handlers below and the server's option are the SAME object, so a bridge request and a `provident.data.*` tool call
@@ -1025,10 +1030,10 @@ async function main(): Promise<void> {
   // inspects an argument.
   ipcMain.handle(IPC_VIEW_READ, () => viewSurface.read())
   ipcMain.handle(IPC_VIEW_PANE_COMMIT, (_event, id: unknown, geometry: unknown) => viewSurface.commitPane(id, geometry))
-  ipcMain.handle(IPC_VIEW_ZONES_COMMIT, (_event, id: unknown, zone: unknown) => viewSurface.commitZones(id, zone))
-  ipcMain.handle(IPC_VIEW_THEME_COMMIT, (_event, token: unknown, attributeName: unknown) => viewSurface.commitTheme(token, attributeName))
-  ipcMain.handle(IPC_VIEW_DRAG_COMMIT, (_event, id: unknown, geometry: unknown) => viewSurface.commitDrag(id, geometry))
-  ipcMain.handle(IPC_VIEW_DRAG_CLEAR, () => viewSurface.clearDrag())
+  ipcMain.handle(IPC_VIEW_ZONES_COMMIT, (_event, id: unknown, zone: unknown) => realmViewPort.request('commitZones', [id, zone]))
+  ipcMain.handle(IPC_VIEW_THEME_COMMIT, (_event, token: unknown, attributeName: unknown) => realmViewPort.request('commitTheme', [token, attributeName]))
+  ipcMain.handle(IPC_VIEW_DRAG_COMMIT, (_event, id: unknown, geometry: unknown) => realmViewPort.request('commitDrag', [id, geometry]))
+  ipcMain.handle(IPC_VIEW_DRAG_CLEAR, () => realmViewPort.request('clearDrag', []))
   // ═══ THE FIVE `data.*` ROUTES' ANSWER SITES (`D-112`; `docs/L2/central-data/interface.md` §5) ═══
   // Each hands the caller's argument object to the module's adapter UNTOUCHED and answers §2's shape verbatim, so the
   // bridge route and the `provident.data.*` tool of the same name are ONE answer site — the property the MCP
@@ -1052,6 +1057,20 @@ async function main(): Promise<void> {
   // Neither handler inspects a frame, exactly as the five `data.*` sites beside them (`BR-10`'s sibling rule).
   ipcMain.handle(IPC_REALM_IMAGE_READ, () => readRealmImage(appStore))
   ipcMain.handle(IPC_REALM_IMAGE_SAVE, (_event, image: unknown) => saveRealmImage(appStore, image))
+  // **THE OVERLAY'S PUSH** (`D-354` §2c, `D-359`): the renderer owns the theme, so it hands the resolved pair. A malformed
+  // or absent pair writes nothing and throws nothing; a destroyed window is the push loops' own guard.
+  // **THE REALM VIEW DELIVERY REACHES THE PRELOAD'S `view.onChanged`** (`D-359`): the renderer sends on a realm-only channel
+  // and main re-broadcasts on the view crossing's existing one, so a driver's subscription sees a moved record.
+  ipcMain.on(IPC_REALM_VIEW_CHANGED, () => {
+    if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.webContents.send(IPC_VIEW_CHANGED)
+  })
+  ipcMain.handle(IPC_REALM_OVERLAY, (_event, pair: unknown) => {
+    if (pair === null || typeof pair !== 'object') return
+    const color = (pair as { color?: unknown }).color
+    const symbolColor = (pair as { symbolColor?: unknown }).symbolColor
+    if (typeof color !== 'string' || typeof symbolColor !== 'string') return
+    if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.setTitleBarOverlay({ color, symbolColor })
+  })
   ipcMain.handle(IPC_SECURITY_GET, () => settingsSurface.read())
   ipcMain.handle(IPC_SECURITY_SET, (_event, patch: { token?: string | null; groups?: string[]; disable?: string[]; maxJournalLength?: number | null }) => {
     // THE RECEIPT'S ADDITIVE DELIVERY (§2.3 items 2/4 — the C-11 NON-BREAKING reading, G3
@@ -1346,6 +1365,9 @@ async function main(): Promise<void> {
   // (`D-219`, `D-216`). It runs LAST, after both flushes, so no existing arrival's order moves (`A-6`'s clause (2), read at
   // its own body). **AND IT STANDS OUTSIDE THIS BODY'S RATIONALE FOR THE REASON ABOVE**: the row reads the body.
   ipcMain.on(IPC_READY, () => {
+    // **READY IS THE ARM** (`D-359`): the renderer's realm data/view handlers are registered before it sends this, so a
+    // request that follows the ready handshake has a host even if the separate armed message is still in flight.
+    realmArmed = true
     backend.markReady()
     // ═══ `A-5` — THE FLUSH RIDES THE REALM'S ARRIVAL, NOT `attachWindow` (`D-219` (i), `D-218`; §4) ═══
     // `attachWindow` runs immediately after `new BrowserWindow` and BEFORE `win.loadFile(...)`, so at that instant the renderer

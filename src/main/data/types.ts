@@ -256,16 +256,20 @@ export interface DataSurfaceCoreOptions {
   probe?: () => DataReading
   commitLog?: (record: unknown) => readonly DataLogEntry[] | null
   readOnly?: boolean
+  /** **THE ROOTS A WRITE MAY NAME** (`D-359`, Stage 1): the realm arm admits `zones`, the third view root and `drag` and still refuses
+   *  `panes`/`tabs`. Absent means no root-level restriction (the profile surface's own guard is the tiers' and the
+   *  crossings'). A path's FIRST segment is the root; a write or delete elsewhere answers `read-only`. */
+  writableRoots?: readonly string[]
 }
 
 /** **THE REALM ARM'S TRANSPORT BEHIND THE ROUTER** (`D-355`): one bounded request over the main→renderer pair. The
  *  verb type excludes the mutating two because Stage 0 refuses those before the port is asked. */
 export interface DataRealmPort {
   request(
-    verb: 'read' | 'list' | 'journal',
+    verb: 'read' | 'write' | 'delete' | 'list' | 'journal',
     args: unknown,
     declaredRoots: readonly DataDeclaredRoot[],
-  ): Promise<DataReadAnswer | DataListAnswer | DataJournalAnswer>
+  ): Promise<DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer>
 }
 
 /**

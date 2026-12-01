@@ -766,7 +766,7 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     expect(
       harness.writes[0],
       "ZC-4 — the write's ADDRESS, its TIER and its value, whole: `{ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false }` (`X3`; `['zones']` keeps `mem`, `D-91`) — a member written at another tier or another leaf is not this act",
-    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false })
+    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false, host: 'realm' })
     expect(
       harness.commands.length,
       'ZC-4 — and `X4` holds: NO paint call and no re-read on the press — the record\'s own push repaints (`D-82` clause 4), so the act\'s whole bill is the ONE route write above',
@@ -783,7 +783,7 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     expect(
       harness.writes[1],
       'ZC-4 — the second write is the same address, the same tier and the negation of the record\'s own word: `true`',
-    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: true })
+    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: true, host: 'realm' })
 
     // ─── (c) A ZONE THE RECORD ALREADY STATES `true` ─────────────────────────────────────────────────────────────────────
     adoptShape({ zones: [zoneRecord('top', { size: 140, collapsed: true })], panes: [] })
@@ -796,7 +796,7 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     expect(
       harness.writes[2],
       'ZC-4 — a record stating `true` sends `false`: the toggle negates the answer WHATEVER arm produced it — the derivation when the member is absent, the record when it is stated',
-    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false })
+    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false, host: 'realm' })
 
     // ─── (d) EVERY WRITE IS THE ZONE'S OWN LEAF AT `mem` — and none is a family write, a `display` or a pane's leaf ───────
     for (const [at, payload] of harness.writes.entries()) {
@@ -842,7 +842,7 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     expect(
       harness.writes[0],
       "ZC-5 — the write is `{ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false }`: an expansion is `false` at the ZONE's own address — and NOTHING at `['panes', …]`, which is the whole difference between this branch and the next",
-    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false })
+    ).toEqual({ path: ['zones', 'top', 'collapsed'], tier: 'mem', value: false, host: 'realm' })
 
     // ─── (b) THE ZONE IS EXPANDED: the press is the pane's own ───────────────────────────────────────────────────────────
     adoptShape({

@@ -23,6 +23,9 @@ import type {
   RealmDataRequest,
   RealmDataVerb,
   RealmImageAnswer,
+  RealmViewReply,
+  RealmViewRequest,
+  RealmViewRoute,
 } from '../../shared/data-channels.js'
 
 /** The reserved profile address the realm store's whole image stands at (`D-354` §2a). ONE spelling; the renderer and
@@ -122,3 +125,64 @@ export function saveRealmImage(store: ProfileStore, image: unknown): RealmImageA
 
 /** The pair's answer type, re-exported for the composition's transport signature. */
 export type { RealmDataAnswer }
+
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// THE VIEW COMMITS' PAIR — the bridge's `view.commit*` routes forward to the renderer's realm record from `D-359`
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+export interface RealmViewPortTransport {
+  canSend(): boolean
+  send(request: RealmViewRequest): void
+  onReply(handler: (reply: RealmViewReply) => void): void
+}
+
+export interface RealmViewPort {
+  request(route: RealmViewRoute, args: readonly unknown[]): Promise<unknown>
+}
+
+/** **THE VIEW COMMITS' BOUNDED PAIR** (`D-359`): the same id/correlation/timeout discipline as the data pair, with the
+ *  renderer's view-record answer as its value. The four routes are the moved families'; `commitPane` stays main's. */
+export function createRealmViewPort(
+  transport: RealmViewPortTransport,
+  timeoutMs: number = REALM_DATA_TIMEOUT_MS,
+): RealmViewPort {
+  let nextId = 1
+  const pending = new Map<number, (answer: unknown) => void>()
+  transport.onReply((reply: RealmViewReply) => {
+    const settle = pending.get(reply.id)
+    if (settle === undefined) return
+    pending.delete(reply.id)
+    settle(reply.answer)
+  })
+  const refused = (reason: 'no-store-host' | 'realm-timeout'): unknown => ({
+    status: 'refused',
+    reason,
+    message: sentence(reason),
+    address: null,
+  })
+  return {
+    request(route, args) {
+      if (!transport.canSend()) return Promise.resolve(refused('no-store-host'))
+      const id = nextId
+      nextId += 1
+      return new Promise<unknown>((resolve) => {
+        const timer = setTimeout(() => {
+          pending.delete(id)
+          resolve(refused('realm-timeout'))
+        }, timeoutMs)
+        pending.set(id, (answer) => {
+          clearTimeout(timer)
+          resolve(answer)
+        })
+        try {
+          transport.send({ id, route, args })
+        } catch {
+          pending.delete(id)
+          clearTimeout(timer)
+          resolve(refused('no-store-host'))
+        }
+      })
+    },
+  }
+}

@@ -12,6 +12,8 @@ import { createRealmStore } from '../shared/store-realm.js'
 // **THE RENDERER'S REALM DATA ARM** (`D-355`, `D-357`): the second `createDataSurface` instance over this store,
 // behind the main→renderer pair. `readOnly` in Stage 0; the declared roots arrive with each request.
 import { createRealmDataAnswerer } from './realm-data.js'
+// **STAGE 1'S REALM VIEW RECORD** (`D-358` shape A, `D-359`): `zones`/`theme`/`drag` over the renderer's store.
+import { createRealmViewPlan, type RealmView } from './realm-view.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_AFFORDANCE_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
@@ -21,11 +23,12 @@ import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.j
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import { clampToBounds } from '../shared/gutter.js'
+import { titleBarOverlayFor } from '../shared/title-bar.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
-import { createViewClient, type ViewClient, type ViewClientReading, type ViewSubscription, type ViewWriteOutcome } from './view-client.js'
+import { createViewClient, type ViewClient, type ViewClientBridge, type ViewClientReading, type ViewCommittedReading, type ViewSubscription, type ViewWriteOutcome } from './view-client.js'
 import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleSubscription } from './module-client.js'
 import { createSecurityClient, type SecurityClient, type SecurityClientReading, type SecuritySubscription } from './security-client.js'
-import { DECLARED_PANE_IDS, DEFAULT_PANE_BOUNDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID, defaultPaneGeometry, paneGeometryIn, zoneIn, type ViewPaneGeometry, type ViewThemeRecord, type ViewZone } from '../shared/view-shape.js'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_BOUNDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID, defaultPaneGeometry, paneGeometryIn, zoneIn, type ViewPaneGeometry, type ViewThemeRecord, type ViewZone } from '../shared/view-shape.js'
 /** **THE APPEARANCE MECHANISM IS NO LONGER IMPORTED HERE, AND THAT IS THE INSTRUCTION THIS HEAD CARRIES** (`D-97`: *"No boot
  *  time declarations — use constraint repairs"*). `D-96` wired `resolveTheme`/`applyThemeDeclaration` into `startThemeDeclaration`
  *  in THIS file and drove it from the boot's change push, which is exactly the shape `D-96` had to bolt a `changed` guard on
@@ -71,12 +74,103 @@ import { DECLARED_PANE_IDS, DEFAULT_PANE_BOUNDS, DEFAULT_PANE_ID, INSPECTOR_PANE
  *  `fill()`**, run at the end of `main()` beside the tab client's instrument; every later fill is a delivery's. */
 let viewClient: ViewClient | null = null
 
-/** THE SHAPE'S ONE PER-REALM CLIENT — the same identity on every call, the `getTabsClient()` form.
+/** **THE REALM'S THREE-FAMILY RECORD AND THE COMPOSITE'S PUSH** (`D-359`): `setRealmView` is called once the realm store
+ *  and its view record stand; until then the composite falls back to the main `view` member, so a realm built without the
+ *  record reads exactly as it did. `viewNotify` is the composite's fan-out and `realmViewUnsub` its second subscription. */
+let realmView: RealmView | null = null
+let viewNotify: (() => void) | null = null
+let realmViewUnsub: (() => void) | null = null
+
+/** **THE COMPOSITE BRIDGE — ONE `view` MEMBER OVER TWO STORES** (`D-359`, `D-358` shape A). `panes` and the pane commit stay
+ *  main's; `zones`, `theme` and `drag` and their four routes are the realm record's; the read merges the main panes with
+ *  the realm families into the ONE `committed` answer `view-client.ts` already admits. Every route resolves its host at
+ *  CALL time, so the client can be built before the realm record stands and the fallback is the main route. */
+function compositeViewBridge(mainView: ViewClientBridge): ViewClientBridge {
+  const handlers = new Set<() => void>()
+  const notify = (): void => {
+    for (const handler of [...handlers]) {
+      try {
+        handler()
+      } catch {
+        // A handler's throw stops at the fan-out; the delivery happened (view-client's own rule).
+      }
+    }
+  }
+  viewNotify = notify
+  mainView.onChanged(notify)
+  return {
+    read: async (): Promise<unknown> => {
+      const held = await mainView.read()
+      if (realmView === null) return held
+      if (held === null || typeof held !== 'object') return held
+      const base = held as ViewCommittedReading
+      if (base.status !== 'committed' || !Array.isArray(base.panes) || base.source === undefined) return held
+      const realm = realmView.surface.read()
+      return {
+        status: 'committed',
+        panes: base.panes,
+        zones: realm.zones,
+        theme: realm.theme,
+        source: { panes: base.source.panes, zones: realm.source.zones, theme: realm.source.theme },
+      }
+    },
+    commitPane: (id: string, geometry: unknown): Promise<unknown> => mainView.commitPane(id, geometry),
+    commitZones: (id: string, zone: unknown): Promise<unknown> =>
+      realmView === null ? mainView.commitZones(id, zone) : Promise.resolve(realmView.surface.commitZones(id, zone)),
+    commitTheme: (token: string, attributeName: string): Promise<unknown> =>
+      realmView === null ? mainView.commitTheme(token, attributeName) : Promise.resolve(realmView.surface.commitTheme(token, attributeName)),
+    commitDrag: (id: string, geometry: unknown): Promise<unknown> =>
+      realmView === null ? mainView.commitDrag(id, geometry) : Promise.resolve(realmView.surface.commitDrag(id, geometry)),
+    clearDrag: (): Promise<unknown> =>
+      realmView === null ? mainView.clearDrag() : Promise.resolve(realmView.surface.clearDrag()),
+    onChanged: (handler: () => void): (() => void) => {
+      handlers.add(handler)
+      return () => {
+        handlers.delete(handler)
+      }
+    },
+  }
+}
+
+/** **THE SHAPE'S ONE PER-REALM CLIENT — the same identity on every call, the `getTabsClient()` form.
  *  It is the ONLY per-realm binding this file holds over a crossing's data: after `D-93` there is no store
- *  binding beside it, and no lazy construction of any store-like thing anywhere in the renderer. */
+ *  binding beside it, and no lazy construction of any store-like thing anywhere in the renderer. From `D-359` its bridge
+ *  is the composite above when the realm carries a `view` member; a realm with none keeps the ambient client and its
+ *  declared `absent` arm. */
 export function getViewClient(): ViewClient {
   if (viewClient === null) viewClient = createViewClient()
   return viewClient
+}
+
+/** **THE APP'S ONE INSTALL OF THE COMPOSITE — BEFORE ANY BOOT STEP TAKES THE CLIENT** (`D-359`). Tests and a plain page
+ *  never call `main()`, so they keep the ambient client and its `absent` arm; the app installs the composite here, where
+ *  `startGutterAffordance` (and every later closure) takes the SAME client. The realm half is still null, so every route
+ *  falls back to main until `setRealmView`. */
+export function installCompositeViewBridge(): void {
+  if (typeof window === 'undefined') return
+  const member = (window as unknown as { provident?: { view?: unknown } }).provident?.view
+  if (member === undefined) return
+  viewClient = createViewClient({ bridge: compositeViewBridge(member as ViewClientBridge) })
+}
+
+/** **THE REALM RECORD'S SECOND INSTANT** (`D-359`): bind the composite's realm half, subscribe its delivery, and take the
+ *  ONE stated boot read that adopts the creation repairs the subscription was too late to hear. Idempotent: a second call
+ *  withdraws the first subscription and re-subscribes. */
+export function setRealmView(view: RealmView): void {
+  realmView = view
+  if (realmViewUnsub !== null) realmViewUnsub()
+  realmViewUnsub = view.subscribe(() => {
+    viewNotify?.()
+    // **THE BRIDGE'S `view.onChanged` REMAINS TRUTHFUL FOR THE MOVED RECORDS** (`D-359`): a realm delivery is a view-root
+    // change, so it reaches a preload subscriber (a driver, the demo's own harness) through main's existing channel.
+    window.provident?.realm?.notifyViewChanged?.()
+  })
+  // The native bar follows the record at the instant it stands, before any theme act; the page's attribute still waits for
+  // a delivery (D-98), so the two are not claimed to move together at a boot.
+  if (typeof window !== 'undefined') {
+    void window.provident?.realm?.setOverlay?.(titleBarOverlayFor(view.surface.read().theme))
+  }
+  void getViewClient().fill()
 }
 
 /** **THE APP-STATE ROWS' CLIENT — THE SHAPE THIS REALM RENDERS THE MODULE REGISTRY FROM** (`D-104`; `D-82`'s `V3`).
@@ -1915,6 +2009,8 @@ async function main(): Promise<void> {
   // `Window.provident` declaration (`secure-panels.ts`, another unit's bytes) never carried the `store` namespace. That
   // namespace is deleted from the preload with this pass, so the declaration is now complete and the cast is the plain one.
   const bridge = window.provident as unknown as typeof window.provident | undefined
+  // **STAGE 1'S COMPOSITE VIEW CLIENT IS INSTALLED BEFORE THE FIRST BOOT STEP THAT TAKES IT** (`D-359`).
+  installCompositeViewBridge()
   // Read the persisted operator config (maxJournalLength) so the app Runtime's
   // Supervisor is constructed with the journal-condense threshold. The config
   // is manual-UI-only (never an MCP tool); the Runtime reads it at boot. Tier
@@ -2281,11 +2377,55 @@ async function main(): Promise<void> {
     // empty record seeds nothing (absence alone means *no seed*, `C-16` item (ii)).
     const realmBridge = bridge.realm
     const realmImage = realmBridge === undefined ? null : await realmBridge.readImage()
+    // **THE REALM VIEW RECORD'S DECLARATIONS ARE BUILT BEFORE THE STORE** (`D-359`; the profile store's own order): the
+    // store adopts `cfg.constraints` and `cfg.listeners` at construction, so `zones-must-stand` / `theme-must-stand` mint
+    // their families in the realm from the first instant. `panes` is not in this batch — it stays main's until Stage 2.
+    const realmViewPlan = createRealmViewPlan({
+      zoneIds: () => {
+        const composed = rendererComposition.registry.declaredZoneIds()
+        return composed.length > 0 ? composed : DECLARED_ZONE_IDS
+      },
+    })
+    // **THE CREATION'S SAVE MUST ANSWER SYNCHRONOUSLY** (`D-359`): the wasm arm refuses a thenable at the registration
+    // instant (`FileCommitFailed`), so the host queues the image and answers the store's own `{success, message}` shape. Every
+    // later `file` commit takes the same queue; a failed write is logged and the image may lag one commit, which is recorded
+    // upstream rather than patched here (`D-5`).
+    const queueImage = (image: string): void => {
+      if (realmBridge === undefined) return
+      void realmBridge.saveImage(image).then((answer) => {
+        if (!answer.success) console.error(`[provident-renderer] realm image: ${answer.message.join('; ')}`)
+      }).catch((error: unknown) => {
+        console.error(`[provident-renderer] realm image: the save route rejected — ${String(error)}`)
+      })
+    }
     const realmStore = createRealmStore(realmBindings, {
       journalLength: 4096,
       ...(typeof realmImage === 'string' && realmImage !== '' ? { initialImage: realmImage } : {}),
-      ...(realmBridge === undefined ? {} : { saveCall: (image: string) => realmBridge.saveImage(image) }),
+      ...(realmBridge === undefined ? {} : { saveCall: (image: string) => { queueImage(image); return { success: true, message: [] } } }),
+      constraints: realmViewPlan.constraints as never,
     })
+    // The record stands over the store and the delivery the store adopted; the composite takes its second subscription and
+    // one stated boot read.
+    const realmView = realmViewPlan.attach(realmStore)
+    setRealmView(realmView)
+    // **THE BRIDGE'S `view.commit*` ROUTES FORWARD HERE** (`D-359`): the preload's member is unchanged, main hands the
+    // request over, and this record answers. `commitPane` is not in this pair — `panes` stays main's until Stage 2.
+    if (realmBridge !== undefined) {
+      realmBridge.onViewRequest((request) => {
+        const args = request.args
+        const answer = request.route === 'clearDrag'
+          ? realmView.surface.clearDrag()
+          : request.route === 'commitZones'
+            ? realmView.surface.commitZones(args[0], args[1])
+            : request.route === 'commitTheme'
+              ? realmView.surface.commitTheme(args[0], args[1])
+              : realmView.surface.commitDrag(args[0], args[1])
+        realmBridge.sendViewReply({ id: request.id, answer })
+      })
+      // **THE ARMED SIGNAL** (`D-359`): from here a main→renderer realm request has a host; before it, the ports answer
+      // `no-store-host` at once instead of timing out on a boot with no renderer.
+      realmBridge.notifyArmed()
+    }
     // **THE DATA REQUEST'S ONE ANSWERER** (`D-355`): a read/list/journal from the widened `data.*` is answered here by
     // the host-neutral surface over this store, read-only in Stage 0. Registered beside the store so no request can
     // arrive before the pair has an arm.
@@ -3460,7 +3600,7 @@ async function paneMoveAct(
   if (zoneCollapsedOf(paneMoveZonesOf(), panes, zoneId)) {
     let opened: unknown = null
     try {
-      opened = await dataRoute('write', { path: ['zones', zoneId, 'collapsed'], tier: 'mem', value: false })
+      opened = await dataRoute('write', { path: ['zones', zoneId, 'collapsed'], tier: 'mem', value: false, host: 'realm' })
     } catch (error) {
       console.error(`[provident-renderer] pane move: the write at ['zones', '${zoneId}', 'collapsed'] threw — ${String(error)}`)
       return false
@@ -3551,7 +3691,7 @@ async function paneCollapseAct (runtime: Runtime, nodeId: string): Promise<boole
   if (standingZone !== '' && zoneCollapsedOf(paneMoveZonesOf(), panes, standingZone)) {
     let opened: unknown = null
     try {
-      opened = await dataRoute('write', { path: ['zones', standingZone, 'collapsed'], tier: 'mem', value: false })
+      opened = await dataRoute('write', { path: ['zones', standingZone, 'collapsed'], tier: 'mem', value: false, host: 'realm' })
     } catch (error) {
       console.error(`[provident-renderer] pane collapse: the write at ['zones', '${standingZone}', 'collapsed'] threw — ${String(error)}`)
       return false
@@ -3741,7 +3881,7 @@ async function zoneCollapseAct (runtime: Runtime, nodeId: string): Promise<boole
   // X3 — ONE LEAF WRITE, THROUGH THE REALM'S OWN PASSTHROUGH.
   let written: unknown = null
   try {
-    written = await dataRoute('write', { path: ['zones', zoneId, 'collapsed'], tier: 'mem', value: next })
+    written = await dataRoute('write', { path: ['zones', zoneId, 'collapsed'], tier: 'mem', value: next, host: 'realm' })
   } catch (error) {
     console.error(`[provident-renderer] zone collapse: the write at ['zones', '${zoneId}', 'collapsed'] threw — ${String(error)}`)
     return false
@@ -7069,6 +7209,9 @@ export function startThemeApplication(runtime: Runtime): ThemeApplication {
     if (declaration === null) {
       return reading({ setting: theme.token, changed: false, sent: false, declaration: null, declared: false, status: null, written: false })
     }
+    // **THE NATIVE TITLE BAR FOLLOWS THE SAME DECLARATION** (`D-354` §2c, `D-359`): the renderer owns the theme now, so it
+    // resolves the shared pair and pushes it. A realm with no `realm.setOverlay` is the absent case and nothing throws.
+    if (typeof window !== 'undefined') void window.provident?.realm?.setOverlay?.(titleBarOverlayFor({ declaration }))
     // **ONLY A POSITIVE SETTLED MATCH MAY SKIP THE PAINT** (`D-163`'s corrected rule; design §4, §6): `wanted` is the
     // mutation's OWN expression (`removal ? undefined : value`), so the paint is owed UNLESS the surface already holds
     // THAT value — `declared = wanted === undefined || !held.readable || held.held !== wanted`, i.e. it skips only where
@@ -8519,7 +8662,7 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
     ghostEpoch += 1
     const epoch = ghostEpoch
     try {
-      void dataRoute('read', { path: ['drag'] }).then(
+      void dataRoute('read', { path: ['drag'], host: 'realm' }).then(
         (answer: unknown) => { settleGhost(epoch, answer) },
         () => { settleGhost(epoch, null) },
       )

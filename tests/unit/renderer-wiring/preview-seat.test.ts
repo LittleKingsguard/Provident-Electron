@@ -704,7 +704,7 @@ describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven 
     expect(
       ghost.routes.dragReads,
       'PS-4 — the returned member IS the ghost seat: invoking it issues ONE read of the drag family\'s own address and nothing else — no tier argument, no write, no second member invented',
-    ).toEqual([{ path: ['drag'] }])
+    ).toEqual([{ path: ['drag'], host: 'realm' }])
 
     // THE KEY, DRIVEN AND NOT READ OFF THE SOURCE — and the reading that discriminates a CONSTANT from a per-gesture
     // value is the SECOND gesture's ending, because the flag is keyed by the string the seats were handed. GESTURE ONE

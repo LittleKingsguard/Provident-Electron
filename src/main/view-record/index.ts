@@ -43,8 +43,11 @@
 // `D-78` measured and `D-81` ruled on, whose content is the frozen store's own `file.*` mirror — so the new addresses must
 // stand in the OTHER store for the purge to delete that address and its rows without touching anything this pass creates
 // (D-78's item (f), D-81).
-import { isCommitCarrier, type TabsCommitCarrier } from '../tabs-record/index.js'
-import type { TabsRecordStore } from '../tabs-record/index.js'
+// **THE TAB RECORD'S VALUE IMPORT LEAVES THIS FILE AT `D-359`** (`D-358`'s shape A): `isCommitCarrier` reaches
+// `node:util` through `tabs-record`, and the renderer must import this record. The predicate is INJECTED at the
+// declaration instant instead — `main.ts` passes the tab record's strict test, the renderer the browser-safe default
+// below — and only the TYPE survives here, erased at build.
+import type { TabsCommitCarrier, TabsRecordStore } from '../tabs-record/index.js'
 // **THE SHAPE'S VOCABULARY IS `src/shared/view-shape.ts`'S AND THIS MODULE RE-EXPORTS IT** (D-88): the renderer reads the
 // same two families through the same member, and two realm-local copies of the types, the measured defaults and the
 // per-pane derivation would be two answers to one question. Every name below keeps its site of use in this file; only its
@@ -505,8 +508,24 @@ const repairAnswer = (receipt: unknown): ViewRepairCredited => ({
  *  FOURTH position** — `writeJoinedAt`'s required second position, so a repair that names no commit is an ARITY ERROR
  *  here rather than a convention a reviewer holds. **BOTH ARMS ANSWER THROUGH `repairAnswer`**, and the failed arm is
  *  STATED rather than fallen into: a repair that reached no route and holds no store says so. */
+/** **BROWSER-SAFE BY CONSTRUCTION** (`D-359`): the own-`pending` + array arm of the tab record's class test, with no
+ *  `node:util` and no `types.isProxy`. It is the DEFAULT `viewConstraintDeclarations` carries; `main.ts` passes the tab
+ *  record's strict predicate explicitly, so the app's landing repairs keep the Proxy arm. The realm store's carriers are
+ *  its own commit contexts, never a caller's Proxy. */
+export type ViewCarrierCheck = (value: unknown) => value is TabsCommitCarrier
+export const viewCarrierCheck: ViewCarrierCheck = (value): value is TabsCommitCarrier => {
+  if (!plain(value)) return false
+  try {
+    if (!Object.hasOwn(value, 'pending')) return false
+    const pending = value['pending']
+    return pending !== undefined && Array.isArray(pending)
+  } catch {
+    return false
+  }
+}
+
 const writeWholeValue =
-  (getStore: () => Store | null) =>
+  (getStore: () => Store | null, carrierCheck: ViewCarrierCheck = viewCarrierCheck) =>
   (context: unknown, address: readonly string[], tier: ViewTier, whole: unknown): ViewRepairAnswer => {
     const route = plain(context) ? context['write'] : undefined
     if (typeof route === 'function') {
@@ -518,7 +537,7 @@ const writeWholeValue =
     if (store === null) {
       return { ok: false, message: 'the view record does not stand, and this repair reached no write route' }
     }
-    if (!isCommitCarrier(context)) {
+    if (!carrierCheck(context)) {
       // A LANDING record that names no commit is not written here (`D-73`): the failed arm, never a second attempt's write.
       return { ok: false, message: 'the family does not stand, and this repair was handed no commit to create it in' }
     }
@@ -528,9 +547,10 @@ const writeWholeValue =
 /** **THE ONE CALL A LANDING-INSTANT REPAIR NAMES ITS COMMIT AT — `write`'s FOURTH POSITION, AND IT IS REQUIRED** (`D-73`).
  *  It is exported for the reason the tab record's `writeJoined` is: a signature a battery can annotate against is a
  *  signature that cannot be widened silently (`npm run typecheck:tests` reds the moment `commit` becomes optional).
- *  **`isCommitCarrier` IS THE TAB RECORD'S AND IS IMPORTED RATHER THAN RE-SPELLED** — that predicate mirrors the
- *  installed package's own `commitPositionRefusal` check for check (`Proxy`, own-`pending`, the pair-list shape), and a
- *  second copy of it here would be a second answer to "what is a commit" (`D-73`; the one-spelling rule). */
+ *  **THE CARRIER PREDICATE IS INJECTED FROM `D-359`** (`D-358` shape A) — `main.ts` passes the tab record's strict
+ *  `isCommitCarrier` (`Proxy`, own-`pending`, the pair-list shape), and the renderer gets the browser-safe default
+ *  above. It is still ONE answer to "what is a commit": the strict test where the Node store's carriers arrive, the
+ *  safe projection where the realm store's own contexts do. */
 export const writeJoinedAt = (
   store: Store,
   commit: TabsCommitCarrier,
@@ -1073,7 +1093,7 @@ export const ZONE_UNSTATED_SIZE_MESSAGE =
  *  SUPERSEDED, NOT ANNOTATED** (`D-46` covers `D-n` rows; this is a comment in code, so it is rewritten in place): it was
  *  true only while every panes act wrote the family whole, and it became FALSE the moment `commitPane` wrote a leaf,
  *  because the arm it protected is exactly the one a leaf write falsifies. */
-const panesMustStand = (getStore: () => Store | null, paneIds: () => readonly string[] = () => DECLARED_PANE_IDS, zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS) => (context: unknown): ViewConstraintAnswer => {
+const panesMustStand = (getStore: () => Store | null, paneIds: () => readonly string[] = () => DECLARED_PANE_IDS, zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS, carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewConstraintAnswer => {
   const held = plain(context) ? context['value'] : undefined
   const node = nodeOf(context, VIEW_PANES_ADDRESS)
   // **ABSENCE IS JUDGED AT THE ROOT** (D-138 H13): only the family's own address holding nothing is the fault the repair
@@ -1082,7 +1102,7 @@ const panesMustStand = (getStore: () => Store | null, paneIds: () => readonly st
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: 'the pane geometry does not stand',
-      repair: repairPanes(getStore, paneIds),
+      repair: repairPanes(getStore, paneIds, carrierCheck),
     }
   }
   // **THE VALUE ARM (`D-105`), AT THE NODE THE WRITE IS AT.** A pane whose `width` is a string, a member that is no record
@@ -1119,8 +1139,8 @@ const panesMustStand = (getStore: () => Store | null, paneIds: () => readonly st
  *  still STANDS, and the repair does not rewrite it: the repair fires only where the address is ABSENT, and rewriting a
  *  state a writer stated is the second-authority class `C-9` refuses. A fresh profile — every row's, and every boot that
  *  meets an absent family — carries the value above. */
-const repairPanes = (getStore: () => Store | null, paneIds: () => readonly string[]) => (context: unknown): ViewRepairAnswer =>
-  writeWholeValue(getStore)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds()))
+const repairPanes = (getStore: () => Store | null, paneIds: () => readonly string[], carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewRepairAnswer =>
+  writeWholeValue(getStore, carrierCheck)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds()))
 
 /** **`zones-must-stand` — THE ZONE FAMILY'S EXISTENCE *AND ITS FIXED DIMENSION*, AND ITS PLACEHOLDER IS EVERY DECLARED ZONE
  *  ID WITH ITS DECLARED DEFAULT `size`** (D-151; **`D-233`'s item (4)**; `D-91`'s *"the family that names no zone"* is
@@ -1167,7 +1187,7 @@ const repairPanes = (getStore: () => Store | null, paneIds: () => readonly strin
  *  `'record'`. **A ZONE THAT CARRIES NOTHING IS STILL LEGAL TO THE SHAPE** (`{}` at a declared zone id, admitted by
  *  `zonesAdmitAt`), because that state is the family's own shape and not a value fault — and it is now REPAIRED at the root
  *  rather than left standing, which is the difference between `D-151`'s answer and `D-233`'s. */
-const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly string[] = () => DECLARED_PANE_IDS, zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS) => (context: unknown): ViewConstraintAnswer => {
+const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly string[] = () => DECLARED_PANE_IDS, zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS, carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewConstraintAnswer => {
   const held = plain(context) ? context['value'] : undefined
   const node = nodeOf(context, VIEW_ZONES_ADDRESS)
   // **ABSENCE IS JUDGED AT THE ROOT** (D-151 H4): only the family's own address holding nothing is the fault the repair
@@ -1176,7 +1196,7 @@ const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly s
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: 'the zone family does not stand',
-      repair: repairZones(getStore, zoneIds),
+      repair: repairZones(getStore, zoneIds, carrierCheck),
     }
   }
   // **A NODE THIS BODY CANNOT PLACE IS NEVER A FAULT** (measured: no act reaches this arm, and the arm that cannot be
@@ -1204,7 +1224,7 @@ const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly s
   // the REGISTRATION instant through the three positions the record carries there (`writeWholeValue`). A guard here would
   // abstain at the one instant the cold profile's repair is the only thing that can make the zones present.
   if (zoneFamilyStatesSizes(held, zoneIds())) return true
-  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds) }
+  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck) }
 }
 
 /** **THE ZONES' REPAIR: EVERY DECLARED ZONE ID, EACH STATING A `size`, AS ONE WHOLE LEGAL VALUE** — the FOUR
@@ -1226,9 +1246,9 @@ const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly s
  *  each declared zone where the family answered none, while `zoneIn`'s `null` starts meaning *"an id this record does not
  *  declare"* — the two states told apart with NO new member on the reading, and no reader's own answer moves with the
  *  figure (`zoneIn` still hands back the record the family carries). */
-const repairZones = (getStore: () => Store | null, zoneIds: () => readonly string[]) => (context: unknown): ViewRepairAnswer => {
+const repairZones = (getStore: () => Store | null, zoneIds: () => readonly string[], carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewRepairAnswer => {
   const held = plain(context) ? context['value'] : undefined
-  return writeWholeValue(getStore)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()))
+  return writeWholeValue(getStore, carrierCheck)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()))
 }
 
 /** **THE FAMILY THE ZONES' REPAIR WRITES — THE STANDING RECORD WHERE IT STATES A `size`, THE DECLARED DEFAULT WHERE IT DOES
@@ -1306,13 +1326,13 @@ const zoneStatesSize = (record: unknown): boolean => {
  *  boot binds its holder only after `createProfileStore` returns, so a handle-reading body abstains at the one instant it
  *  is the only one that can act). **AND THE HANDLE IS WANTED BY THE REPAIR ALONE**, which runs at an instant where one
  *  exists or the record lends it a route. */
-const themeMustStand = (getStore: () => Store | null) => (context: unknown): ViewConstraintAnswer => {
+const themeMustStand = (getStore: () => Store | null, _paneIds?: () => readonly string[], _zoneIds?: () => readonly string[], carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewConstraintAnswer => {
   const held = plain(context) ? context['value'] : undefined
   if (!plain(held)) {
-    return { message: 'the appearance record does not stand', repair: repairTheme(getStore) }
+    return { message: 'the appearance record does not stand', repair: repairTheme(getStore, carrierCheck) }
   }
   if (sameThemeValue(composeTheme(derivedTheme(held)), held)) return true
-  return { message: THEME_STALE_MESSAGE, repair: repairTheme(getStore) }
+  return { message: THEME_STALE_MESSAGE, repair: repairTheme(getStore, carrierCheck) }
 }
 
 /** **THE APPEARANCE FAMILY'S REPAIR: THE MECHANISM'S ANSWER FOR WHAT THE VALUE CARRIES, AS ONE WHOLE LEGAL VALUE** — and it
@@ -1321,10 +1341,10 @@ const themeMustStand = (getStore: () => Store | null) => (context: unknown): Vie
  *  the placeholder. **NO MEMBER IS JUDGED HERE**: the body cannot disagree with the pair above about what a legal value is,
  *  because both read the same derivation and the same composer, and the write goes through the module's ONE repair-write
  *  path (`writeWholeValue`), answering the credited arm through `repairAnswer` (`D-72`, `D-73`). */
-const repairTheme = (getStore: () => Store | null) => (context: unknown): ViewRepairAnswer => {
+const repairTheme = (getStore: () => Store | null, carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewRepairAnswer => {
   const held = plain(context) ? context['value'] : undefined
   const whole = composeTheme(derivedTheme(plain(held) ? held : {}))
-  return writeWholeValue(getStore)(context, VIEW_THEME_ADDRESS, THEME_TIER, whole)
+  return writeWholeValue(getStore, carrierCheck)(context, VIEW_THEME_ADDRESS, THEME_TIER, whole)
 }
 
 /** **ONE FAMILY'S ADDRESS AND TIER ARE SPELLED ONCE, IN ONE SPEC, AND BOTH PUBLICATIONS READ THAT ONE SPEC** (`D-292`):
@@ -1345,6 +1365,7 @@ export interface ViewPairedFamily {
     getStore: () => Store | null,
     paneIds: () => readonly string[],
     zoneIds: () => readonly string[],
+    carrierCheck?: ViewCarrierCheck,
   ) => (context: unknown) => ViewConstraintAnswer
 }
 
@@ -1388,6 +1409,7 @@ export interface ViewFamily {
     getStore: () => Store | null,
     paneIds?: () => readonly string[],
     zoneIds?: () => readonly string[],
+    carrierCheck?: ViewCarrierCheck,
   ): ViewConstraintDeclaration | null
 }
 
@@ -1411,8 +1433,9 @@ export function viewFamily(spec: ViewFamilySpec): ViewFamily {
       getStore: () => Store | null,
       paneIds: () => readonly string[] = () => DECLARED_PANE_IDS,
       zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS,
+      carrierCheck?: ViewCarrierCheck,
     ): ViewConstraintDeclaration {
-      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds) }
+      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck) }
     },
   }
 }
@@ -1468,12 +1491,21 @@ export const VIEW_FAMILIES: readonly ViewFamily[] = [
  *  declaration to publish. **THREE ROWS STAND, AND THE FOURTH LEFT WITH ITS FAMILY**, nothing having been re-ordered in
  *  its place (`D-142`); the root that family still publishes is the tuple's UNPAIRED member, and `viewDeclaredRoots()`
  *  alone answers it (`D-145`, `D-132`). */
+/** **THE FAMILY SUBSET IS AN ARGUMENT FROM `D-359`** (`D-358` shape A): the main boot passes nothing (all four), the
+ *  realm construction passes `[zones, theme, drag]` so its store adopts no `panes-must-stand` while `panes` still belongs
+ *  to main. `carrierCheck` is the injected class test: absent answers the browser-safe default, `main.ts` passes the tab
+ *  record's strict one. */
 export function viewConstraintDeclarations(
   getStore: () => Store | null,
   paneIds?: () => readonly string[],
   zoneIds?: () => readonly string[],
+  carrierCheck?: ViewCarrierCheck,
+  addresses?: readonly (readonly string[])[] 
 ): readonly ViewConstraintDeclaration[] {
-  return VIEW_FAMILIES.map((family) => family.declaration(getStore, paneIds, zoneIds)).filter(
+  const families = addresses === undefined
+    ? VIEW_FAMILIES
+    : VIEW_FAMILIES.filter((family) => addresses.some((address) => address.length === family.root.address.length && address.every((segment, index) => segment === family.root.address[index])))
+  return families.map((family) => family.declaration(getStore, paneIds, zoneIds, carrierCheck)).filter(
     (declaration): declaration is ViewConstraintDeclaration => declaration !== null,
   )
 }
@@ -1516,6 +1548,19 @@ export interface ViewDeclaredRoot {
 export function viewDeclaredRoots(): readonly ViewDeclaredRoot[] {
   return VIEW_FAMILIES.map((family) => family.root)
 }
+
+/** **THE THREE ROOTS THE REALM STORE OWNS IN STAGE 1** (`D-359`): `zones`, `theme` and `drag` — the tuple's projection
+ *  without `panes`, which stays in main until Stage 2. A projection, so no address or tier is re-spelled. */
+export function viewRealmDeclaredRoots(): readonly ViewDeclaredRoot[] {
+  return VIEW_FAMILIES.filter((family) => family.root.address !== VIEW_PANES_ADDRESS).map((family) => family.root)
+}
+
+/** The three addresses the realm construction declares and subscribes, in the tuple's order. */
+export const VIEW_REALM_ADDRESSES: readonly (readonly string[])[] = [
+  VIEW_ZONES_ADDRESS,
+  VIEW_THEME_ADDRESS,
+  VIEW_DRAG_ADDRESS,
+]
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE RECORD OVER THE CENTRAL INSTANCE
@@ -1613,7 +1658,7 @@ export interface ViewDelivery {
  *  the instance's life, which is the app's, so no second subscriber is possible and the starvation `D-71` measured has
  *  nothing to guard — while the SPELLING is unmoved, because the reason for a minted ordinal is `register`'s replacement
  *  and `unlisten`'s whole-withdrawal and neither stopped being true of the package (`D-71`). */
-export function createViewDelivery(sink: (address: readonly string[]) => void): ViewDelivery {
+export function createViewDelivery(sink: (address: readonly string[]) => void, addresses: readonly (readonly string[])[] = VIEW_DECLARED_ADDRESSES): ViewDelivery {
   // THE FAN-OUT'S OWN LIST: one entry per subscriber, appended and dropped locally, and never a store act (`D-71`).
   const handlers: (() => void)[] = []
   const notify = (address: readonly string[]): void => {
@@ -1627,7 +1672,7 @@ export function createViewDelivery(sink: (address: readonly string[]) => void): 
     }
     sink(address)
   }
-  const entries: ViewDeliveryEntry[] = VIEW_DECLARED_ADDRESSES.map((address) => ({
+  const entries: ViewDeliveryEntry[] = addresses.map((address) => ({
     address,
     handle: handleFor(address),
     listener: (delivered: readonly string[]): void => {

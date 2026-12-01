@@ -525,14 +525,19 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
  *  returned — `{status, kind, path, value}`, an `absent` arm or the closed ledger — because these rows assert the
  *  answer's own member set and not a member of it (`T-3`). `text` is the transport's bytes, carried into every
  *  message so a red names what was observed. */
+/** **THE MOVED ROOTS ARE THE REALM'S FROM STAGE 1** (`D-359`): `zones`, `theme` and `drag` left the profile, so a read or a
+ *  write at one names `host:'realm'`; `panes` and `tabs` stay the profile's. */
+const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
+  path[0] === 'zones' || path[0] === 'theme' || path[0] === 'drag' ? { host: 'realm' } : {}
+
 async function readAt(client: Client, path: Array<string | number>, tier?: Tier): Promise<CallAnswer> {
-  const args: Record<string, unknown> = { path: [...path] }
+  const args: Record<string, unknown> = { path: [...path], ...hostOf(path) }
   if (tier !== undefined) args['tier'] = tier
   return call(client, 'provident.data.read', args)
 }
 /** ONE `provident.data.write` at a caller-chosen tier. */
 async function writeAt(client: Client, path: Array<string | number>, tier: Tier, value: unknown): Promise<CallAnswer> {
-  return call(client, 'provident.data.write', { path: [...path], tier, value })
+  return call(client, 'provident.data.write', { path: [...path], tier, value, ...hostOf(path) })
 }
 
 // ---- the profile file, as the store wrote it --------------------------------
@@ -1310,6 +1315,6 @@ describe('tier-readout — `data.read` answers each node\'s own `_tier` (D-133, 
           `'${String(tabsTier)}' and ['${ZONES}'] at '${String(zonesTier)}' — so the readout is not one tier repeated and a ` +
           `caller needs no second read to learn a family's tier. tabs: ${trunc(tabs.text, 260)}; zones: ${trunc(zones.text, 260)}`,
       ).toBe(false)
-    })
+    }, { driver: true })
   }, ROW_MS)
 })

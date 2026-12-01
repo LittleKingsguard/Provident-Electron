@@ -1573,6 +1573,9 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // A later unit's declared artifact, excluded BY NAME as `view-client.ts` above; the DENIED predicate and the
   // `src/renderer/**` positive control are untouched.
   'src/renderer/realm-data.ts', // `strata/decisions.md` D-357 — the realm data arm
+  'src/renderer/realm-view.ts', // `strata/decisions.md` D-359 — the realm's three-family view record
+  'src/shared/title-bar.ts', // `D-359` — the native title bar's shared pair (the renderer's theme push)
+  'src/shared/data-channels.ts', // `D-355`/`D-359` — the realm pair and the view pair's names
   'src/main/view-record/index.ts', // `strata/decisions.md` D-87/D-89 — the crossing's two declarations, the same sibling's
   // **ADDED 2026-11-28 (THE `F-9(b)` REPAIR, `S-26`/`D-326`)**: the `modularity` unit's module census seed — a seeded row
   // must carry its manifest's `capabilities`, found at `S-26`'s first boot. A later unit's declared artifact, excluded BY

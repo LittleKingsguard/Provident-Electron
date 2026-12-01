@@ -651,14 +651,20 @@ const TIER_TOKENS = ['file', 'mem', 'temp'] as const
 type Tier = (typeof TIER_TOKENS)[number]
 /** ONE `provident.data.read` at one address: the WHOLE surface answer is returned — `{status, kind, path, value}`, an
  *  `absent` arm or the closed ledger — because the rows assert the answer's own members and never a member of it. */
+/** **THE MOVED ROOTS ARE THE REALM'S FROM STAGE 1** (`D-359`): `zones`, `theme` and `drag` left the profile, so a row that
+ *  writes or reads one names `host:'realm'`; `panes` and `tabs` stay the profile's. */
+const MOVED_ROOTS = new Set(['zones', 'theme', 'drag'])
+const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
+  MOVED_ROOTS.has(String(path[0])) ? { host: 'realm' } : {}
+
 async function readAt(client: Client, path: string[], tier?: Tier): Promise<CallAnswer> {
-  const args: Record<string, unknown> = { path: [...path] }
+  const args: Record<string, unknown> = { path: [...path], ...hostOf(path) }
   if (tier !== undefined) args['tier'] = tier
   return call(client, 'provident.data.read', args)
 }
 /** ONE `provident.data.write` at a caller-chosen tier. */
 async function writeAt(client: Client, path: string[], tier: Tier, value: unknown): Promise<CallAnswer> {
-  return call(client, 'provident.data.write', { path: [...path], tier, value })
+  return call(client, 'provident.data.write', { path: [...path], tier, value, ...hostOf(path) })
 }
 
 // ---- the app's own rendered surface -----------------------------------------

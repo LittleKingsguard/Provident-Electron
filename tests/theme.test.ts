@@ -1196,6 +1196,13 @@ describe('§3.5 X-1 / X-2 / X-4 / X-5 + §3.4 R-9 / R-3(config) / R-6(no-importe
       // row's closed-vocabulary INTENT is unchanged: the exemption stays PATHS BY NAME, and every other `src/**` file is
       // still swept in both vocabularies with the same positive controls.
       'src/modules/demo/index.ts',
+      // **`D-359` — THE SHARED TITLE-BAR PAIR AND THE REALM VIEW/DATA MODULES**: the renderer owns the theme, so the
+      // native pair's mapping is shared (not the mechanism), the realm view record names the three families, and the
+      // realm data arm's comment names the family. Four paths, each measured to carry the vocabulary it is exempted for.
+      'src/shared/title-bar.ts',
+      'src/renderer/realm-view.ts',
+      'src/renderer/realm-data.ts',
+      'src/shared/data-channels.ts',
     ]
     const X5_EXEMPT_PATHS = X5_NAME_EXEMPT_PATHS
     // A SET CLAIM: a duplicate path inflates the exemption without widening it.

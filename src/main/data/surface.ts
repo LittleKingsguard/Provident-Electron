@@ -220,11 +220,20 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
   const window = once(() => createJournal(options.journalLength))
   const declared = once(() => declaredRootTable(options.declaredRoots))
   const readOnly = options.readOnly === true
+  const writableRoots = options.writableRoots === undefined ? null : new Set(options.writableRoots)
 
   /** The realm arm's one mutating refusal (`D-355`, Stage 0): the renderer's records are the renderer's, and an agent
    *  write to them is a later ruling. It answers before the reading and before any byte. */
   function readOnlyLedger(): DataLedger {
     return { status: 'refused', reason: 'read-only', message: sentence('read-only') }
+  }
+
+  /** **THE ROOT WHITELIST OF THE REALM ARM** (`D-359`): a write or a delete at a first segment outside the roots the realm
+   *  owns answers `read-only` before the reading and before any byte. Absent means no restriction. */
+  function writableAt(path: DataPath): boolean {
+    if (writableRoots === null) return true
+    const root = path.length > 0 ? path[0] : undefined
+    return typeof root === 'string' && writableRoots.has(root)
   }
 
   function read(args: unknown): DataReadAnswer {
@@ -267,8 +276,8 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
     try {
       const parsed = parseWrite(args)
       if (!parsed.ok) return parsed.ledger
-      if (readOnly) return readOnlyLedger()
       const { path, value, tier } = parsed.value
+      if (readOnly || !writableAt(path)) return readOnlyLedger()
       // THE DECLARED ROOT IS THE CROSSING'S, AHEAD OF THE READING AND OF ANY BYTE (`D-101`).
       const disagreement = declaredTierLedger(declared(), path, tier, 'write')
       if (disagreement !== null) return disagreement
@@ -306,8 +315,8 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
     try {
       const parsed = parseDelete(args)
       if (!parsed.ok) return parsed.ledger
-      if (readOnly) return readOnlyLedger()
       const { path, tier } = parsed.value
+      if (readOnly || !writableAt(path)) return readOnlyLedger()
       // A DELETE OF A DECLARED ROOT IS THE SAME CROSSING (`D-101`): the tier is the family's, and a delete that
       // named another one would report `removed:false` over a row that stands — the second half of the defect.
       const disagreement = declaredTierLedger(declared(), path, tier, 'delete')

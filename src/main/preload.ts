@@ -27,9 +27,17 @@ import {
   IPC_REALM_DATA_REPLY,
   IPC_REALM_IMAGE_READ,
   IPC_REALM_IMAGE_SAVE,
+  IPC_REALM_OVERLAY,
+  IPC_REALM_VIEW_REQUEST,
+  IPC_REALM_VIEW_REPLY,
+  IPC_REALM_VIEW_CHANGED,
+  IPC_REALM_ARMED,
   type RealmDataReply,
   type RealmDataRequest,
   type RealmImageAnswer,
+  type RealmOverlayPair,
+  type RealmViewReply,
+  type RealmViewRequest,
 } from '../shared/data-channels.js'
 // PAR-13 — the two closed state tokens, imported TYPE-ONLY from the gate module that owns them
 // (erased at build; no runtime coupling). The WIDENING is an intersection at the declaration
@@ -159,6 +167,17 @@ export interface ProvidentBridge {
     saveImage(image: string): Promise<RealmImageAnswer>
     onDataRequest(handler: (request: RealmDataRequest) => void): () => void
     sendDataReply(reply: RealmDataReply): void
+    /** **THE NATIVE TITLE BAR'S PAIR** (`D-354` §2c, `D-359`): the renderer owns the theme, so it pushes the resolved
+     *  `{color, symbolColor}`; a missing member is a value and main never throws. */
+    setOverlay(pair: RealmOverlayPair): Promise<unknown>
+    /** **THE VIEW COMMITS' PAIR** (`D-359`): main forwards the bridge's `view.commitZones`/`commitTheme`/`commitDrag`/
+     *  `clearDrag` here, the renderer answers from the realm record, and the preload's `view` member is unchanged. */
+    onViewRequest(handler: (request: RealmViewRequest) => void): () => void
+    sendViewReply(reply: RealmViewReply): void
+    /** A realm view-root delivery, re-broadcast by main on the existing `view.onChanged` channel. */
+    notifyViewChanged(): void
+    /** The realm data/view arms are registered: a main→renderer realm request has a host from here. */
+    notifyArmed(): void
   },
   /** **THE MENUS ROUTE'S ONE MEMBER — THE TENTH** (`D-181`, `D-196`; `docs/L2/app-shell/interface.md` §5): the realm hands a
    *  role name, and `main`'s ONE handler answers `{status:'admitted', role}` ONLY after that role's operation ran, or a
@@ -476,6 +495,27 @@ const bridge: ProvidentBridge = {
     },
     sendDataReply(reply: RealmDataReply): void {
       ipcRenderer.send(IPC_REALM_DATA_REPLY, reply)
+    },
+    setOverlay(pair: RealmOverlayPair): Promise<unknown> {
+      return ipcRenderer.invoke(IPC_REALM_OVERLAY, pair)
+    },
+    onViewRequest(handler: (request: RealmViewRequest) => void): () => void {
+      const listener = (_event: unknown, request: RealmViewRequest): void => {
+        handler(request)
+      }
+      ipcRenderer.on(IPC_REALM_VIEW_REQUEST, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC_REALM_VIEW_REQUEST, listener)
+      }
+    },
+    sendViewReply(reply: RealmViewReply): void {
+      ipcRenderer.send(IPC_REALM_VIEW_REPLY, reply)
+    },
+    notifyViewChanged(): void {
+      ipcRenderer.send(IPC_REALM_VIEW_CHANGED)
+    },
+    notifyArmed(): void {
+      ipcRenderer.send(IPC_REALM_ARMED)
     },
   },
   // THE MENUS ROUTE'S ONE ARM (`D-181`, `D-196`): the role name crosses the ONE channel and the answer is `main`'s total

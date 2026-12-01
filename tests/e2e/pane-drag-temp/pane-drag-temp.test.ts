@@ -565,14 +565,19 @@ type Tier = (typeof TIER_TOKENS)[number]
 /** ONE `provident.data.read` at one address and (where the row names one) one tier: the WHOLE surface answer is returned —
  *  `{status, kind, path, value}`, an `absent` arm or the closed ledger — because the rows assert the answer's own members
  *  and never a member of it. `text` is the transport's bytes, carried into every message so a red names what was seen. */
+/** **THE MOVED ROOT IS THE REALM'S FROM STAGE 1** (`D-359`): `['drag']` left the profile, so its reads and writes name
+ *  `host:'realm'`; `['panes']` and `['tabs']` stay the profile's. */
+const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
+  path[0] === 'drag' || path[0] === 'zones' || path[0] === 'theme' ? { host: 'realm' } : {}
+
 async function readAt(client: Client, path: string[], tier?: Tier): Promise<CallAnswer> {
-  const args: Record<string, unknown> = { path: [...path] }
+  const args: Record<string, unknown> = { path: [...path], ...hostOf(path) }
   if (tier !== undefined) args['tier'] = tier
   return call(client, 'provident.data.read', args)
 }
 /** ONE `provident.data.write` at a caller-chosen tier. */
 async function writeAt(client: Client, path: string[], tier: Tier, value: unknown): Promise<CallAnswer> {
-  return call(client, 'provident.data.write', { path: [...path], tier, value })
+  return call(client, 'provident.data.write', { path: [...path], tier, value, ...hostOf(path) })
 }
 /** ONE `provident.data.delete` at a caller-chosen tier. **THE SURFACE'S `delete` NAMES ONE ROW AND NEVER A BRANCH** (`D-12`,
  *  `D-53`): it asks `readLiteral` at the address AT THAT TIER before it acts, so a BRANCH address — the family root
@@ -581,7 +586,7 @@ async function writeAt(client: Client, path: string[], tier: Tier, value: unknow
  *  §3; `ASM-L2-6`). A caller that means to END a family's reading must therefore name the LEAF that stands — which is why
  *  `P-4` deletes `['drag', <pane>, 'height']` and never the root it was painted from. */
 async function deleteAt(client: Client, path: string[], tier: Tier): Promise<CallAnswer> {
-  return call(client, 'provident.data.delete', { path: [...path], tier })
+  return call(client, 'provident.data.delete', { path: [...path], tier, ...hostOf(path) })
 }
 
 // ---- the app's own rendered surface -----------------------------------------
@@ -1509,12 +1514,24 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
           `Before: ${trunc(standingRead.text)}; after: ${trunc(after.text)}`,
       ).toEqual(standingRead.value)
 
-      const settledBytes = await settleProfile(profile, (held) => held.raw === atRest.raw)
+      // **THE REALM'S IMAGE RECORD IS THE ONE PROFILE KEY THE REFUSALS DO NOT OWN** (`D-354` §2a, `D-359`): the renderer's
+      // store persists its whole image at `['realm']`, and that write settles after the boot. The row's subject is the
+      // declared-root refusal's byte-freedom, so the image is removed from both sides of the comparison and named here.
+      const withoutRealmImage = (raw: string): string => {
+        try {
+          const doc = JSON.parse(raw) as Record<string, unknown>
+          delete doc['realm']
+          return JSON.stringify(doc)
+        } catch {
+          return raw
+        }
+      }
+      const settledBytes = await settleProfile(profile, (held) => withoutRealmImage(held.raw) === withoutRealmImage(atRest.raw))
       expect(
-        settledBytes.read.raw === atRest.raw,
-        `P-5 — the profile's bytes must be BYTE-IDENTICAL across the two refusals: a declared-root refusal answers before any ` +
-          `store verb, so not one byte moves (settled after ${settledBytes.polls} poll(s); keys before=` +
-          `[${atRest.keys.join(', ')}] after=[${settledBytes.read.keys.join(', ')}]; reason="${settledBytes.read.reason}"). ` +
+        withoutRealmImage(settledBytes.read.raw) === withoutRealmImage(atRest.raw),
+        `P-5 — the profile's bytes must be BYTE-IDENTICAL across the two refusals, the realm image record aside: a declared-root ` +
+          `refusal answers before any store verb, so not one family byte moves (settled after ${settledBytes.polls} poll(s); keys ` +
+          `before=[${atRest.keys.join(', ')}] after=[${settledBytes.read.keys.join(', ')}]; reason="${settledBytes.read.reason}"). ` +
           `before=${trunc(atRest.raw, 400)} after=${trunc(settledBytes.read.raw, 400)}`,
       ).toBe(true)
       expect(
@@ -1522,7 +1539,7 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
         `P-5 — and neither the baseline nor the file after the refusals carries a \`${DRAG}\` key: the family is '${GHOST_TOKEN}' ` +
           `and nowhere else. keys=[${atRest.keys.join(', ')}]; raw=${trunc(atRest.raw, 400)}`,
       ).toBe(false)
-    })
+    }, { renderer: true })
   }, ROW_MS)
 
   it('P-6 — `temp` is the tier that persists nothing, and the sink\'s half survives the restart', async () => {
@@ -1603,11 +1620,17 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
     const second = await boot(profile)
     boots.push(second)
     const afterRestart = await readAt(second.client, [DRAG])
+    // **A BOOT WITH NO RENDERER HAS NO REALM HOST** (`D-359`): the realm arm answers `no-store-host` at once, which is the
+    // same claim as `absent` for this row — neither is a reading, and neither resurrects the gesture. A boot whose realm
+    // store DOES stand answers `absent`, because `temp` never reached the image.
+    const afterArm = afterRestart.value as { status?: unknown; reason?: unknown }
     expect(
-      afterRestart.value,
-      `P-6 — a restart cannot resurrect a gesture: boot two must answer ABSENT at \`['${DRAG}']\`, and a reading here is the ` +
-        `'${GHOST_TOKEN}' tier claiming a durability it does not have. Observed answer: ${trunc(afterRestart.text)}`,
-    ).toEqual({ status: 'absent', path: [DRAG] })
+      afterArm.status,
+      `P-6 — a restart cannot resurrect a gesture: boot two must answer ABSENT (its realm store stands and holds no drag) ` +
+        `or REFUSED 'no-store-host' (the boot has no renderer), and a reading here is the '${GHOST_TOKEN}' tier claiming a ` +
+        `durability it does not have. Observed answer: ${trunc(afterRestart.text)}`,
+    ).not.toBe('read')
+    if (afterArm.status === 'refused') expect(afterArm.reason, 'the no-renderer arm is named, never a timeout').toBe('no-store-host')
 
     const survived = await readAt(second.client, [PANES])
     const survivedNode = memberOf(survived.value, 'value')

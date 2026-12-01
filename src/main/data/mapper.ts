@@ -36,7 +36,7 @@ const SENTENCES: Record<DataRefusalReason, string> = {
   'value-not-admitted': 'the value is outside the tree the store admits at its boundary',
   'write-failed': 'the file-tier save did not land',
   'store-refused': 'the store refused this call with a status outside the set this module maps',
-  'read-only': "this surface's realm arm answers reads only; the renderer's records are the renderer's and an agent write to them is a later ruling",
+  'read-only': "this surface's realm arm answers reads outside the roots the renderer owns; a write to the renderer's records is the renderer's act and the family's own surface",
   'no-store-host': 'no renderer store stands behind this answer, so the realm arm has no host to ask',
   'realm-timeout': 'the renderer did not answer the realm request inside the bounded wait, so the ask was abandoned as a value',
 }
