@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 66
+// @source-count 67
 // @body-sha256 7cc2af456a397159434776df6bb4cd15b4b188d6087b77b416a74cc0b45d7fc2
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -40,25 +40,26 @@
 // @source 208bb66e902bd24040ff3b80dec1604d280047ae0f9446cfe006a0577221bde0 node_modules/provident-ssr/dist/core/errors.js
 // @source da5227768bf8e479b665f7dae404cdfb5826d3ff79e73538d32bcca8036ea81c node_modules/provident-ssr/dist/core/events.js
 // @source 1ffd59d7b4b8e6c23215eeaf63c1289e4081c70a982c46b6fb73a6c1990c46dc node_modules/provident-ssr/dist/core/handlers.js
-// @source 1bebb4158fd7877f251614b4479ceea93e368cb4bc9c03a37347792bb5b95b25 node_modules/provident-ssr/dist/core/legacy-handlers.js
+// @source e0a6c30fe69fee14c2115c7d0bc5ded4135e85268c8d8e024449182ec752d417 node_modules/provident-ssr/dist/core/legacy-handlers.js
 // @source 124948e95a6564037fd42b2877baf6e57a3fac621a7e8c2b82358153e99a5bac node_modules/provident-ssr/dist/core/link.js
-// @source eb44c2baca08546f8ff893b6b6d7806458d6b9d01f53b8ba1a6f841bcdd22e8d node_modules/provident-ssr/dist/core/node.js
+// @source efc0020a8c25b21cba5c63f12662bcdc9f7319799c346009bb83886b254599cc node_modules/provident-ssr/dist/core/node.js
 // @source cb7b570ccea313deddd13ee6a55a748a0f5a28031dc0e045729e62538b4ec076 node_modules/provident-ssr/dist/core/ops.js
 // @source 1460ed89d1e616eb83a6ce87d1088a2dd2dbee5d180ab591061893d9bfe2467c node_modules/provident-ssr/dist/core/payload.js
 // @source 62a44a3d7cf59c75281263670a112d8654cc8ae2ff1c89ec6e668d4f850ea384 node_modules/provident-ssr/dist/core/registry.js
-// @source 963a331c965e94bbc26f8bde7c52d0f67466bf845564b06300e68ca31ae58c1a node_modules/provident-ssr/dist/core/render-helpers.js
+// @source ebdcec97c50ed865b1fcf8d4443295b9dd94592dbe617eceb3aaa7cb28d351ba node_modules/provident-ssr/dist/core/render-helpers.js
 // @source e8de0718c7135710682eca323fa829b1e80f21143d088b3c844e349dbf17d5e1 node_modules/provident-ssr/dist/core/render.js
 // @source 5ffebbd57730b298d1c9bdea7d2a73b89198b0e172aa48bf79e09b4d1bd690f6 node_modules/provident-ssr/dist/core/resolve.js
 // @source 59eddb0e1dafd5c6f418c03f804d7aa5d59aef569ef39ee3e83b37587f590810 node_modules/provident-ssr/dist/core/serialize.js
+// @source 768fa8bc800fe3c1ceb7a48601cadada3dfd40869e8a647ab7456350648d6814 node_modules/provident-ssr/dist/core/style.js
 // @source 4f9e3dacad74b5c1b79ea56e19ba80fbd5c09a30567d085828845da90682c6e1 node_modules/provident-ssr/dist/core/supervisor.js
-// @source 24099326489f88d46e1a6c3073750e8ea2b15c4160d151e0953aef6c0805e93a node_modules/provident-ssr/dist/core/translate.js
+// @source 4665dd28d7ed73d734b5d647736e3046e5570d7f998f11016a90c874efeea314 node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source 1c88dd0840c9e019350743a93e13da1d1ef1d30d33e661195ad6175534d7a663 package.json
+// @source 70018051fffb6f55d22356ba0c1a24ffadb1104bdfb4861e602c04f2c8cf1cd6 package.json
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
-// @source 130bbc9378f3a15f842fa00bca48fe0d7ddd84ef8f87d1b194b1897795965026 src/renderer/renderer.ts
+// @source 676b609660a342d421a6a8c7d5f8c6c1aea3a7e4848e46c16204502461bd0112 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source b1cf26873c2424ff1363978d0f8e066a7e2578fc03ee1a4b177034ad88d03561 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts

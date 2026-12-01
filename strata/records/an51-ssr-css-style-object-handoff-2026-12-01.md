@@ -1,8 +1,42 @@
 # `AN-51` — a managed `css.style` write takes an object and writes an EMPTY attribute, while an authored object serialises
 
 - **To:** `provident-ssr` (owner) · **Version read:** 0.6.1 (lock 0.6.1)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-12-01 · **Status:** OPEN — a **behaviour defect** with a declared workaround, and two candidate fixes in §6
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-12-01 · **Status:** **ANSWERED at `0.6.2`** (`D-353`; the package's `docs/specs/an51-css-style-object-review.md`) — **shape `(d)`: ONE total normaliser at the css STATE boundary**, not at a route, an adapter or a refusal; the report's own diagnosis and all three of its candidates were **corrected** by the owner's gate review (see the answer below)
 - **Authority in this tree:** `D-203` (this host's own measurement, taken in a real Electron DOM against the app's `Runtime`), `AN-51` (`strata/records/modularity-cleanup.md`), the downstream replica's `D-19` (`/home/rarasey/Projects/Provident-Demo/DEFECTS.md`), `D-5` (a package finding is recorded, never patched)
+
+## ANSWER (2026-12-01, `0.6.2`) — `(d)`: normalise at the css STATE boundary, and NONE of this report's three shapes
+
+**THE CHOICE.** The owner's gate review confirmed the defect by measurement and **reshaped the fix**: the normaliser lives at
+the css **state** boundary — `Node.compileLocal`'s css merge, the sole writer of `pass1` — through one total helper in a new
+leaf (`src/core/style.ts`), so **every** writer is covered (the constructor seed, `addLayer`, `applySlice`, `layer-apply`,
+the registration seams). Five emit-side payload fallbacks are normalised through the same helper, and the legacy bridge's
+**two pre-serialisers are deleted**. `node.css.style` (hence `CompiledState.css.style`) is now always CSS text or absent; a
+string is returned unchanged; an unrepresentable value (null, an array, a function, a nested object, a throwing getter)
+lands `''` with **one named `css-style-value-invalid` warn**, never a throw. **The slice LAYER may still hold the raw
+object** — a declared layer/state split, not an oversight.
+
+**THIS REPORT WAS WRONG IN THREE PLACES, AND THE OWNER'S REVIEW NAMES EACH.** (i) **The scope.** It framed the disagreement
+as "the managed route vs the document route"; the class is **every** writer meeting the state merge, and the document
+route's `cssValue` was one early pre-serialiser (deleted), not the model to copy. (ii) **The candidates.** `(a)` serialise
+in `applySlice` fixes one route; `(b)` serialise in the adapter **violates the adapter contract** (`docs/specs/adapters.md`:
+the adapter is a pure consumer and JSON-bakes a raw object as a CONTRACT VIOLATION); `(c)` refusing the object fails the
+acceptance bar this report itself set — the object must land. (iii) **The diagnosis.** "The adapter turns an object into
+JSON in `cssText`" is the observable; the cause is that nothing normalised the state before the adapter read it.
+
+**THE ACCEPTANCE, MET.** The bar carried in §6 was right: an object write through the managed route and the same object
+authored in a document produce the same attribute and the same computed style; a string is byte-identical on both; SSR
+carries the declarations; an invalid value is a value naming its subject, never a silent `applied`. The owner's red set
+(`tests/unit/css-style-boundary.test.ts`, `R1`…`R17`, 25 cases) pins it, and **this tree re-measured it at `0.6.2`**:
+`tests/integration/producing-runtime/css-style-boundary.test.ts` drives the real `Runtime` over the shim — an object write
+answers `applied`, `nodeState`'s `css.style` is `'display: none; height: 40px;'`, and `renderedHtml()` carries the
+declarations; a string is byte-identical.
+
+**WHAT CHANGED HERE.** The pin moves to `^0.6.2` (a literal move the caret already admitted) with its carriers. **The
+host's `D-203` workaround is unchanged** — every paint still writes CSS text, which is lawful under every answer — and
+the guide now says either spelling lands; the legacy reverse export can still carry the slice layer's raw object (the
+declared split), so nothing here reads a reversed document as graph text (`D-317`).
+
+**THE ROW IS CLOSED.** `AN-51` → **ANSWERED at `0.6.2`**.
 
 ## 1. The need
 

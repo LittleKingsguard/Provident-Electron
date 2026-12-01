@@ -72,7 +72,7 @@ declared tool the entry did not register is `declaration-overstated`, a registra
 - **Never keep a second record or a second store**: the store is the app's one instance (one per host), and the client
   half's `store` is the realm's.
 - **Never compose a URL at a service call** — see §5.
-- **Never hand a managed `css.style` write an OBJECT** (`D-203`, upstream `AN-51`): an object answers `applied` and writes an EMPTY attribute; write CSS TEXT (`'display: block'`). An object in an authored document serialises correctly — the two routes disagree today, and the text spelling is lawful under every candidate fix.
+- **`css.style` takes CSS TEXT or an OBJECT, and since `0.6.2` both land** (`AN-51` answered): the object used to answer `applied` and write an EMPTY attribute (`D-203`); the engine now serialises it at the css state boundary, so `{ display: 'block' }` and `'display: block'` reach the same attribute — a string is byte-identical and is what this app's paints write.
 
 ## 5. A declared service — connecting to an external app
 

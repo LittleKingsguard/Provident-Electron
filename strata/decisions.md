@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-352","why":"D-326\u2026D-352: D-352 retires hooks/transforms and makes the census seed forward-only by version"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-353","why":"D-326\u2026D-353: D-353 records 0.6.2 answering AN-51 as (d) at the state boundary, and the correction of our own diagnosis"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7003,3 +7003,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **AND `D-326`'S *"IDEMPOTENT BY NAME"* IS SUPERSEDED BY A FORWARD-ONLY RULE.** An artifact that equals a standing row's version is skipped; an artifact whose version is **NEWER** replaces the row in place (`updated`, named in the boot's log); an artifact **older** than the standing row is skipped — an operator's newer install is theirs and the seed cannot downgrade it; and a **disabled** row is never touched, whatever its artifact says. The version is the change detector (a hash would need a second spelling of "changed"); a source edit without a version bump is not a shipped change, and `D-326`'s own clause (*"a module the operator … updated survives a restart"*) is preserved in the forward-only shape. `isNewerVersion` is the resolver's one comparison, exported rather than re-spelled.
 
 **WHAT THIS DOES NOT TOUCH.** The census's authority after first boot (the operator's), the `disabled`/`quarantined` semantics, the artifact reader and its order, the build (`dist/modules/*.json`), and every module's manifest. **The rows**: `M-26-SEED(i)`, `(i-a)`, `(i-b)` and the module-tools manifest row; the seed's own docblock and the menus design's seed bullet say the new rule in their own words.
+
+## D-353 — `0.6.2` ANSWERS `AN-51` AS `(d)`: `css.style` IS NORMALISED AT THE CSS STATE BOUNDARY, AND THIS UNIT'S DIAGNOSIS WAS CORRECTED
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the upstream `provident-ssr` `0.6.2` patch answering this unit's `AN-51` filing (the package's `docs/specs/an51-css-style-object-review.md`), adopted on the user's report *"provident-ssr 0.6.2 is published with upstream fix"*.
+
+**THE ANSWER IS `(d)`, AND NONE OF THIS UNIT'S THREE CANDIDATES.** The owner's gate review confirmed the defect by measurement and reshaped the fix: the normaliser lives at the css **state** boundary — `Node.compileLocal`'s css merge, the sole writer of `pass1` — through one total helper in a new leaf (`src/core/style.ts`), so **every** writer is covered (the constructor seed, `addLayer`, `applySlice`, `layer-apply`, the registration seams). Five emit-side payload fallbacks normalise through the same helper, the legacy bridge's **two pre-serialisers are deleted**, an unrepresentable value lands `''` with **one named `css-style-value-invalid` warn** and never a throw, and **the slice LAYER may still hold the raw object** while `node.css` is text — a declared layer/state split.
+
+**THE CORRECTION, KEPT BECAUSE IT IS THE RECORD.** The filing framed the disagreement as "the managed route vs the document route", and its candidates were wrong: **`(a)`** serialising in `applySlice` fixes one route; **`(b)`** serialising in the adapter **violates the adapter's pure-consumer contract** (`docs/specs/adapters.md`: an adapter JSON-bakes a raw object as a CONTRACT VIOLATION and never normalises); **`(c)`** refusing the object fails the acceptance bar the filing itself set — the object must LAND. **The accepted shape fixes the CLASS, not the reported instance**, and that is the lesson this row keeps: a two-route diagnosis was a symptom, not the defect.
+
+**THE ADOPTION.** `provident-ssr` moves `^0.6.1` → **`^0.6.2`** (lock `0.6.2`) with its carriers: `package.json`/lock, `R-14`'s title/states/literals, `strata/brief.md` §2, and the demo bundle. **A LITERAL MOVE**: a `^0.x.y` caret pins the MINOR and lets the PATCH move, so the standing `^0.6.1` already admitted `0.6.2`.
+
+**AND THIS TREE RE-MEASURED IT.** `tests/integration/producing-runtime/css-style-boundary.test.ts` drives the real `Runtime` over the DOM shim: an object write answers `applied`, `nodeState`'s `css.style` is `'display: none; height: 40px;'`, `renderedHtml()` carries the declarations, and a string is byte-identical. **The host's `D-203` workaround is unchanged and still lawful** — every paint writes CSS text — and the guide now says either spelling lands. The legacy reverse export can still carry the slice layer's raw object, so nothing here reads a reversed document as graph text (`D-317`).
+
+**THE ROW CLOSES.** `AN-51` → **ANSWERED at `0.6.2`**; no upstream ask of this unit stands.

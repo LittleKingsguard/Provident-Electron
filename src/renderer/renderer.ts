@@ -261,7 +261,9 @@ export interface TabsPageRuntime {
  *  own `Runtime`, an OBJECT on `css.style` answers `applied` and writes **NOTHING** — the `style` attribute ends up
  *  EMPTY and the computed style does not move — while CSS text in the same slot lands. So the object spelling made this
  *  drive a write that reported success and showed nothing, in every terminal this app has ever hidden. **THE ENGINE'S
- *  OBJECT HANDLING STAYS UPSTREAM-OWNED** (`D-5`): the spelling changes here, the mechanism does not. */
+ *  OBJECT HANDLING STAYS UPSTREAM-OWNED** (`D-5`): the spelling changes here, the mechanism does not. **AND `0.6.2`
+ *  ANSWERS IT** (`AN-51`, `D-353`): the engine normalises `css.style` at the css state boundary, so the object spelling
+ *  now lands too — this file KEEPS the text spelling, which is byte-identical and needs no change. */
 function drivePageDisplay(runtime: TabsPageRuntime | null, nodeId: string, shown: boolean): string | null {
   if (runtime === null) return null
   try {
