@@ -2,6 +2,8 @@
 // (`docs/L3/module-channel/design.md` §4–§6). The channel is the writer (`D-311`), so the receipt is the channel's
 // and the entries are composed from it — never from a capture beside it. Data only reaches the transport; this file
 // invokes no graph, pane or template (`C-10`).
+import type { WriteRecord } from 'provident-storeroom'
+
 import type { Activation, StoreSurface } from '../../shared/module-contract.js'
 import type { ChannelEntry, ChannelMessage, ChannelTransportMain } from '../../shared/module-channels.js'
 
@@ -41,15 +43,21 @@ function portable(value: unknown, seen = new WeakSet<object>()): boolean {
   return true
 }
 
-/** The store's `returnedValues`/`bodyFailures` are non-enumerable own getters over a map keyed by the handle; a
- *  `delete`'s receipt carries the pair under `record.commit`, so the read is the same read at three declared sites. */
-function readMap(receipt: unknown, name: string, handle: string): { found: boolean; value?: unknown } {
+/** **THE TWO SETTLED MAPS ARE THE PACKAGE'S TYPED MEMBERS SINCE `2.2.0`** (`D-349`, `AN-49` answered): `returnedValues`
+ *  and `bodyFailures` are `readonly` members of `WriteRecord`, not prose, so this reader narrows through the package's OWN
+ *  declaration (`Pick<WriteRecord, …>`) and a rename or a shape move reds at `typecheck` instead of drifting silently.
+ *  They are non-enumerable own getters over a map keyed by the handle, and a `delete`'s receipt carries the pair under
+ *  `record.commit`, so the read is the same read at three declared sites. */
+type SettledMember = 'returnedValues' | 'bodyFailures'
+type SettledCarrier = Partial<Pick<WriteRecord, SettledMember>>
+
+function readMap(receipt: unknown, name: SettledMember, handle: string): { found: boolean; value?: unknown } {
   const candidates: unknown[] = [receipt]
   const record = (receipt as Record<string, unknown> | null)?.['record']
   if (record !== null && typeof record === 'object') candidates.push((record as Record<string, unknown>)['commit'])
   candidates.push((receipt as Record<string, unknown> | null)?.['commit'])
   for (const candidate of candidates) {
-    const held = (candidate as Record<string, unknown> | null)?.[name]
+    const held = (candidate as SettledCarrier | null)?.[name]
     if (held instanceof Map) {
       if (held.has(handle)) return { found: true, value: held.get(handle) }
       continue

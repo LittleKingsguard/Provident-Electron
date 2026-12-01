@@ -434,7 +434,11 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     const importers = mentions.filter((file) => valueImport(readFileSync(file, 'utf8'))).map(rel).sort()
     const typeOnly = mentions.filter((file) => !valueImport(readFileSync(file, 'utf8'))).map(rel).sort()
     expect(importers, 'L1 §5 S-9 — the package is imported FOR VALUE in exactly the seam, the operator-settings instance and (D-63) the tab record\'s own instance').toEqual(['main/operator-settings/index.ts', 'main/storeroom.ts', 'main/tabs-record/index.ts'])
-    expect(typeOnly, 'and the modularity contract\'s `StoreSurface` and the activation\'s `Address`/`Listener` are TYPE-ONLY imports — they construct nothing and open no crossing (D-312)').toEqual(['main/modules/activation.ts', 'shared/module-contract.ts'])
+    // **AND THE TYPE-ONLY SET GAINS ONE SITE WITH `2.2.0`** (`D-349`, `AN-49` answered): `main/module-channel/writer.ts`
+    // imports `WriteRecord` so `readMap` can narrow through the package's OWN declaration instead of a hand-spelled shape.
+    // It constructs nothing, opens no crossing, and the VALUE census above is unmoved — which is the claim this row makes;
+    // the type list is enumerated so a new position is NAMED rather than discovered.
+    expect(typeOnly, 'and the modularity contract\'s `StoreSurface`, the activation\'s `Address`/`Listener` and the channel\'s `WriteRecord` are TYPE-ONLY imports — they construct nothing and open no crossing (D-312, D-349)').toEqual(['main/module-channel/writer.ts', 'main/modules/activation.ts', 'shared/module-contract.ts'])
     expect(importers.filter((file) => file.startsWith('main/data/')), 'and nowhere under src/main/data/: this module reaches the store through the seam').toEqual([])
     expect(walk(join(SRC, 'main', 'data')).filter((file) => readFileSync(file, 'utf8').includes('provident-storeroom')).map(rel), 'no file of this module spells the package at all').toEqual([])
     // THE CONSTRUCTION CENSUS (D-80). Reaching the package through the seam was never the whole of it: the surface

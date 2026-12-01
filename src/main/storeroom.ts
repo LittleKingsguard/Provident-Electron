@@ -70,7 +70,7 @@
 // declared one — **and its MEMBER half is the GATING one**, `tests/storeroom-surface.test.ts`'s own
 // pin reporting ON NOTICE from its first line (`D-30`).
 
-import { storeCreate, type LogEntry, type StoreConfig, type StoreInstance } from 'provident-storeroom'
+import { storeCreate, type LogEntry, type StoreConfig, type StoreInstance, type WriteRecord } from 'provident-storeroom'
 
 /** The store's own string members, in the order `getOwnPropertyNames` reports them. */
 const MEMBERS = [
@@ -224,8 +224,11 @@ export type { LogEntry }
 export function commitLog(record: unknown): readonly LogEntry[] | null {
   if (record === null || typeof record !== 'object') return null
   // A PROPERTY READ FINDS A NON-ENUMERABLE OWN MEMBER; enumeration does not (`Object.keys` drops it, measured).
-  const carried = (record as { readonly log?: unknown }).log
+  // **AND THE MEMBER IS TYPED SINCE `2.2.0`** (`D-349`, `AN-49` answered): `log` is a `readonly LogEntry[]` on the
+  // package's own record, so the narrowing is against THAT declaration and a rename reds at `typecheck` — the
+  // hand-spelled `{ log?: unknown }` this read used to carry is gone with the release that typed the line.
+  const carried = (record as Partial<Pick<WriteRecord, 'log'>>).log
   if (!Array.isArray(carried)) return null
   // COPIED ONE BY ONE, so neither the array nor an entry aliases the store's own release (G10).
-  return carried.map((entry) => ({ ...(entry as LogEntry) }))
+  return carried.map((entry) => ({ ...entry }))
 }
