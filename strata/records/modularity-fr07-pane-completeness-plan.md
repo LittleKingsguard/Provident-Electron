@@ -102,7 +102,7 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 
 | Stage | What lands | The battery | Exit |
 |---|---|---|---|
-| **A0 — the pane declaration's second instant** (`D-380`; **LANDED `D-389`**) | `paneDeclarationsOf(shape)` is the ONE derivation: the frame reads it from the last census reading, the reconcile rebuilds the `let` and re-runs every live module's shape (the add half), and `paneIds` unions it — so the realm's repair names a post-boot pane | **`M-18(ix)`**: the boot snapshot's turn is the row's own control (no pane, no strip), then the loaded row's derivation composes the template, the content and the census; total arms for an unloaded row and an absent shape | a post-boot pane is a pane — **and `AL-17b`'s rendered arm needs a `module`+`code` boot, named rather than assumed** |
+| **A0 — the pane declaration's second instant** (`D-380`; **LANDED `D-389`**) | `paneDeclarationsOf(shape)` is the ONE derivation: the frame reads it from the last census reading, the reconcile rebuilds the `let` and re-runs every live module's shape (the add half), and `paneIds` unions it — so the realm's repair names a post-boot pane | **`M-18(ix)`**: the boot snapshot's turn is the row's own control (no pane, no strip), then the loaded row's derivation composes the template, the content and the census; total arms for an unloaded row and an absent shape | a post-boot pane is a pane — **and `AL-17b`'s rendered arm is LANDED (`D-390`)** — the battery's sixth boot, the only grant carrying `module`+`code` |
 | **A — placement** (LANDED `D-381`) | the composed-set loop | **`AL-17`'s re-parent arm** on the BOOT module pane `pane-menus` — its control reds with the old loop and greens with the composed one; the post-boot `AL-17b` moved to A0 | D-7's placement arm closes for a boot module pane |
 | **B1 (landed `D-383`), B2–B4 — the template** (see §3b) | the HOST-composed chrome + content slots (`B1`); the derived addresses (`B2`); the modules' forests narrow (`B3`); the docs (`B4`) | `M-18(v)`; `AL-17`/`AL-18`; the module rows | FR-07 item 1, as the template |
 | **C — focus** | the template's `is-focused` for every pane (no `focusable`), one focused pane, the clear | `AL-19` (focus/blur, one at a time, withdraw clears) | FR-07 item 3 |
@@ -119,5 +119,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-389","why":"A0/A0b are marked landed: the live declaration derivation, the add half and the live paneIds thunk"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-390","why":"A0's rendered arm is marked landed: AL-17b's sixth boot and its four arms"}]}
 ```

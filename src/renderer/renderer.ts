@@ -2949,6 +2949,15 @@ export function replaceModule(
   if (withdrawn.length > 0) runtime.withdraw(withdrawn)
   // **AND THE HOST CHROME A REPLACED MODULE'S PANE STOOD IN** (`D-384`): the router answers the AUTHORED ids only, so the
   // template's own nodes are withdrawn here, from the declarations this call is already handed. A legacy pane is a no-op.
+  // **AND THE PANES THE MODULE NO LONGER DECLARES** (`D-390`): a replacement that DROPS a pane is still the same loaded
+  // module, so the roster's inverse never sees it; `paneOwners` is the map that does. A dropped pane's chrome, census entry
+  // and capture leave together, and `startModuleShape` below cannot re-compose it (its declaration is gone).
+  const declaredHere = new Set(paneDeclarations.filter((declaration) => declaration.module === module).map((declaration) => declaration.pane.paneId))
+  for (const [paneId, owner] of [...paneOwners.entries()]) {
+    if (owner !== module || declaredHere.has(paneId)) continue
+    withdrawPaneTemplate(runtime, paneId)
+    forgetComposedPane(paneId)
+  }
   for (const declaration of paneDeclarations) {
     if (declaration.module === module) withdrawPaneTemplate(runtime, declaration.pane.paneId)
   }
@@ -5881,6 +5890,11 @@ const composedPanes = new Map<string, ComposedPane>()
  *  A content-only declaration is composed only where the host's chrome already stands; a forest with no container and no
  *  template is still `no-container` (`M-18(iii)`), so the arm cannot invent chrome the host did not compose. */
 const hostTemplates = new Set<string>()
+/** **WHICH MODULE DECLARED EACH COMPOSED PANE** (`D-390`, `AL-17b`'s withdraw arm): the census's entry carries no module, and a
+ *  module that STOPS declaring a pane is still loaded — so the roster's inverse (which fires on a module leaving the census)
+ *  cannot see it. This map is filled where the pane is composed and cleared where it is forgotten, and `replaceModule` reads
+ *  it to withdraw a pane its module no longer declares. */
+const paneOwners = new Map<string, string>()
 /** The element each grip's drag was captured on, so the composition's re-run never attaches a second one (`S-18` §3) —
  *  **AND SO A RE-LOADED DOCUMENT OWES ITS OWN CAPTURE**: `Runtime.contribute` re-loads the authored page (`D-317`), which
  *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
@@ -5924,6 +5938,7 @@ export function forgetComposedPane(paneId: string): void {
   if (entry === undefined) return
   composedPanes.delete(paneId)
   hostTemplates.delete(paneId)
+  paneOwners.delete(paneId)
   capturedGrips.delete(entry.gripId)
 }
 
@@ -6151,6 +6166,7 @@ export function composePaneCensus(
         continue
       }
       const id = pane.paneId
+      paneOwners.set(id, module)
       composedPanes.set(id, {
         paneId: id,
         nodeId: id,
@@ -6184,6 +6200,7 @@ export function composePaneCensus(
       refused.push({ paneId: pane.paneId, reason: 'no-container' })
       continue
     }
+    paneOwners.set(pane.paneId, module)
     const strip = descendantWithClass(container, 'gutter-handle')
     const stripId = strip === null ? undefined : authoredIdOf(strip)
     composedPanes.set(pane.paneId, {

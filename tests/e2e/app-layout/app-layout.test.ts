@@ -159,6 +159,11 @@ const PROFILE_FILE = 'provident-profile.json'
  *  answers `value: null` and `code.set` refuses "no envelope loaded"). A group that cannot be used is not granted. */
 const SECURITY_SEED = 'provident-security.json'
 const SEEDED_GROUPS = ['read', 'dispatch', 'graph', 'data']
+/** **`AL-17b`'S OWN GRANT** (`D-390`): an install and a replacement are `module.*` tools, and `module.update`'s description
+ *  requires the `module` AND `code` groups — the one boot in this battery that needs them, and it needs them because the row
+ *  INSTALLS a module after boot. The other five groups' seeds are unmoved: a group that cannot use a grant is not granted. */
+const LATE_GROUPS = [...SEEDED_GROUPS, 'module', 'code']
+const GROUP_SEEDS: Readonly<Record<string, readonly string[]>> = { late: LATE_GROUPS }
 
 /** **THE FOUR ZONE IDS AND THE PANES' DECLARED SET, SPELLED AS LITERALS BECAUSE NO ROW MAY IMPORT THE CONSTANTS** (`D-27`).
  *  These are `DECLARED_ZONE_IDS` / `DECLARED_PANE_IDS`' membership as `src/shared/view-shape.ts` declares them, and
@@ -542,10 +547,10 @@ process.on('exit', () => {
 })
 /** A FRESH scratch profile carrying this run's supplied state through the retired carrier's import-once path — never a
  *  hand-written instance file, whose bytes are the store's own (`D-85`, `D-94`). */
-function makeProfile(name: string): string {
+function makeProfile(name: string, groups: readonly string[] = SEEDED_GROUPS): string {
   const profile = mkdtempSync(join(tmpdir(), `${name}-`))
   scratchProfiles.push(profile)
-  writeFileSync(join(profile, SECURITY_SEED), JSON.stringify({ token: null, enabled: SEEDED_GROUPS }, null, 2))
+  writeFileSync(join(profile, SECURITY_SEED), JSON.stringify({ token: null, enabled: groups }, null, 2))
   return profile
 }
 
@@ -1270,12 +1275,12 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: five boots, seventeen rows ----------------------------------
+// ---- the groups: six boots, eighteen rows ------------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
  *  host-wide and a boot held open behind another would wedge its sibling batteries for their whole bound (`D-94`). */
-type GroupName = 'skeleton' | 'tabs' | 'menus' | 'view' | 'driver'
+type GroupName = 'skeleton' | 'tabs' | 'menus' | 'view' | 'driver' | 'late'
 interface Group { booted: Boot; profile: string }
 const groups = new Map<GroupName, Group>()
 let activeGroup: GroupName | null = null
@@ -1295,7 +1300,7 @@ async function shared(name: GroupName): Promise<Group> {
     }
   }
   bootCount += 1
-  const profile = makeProfile(`app-layout-${name}`)
+  const profile = makeProfile(`app-layout-${name}`, GROUP_SEEDS[name] ?? SEEDED_GROUPS)
   const booted = await boot(profile, name)
   const group: Group = { booted, profile }
   groups.set(name, group)
@@ -1336,8 +1341,9 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: five boots for seventeen rows.
-  expect(bootCount, 'this battery makes FIVE boots for its seventeen rows (the header’s grouping); a sixth boot is a row that did not share').toBeLessThanOrEqual(5)
+  // The count is a READING of this file's own economy, reported once: six boots for eighteen rows (`AL-17b`'s needs a grant
+  // no other group can carry — `D-390`).
+  expect(bootCount, 'this battery makes SIX boots for its eighteen rows (the header’s grouping); a seventh boot is a row that did not share').toBeLessThanOrEqual(6)
 })
 
 /** **THE RECORD'S OWN SHAPE, AS A WRITE THE `tabs` CROSSING ADMITS** (`D-63`, `D-181`): the two rows and the `order`
@@ -3876,6 +3882,89 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       'AL-15 — the act is an UPDATE and not a document load: the app\'s pane and its head row must still render in the same ' +
         'page. A driver envelope would have torn them down (`D-201`, `D-209`), which is why this row does not use one.',
     ).toEqual({ pane: true, head: true })
+  }, ROW_MS)
+
+  // ── group `late`: AL-17b — a pane installed AFTER boot, one boot ─────────────
+  it('AL-17b — a module installed after boot: its pane is MINTED, rendered with the HOST\'s chrome, relocated by its derived drop, and withdrawn by a replacement that drops it (`D-389`, `D-390`)', async () => {
+    const { booted } = await shared('late')
+    const LATE = 'pane-late'
+    // THE TOOL ANSWERS A LIST OF ROWS (the `module.*` family's shape), so the status is the FIRST row's.
+    const answerStatus = (answer: CallAnswer): string => {
+      const rows = Array.isArray(answer.value) ? answer.value : [answer.value]
+      return str(asObject(rows[0])?.['status']) ?? ''
+    }
+    /** The manifest the row installs: a pane declaration and a content-only client (`D-386`'s shape, `D-389`'s subject). A
+     *  replacement passes `withPane: false` — no declaration and a client that contributes nothing — which is the only
+     *  withdraw this app offers (there is no `module.remove`; the operator's disable is an IPC and not a tool). */
+    const lateSource = (version: string, withPane: boolean): string => JSON.stringify({
+      name: 'late-pane',
+      version,
+      capabilities: withPane ? { panes: [{ paneId: LATE, zone: 'top', head: 'late-head', body: 'late-body' }] } : {},
+      client: withPane
+        ? 'function (ctx) { ctx.graph({"parent":"title-slot-pane-late","nodes":[{"type":"div","css":{"id":"late-head"},"props":{"id":"late-head"},"content":"Late"}]}); ctx.graph({"parent":"body-slot-pane-late","nodes":[{"type":"div","css":{"id":"late-body"},"props":{"id":"late-body"},"content":"late body"}]}); }'
+        : 'function (ctx) { }',
+    })
+    /** **ONE MEMBER OF A READ'S PANE RECORD, UNWRAPPED FROM ITS TIER LEAF** (`{_tier, value}` — the read's own shape). */
+    const leaf = (record: unknown, member: string): unknown => {
+      const held = asObject(record)
+      const at = held === null ? undefined : held[member]
+      const wrapped = asObject(at)
+      return wrapped !== null && Object.hasOwn(wrapped, 'value') ? wrapped['value'] : at
+    }
+    /** ONE ZONE'S SEGMENT OF THE RENDERED HTML — `AL-17`'s own reading, one row over. */
+    const zoneSegment = (html: string, zone: string): string => {
+      const start = html.indexOf(`id="${zone}"`)
+      if (start === -1) return ''
+      const next = ['top', 'left', 'right', 'bottom']
+        .map((id) => html.indexOf(`id="${id}"`))
+        .filter((at) => at > start)
+        .sort((leftAt, rightAt) => leftAt - rightAt)[0]
+      return html.slice(start, next ?? html.length)
+    }
+
+    // ── ARM 1 — THE INSTALL, AND THE PANE THAT ARRIVES WITH IT ─────────────────────────────────────────────────────────────
+    const installed = await call(booted.client, 'module.install', { name: 'late-pane', version: '1.0.0', source: lateSource('1.0.0', true) })
+    expect(installed.ok, `AL-17b PREREQUISITE — \`module.install\` must answer as a value, not throw: ${trunc(installed.text, 320)}`).toBe(true)
+    expect(answerStatus(installed), `AL-17b PREREQUISITE — the install must be admitted (this boot's grant carries \`module\`+ \`code\` by \`GROUP_SEEDS\`): ${trunc(installed.text, 320)}`).toBe('installed')
+    // THE SECOND INSTANT (`D-389`): the pane has no declaration at boot, so its composition is the FRAME's or the RECONCILE's —
+    // the wait is over both, bounded and polled, and it is the row's own instrument for "the live set reached the census".
+    const shown = await surfaceWithin(booted.client, (html) =>
+      tagById(html, LATE) !== null && tagById(html, 'pane-head-pane-late') !== null && tagById(html, 'resize-pane-late') !== null)
+    expect(tagById(shown.html, LATE), `AL-17b — \`${LATE}\` must render: its module declares it and the template is the HOST's (D-386/D-389). It read absent over ${String(shown.polls)} bounded re-read(s).`).not.toBe(null)
+    expect(tagById(shown.html, 'pane-head-pane-late'), 'AL-17b — and its head row is the host\'s derived id, not the module\'s title node').not.toBe(null)
+    const strip = tagById(shown.html, 'resize-pane-late')
+    expect(strip === null ? '(absent)' : 'present', 'AL-17b — the composed chrome carries a resize strip').toBe('present')
+    expect(strip === null ? null : attrOf(strip, 'axis'), 'AL-17b — and its axis token ends in the axis the sheet reads (`D-386`)').toBe('pane-late-vertical')
+    expect(
+      { title: tagById(shown.html, 'late-head') !== null, body: tagById(shown.html, 'late-body') !== null },
+      'AL-17b — and the module\'s two content pieces stand in the host\'s slots',
+    ).toEqual({ title: true, body: true })
+
+    // ── ARM 2 — THE RECORD IS MINTED (A0b) ───────────────────────────────────────────────────────────────────────────────────
+    const record = await readAt(booted.client, ['panes', LATE])
+    const before = asObject(memberOf(record.value, 'value'))
+    expect(before === null ? '(absent)' : 'present', `AL-17b — \`['panes','${LATE}']\` must stand: the realm's repair names the live set (\`D-389\` A0b), so a post-boot pane is minted rather than refused. The read answered ${trunc(record.text, 320)}.`).toBe('present')
+    // THE PLACEHOLDER'S OWN RULE (named, not assumed): every declared pane that is not the STAGE pane is minted with the one
+    // declared zone (`viewPanesPlaceholder`'s `DEFAULT_PANE_ID` branch) — so this row declares `top` and reads `top` back.
+    expect(leaf(before, 'zone'), `AL-17b — the minted record states the zone the placeholder gives a zone-resident pane: the read answered ${trunc(record.text, 500)}`).toBe('top')
+
+    // ── ARM 3 — THE DERIVED DROP RELOCATES IT ──────────────────────────────────────────────────────────────────────────────
+    const dispatched = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: 'move-pane-late-left' }, event: 'click' })
+    expect(dispatched.ok, `AL-17b — the composed grip's derived drop \`move-pane-late-left\` must dispatch: ${trunc(dispatched.text, 320)}`).toBe(true)
+    const landed = await surfaceWithin(booted.client, (html) => zoneSegment(html, 'left').includes(`id="${LATE}"`))
+    expect(zoneSegment(landed.html, 'left'), 'AL-17b — the pane\'s NODE must stand inside the destination zone\'s segment: the record and the paint follow the drop, and the node is the arm `AL-17` added (`D-381`)').toContain(`id="${LATE}"`)
+    expect(leaf(asObject(memberOf((await readAt(booted.client, ['panes', LATE])).value, 'value')), 'zone'), 'AL-17b — and the RECORD\'s zone follows the drop').toBe('left')
+
+    // ── ARM 4 — A REPLACEMENT THAT DROPS THE PANE WITHDRAWS ITS CHROME ─────────────────────────────────────────────────────
+    const updated = await call(booted.client, 'module.update', { name: 'late-pane', version: '2.0.0', source: lateSource('2.0.0', false) })
+    expect(updated.ok, `AL-17b — \`module.update\` must answer: ${trunc(updated.text, 320)}`).toBe(true)
+    // THE MODULE IS STILL LOADED — so the roster's inverse (which fires on a module LEAVING the census) cannot be the arm;
+    // `paneOwners` is (`D-390`). The chrome, its strip and the module's content all leave together.
+    const gone = await surfaceWithin(booted.client, (html) => tagById(html, LATE) === null)
+    expect(
+      { pane: tagById(gone.html, LATE) !== null, strip: tagById(gone.html, 'resize-pane-late') !== null, title: tagById(gone.html, 'late-head') !== null },
+      `AL-17b — a replacement that stops declaring the pane must withdraw its template, its strip and the content in its slots: the module is STILL LOADED, so only the ownership map can see the drop. It read ${String(gone.polls)} bounded re-read(s) after the replacement.`,
+    ).toEqual({ pane: false, strip: false, title: false })
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──

@@ -7522,6 +7522,20 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,291 passed / 2 skipped of 3,293 over 204 files** (one new row); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: `AL-17b`'s rendered arm, then Stage C's focus, then Stage D.**
 
+## D-390 — `AL-17B` LANDS: A PANE INSTALLED AFTER BOOT IS MINTED, PLACED BY ITS DERIVED DROP, AND WITHDRAWN BY A REPLACEMENT THAT DROPS IT
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-389`.
+
+**THE ROW, AND ITS OWN BOOT.** `AL-17b` installs a pane-declaring module **after boot** through MCP and measures the whole second instant. It takes the battery's **sixth boot** — the only one whose grant carries `module`+`code` (`module.install`, and `module.update`'s description requires both) — so the app-layout economy moves from five boots/seventeen rows to six/eighteen, stated in the teardown's own count rather than slipped past it. The other five groups' seeds are unmoved.
+
+**WHAT IT MEASURES, IN FOUR ARMS.** (1) The install: `{panes:[{paneId:'pane-late', zone:'top', head:'late-head', body:'late-body'}], client: <content-only>}` → `installed`; then the rendered page must carry `pane-late`, the host's `pane-head-pane-late`, and `resize-pane-late` with `axis="pane-late-vertical"`, and the module's title and body content in the slots — **the frame-or-reconcile wait is `D-389`'s two orders**. (2) The record: `['panes','pane-late']` stands with `zone: 'top'` — **A0b's rendered proof**, because the realm's repair names the live set. (3) The derived drop `move-pane-late-left` (the composed grip's operand): the record's zone becomes `left` AND the node stands inside the left zone's segment — `AL-17`'s re-parent arm, on a pane that did not exist at boot. (4) A replacement (`module.update` 2.0.0) that drops the declaration and contributes nothing must withdraw the chrome, the strip and the module's content.
+
+**THE DEFECT ARM 4 FOUND, AND ITS FIX.** A module that **stops declaring a pane** is still LOADED: the census never drops it, so the roster's inverse — which fires on a module leaving the census — cannot see the dropped pane, and `replaceModule`'s withdrawal loop only walks the declarations it was handed (which no longer name it). **`paneOwners`** (pane id → module) is filled where the pane is composed and cleared where it is forgotten, and `replaceModule` withdraws every composed pane whose owner is this module and whose id the new declarations do not name — chrome, census entry and capture together. The row's fourth arm is that map's instrument.
+
+**TWO READINGS NAMED RATHER THAN ASSUMED.** The minted record's `zone` comes from `viewPanesPlaceholder`'s own rule (every declared pane that is not the stage pane is minted with the one declared zone), and the row declares `top` and reads `top` back — **the declaration's zone does NOT flow into the mint generally, and the placeholder's rule is what the row relies on**; a declaration stating another zone would need the placeholder widened, which is `store-view-record`'s and is not claimed here. And there is no `module.remove`: the withdraw arm is a replacement (`module.update`), the only tool that un-declares a pane.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,292 passed / 2 skipped of 3,294 over 204 files** (one new `tests/e2e/**` row, never marked); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**; the app-layout battery **six boots / eighteen rows**. **Next: Stage C's focus, then Stage D.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-389","why":"D-389 records A0/A0b: the live declaration derivation, the reconcile's add half, the live paneIds thunk, and M-18(ix) with its control"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-390","why":"D-390 records AL-17b: the sixth boot, its four arms, the paneOwners fix for a dropped pane, and the two named readings"}]}
 ```
