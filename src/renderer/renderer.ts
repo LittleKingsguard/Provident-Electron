@@ -5872,7 +5872,7 @@ export function withdrawPaneTemplate(runtime: Runtime, paneId: string): readonly
   if (!hostTemplates.has(paneId)) return []
   hostTemplates.delete(paneId)
   const ids: string[] = [
-    `pane-${paneId}`,
+    paneId,
     `pane-head-${paneId}`,
     `move-${paneId}`,
     `collapse-${paneId}`,
@@ -5979,7 +5979,11 @@ export function composePaneTemplates(
     // container (`demo-contents` for `pane-a`) and no declaration names it; naming it is Stage D's, and the legacy arm
     // already composes that pane.
     if (pane.zone === undefined) continue
-    const templateId = `pane-${pane.paneId}`
+    // **THE CONTAINER TAKES THE PANE'S OWN ID** (`D-385`): the foundation's panes are addressed by their record key
+    // (`#pane-inspector`), and the panes' authored ids, sheet selectors and published names are the record's, so the host's
+    // container answers the SAME address the pane's record does — `pane-<paneId>` would spell `pane-pane-menus` and retire
+    // an address the sheet and the rows already name.
+    const templateId = pane.paneId
     if (live.has(templateId)) {
       hostTemplates.add(pane.paneId)
       continue
@@ -6096,7 +6100,7 @@ export function composePaneCensus(
       const id = pane.paneId
       composedPanes.set(id, {
         paneId: id,
-        nodeId: `pane-${id}`,
+        nodeId: id,
         headId: `pane-head-${id}`,
         bodyId: `body-slot-${id}`,
         collapseId: `collapse-${id}`,

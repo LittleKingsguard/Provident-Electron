@@ -183,7 +183,7 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(census.added).toEqual(['pane-content'])
     expect(composedPaneCensus().get('pane-content')).toEqual({
       paneId: 'pane-content',
-      nodeId: 'pane-pane-content',
+      nodeId: 'pane-content',
       headId: 'pane-head-pane-content',
       bodyId: 'body-slot-pane-content',
       collapseId: 'collapse-pane-content',
@@ -191,7 +191,7 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
       stripId: 'resize-pane-content',
     })
     const ids = runtime.listTargets().nodes.map((node) => node.cssId ?? node.propsId)
-    for (const id of ['pane-pane-content', 'pane-head-pane-content', 'body-slot-pane-content', 'collapse-pane-content', 'move-pane-content', 'resize-pane-content', 'content-head', 'content-body']) {
+    for (const id of ['pane-content', 'pane-head-pane-content', 'body-slot-pane-content', 'collapse-pane-content', 'move-pane-content', 'resize-pane-content', 'content-head', 'content-body']) {
       expect(ids, `the template and the content both stand: ${id}`).toContain(id)
     }
   })
@@ -256,13 +256,13 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     const live = (): readonly string[] => runtime.listTargets().nodes
       .flatMap((node) => [node.cssId, node.propsId])
       .filter((id): id is string => id !== undefined)
-    expect(live(), 'the template and the content stand before the withdrawal').toEqual(expect.arrayContaining(['pane-pane-leave', 'resize-pane-leave', 'leave-head', 'leave-body']))
+    expect(live(), 'the template and the content stand before the withdrawal').toEqual(expect.arrayContaining(['pane-leave', 'resize-pane-leave', 'leave-head', 'leave-body']))
     expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-leave'), 'and the strip is an address').toHaveLength(1)
     // THE TWO CALLS THE ROSTER'S INVERSE MAKES, IN ITS ORDER (`D-384`): the host chrome first, then the map.
     expect(withdrawPaneTemplate(runtime, 'pane-leave').length, 'the withdrawal names what it removed').toBeGreaterThan(0)
     forgetComposedPane('pane-leave')
     const after = live()
-    for (const id of ['pane-pane-leave', 'pane-head-pane-leave', 'move-pane-leave', 'collapse-pane-leave', 'title-slot-pane-leave', 'body-slot-pane-leave', 'resize-pane-leave', 'leave-head', 'leave-body']) {
+    for (const id of ['pane-leave', 'pane-head-pane-leave', 'move-pane-leave', 'collapse-pane-leave', 'title-slot-pane-leave', 'body-slot-pane-leave', 'resize-pane-leave', 'leave-head', 'leave-body']) {
       expect(after, `the node left the document: ${id}`).not.toContain(id)
     }
     expect(nodeIdForPane('pane-leave'), 'and the census answers `null`').toBeNull()
