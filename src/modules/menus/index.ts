@@ -45,23 +45,7 @@ const OVERLAY_BODY = `function (ctx) {
 
 /** The pane's record id, spelled as the record's key and the census's operand. */
 const PANE_ID = 'pane-menus'
-const GRIP_ID = 'menus-grab'
 const PANE_NAME = 'Menus'
-const ZONES: readonly string[] = ['top', 'bottom', 'left', 'right']
-
-/** One zone drop: the overlay a press on the grip reveals and a drag resolves against. Its `pane` names the RECORD and
- *  its `zone` the destination; the box is the gesture's transient and is authored nowhere (`D-129`, `D-174`). */
-const dropNode = (zone: string): Record<string, unknown> => ({
-  type: 'div',
-  css: {
-    id: `${GRIP_ID}-${zone}`,
-    classes: ['pane-drop'],
-    style: { position: 'fixed', cursor: 'pointer', opacity: '0' },
-  },
-  props: { id: `${GRIP_ID}-${zone}`, pane: PANE_ID, zone },
-  content: zone,
-  handlers: [{ name: 'pane-move', event: 'click', body: NOOP_BODY }],
-})
 
 /** One menu item: the label is authored text, the role is the Electron template's own word, and only the eleven the
  *  route admits carry the shared `menu-item` handler (the seven refused ones are refused by `main`, not by a mark). */
@@ -91,91 +75,66 @@ const overlayOpenNode = (): Record<string, unknown> => ({
   handlers: [{ name: 'overlay-open', event: 'click', body: OVERLAY_BODY }],
 })
 
-/** **THE PANE'S WHOLE FOREST** — the container (`props.pane` for the census), its head row (grip + collapse), and its body
- *  (strip, four menus, receipt). The structure, the ids, the classes, the roles and the labels are the pre-move bytes; the
- *  two deliberate differences are the census operand on the container and the fact that the pane now arrives after boot. */
-const paneNode = (): Record<string, unknown> => ({
+/** **THE PANE'S CONTENT — TWO PIECES, AND THE CHROME IS THE HOST'S** (`D-386`, FR-07 B3b): the pane's TITLE, a node under
+ *  `title-slot-pane-menus`, and its BODY content, the four menus and the receipt under `body-slot-pane-menus`. The container,
+ *  the head row, the grip and its drops, the collapse control and the resize strip are `composePaneTemplates`' — the module
+ *  declares `head`/`body` as CONTENT ids and states nothing about the chrome (`D-379`). **THE SPLIT IS TWO CONTRIBUTIONS AND
+ *  NOT ONE**, because the two pieces stand under two different host nodes and `ctx.graph` is the only placement act.
+ */
+const titleNode = (): Record<string, unknown> => ({
   type: 'div',
-  css: { id: PANE_ID, style: { height: '100%' } },
-  props: { id: PANE_ID, pane: PANE_ID },
-  // THE PANE'S HALF OF THE ZONE BINDING: it CONSUMES whichever zone stands nearest above it into its own `css.classes`,
-  // so its form, its grip's edge and the menus' stack follow the POSITION the engine resolved (`D-265`).
-  component: { reference: 'zone-format', target: 'css.classes' },
+  css: { id: 'menus-head' },
+  props: { id: 'menus-head' },
+  content: PANE_NAME,
+})
+
+const bodyNode = (): Record<string, unknown> => ({
+  type: 'div',
+  css: { id: 'menus-body' },
+  props: { id: 'menus-body' },
   children: [
+    menuNode('File', [itemNode('Quit', 'quit', false)]),
+    menuNode('Edit', [
+      itemNode('Undo', 'undo', true),
+      itemNode('Redo', 'redo', true),
+      itemNode('Cut', 'cut', true),
+      itemNode('Copy', 'copy', true),
+      itemNode('Paste', 'paste', true),
+      itemNode('Delete', 'delete', true),
+      itemNode('Select All', 'selectall', true),
+    ]),
+    menuNode('View', [
+      itemNode('Reload', 'reload', false),
+      itemNode('Force Reload', 'forcereload', false),
+      itemNode('Toggle Developer Tools', 'toggledevtools', false),
+      itemNode('Actual Size', 'resetzoom', true),
+      itemNode('Zoom In', 'zoomin', true),
+      itemNode('Zoom Out', 'zoomout', true),
+      itemNode('Toggle Full Screen', 'togglefullscreen', true),
+      overlayOpenNode(),
+    ]),
+    menuNode('Window', [
+      itemNode('Minimize', 'minimize', false),
+      itemNode('Zoom', 'zoom', false),
+      itemNode('Close', 'close', false),
+    ]),
     {
       type: 'div',
-      css: { id: 'menus-head', classes: ['pane-head'] },
-      props: { id: 'menus-head' },
-      children: [
-        {
-          type: 'div',
-          css: { id: GRIP_ID, classes: ['pane-grab'], style: { cursor: 'grab', width: '14px', height: '14px' } },
-          props: { id: GRIP_ID, tabindex: '0', name: PANE_NAME },
-          content: '⠿',
-          children: ZONES.map((zone) => dropNode(zone)),
-        },
-        {
-          type: 'div',
-          css: { id: 'menus-collapse', classes: ['pane-collapse'] },
-          props: { id: 'menus-collapse', tabindex: '0', pane: PANE_ID },
-          handlers: [{ name: 'pane-collapse', event: 'click', body: NOOP_BODY }],
-        },
-      ],
-    },
-    {
-      type: 'div',
-      css: { id: 'menus-body', classes: ['pane-body'] },
-      props: { id: 'menus-body' },
-      children: [
-        {
-          type: 'div',
-          css: { id: 'menus-vertical', classes: ['gutter-handle'], style: { cursor: 'col-resize', width: '14px' } },
-          props: { id: 'menus-vertical', axis: 'menus-vertical' },
-          content: '',
-          handlers: [{ name: 'menus-vertical-drag', event: 'pointerdown', body: NOOP_BODY }],
-        },
-        menuNode('File', [itemNode('Quit', 'quit', false)]),
-        menuNode('Edit', [
-          itemNode('Undo', 'undo', true),
-          itemNode('Redo', 'redo', true),
-          itemNode('Cut', 'cut', true),
-          itemNode('Copy', 'copy', true),
-          itemNode('Paste', 'paste', true),
-          itemNode('Delete', 'delete', true),
-          itemNode('Select All', 'selectall', true),
-        ]),
-        menuNode('View', [
-          itemNode('Reload', 'reload', false),
-          itemNode('Force Reload', 'forcereload', false),
-          itemNode('Toggle Developer Tools', 'toggledevtools', false),
-          itemNode('Actual Size', 'resetzoom', true),
-          itemNode('Zoom In', 'zoomin', true),
-          itemNode('Zoom Out', 'zoomout', true),
-          itemNode('Toggle Full Screen', 'togglefullscreen', true),
-          overlayOpenNode(),
-        ]),
-        menuNode('Window', [
-          itemNode('Minimize', 'minimize', false),
-          itemNode('Zoom', 'zoom', false),
-          itemNode('Close', 'close', false),
-        ]),
-        {
-          type: 'div',
-          css: { id: 'menus-receipt' },
-          props: { id: 'menus-receipt' },
-        },
-      ],
+      css: { id: 'menus-receipt' },
+      props: { id: 'menus-receipt' },
     },
   ],
 })
 
-/** **THE MODULE'S ONE CONTRIBUTION** — the pane's forest under the zone node the foundation keeps (`C-6`). */
-const contribution = { parent: 'top', nodes: [paneNode()] }
+/** **THE MODULE'S TWO CONTRIBUTIONS** — the title and the body content, each under the host template's slot (`D-386`). */
+const titleContribution = { parent: 'title-slot-pane-menus', nodes: [titleNode()] }
+const bodyContribution = { parent: 'body-slot-pane-menus', nodes: [bodyNode()] }
 
 /** A module's client half is a function STRING: it is evaluated in the channel's ctx and `ctx.graph` records the
  *  contribution, which the composition merges before the next compile (`S-15`, `S-20`). */
 const client = `function (ctx) {
-  ctx.graph(${JSON.stringify(contribution)});
+  ctx.graph(${JSON.stringify(titleContribution)});
+  ctx.graph(${JSON.stringify(bodyContribution)});
 }`
 
 // **THE WIRE SHAPE CARRIES `client` AND `ModuleManifest` DOES NOT SPELL IT** (measured: `src/main/modules/activation.ts`

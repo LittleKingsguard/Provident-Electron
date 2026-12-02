@@ -100,16 +100,44 @@ interface WalkedNode {
   readonly node: Record<string, unknown>
   readonly ancestors: readonly Record<string, unknown>[]
 }
-/** **THE MENUS PANE'S CONTRIBUTION** (`S-26`): the module's client carries its forest as JSON, and these rows boot the
- *  app WITHOUT the channel — so the forest is merged here, through the runtime's own `contribute`, exactly as the
- *  composition does at a module's frame (`S-20`). The opener this file reads is a node of THAT forest now.
+/** **EVERY `ctx.graph(...)` PAYLOAD, READ BY BALANCED BRACES** (`D-386`: the client records TWO, and their bodies contain
+ *  `);` inside JSON strings — a `indexOf(');')` slice ends mid-string). The scanner honours string escapes, so it reads the
+ *  JSON the client carries and nothing about its shape. */
+const graphPayloads = (client: string): readonly { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }[] => {
+  const out: { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }[] = []
+  let at = client.indexOf('ctx.graph(')
+  while (at >= 0) {
+    const open = client.indexOf('{', at)
+    let depth = 0
+    let inString = false
+    let escaped = false
+    let end = -1
+    for (let i = open; i < client.length; i += 1) {
+      const ch = client[i] as string
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+        continue
+      }
+      if (ch === '"') { inString = true; continue }
+      if (ch === '{') depth += 1
+      else if (ch === '}') { depth -= 1; if (depth === 0) { end = i + 1; break } }
+    }
+    if (end < 0 || open < 0) break
+    out.push(JSON.parse(client.slice(open, end)) as { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] })
+    at = client.indexOf('ctx.graph(', end)
+  }
+  return out
+}
+
+/** **THE MENUS PANE'S CONTENT** (`S-26`, the content-only shape `D-386`): the module's client carries TWO payloads — the title
+ *  and the body content — and this file boots the app WITHOUT the channel, so both are merged here through the runtime's own
+ *  `contribute`, exactly as the composition does at a module's frame (`S-20`). **THE HOST'S TEMPLATE IS NOT COMPOSED IN THIS
+ *  HARNESS**, so the two payloads are re-parented under the zone node: the row's subject is the OPENER's ancestry (inside
+ *  `#app-surface`, outside the dialog), not the pane's chrome, and the opener is a node of the body payload.
  *  `OVERLAY_OPEN_ID`'s parent changed and the node did not (`ASM-MM-4`). */
-const menusContribution = ((): { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] } => {
-  const client = menusModule.client
-  const start = client.indexOf('ctx.graph(') + 'ctx.graph('.length
-  const end = client.lastIndexOf(');')
-  return JSON.parse(client.slice(start, end)) as { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }
-})()
+const menusContribution = { parent: 'top', nodes: graphPayloads(menusModule.client).flatMap((payload) => payload.nodes) }
 
 function walkEnvelope(): readonly WalkedNode[] {
   const out: WalkedNode[] = []

@@ -15,30 +15,24 @@ import { createRegistry, declarationsOf } from '../../../src/shared/registry/ind
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, MENUS_PANE_ID } from '../../../src/shared/view-shape.js'
 import { TOOL_GROUP_IDS, type PaneDeclaration } from '../../../src/shared/types.js'
 import { CapabilityRouter } from '../../../src/renderer/extensions.js'
+import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
+import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
+import { Runtime } from '../../../src/renderer/runtime.js'
 import {
   bodyIdForPane,
   composePaneCensus,
+  composePaneTemplates,
   composedPaneCensus,
   headIdForPane,
   nodeIdForPane,
 } from '../../../src/renderer/renderer.js'
 import manifest from '../../../src/modules/menus/index.js'
 
-/** The ids the foundation's envelope authored under `pane-menus` before the move, in document order. */
-const PRE_MOVE_IDS = [
-  'pane-menus',
-  'menus-head',
-  'menus-grab',
-  'menus-grab-top',
-  'menus-grab-bottom',
-  'menus-grab-left',
-  'menus-grab-right',
-  'menus-collapse',
-  'menus-body',
-  'menus-vertical',
-  'overlay-open',
-  'menus-receipt',
-] as const
+/** **THE MODULE'S AUTHORED IDS AFTER `D-386` — FOUR, AND EVERY ONE IS CONTENT**: the title, the body content's root, the
+ *  receipt carrier and the overlay's opener. The container, head row, grip, drops, collapse and strip are the HOST's
+ *  (`composePaneTemplates`), so no chrome id stands in the module's contribution and the row asserts that absence.
+ *  (`D-326`'s PRE-MOVE set is history now; the live set is what this row measures.) */
+const AUTHORED_IDS = ['menus-head', 'menus-body', 'overlay-open', 'menus-receipt'] as const
 /** The eighteen authored roles, in document order: the route's own two sets, unchanged. */
 const PRE_MOVE_ROLES = [
   'quit',
@@ -79,16 +73,31 @@ const walk = (node: Shape, visit: (node: Shape) => void): void => {
   for (const child of node.children ?? []) walk(child, visit)
 }
 
-/** The one contribution the module's client registers — driven through the REAL router, so the evaluated client is the
- *  subject and not a copy of what it would have registered. `registerModule`'s string arm is `L2` §9's payload. */
-const contributed = (): { readonly nodes: readonly Shape[]; readonly router: CapabilityRouter } => {
+/** **THE TWO CONTRIBUTIONS THE MODULE'S CLIENT REGISTERS, COMPOSED IN THE ORDER A BOOT USES** (`D-386`): the module's
+ *  content stands under the HOST's two slots, so the template is composed FIRST (as `startModuleShape` does), then the
+ *  records, then the census. Driven through the REAL router, so the evaluated client is the subject and not a copy. */
+const contributed = (): {
+  readonly runtime: Runtime
+  readonly router: CapabilityRouter
+  readonly nodes: readonly Shape[]
+  readonly records: ReturnType<CapabilityRouter['contributions']>
+  readonly census: ReturnType<typeof composePaneCensus>
+} => {
+  installShim()
+  const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+  runtime.bootstrap()
   const router = new CapabilityRouter()
   const answer = router.registerModule('menus', manifest.client as string)
   expect(answer.registered, 'the module\'s client half evaluates as a string payload').toBe(true)
   const records = router.contributions()
-  expect(records.length, 'one client, one contribution').toBe(1)
-  expect(records[0]?.contribution.parent, 'the forest stands under the zone node the foundation keeps').toBe('top')
-  return { nodes: records[0]?.contribution.nodes as readonly Shape[], router }
+  expect(records.length, 'the title and the body content are TWO contributions, under two host slots').toBe(2)
+  expect(records.map((record) => record.contribution.parent), 'the two slots the host composed').toEqual(['title-slot-pane-menus', 'body-slot-pane-menus'])
+  const declaration = paneDeclaration()
+  composePaneTemplates(runtime, router, [{ module: 'menus', pane: declaration }])
+  runtime.contribute(records.map((record) => record.contribution))
+  const census = composePaneCensus(router, [{ module: 'menus', pane: declaration }])
+  const nodes: Shape[] = records.flatMap((record) => record.contribution.nodes as readonly Shape[])
+  return { runtime, router, nodes, records, census }
 }
 
 const idsOf = (nodes: readonly Shape[]): string[] => {
@@ -119,39 +128,42 @@ const paneDeclaration = (): PaneDeclaration => {
   return panes[0] as PaneDeclaration
 }
 
-describe('menus-module · the acceptance conversion (`S-26`, `D-326`)', () => {
-  it('M-26(i) · THE PANE\'S FIVE IDS RESOLVE FROM THE MODULE — container, head, body, collapse and grip', () => {
-    const { nodes, router } = contributed()
-    const census = composePaneCensus(router, [{ module: 'menus', pane: paneDeclaration() }])
-    expect(census.refused, 'no refusal: the forest carries every id the declaration names and the two control classes').toEqual([])
+describe('menus-module · the acceptance conversion (`S-26`, `D-326`; the content-only shape `D-386`)', () => {
+  it('M-26(i) · THE PANE\'S FIVE ANSWERS ARE THE HOST\'S DERIVED IDS, AND ITS CONTENT IS THE MODULE\'S TWO SLOTS (`D-386`)', () => {
+    const { census, nodes } = contributed()
+    expect(census.refused, 'no refusal: the host composed the chrome and the module contributed both slots').toEqual([])
     expect(census.added, 'the pane joins the composed set').toEqual([MENUS_PANE_ID])
     const entry = composedPaneCensus().get(MENUS_PANE_ID)
-    expect(entry?.nodeId, 'the CONTAINER is found by `props.pane`, never by the id').toBe('pane-menus')
-    expect(entry?.headId, 'the declared head row').toBe('menus-head')
-    expect(entry?.bodyId, 'the declared scroll body').toBe('menus-body')
-    expect(entry?.collapseId, 'the collapse control is the head\'s descendant by class').toBe('menus-collapse')
-    expect(entry?.gripId, 'and the grip is too').toBe('menus-grab')
-    // THE TWO LOOKUPS ANSWER FROM THE COMPOSED SET, WHICH IS THE PROOF THE MOVE IS REAL AND NOT A COPY: the foundation's
-    // literal tables no longer carry this pane (`DECLARED_PANE_IDS` is checked in arm (iv)).
-    expect(nodeIdForPane(MENUS_PANE_ID), 'the paint\'s node lookup answers the module\'s container').toBe('pane-menus')
-    expect(headIdForPane(MENUS_PANE_ID), 'and the status write\'s head lookup').toBe('menus-head')
-    expect(bodyIdForPane(MENUS_PANE_ID), 'and the scroll paint\'s body lookup').toBe('menus-body')
-    // THE CONTAINER IS THE ONLY NODE THAT CARRIES THE CENSUS OPERAND — the grip does not, which is `ASM-CC-2`'s scope.
-    let operandCarriers = 0
-    for (const node of nodes) walk(node, (n) => { if (n.props?.['pane'] === MENUS_PANE_ID) operandCarriers += 1 })
-    expect(operandCarriers, 'the container, the four drops and the collapse control name the record; the grip does not').toBe(6)
+    expect(entry, 'the five answers plus the strip, all the host\'s').toEqual({
+      paneId: MENUS_PANE_ID,
+      nodeId: 'pane-menus',
+      headId: 'pane-head-pane-menus',
+      bodyId: 'body-slot-pane-menus',
+      collapseId: 'collapse-pane-menus',
+      gripId: 'move-pane-menus',
+      stripId: 'resize-pane-menus',
+    })
+    // THE TWO LOOKUPS ANSWER FROM THE COMPOSED SET: the foundation's literal tables do not carry this pane.
+    expect(nodeIdForPane(MENUS_PANE_ID), 'the container keeps the record\'s address (`D-385`)').toBe('pane-menus')
+    expect(headIdForPane(MENUS_PANE_ID), 'the status write\'s head lookup').toBe('pane-head-pane-menus')
+    expect(bodyIdForPane(MENUS_PANE_ID), 'and the scroll paint\'s body lookup').toBe('body-slot-pane-menus')
+    // **AND THE MODULE AUTHORS NO CHROME OPERAND**: `props.pane` stands on the host's container only, never in the content.
+    let moduleCarriers = 0
+    for (const node of nodes) walk(node, (n) => { if (n.props?.['pane'] === MENUS_PANE_ID) moduleCarriers += 1 })
+    expect(moduleCarriers, 'no content node names the record: the census operand is the host\'s').toBe(0)
   })
 
-  it('M-26(ii) · THE CENSUS IS EQUAL BY NAME, IN BOTH DIRECTIONS — ids, roles and the handled eleven', () => {
+  it('M-26(ii) · THE MODULE\'S AUTHORED SET IS ITS CONTENT, BY NAME IN BOTH DIRECTIONS — ids, roles and the handled eleven', () => {
     const { nodes } = contributed()
-    expect(new Set(idsOf(nodes)), 'every pre-move id stands and no id is invented').toEqual(new Set(PRE_MOVE_IDS))
+    expect(new Set(idsOf(nodes)), 'the module authors FOUR ids, all content, and invents none').toEqual(new Set(AUTHORED_IDS))
     expect(new Set(rolesOf(nodes)), 'every authored role stands and none is invented').toEqual(new Set(PRE_MOVE_ROLES))
     expect(new Set(handledRolesOf(nodes)), 'the shared `menu-item` pair stands on exactly the eleven the route admits').toEqual(new Set(PRE_MOVE_HANDLED))
-    // AND THE LABELS ARE THE BYTES THE USER READS: a conversion that re-words a surface is a rewrite (`ASM-MM-4`).
+    // AND THE LABELS ARE THE BYTES THE USER READS, with the pane's name now the TITLE's text (`D-386`) and no glyph or
+    // drop labels: those were the grip's chrome, and the grip is the host's.
     const labels: string[] = []
     for (const node of nodes) walk(node, (n) => { if (typeof n.content === 'string' && n.content !== '') labels.push(n.content) })
-    expect(labels, 'the menu names, the item labels and the opener\'s sentence, in order').toEqual([
-      '⠿', 'top', 'bottom', 'left', 'right',
+    expect(labels, 'the title, the menu names, the item labels and the opener\'s sentence, in order').toEqual([
+      'Menus',
       'File', 'Quit',
       'Edit', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Delete', 'Select All',
       'View', 'Reload', 'Force Reload', 'Toggle Developer Tools', 'Actual Size', 'Zoom In', 'Zoom Out', 'Toggle Full Screen',

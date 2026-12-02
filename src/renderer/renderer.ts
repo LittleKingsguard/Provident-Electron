@@ -17,7 +17,7 @@ import { createRealmViewPlan, type RealmView } from './realm-view.js'
 // **STAGE 3'S REALM TAB RECORD** (`D-361`): the six declarations, the order/landing seats and the template seating over
 // the renderer's store.
 import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
-import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_AFFORDANCE_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
+import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf } from '../shared/registry/index.js'
@@ -658,7 +658,9 @@ export interface PaneGestureAddress {
  *  leftward, and this box grows rightward (`PANE_NODE`'s own left-anchoring, `demo-envelope.ts`'s authored pane). */
 const PANE_DRAG_HANDLES: readonly PaneGestureAddress[] = [
   { handleId: GUTTER_AFFORDANCE_ID, paneId: DEFAULT_PANE_ID, sign: 1 },
-  { handleId: MENUS_AFFORDANCE_ID, paneId: MENUS_PANE_ID, sign: 1 },
+  // **THE MENUS STRIP IS NO LONGER A LITERAL** (`D-386`): the host composes that pane's chrome, so its strip is the derived
+  // `resize-pane-menus` and `paneGestureAddresses()` appends it. What the list keeps is the STAGE's strip and the
+  // FOUNDATION's, and the derived entries stand after them (`PS-1`'s order, one entry shorter).
   // **THE THIRD PANE'S STRIP IS ONE LINE HERE AND NO SECOND GESTURE, WHICH IS WHAT THE LIST EXISTS FOR** (`D-251`'s own
   // sentence: *"a third pane handle costs one list entry and writes its own node"* — the write is
   // `panePreviewOf(address, value)` on `nodeIdForPane(address.subject.id)`, and the composition's single declared target is
@@ -6013,6 +6015,16 @@ export function composePaneTemplates(
       // the template's own `css.classes`, so the host's chrome follows the position the engine resolved.
       component: { reference: 'zone-format', target: 'css.classes' },
       children: [
+        // **THE STRIP STANDS FIRST, AND THAT IS THE SHEET'S MEASURED SHAPE** (`D-386`): the legacy handle is the pane's
+        // leading child and is positioned against the PANE's own padding lane (outside the body's scrollport), so the
+        // template reproduces the order — and `AL-1`'s "before the first menu" is satisfied by the same fact. **ITS AXIS
+        // TOKEN ENDS IN THE AXIS** (`<paneId>-vertical` / `-horizontal`) because the sheet's `[axis$=…]` line and pill
+        // rules read the suffix; the ID is the derived `resize-<paneId>`.
+        {
+          type: 'div',
+          css: { id: `resize-${pane.paneId}`, classes: ['gutter-handle'], style: handleStyle },
+          props: { id: `resize-${pane.paneId}`, axis: `${pane.paneId}-${vertical ? 'vertical' : 'horizontal'}` },
+        },
         {
           type: 'div',
           css: { id: `pane-head-${pane.paneId}`, classes: ['pane-head'] },
@@ -6031,11 +6043,6 @@ export function composePaneTemplates(
           ],
         },
         { type: 'div', css: { id: `body-slot-${pane.paneId}`, classes: ['pane-body'] }, props: { id: `body-slot-${pane.paneId}` } },
-        {
-          type: 'div',
-          css: { id: `resize-${pane.paneId}`, classes: ['gutter-handle'], style: handleStyle },
-          props: { id: `resize-${pane.paneId}`, axis: `resize-${pane.paneId}` },
-        },
       ],
     }]
     const answer = runtime.contribute([{ parent: pane.zone, nodes }])

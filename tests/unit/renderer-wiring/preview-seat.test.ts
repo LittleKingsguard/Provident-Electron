@@ -89,14 +89,44 @@ import { demoEnvelopeWithContents } from '../../demo-contents-fixture.js'
  *  `demoEnvelopeWithContents()`'s own DATA at module load, once, so `PS-1` compares the wiring's declaration against the tree a boot
  *  renders rather than against a second hand-kept copy of the same names — a copy would agree with a wrong list, which is
  *  `PM-1`'s idiom and its reason. */
-/** **THE MENUS PANE'S AUTHORED NODES, WHICH ARE THE MODULE'S NOW** (`S-26`): the census's second side is the AUTHORING's,
- *  and one of its two handles — `menus-vertical` — is authored in the module's contribution. The forest is carried as JSON
- *  in the client half, so it is read here exactly as the composition reads it. **THE ROW'S SUBJECT IS UNMOVED**: every
- *  declared handle resolves against the tree a boot renders, whichever author stands behind the node. */
-const MENUS_NODES: readonly unknown[] = envelopeNodesOf(JSON.parse(((): string => {
-  const client = menusModule.client
-  return client.slice(client.indexOf('ctx.graph(') + 'ctx.graph('.length, client.lastIndexOf(');'))
-})()))
+/** **EVERY `ctx.graph(...)` PAYLOAD, READ BY BALANCED BRACES** (`D-386`: the client records TWO, and their bodies contain
+ *  `);` inside JSON strings — a `indexOf(');')` slice ends mid-string). The scanner honours string escapes, so it reads the
+ *  JSON the client carries and nothing about its shape. */
+const graphPayloads = (client: string): readonly { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }[] => {
+  const out: { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }[] = []
+  let at = client.indexOf('ctx.graph(')
+  while (at >= 0) {
+    const open = client.indexOf('{', at)
+    let depth = 0
+    let inString = false
+    let escaped = false
+    let end = -1
+    for (let i = open; i < client.length; i += 1) {
+      const ch = client[i] as string
+      if (inString) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === '"') inString = false
+        continue
+      }
+      if (ch === '"') { inString = true; continue }
+      if (ch === '{') depth += 1
+      else if (ch === '}') { depth -= 1; if (depth === 0) { end = i + 1; break } }
+    }
+    if (end < 0 || open < 0) break
+    out.push(JSON.parse(client.slice(open, end)) as { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] })
+    at = client.indexOf('ctx.graph(', end)
+  }
+  return out
+}
+
+/** **THE MENUS PANE'S AUTHORED NODES, WHICH ARE THE MODULE'S CONTENT NOW** (`S-26`, `D-386`): the client half records TWO
+ *  contributions — the title and the body content — so BOTH payloads are read, in order. **THE STRIP IS NO LONGER HERE**:
+ *  the host composes it (`resize-pane-menus`), so this census's second side is the module's content and the strip's
+ *  address is the composed census's (`M-18(vi)`). **THE ROW'S SUBJECT IS UNMOVED**: every declared handle resolves against
+ *  the tree a boot renders, whichever author stands behind the node. */
+const MENUS_NODES: readonly unknown[] = graphPayloads(menusModule.client).flatMap((payload) => envelopeNodesOf(payload))
+
 /** **THE COMPOSED PANE DOMAIN, FOR THE FOURTH CENSUS ARM**: the foundation's declared panes plus the module's own
  *  declarations — the registry's answer, derived from the declarations rather than spelled a second time. */
 const DECLARED_PANE_DOMAIN: readonly string[] = [

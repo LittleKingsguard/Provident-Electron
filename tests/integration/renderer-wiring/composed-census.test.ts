@@ -65,10 +65,6 @@ function paneForest(paneId: string, zone: string): Readonly<Record<string, unkno
 const routerOver = (contribution: GraphContribution, module = 'fixture-module'): CapabilityRouter =>
   ({ contributions: () => [{ module, contribution }], actions: () => [], modules: () => [module] }) as unknown as CapabilityRouter
 
-/** The menus pane's record key, spelled here as the row's own literal: the gesture list's entry is the list's, and the row
- *  compares the DERIVED list to it rather than importing the constant the wiring uses. */
-const MENUS_PANE_ID_CONST = 'pane-menus'
-
 const boot = (contribution: GraphContribution): Runtime => {
   installShim()
   const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope(), contributions: () => [contribution] })
@@ -203,7 +199,7 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     // THE COMPOSITION STANDS BEFORE THE PANE DOES — the `S-26` second instant this stage is about.
     const gutter = startGutterAffordance(runtime)
     const before = paneGestureAddresses()
-    expect(before.slice(0, 3).map((entry) => entry.handleId), 'the AUTHORED literals first, in their own order (`PS-1`)').toEqual(['gutter-horizontal', 'menus-vertical', 'inspector-vertical'])
+    expect(before.slice(0, 2).map((entry) => entry.handleId), 'the AUTHORED literals first, in their own order (`PS-1`; the menus strip is the HOST\'s since `D-386`)').toEqual(['gutter-horizontal', 'inspector-vertical'])
     expect(before.map((entry) => entry.handleId), 'and no composed pane has a strip yet').not.toContain('resize-pane-gesture')
     // THE PANE ARRIVES: the host's template, then the module's two content records.
     const head = { type: 'div', css: { id: 'gesture-head' }, props: { id: 'gesture-head' } }
@@ -228,14 +224,14 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     // THE MENUS PANE'S SHAPE, MINUS ITS MODULE: a container carrying `props.pane` and a `gutter-handle` child, so the census
     // takes the LEGACY arm and answers the authored strip's id.
     const forest = paneForest('pane-legacy', 'top') as Record<string, unknown>
-    const children = [...(forest['children'] as readonly Record<string, unknown>[]), { type: 'div', css: { id: 'menus-vertical', classes: ['gutter-handle'] }, props: { id: 'menus-vertical', axis: 'menus-vertical' } }]
+    const children = [...(forest['children'] as readonly Record<string, unknown>[]), { type: 'div', css: { id: 'inspector-vertical', classes: ['gutter-handle'] }, props: { id: 'inspector-vertical', axis: 'inspector-vertical' } }]
     const legacy = { ...forest, children }
     const router = { contributions: () => [{ module: 'fixture-module', contribution: { parent: 'pane-inspector', nodes: [legacy] } }], actions: () => [], modules: () => ['fixture-module'] } as unknown as CapabilityRouter
     const runtime = boot({ parent: 'pane-inspector', nodes: [legacy] })
     expect(composePaneTemplates(runtime, router, [{ module: 'fixture-module', pane: declaration('pane-legacy') }]), 'a legacy forest is never templated').toEqual([])
     composePaneCensus(router, [{ module: 'fixture-module', pane: declaration('pane-legacy') }])
-    expect(composedPaneCensus().get('pane-legacy')?.stripId, 'the census answers the authored strip').toBe('menus-vertical')
-    expect(paneGestureAddresses().filter((entry) => entry.handleId === 'menus-vertical'), 'and the gesture list names it ONCE').toEqual([{ handleId: 'menus-vertical', paneId: MENUS_PANE_ID_CONST, sign: 1 }])
+    expect(composedPaneCensus().get('pane-legacy')?.stripId, 'the census answers the authored strip').toBe('inspector-vertical')
+    expect(paneGestureAddresses().filter((entry) => entry.handleId === 'inspector-vertical'), 'and the gesture list names it ONCE — the authored entry, never the fixture\'s copy').toEqual([{ handleId: 'inspector-vertical', paneId: 'pane-inspector', sign: 1 }])
   })
 
   it('M-18(viii) · THE HOST`S TEMPLATE LEAVES WITH ITS PANE — the router answers only the module`s authored ids, so the withdrawal names the chrome and its slots` content (`D-384`)', () => {

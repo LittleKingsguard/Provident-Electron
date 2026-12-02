@@ -534,8 +534,14 @@
        route's answer on a single scrolled line instead of the box it has always been read in. */
     #menus-receipt { white-space: normal; }
 
-    /* THE MENUS PANE'S HANDLE — THE GRIP IS PRESENTATION AND THE NODE IS THE GRAPH'S. `MENUS_AFFORDANCE_ID`
-       (`src/shared/demo-envelope.ts`, the nineteenth published name `'menus-vertical'`) is a real authored node:
+    /* ⟶ **HEADSTONE (`D-386`): THE NODE THIS BLOCK DESCRIBES IS THE HOST'S NOW.** `composePaneTemplates` composes the menus
+       pane's chrome, so `'menus-vertical'` is no longer an authored node id: the strip is `#resize-pane-menus`, its axis token
+       `pane-menus-vertical`, and it stands as the pane's first child exactly where this block places it. **THE MEASUREMENTS
+       BELOW ARE KEPT AS THE RECORD THEY ARE** — they are why the strip's box, its lane and its rank are what they are — and
+       the live selectors name the derived id. `MENUS_AFFORDANCE_ID` survives as the envelope's `col-resize` token for a
+       vertical pane; no node carries it.
+       THE MENUS PANE'S HANDLE — THE GRIP IS PRESENTATION AND THE NODE IS THE GRAPH'S. `MENUS_AFFORDANCE_ID`
+       (`src/shared/demo-envelope.ts`, the nineteenth published name `'menus-vertical'`) WAS a real authored node:
        `class="gutter-handle"`, `axis="menus-vertical"`, `#pane-menus`'s FIRST child, and its inline `css` already
        carries the two things the design measured — `cursor: col-resize` and the strip's `14px` thickness on the axis the
        strip spans. IT HAD NO RULE HERE AT ALL, WHICH IS THE DEFECT: `14px` wide, and with no `content` and no height, ZERO
@@ -648,7 +654,11 @@
        `padding: 0 .25rem`, and nothing stands beside the content — so the lane buys nothing and goes in the same edit that
        deletes the pin (`padding-left: 0` on both zone-resident panes below, and no negative margin on either grip). **THE
        STRIP'S LANE STAYS**: `padding-right: 1.125rem` is the resize strip's (`D-253`, `D-261`), not the grip's. */
-    :where(#menus-vertical) {
+    /* **THE MENUS PANE'S STRIP IS THE HOST'S NOW, SO THIS BLOCK NAMES THE DERIVED ID** (`D-386`): `composePaneTemplates`
+       composes `#resize-pane-menus` as the pane's FIRST child — the position, the pane's `padding-right` lane and the
+       `position: absolute` containing block are all unchanged (`D-385` keeps the container's id) — so every declaration
+       below stands and only the address moved. `#menus-vertical` was the module's authored handle; it is retired. */
+    :where(#resize-pane-menus) {
       /* **`float: right` IS DELETED WITH THE LINE IT LEFT AND SO IS THE IN-FLOW `height`** (the block at the end of this
          rule states it): an absolutely positioned box is out of the flow by construction, so the float's whole job —
          keeping the strip out of the menus' line — is the position's now, and `flex: 0 0 auto` (inert in this form since
@@ -1423,7 +1433,11 @@
        grip's row makes and for the same reason — and the two `!important`s beside it are the strip's THICKNESS and cursor
        moving to the height axis over an inline `width: 14px`/`cursor: col-resize`. */
     .pane-in-left > .pane-body > .gutter-handle,
-    .pane-in-right > .pane-body > .gutter-handle {
+    .pane-in-right > .pane-body > .gutter-handle,
+    /* **AND THE TEMPLATE'S STRIP IS THE PANE'S OWN CHILD** (`D-386`): the host composes it beside the head row and the body
+       slot, not inside the body, so the same form needs its own selector — the class is still the one hook. */
+    .pane-in-left > .gutter-handle,
+    .pane-in-right > .gutter-handle {
       order: 1;                            /* LAST in the column: its static position is the pane's bottom edge */
       flex: 0 0 auto;
       float: none;                         /* the pin that held it against the RIGHT edge is the height-axis lane's job now */
@@ -1472,14 +1486,18 @@
        the line's own centring), and the auto margins move with them. These rules out-rank both arms by one class, which is
        the same column that already moved the thin-axis insets here. */
     .pane-in-left > .pane-body > .gutter-handle::before,
-    .pane-in-right > .pane-body > .gutter-handle::before {
+    .pane-in-right > .pane-body > .gutter-handle::before,
+    .pane-in-left > .gutter-handle::before,
+    .pane-in-right > .gutter-handle::before {
       inline-size: auto;                   /* the line spans the strip's width: the `-vertical` arm's `1px` was its thin axis */
       margin-inline: 0;
       block-size: 1px;                     /* …and `1px` is the thin axis here */
       margin-block: auto;
     }
     .pane-in-left > .pane-body > .gutter-handle::after,
-    .pane-in-right > .pane-body > .gutter-handle::after {
+    .pane-in-right > .pane-body > .gutter-handle::after,
+    .pane-in-left > .gutter-handle::after,
+    .pane-in-right > .gutter-handle::after {
       inset-block: 3.5px;
       inset-inline: 0;
       block-size: auto;
@@ -1490,11 +1508,14 @@
     /* THE PANEL OPENS SIDEWAYS IN A SIDEBAR — keyed on the pane's `zone` and the MENU's own class, which is the content's
        hook and no pane's name: `.menus-menu` occurs only in the menus pane, so this says "in a sidebar, every panel opens
        into the stage" without naming a pane, and `right`'s arm opens LEFTWARD for the reason clause (3) states. */
-    .pane-in-left > .pane-body > .menus-menu:focus-within::before {
+    /* **THE CONTENT ROOT IS ONE NODE DEEPER IN THE TEMPLATE'S SLOT** (`D-386`): the module's menus stand under its own
+       `menus-body` inside the host's `body-slot`, so these three rules read a DESCENDANT rather than a child and match both
+       shapes — the legacy pane's direct menu and the templated pane's. */
+    .pane-in-left > .pane-body .menus-menu:focus-within::before {
       left: 100%;
       top: 0;
     }
-    .pane-in-left > .pane-body > .menus-menu:focus-within > .menu-item {
+    .pane-in-left > .pane-body .menus-menu:focus-within > .menu-item {
       left: calc(100% + var(--menu-pad));
       top: 1px;
     }

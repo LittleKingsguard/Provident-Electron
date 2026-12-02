@@ -182,7 +182,11 @@ const PANE_IDS = [PANE_SIDEBARLESS, PANE_MENUS, PANE_INSPECTOR] as const
  *  their PRESENCE and never their edge (§6 (vi): which edge a handle sits on is authored `css`, so no gating row of
  *  this battery reads it). */
 const GUTTER_HANDLE_ID = 'gutter-horizontal'
-const MENUS_HANDLE_ID = 'menus-vertical'
+const MENUS_HANDLE_ID = 'resize-pane-menus'
+/** **THE STRIP'S AXIS TOKEN IS DERIVED TOO** (`D-386`): the sheet's `[axis$='-vertical']` rules read the suffix, so the host
+ *  composes `<paneId>-vertical` — the menus pane's is this literal on the row's side, and the sheet's own block is the other
+ *  spelling the equality is measured against. */
+const MENUS_HANDLE_AXIS = 'pane-menus-vertical'
 /** **THE AUTHORED NODE THE STAGE PANE'S RECORD IS PAINTED ONTO, AND IT IS *NOT* THE RECORD'S KEY** (`D-194`'s mapping gap,
  *  `D-214`'s measured `absent`, `D-224`'s limit `(i)`; `docs/L3/renderer-wiring/design-pane-node-map.md` §1–§3): `pane-a` is
  *  the id the COMPOSITION addresses and `gutter-pane` the id the ENVELOPE authors, and `src/shared/view-shape.ts:136-139`
@@ -199,7 +203,7 @@ const GUTTER_PANE_ID = 'gutter-pane'
  *  if there is enough space"* read off one cause. **THE SCROLL MOVED; THE FILL AND THE FIGURE DID NOT** (`panePaintOf`): one
  *  declaration out of three changed node, and this row reads each where it now stands — the fill and the record's figure on
  *  `#pane-menus`, the scroll on `#menus-body` and (for a stage pane, which has none to write) the absence on `#gutter-body`. */
-const MENUS_BODY_ID = 'menus-body'
+const MENUS_BODY_ID = 'body-slot-pane-menus'
 const GUTTER_BODY_ID = 'gutter-body'
 /** **THE FIGURE `AL-10` WRITES AT `['panes','pane-a','height']` AND `AL-12` READS BACK OUT OF THE CARRIER** — one constant
  *  because the two rows are one exchange: `AL-10` proves the figure reaches the MARKUP (on the node the map declares),
@@ -1489,7 +1493,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       menusHandle === null ? null : attrOf(menusHandle, 'axis'),
       `AL-1 — and the menus handle must carry its OWN axis token as \`props.axis\`, the bare attribute the affordance's ` +
         `own seam reads: the shape \`${GUTTER_HANDLE_ID}\` already has (\`D-192\`, \`D-193\`).`,
-    ).toBe(MENUS_HANDLE_ID)
+    ).toBe(MENUS_HANDLE_AXIS)
     expect(
       html.indexOf(`id="${MENUS_HANDLE_ID}"`) > html.indexOf(`id="${PANE_MENUS}"`) &&
         html.indexOf(`id="${MENUS_HANDLE_ID}"`) < html.indexOf('class="menus-menu"'),
@@ -3622,7 +3626,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     const { booted } = await shared('view')
     // THE MENUS PANE'S HEAD ROW IS THE MODULE DECLARATION'S `menus-head` (`src/modules/menus/index.ts`; `S-17`'s `head`
     // member), not `<pane>-head`: a module pane answers from `composedPanes`, and the id is a literal on both sides.
-    const HEAD = 'menus-head'
+    const HEAD = 'pane-head-pane-menus'
     const statusOfHead = (html: string): string | null => {
       const tag = tagById(html, HEAD)
       return tag === null ? null : attrOf(tag, 'status')
@@ -3696,7 +3700,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     expect(before, 'AL-17 PREREQUISITE — the pane record must be readable before the relocation').not.toBe(null)
     const beforeZone = str(memberOf(before, 'zone')) ?? 'top'
     const destination = beforeZone === 'left' ? 'right' : 'left'
-    const DROP = `menus-grab-${destination}`
+    const DROP = `move-pane-menus-${destination}`
     const dispatched = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: DROP }, event: 'click' })
     expect(dispatched.ok, `AL-17 — the drop \`${DROP}\` must dispatch: ${trunc(dispatched.text, 320)}`).toBe(true)
     // A DELIVERY IS NOT THE CALLER'S TURN: the body starts the write, and the record and the paint are polled inside a bound.
@@ -3780,7 +3784,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     const beforeCollapsed = memberOf(before, 'collapsed') === true
     const after = !beforeCollapsed
     // ── ARM (a) — ONE DISPATCH AT THE COLLAPSE CONTROL, ONE RECORD WRITE, ONE PAINTED ATTRIBUTE ─────────────────────────
-    const collapsedClick = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: 'menus-collapse' }, event: 'click' })
+    const collapsedClick = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: 'collapse-pane-menus' }, event: 'click' })
     expect(collapsedClick.ok, `AL-14 — the collapse control \`menus-collapse\` must dispatch: ${trunc(collapsedClick.text, 320)}`).toBe(true)
     let collapsedRecord = before
     for (let polls = 1; polls <= POLL_MAX; polls += 1) {
@@ -3805,7 +3809,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     // ── ARM (b) — THE RELOCATION SURVIVES THE ACT, BECAUSE THE FAMILY WRITE IS A SPREAD AND NOT A MEMBER LIST ────────────
     const standingZone = str(memberOf(collapsedRecord, 'zone')) ?? 'top'
     const destination = standingZone === 'left' ? 'right' : 'left'
-    const moved = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: `menus-grab-${destination}` }, event: 'click' })
+    const moved = await call(booted.client, 'provident.dispatch', { target: { kind: 'cssId', cssId: `move-pane-menus-${destination}` }, event: 'click' })
     expect(moved.ok, `AL-14 — the survival arm\'s relocation must dispatch: ${trunc(moved.text, 320)}`).toBe(true)
     let survived = collapsedRecord
     for (let polls = 1; polls <= POLL_MAX; polls += 1) {
@@ -3868,7 +3872,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     // its head row are in the SAME rendered page, and no driver envelope replaced them. A row that had loaded a driver would
     // have no `pane-menus` here at all.
     expect(
-      { pane: tagById(painted.html, PANE_MENUS) !== null, head: tagById(painted.html, 'menus-head') !== null },
+      { pane: tagById(painted.html, PANE_MENUS) !== null, head: tagById(painted.html, 'pane-head-pane-menus') !== null },
       'AL-15 — the act is an UPDATE and not a document load: the app\'s pane and its head row must still render in the same ' +
         'page. A driver envelope would have torn them down (`D-201`, `D-209`), which is why this row does not use one.',
     ).toEqual({ pane: true, head: true })
