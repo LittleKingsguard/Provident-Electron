@@ -111,15 +111,18 @@ renderer's thunk feeds from `DECLARED_PANE_IDS` + the registry + the live declar
 pane would stand in the WRONG zone and the paint's fill/scroll would follow the wrong row. This is `D-390`'s named reading
 (*"the declaration's zone does not flow into the mint generally"*) now become the critical one.
 
-**THE SPLIT, AND THE FIRST PIECE.** **D2b-1 — THE ZONE FEED**: a `paneZoneOf?: (id) => string | undefined` beside
+**THE SPLIT, AND THE FIRST PIECE.** **D2b-1 — THE ZONE FEED** (LANDED `D-394`): a `paneZoneOf?: (id) => string | undefined` beside
 `paneIds`, threaded `view-record` → `view-surface` → `realm-view`, answered by the same two callers that answer `paneIds`
 (main's census/registry and the renderer's live declarations), and **defaulting to today's constant where it answers
 nothing** — so every existing row stands byte-unchanged while a declaration's zone reaches its minted record. **D2b-2 — THE
 MODULE'S ZONE**: `gutter-zone`'s node and provider in the card, `capabilities.zones`, `pane-a`'s declaration in that zone, its
 forest narrowing to title/body (through `D-393`'s order), and §4c's re-grains.
 
-**WHY IT IS NOT STARTED HERE**: D2b-1 is a cross-layer API feed whose default arm must keep every existing row green, and
-D2b-2 is §4c's sweep — each an atomic commit with its own runway. **THE ALTERNATIVE ORDER IS OPEN AND INDEPENDENT**: D1a's
+**D2b-1 LANDED (`D-394`)**, and its row found the NEXT piece: **a module-declared zone needs a SIZE in `['zones']`** —
+`zones-must-stand` refuses a memberless one (`ConstraintPassRefused`, measured with `gutter-zone` declared), and
+`viewZonesPlaceholder` gives an unknown id no figure. **SO D2b-2 OPENS WITH A TYPED ZONE DECLARATION CARRYING A SIZE** (the
+`capabilities.zones` member is `unknown[]` today by `C-4`'s rule); a placeholder default would be an invented figure.
+**WHY D2b-2 IS NOT STARTED HERE**: it is §4c's sweep plus that grammar piece, one atomic commit with its own runway. **THE ALTERNATIVE ORDER IS OPEN AND INDEPENDENT**: D1a's
 fixture sweep (§4b's 17 rows, five classes) touches no record API and can land first.
 
 ## 4c. D2's edit set, measured (`D-392`, D2a landed `D-393`)
@@ -216,5 +219,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-393","why":"\u00a74d: D2b's blocker measured - the record's zone is a constant and the API carries ids only; split into D2b-1 (the zone feed) and D2b-2"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-394","why":"\u00a74d: D2b-1 is marked landed and the module zone's size requirement is named as D2b-2's opening piece"},{"path":"src/shared/view-shape.ts","d":"D-394","why":"viewPanesPlaceholder's optional zone feed"},{"path":"src/main/view-record/index.ts","d":"D-394","why":"paneZoneOf through the options, the constraint table, panesMustStand/repairPanes/repairedPanes and the mint"},{"path":"src/main/view-surface/index.ts","d":"D-394","why":"the feed passes through the surface"},{"path":"src/renderer/realm-view.ts","d":"D-394","why":"the plan option and its constraint/surface pass-through"},{"path":"src/renderer/renderer.ts","d":"D-394","why":"the live paneZoneOf from the same derivation as paneIds"},{"path":"tests/integration/central-data/realm-host.test.ts","d":"D-394","why":"H-9b: the feed's end-to-end proof, the absent arm and the stage pane"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-394","why":"the bundle provenance moved with the renderer; regenerated"}]}
 ```

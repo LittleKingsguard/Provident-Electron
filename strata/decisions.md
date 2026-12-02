@@ -7574,6 +7574,18 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,295 passed / 2 skipped of 3,297 over 205 files**; all 17 `AL` rows green on the built bundle (the menus pane's template and content still compose, now through the three passes); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **D2b IS NEXT, AND ITS EDIT SET IS MEASURED** (plan §4c): the demo module's `gutter-zone` (a declaration in `capabilities.zones`, the zone node and its provider in the gutter card), `pane-a`'s declaration moving into it, its forest narrowing to title/body, `PANE_DRAG_HANDLES` losing its LAST literal, the sheet's `gutter-*` selectors, the read-out's zone arm, `AL-1`/`AL-10` and the fixture's census terms.
 
+## D-394 — D2b-1 LANDS: THE DECLARED ZONE REACHES THE MINTED RECORD, AND A MODULE ZONE'S SIZE IS THE NEXT BLOCKER
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* on D2b-1 after `D-393`.
+
+**THE FEED.** `viewPanesPlaceholder(ids, zoneOf?)` no longer writes one constant for every non-stage pane: the zone-resident branch is `zoneOf?.(id) ?? MENUS_PANE_ZONE_ID`. The feed travels as `paneZoneOf` beside `paneIds` through `view-record`'s options and constraint table (APPENDED as the fifth/sixth parameter, so every existing positional caller stands) → `view-surface`'s options → `realm-view`'s plan, whose one caller is the renderer: `paneDeclarationsOf(getModuleClient().shape())`, the SAME live derivation `D-389` gave the ids. `panesMustStand`, `repairPanes`, `repairedPanes` and `standMissingFamilies`' mint thread it; **an absent answer is the pre-feed reading**, so a caller that supplies none mints exactly as it did.
+
+**THE PROOF.** `H-9b` constructs the realm plan with a feed that answers `left` for one pane and nothing for another: the minted record takes `left` — **not the placeholder's `top`** — the unanswered one keeps `top`, and the stage pane keeps its absence and its bounds. That is `D-390`'s named gap closed at the record, and the row measures the end-to-end path (plan → constraint → store → read), not the pure function.
+
+**THE NEXT BLOCKER, FOUND BY THAT ROW.** A MODULE-DECLARED ZONE NEEDS A `size` IN `['zones']`: with `gutter-zone` in the plan's `zoneIds`, the realm's construction was refused by `zones-must-stand` (`ConstraintPassRefused`, the state the act would leave is not one the registered constraints admit) because the zones family must state a figure and `viewZonesPlaceholder` gives an unknown id none. **SO D2b-2 NEEDS ONE OF TWO THINGS**: a TYPED zone declaration carrying a size (the `capabilities.zones` member is `unknown[]` today, by `C-4`'s rule), or a default figure the placeholder states for a declared zone. The second is an invention the corpus refuses; the first is the lawful one. **`D-392`'s note that "the fill/scroll absence is named" stands — but a zone with NO SIZE cannot even be minted, and that is stricter than the absence.**
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,296 passed / 2 skipped of 3,298 over 205 files** (one new row); all 17 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: the typed zone declaration (a size) — the last piece before D2b-2's module zone — then D2b-2 and D3, and D1a's sweep.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-393","why":"D-393 records D2a: the composition's zone -> template -> content order, its merged answers, and the id-less edge named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-394","why":"D-394 records D2b-1: the zone feed through the record/surface/realm, H-9b's end-to-end proof, and the module zone's size blocker"}]}
 ```

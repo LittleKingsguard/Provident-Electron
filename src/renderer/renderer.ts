@@ -2483,6 +2483,10 @@ async function main(): Promise<void> {
         ...rendererComposition.registry.declaredPaneIds(),
         ...paneDeclarationsOf(getModuleClient().shape()).map((declaration) => declaration.pane.paneId),
       ])],
+      // **AND THE DECLARED ZONE, FROM THE SAME READING** (`D-393`, D2b-1): a pane's `zone` is the module's statement and the
+      // record's mint takes it — `D-390`'s gap, closed where the ids are answered. **ABSENT IS THE PLACEHOLDER'S CONSTANT**,
+      // so a shape that names no zone for a pane mints exactly as it did.
+      paneZoneOf: (paneId: string) => paneDeclarationsOf(getModuleClient().shape()).find((declaration) => declaration.pane.paneId === paneId)?.pane.zone,
       zoneIds: () => [...new Set([...DECLARED_ZONE_IDS, ...rendererComposition.registry.declaredZoneIds()])],
     })
     // **THE CREATION'S SAVE MUST ANSWER SYNCHRONOUSLY** (`D-359`): the wasm arm refuses a thenable at the registration

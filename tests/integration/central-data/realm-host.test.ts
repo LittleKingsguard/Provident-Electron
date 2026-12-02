@@ -252,6 +252,34 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
     expect(view.surface.clearDrag(), 'and the gesture ends by deleting it').toMatchObject({ status: 'committed' })
   })
 
+  it('H-9b — THE DECLARED ZONE REACHES THE MINTED RECORD: `paneZoneOf` feeds `panes-must-stand`, and an absent answer keeps the placeholder\'s constant (`D-393`, D2b-1)', () => {
+    // **`D-390`'S GAP, CLOSED**: a pane's `zone` is stated by its DECLARATION and by nothing else, and before this feed the
+    // mint wrote `MENUS_PANE_ZONE_ID` ('top') for every non-stage pane — so a module's pane in its own zone would have been
+    // minted into the WRONG one. The plan answers the feed from the same instant its ids come from.
+    const plan = createRealmViewPlan({
+      paneIds: () => ['pane-a', 'pane-card', 'pane-default'],
+      // **A DECLARED ZONE, AND THE FOUR ARE THE ONLY ONES THE FAMILY CAN MINT TODAY**: a MODULE zone needs a SIZE in
+      // `['zones']` (`zones-must-stand` refuses a memberless one, measured — `D-393`'s §4d), so this row uses `left`, which
+      // is distinguishable from the placeholder's `top` and proves the feed without that second piece.
+      zoneIds: () => DECLARED_ZONE_IDS,
+      paneZoneOf: (paneId: string) => (paneId === 'pane-card' ? 'left' : undefined),
+    })
+    const store = createRealmStore(bindings, {
+      journalLength: 4096,
+      saveCall: () => ({ success: true, message: [] }),
+      constraints: plan.constraints as never,
+      listeners: plan.delivery.entries as never,
+    })
+    const view = plan.attach(store)
+    const born = view.surface.read()
+    expect(born.source.panes).toBe('record')
+    const byId = new Map(born.panes.map((pane) => [pane.id, pane]))
+    expect(byId.get('pane-card')?.zone, 'the FEED\'s zone is the minted record\'s — and not the placeholder\'s constant').toBe('left')
+    expect(byId.get('pane-default')?.zone, 'and an id the feed does not answer keeps the placeholder\'s constant (the pre-feed reading)').toBe('top')
+    expect(byId.get('pane-a')?.zone, 'while the stage pane stays the stage — absence is its zone (`C-9`)').toBeUndefined()
+    expect(byId.get('pane-a')?.bounds, 'and it keeps its own clamp').toEqual({ min: 0, max: 200 })
+  })
+
   it('H-8 — the MCP schema carries `host` to the door: the real server lists the tool and the realm arm answers through it', async () => {
     const profile = profileStore()
     const route = createDataRouter({

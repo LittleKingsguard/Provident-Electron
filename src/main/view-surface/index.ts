@@ -73,6 +73,8 @@ export interface ViewSurfaceOptions {
   /** **THE TWO DOMAINS, ASKED WHERE EACH INSTANT NEEDS THEM** (`AN-31`'s fix (a)): passed straight through to the record, so
    *  the creation's constraints and the post-registry pass read ONE thunk each. Absent answers the foundation's literals. */
   readonly paneIds?: () => readonly string[]
+  /** **THE DECLARED ZONE, PER PANE** (`D-393`, D2b-1): passed straight through to the record, whose mint asks it per id. */
+  readonly paneZoneOf?: (paneId: string) => string | undefined
   readonly zoneIds?: () => readonly string[]
 }
 
@@ -83,6 +85,7 @@ export function createViewSurface(options: ViewSurfaceOptions): ViewSurface {
     store: options.store,
     delivery: options.delivery,
     ...(options.paneIds === undefined ? {} : { paneIds: options.paneIds }),
+    ...(options.paneZoneOf === undefined ? {} : { paneZoneOf: options.paneZoneOf }),
     ...(options.zoneIds === undefined ? {} : { zoneIds: options.zoneIds }),
   })
 

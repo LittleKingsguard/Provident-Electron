@@ -46,6 +46,9 @@ export interface RealmViewPlan {
 export interface RealmViewPlanOptions {
   /** The declared pane and zone ids, asked at each instant — the foundation's plus the census's, exactly as main asks them. */
   readonly paneIds: () => readonly string[]
+  /** **THE DECLARED ZONE, PER PANE** (`D-393`, D2b-1): the renderer's live declarations answer it, so a module's `zone` reaches
+   *  the minted record through the same instant the ids do. */
+  readonly paneZoneOf?: (paneId: string) => string | undefined
   readonly zoneIds: () => readonly string[]
 }
 
@@ -60,6 +63,7 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
     options.zoneIds,
     undefined,
     VIEW_REALM_ADDRESSES,
+    options.paneZoneOf,
   )
   return {
     delivery,
@@ -80,6 +84,7 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
         store: store as never,
         delivery,
         paneIds: options.paneIds,
+        ...(options.paneZoneOf === undefined ? {} : { paneZoneOf: options.paneZoneOf }),
         zoneIds: options.zoneIds,
       })
       return {

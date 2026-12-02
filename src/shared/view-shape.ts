@@ -373,7 +373,13 @@ const defaultZoneRecord = (id: string): Record<string, unknown> => {
  *  zone-resident pane and is not repaired into one. **THE SET
  *  AND THE PLACEHOLDER CANNOT DRIFT** because the family is built from `DECLARED_PANE_IDS` and the `id` member is left off
  *  each record: the key is the id here. */
-export const viewPanesPlaceholder = (ids: readonly string[]): Record<string, unknown> => {
+export const viewPanesPlaceholder = (
+  ids: readonly string[],
+  /** **THE DECLARED ZONE, PER PANE** (`D-393`, D2b-1): the module's declaration is where a pane's zone is STATED, and the
+   *  record's mint must take it — `D-390` measured that it did not, and `MENUS_PANE_ZONE_ID` is the fallback for a caller
+   *  that answers nothing (every row before this one). */
+  zoneOf?: (paneId: string) => string | undefined,
+): Record<string, unknown> => {
   const family: Record<string, unknown> = {}
   for (const id of ids) {
     const geometry = defaultPaneGeometry(id)
@@ -389,7 +395,7 @@ export const viewPanesPlaceholder = (ids: readonly string[]): Record<string, unk
     } else {
       // A ZONE-RESIDENT PANE: its adjustable member is the one its zone frees, its clamp is the LAYOUT's, and its `zone` is
       // the member the design derives (`D-183`, `D-186`, `D-192`) — absence would place it in the stage instead.
-      record['zone'] = MENUS_PANE_ZONE_ID
+      record['zone'] = zoneOf?.(id) ?? MENUS_PANE_ZONE_ID
     }
     family[id] = record
   }
