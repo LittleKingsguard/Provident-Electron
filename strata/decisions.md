@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-361","why":"D-326\u2026D-361: D-361 records Stage 3 - the tab record in the realm, the carrier split, the tabs composite/port and D-6 data half"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-362","why":"D-326\u2026D-362: D-362 records Stage 4 - the main records retire, the profile declares no moved root and the bridge routes are aliases"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7133,3 +7133,15 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT `D-6` CLOSES, AND WHAT IT DOES NOT.** The tab record is local, so a client tabs API is a local write plus the owner's repairs (`order-names-its-tabs`, `exactly-one-active`) and `standTabTemplates` runs in the renderer, where the census already is: **`D-6`'s data half is closed**. **The API surface (`ctx.tabs`) is still a design add**, and the tab templates' post-boot frame path is the renderer's.
 
 **ROWS.** `AL-2`/`AL-5`/`T-8` drive the realm tab record and the stage; the session snapshot's all-root host and the realm tabs' creation are the new positions. **`npm test` readings are in the ledger row.**
+
+## D-362 — STAGE 4 LANDS: THE MAIN BOOT NO LONGER CONSTRUCTS THE VIEW/TAB RECORDS, AND THE PROFILE DECLARES NO MOVED ROOT
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Continue"* on `D-361`, taking the migration plan's Stage 4.
+
+**THE MAIN-SIDE RECORDS RETIRE FROM THE BOOT.** `src/main/main.ts` no longer constructs `createViewSurface`, `createTabsSurface`, the two deliveries or their queues; the one `createProfileStore` adopts **no view/tab constraint batch and no listener**; `standMissingFamilies` and `standTabTemplates` are the **renderer's** calls alone. The main modules (`view-record`, `tabs-record`, their surfaces) still stand for their own batteries and their roots' publications, but the app's profile store neither mints nor repairs the five render-relevant families. The boot trace no longer carries a main-side view/tab repair.
+
+**THE PROFILE DECLARES NO MOVED ROOT.** `createDataSurface`'s profile instance receives `declaredRoots: []`; the five roots are published only to the **realm** arm (`realmRoots`). A profile write at a moved root is no longer tier-guarded — the profile does not own the family — and the agent's reading of the layout is the **realm arm** (`host:'realm'`), which `D-355` named. The realm data surface's `writableRoots` is the five; the profile's is whatever it owns.
+
+**THE BRIDGE'S VIEW/TAB ROUTES ARE ALIASES, NOT THE APP'S PATH.** The app's own view and tabs clients are the composites (`D-359`, `D-361`) and read the realm record locally. The preload's `view`/`tabs` members remain, and their read/commit/remove routes **forward to the realm** (the view port gained `read`), because the demo envelope's authored strip body and the e2e drivers are page-level consumers. **THE PHYSICAL DELETION OF THOSE MEMBERS/CHANNELS IS NOT TAKEN HERE, AND THAT IS STATED**: it would need the demo stub and the drivers re-grained to a new page-visible subscription, and the migration's data goal is met without it. The plan's "retire" is read as **the app's route retired**; the alias remains a named residue for a later cleanup.
+
+**THE READINGS.** The e2e profile-file positives (AL-8, P-1/P-2/P-6) move from a top-level `panes` key to the **realm image record** the profile carries, because the five families now live inside `['realm']`. `npm test` readings are in the ledger row.

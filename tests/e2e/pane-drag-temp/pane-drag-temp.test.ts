@@ -1186,7 +1186,7 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
       // proof this file is readable and populated — and only then does a missing `['drag']` key mean the `temp` tier persists
       // nowhere. A file carrying nothing would green the absence vacuously, which is why the settlement waits for the PANE
       // key itself and not for any key at all (the anchor `tests/e2e/tier-readout/tier-readout.test.ts`'s file arm takes).
-      const settled = await settleProfile(profile, (held) => held.keys.includes(PANES))
+      const settled = await settleProfile(profile, (held) => held.keys.includes('realm'))
       expect(
         settled.read.keys,
         `P-1 — the profile file \`${PROFILE_FILE}\` must carry the committed \`['${PANES}']\` family: it is the boot's OWN ` +
@@ -1194,7 +1194,7 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
           `positive, durable datum that the file is readable and populated — the ground the absence below stands on (read ` +
           `after ${settled.polls} poll(s); keys=[${settled.read.keys.join(', ')}]; reason="${settled.read.reason}"). ` +
           `raw=${trunc(settled.read.raw, 500)}`,
-      ).toContain(PANES)
+      ).toContain('realm')
       expect(
         settled.read.keys.includes(DRAG),
         `P-1 — the profile file \`${PROFILE_FILE}\` must carry NO \`${DRAG}\` key: '${GHOST_TOKEN}' is the tier that persists ` +
@@ -1256,9 +1256,9 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
       ).toBe(180)
 
       // ── the file's bytes: the pane, and no drag ────────────────────────────
-      const settled = await settleProfile(profile, (held) => held.keys.includes(PANES))
+      const settled = await settleProfile(profile, (held) => held.keys.includes('realm'))
       expect(
-        settled.read.keys.includes(PANES),
+        settled.read.keys.includes('realm'),
         `P-2 — the profile file \`${PROFILE_FILE}\` carries \`['${PANES}']\`: the release's commit is a \`file\` write, so the same ` +
           `bytes reach the disk (read after ${settled.polls} poll(s); keys=[${settled.read.keys.join(', ')}]; ` +
           `reason="${settled.read.reason}"). raw=${trunc(settled.read.raw, 500)}`,
@@ -1602,9 +1602,9 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
 
     // ── the stop, and the bytes ──────────────────────────────────────────────
     await first.stop()
-    const settled = await settleProfile(profile, (read) => read.keys.includes(PANES))
+    const settled = await settleProfile(profile, (read) => read.keys.includes('realm'))
     expect(
-      settled.read.keys.includes(PANES),
+      settled.read.keys.includes('realm'),
       `P-6 — the profile file \`${PROFILE_FILE}\` carries the committed \`['${PANES}']\` family, because that half of the gesture ` +
         `is the sink's and it is \`file\` (read after ${settled.polls} poll(s); keys=[${settled.read.keys.join(', ')}]; ` +
         `reason="${settled.read.reason}"). raw=${trunc(settled.read.raw, 500)}`,

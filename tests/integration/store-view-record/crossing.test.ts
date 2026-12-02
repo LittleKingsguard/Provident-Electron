@@ -886,10 +886,17 @@ describe('view-record · the routes', () => {
 // ═══════════════ THE WIRING: ONE BATCH, ONE CONSTRUCTION, ONE PAIR OF LOCKSTEP DECLARATIONS ═══════════════
 
 describe('view-record · the boot\'s wiring, read as code and never as prose', () => {
-  it('THE BATCH IS THE TAB RECORD\'S SIX AND THIS MODULE\'S SURVIVING PAIRS, IN THE ONE `createProfileStore` CALL — and each surviving declaration and each surviving root is asserted BY PRESENCE, never by a count (the counts are `central-data`\'s, D-43)', () => {
+  it('THE BATCH IS THE REALM PLANS\' — THE TAB RECORD\'S SIX AND THIS MODULE\'S SURVIVING PAIRS, COLLECTED IN THE RENDERER — and each surviving declaration and root is asserted BY PRESENCE, never by a count (the counts are `central-data`\'s, D-43)', () => {
+    // **RE-GRAINED AT `D-362`**: the batch is no longer the profile boot's. The tab record's six and this module's pairs are
+    // collected by the REALM plans, and `main.ts` constructs no such array at all; the declarations and roots are still
+    // asserted by presence below, because those are the module's and not a file's.
     const main = commentElided(sourceOf('src/main/main.ts'))
-    expect(main.includes('...tabsConstraintDeclarations('), 'the tab record\'s six are spread into the batch').toBe(true)
-    expect(main.includes('...viewConstraintDeclarations('), 'and this module\'s pairs into the SAME array').toBe(true)
+    const realmView = commentElided(sourceOf('src/renderer/realm-view.ts'))
+    const realmTabs = commentElided(sourceOf('src/renderer/realm-tabs.ts'))
+    expect(realmTabs.includes('tabsConstraintDeclarations('), 'the tab record\'s six are collected by the realm tabs plan').toBe(true)
+    expect(realmView.includes('viewConstraintDeclarations('), 'and this module\'s pairs by the realm view plan').toBe(true)
+    expect(main.includes('...tabsConstraintDeclarations('), 'the profile boot spreads no tab-record pair').toBe(false)
+    expect(main.includes('...viewConstraintDeclarations('), 'and no view pair').toBe(false)
     // **THE DECLARATIONS, BY PRESENCE** (`D-142`, `D-43`): every surviving pair is named, and no pair stands at the deleted
     // address. **NO COUNT IS ASSERTED** — the batch's size is `central-data`'s equality row's business, not this module's.
     const declared = viewConstraintDeclarations(() => null).map((declaration) => declaration.id)
@@ -907,23 +914,23 @@ describe('view-record · the boot\'s wiring, read as code and never as prose', (
     // ONE CONSTRUCTION SITE, AND IT IS THE BOOT'S: a second `createProfileStore(` in the entry would be the third instance
     // the purge refuses (D-78, D-79). The count is stated as a figure a new site would break.
     expect((main.match(/createProfileStore\s*\(/g) ?? []).length, 'the entry constructs the profile store exactly once').toBe(1)
-    // **RE-GRAINED FROM `main.includes('viewSurface.attach()')`** (`D-219`; `docs/L3/app-shell/delivery.md` §5 `A-4`): the
-    // assertion's subject — *"and the push is attached where the tab record's is"* — MOVES rather than vanishing. The push
-    // is not taken after the construction any more, so the two facts that replace it are asserted here and each can fail on
-    // its own: **the construction ADOPTS the crossing's entries** in its one `listeners:` array, and **the two `attach()`
-    // calls are gone** — leaving one beside the new entry would be the second registration `D-129` forbids.
-    expect(main.includes('listeners: [...tabsDelivery.entries, ...viewDelivery.entries]'), 'the construction adopts BOTH crossings\' listener entries, tabs first').toBe(true)
-    expect(main.includes('...viewConstraintDeclarations('), 'and the batch is the same call\'s other list, unmoved').toBe(true)
-    expect(main.includes('viewSurface.attach()'), 'no `attach()` stands after the construction: the registration is the construction\'s').toBe(false)
-    expect(main.includes('tabsSurface.attach()'), 'and neither does the tab record\'s, whose entry is in the same array').toBe(false)
-    expect(main.includes('viewDeliveries.arm()'), 'the flush rides the realm\'s arrival, one arm per crossing').toBe(true)
-    expect(main.includes('tabsDeliveries.arm()'), 'and the two arms stand in the queue\'s own order, tabs first').toBe(true)
+    // **RE-GRAINED AT `D-362`**: the main-side surfaces, deliveries and queues are retired from the boot. The two facts that
+    // replace the old adoption assertion are that the plan files carry the deliveries/declarations, and that main carries no
+    // tab/view delivery, queue or arm at all.
+    expect(realmTabs.includes('createTabsDelivery'), 'the realm tabs plan builds the delivery').toBe(true)
+    expect(realmView.includes('createViewDelivery'), 'and the realm view plan builds its own').toBe(true)
+    expect(main.includes('createTabsDelivery'), 'main builds no tab delivery').toBe(false)
+    expect(main.includes('createViewDelivery'), 'and no view delivery').toBe(false)
+    expect(main.includes('viewDeliveries.arm()'), 'and no queue arm stands there').toBe(false)
+    expect(main.includes('tabsDeliveries.arm()'), 'for either crossing').toBe(false)
     expect(main.includes('ipcMain.handle(IPC_VIEW_READ'), 'the read handler is registered').toBe(true)
+    expect(main.includes("realmViewPort.request('read'"), 'and it forwards to the realm record').toBe(true)
     expect(main.includes('ipcMain.handle(IPC_VIEW_PANE_COMMIT'), 'the pane route\'s handler is registered').toBe(true)
     expect(main.includes('ipcMain.handle(IPC_VIEW_ZONES_COMMIT'), 'and the zone route\'s (D-91)').toBe(true)
     expect(main.includes('ipcMain.handle(IPC_VIEW_THEME_COMMIT'), 'and the appearance route\'s (D-97)').toBe(true)
     // THE POSITIVE CONTROL: the RAW bytes carry the names too, so the assertions above are about code that exists.
-    expect(sourceOf('src/main/main.ts').includes('viewConstraintDeclarations'), 'the raw bytes name it').toBe(true)
+    expect(sourceOf('src/renderer/realm-view.ts').includes('viewConstraintDeclarations'), 'the realm view plan\'s raw bytes name it').toBe(true)
+    expect(sourceOf('src/renderer/realm-tabs.ts').includes('tabsConstraintDeclarations'), 'and the realm tabs plan\'s').toBe(true)
   })
 
   it('THE BRIDGE MEMBER IS ONE DECLARATION IN TWO FILES, AND THE TWO ARE COMPARED RATHER THAN CITED: `src/main/preload.ts`\'s `view` block and `src/renderer/secure-panels.ts`\'s `view?` block carry the same surviving routes, member for member', () => {

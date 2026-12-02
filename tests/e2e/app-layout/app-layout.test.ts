@@ -2743,13 +2743,16 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `\`paneNodeAdmits\`' second seat, \`ASM-14\`, \`D-105\`): ${trunc(paneZoneFault.text, 400)}`,
     ).toBe('refused')
     // ── the file: the `mem` family persists nowhere, measured on a POSITIVE datum ──
-    const settled = await settleProfile(profile, (read) => read.keys.includes(PANES))
+    // **THE DURABLE CARRIER IS THE REALM IMAGE FROM `D-362`**: the five render-driving families live inside the profile's
+    // `['realm']` record, so the file's positive datum is that record, not a top-level `panes` key.
+    const settled = await settleProfile(profile, (read) => read.keys.includes('realm'))
     expect(
       settled.read.keys,
-      `AL-8 — the profile file \`${PROFILE_FILE}\` must carry the \`file\` families — \`${PANES}\` among them — so the ` +
+      `AL-8 — the profile file \`${PROFILE_FILE}\` must carry the realm image record — the durable carrier of the ` +
+        `\`file\` families from D-362 — so the ` +
         `absence below is read off a file that is READABLE AND POPULATED (read after ${String(settled.polls)} poll(s); ` +
         `keys=[${settled.read.keys.join(', ')}]; reason="${settled.read.reason}"). raw=${trunc(settled.read.raw, 400)}`,
-    ).toContain(PANES)
+    ).toContain('realm')
     expect(
       settled.read.keys.includes(ZONES),
       `AL-8 — and it must carry NO \`${ZONES}\` key: the family is \`mem\`, so the same reading is in the store and in no ` +

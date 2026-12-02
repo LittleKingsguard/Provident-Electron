@@ -51,6 +51,13 @@
 4. **Stage 3 — `tabs`.** The six declarations, the `order`/`landing` seats, `standTabTemplates`; `IPC_TABS_*` retire (the client half's `ctx.store` is the same store). Rows: the order/landing/row shape; a template seated post-boot; a close removes the row and the order key. *This is where `D-6`'s data half closes.*
 5. **Stage 4 — the retirement.** The main-side view/tabs record modules lose the five families; the `data.*` declared roots shrink; the bridge's layout read/commit routes retire (the realm arm reads the records locally through its own surface); the census/figures/carriers re-grain. **No partial state may ship between stages**: each stage's leg is four legs green and a suite on a clean tree.
 
+## 4e. Stage 4 landed (`D-362`, `CH-106`)
+
+- **The main boot retires the view/tab constructions**: no surfaces, deliveries, constraint batches or second instants; the profile store adopts no view/tab pair or listener.
+- **The profile declares no moved root**: `declaredRoots: []`; the realm owns the five. The agent's layout read is `host:'realm'`.
+- **The bridge routes are aliases**: the app's own clients are local; the preload `view`/`tabs` routes forward for the demo/drivers, and their physical deletion is the named residue.
+- **Rows**: AL-8/P-1/P-2/P-6 read the realm image record for their durable positives.
+
 ## 4d. Stage 3 landed (`D-361`, `CH-105`)
 
 - **The tab record is the realm's**: the six declarations, `order`/`landing`, `standTabTemplates`; the module is browser-safe (the strict carrier test moved to `src/main/tabs-record/carrier.ts`, the shared projection is the default); `src/renderer/realm-tabs.ts` constructs the record before the store.
@@ -88,5 +95,5 @@
 - **The title-bar overlay has its source** (§2c): the renderer's push is the one main-side effect of the theme's move, and it lands in Stage 1 with the theme.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-361","why":"\u00a74d - Stage 3 landed: the tab record, the carrier split and the tabs composite"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-362","why":"\u00a74e - Stage 4 landed: the main records retire and the bridge routes are aliases"}]}
 ```

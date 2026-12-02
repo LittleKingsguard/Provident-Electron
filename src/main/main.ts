@@ -56,8 +56,8 @@ import {TOOL_GROUP_IDS} from '../shared/types.js'
 // `store-tabs-record` (D-62, D-63) — the tab record's surface enters the composition HERE and nothing else
 // of this file moves: it constructs no store, spells no `provident-*.json` literal for one, and reaches the
 // record only through the surface's own read/commit (the arrangement the operator's store already uses).
-import {createTabsSurface} from './tabs-surface/index.js'
-import {createTabsDelivery, standTabTemplates, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
+
+import {tabsDeclaredRoots} from './tabs-record/index.js'
 import {isCommitCarrier} from './tabs-record/carrier.js'
 import {createProfileStore} from './storeroom.js'
 import {PROFILE_FILE_NAME} from './data/store.js'
@@ -67,8 +67,8 @@ import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from 
 // its three declarations are batched into the SAME `createProfileStore` call the tab record's six ride (D-65), its surface
 // is constructed beside the tab record's, and its six handlers stand beside the tab record's three. It constructs no
 // store and spells no `provident-*.json` literal for one.
-import {createViewSurface} from './view-surface/index.js'
-import {createViewDelivery, viewConstraintDeclarations, viewDeclaredRoots, VIEW_THEME_ADDRESS} from './view-record/index.js'
+
+import {viewDeclaredRoots} from './view-record/index.js'
 import {IPC_VIEW_READ, IPC_VIEW_PANE_COMMIT, IPC_VIEW_ZONES_COMMIT, IPC_VIEW_THEME_COMMIT, IPC_VIEW_DRAG_COMMIT, IPC_VIEW_DRAG_CLEAR, IPC_VIEW_CHANGED} from '../shared/view-channels.js'
 
 // This entry is emitted as ESM (`dist/main/main.mjs`, the artifact `package.json`'s `main` field
@@ -154,62 +154,6 @@ function userDataFromArgs(argv: string[], flagName: string): string | undefined 
 // THE DELIVERY QUEUE — ONE PER CROSSING, `main()`'s OWN, AND IT HOLDS ADDRESSES (`D-219`, `D-216`, `D-217`)
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
-/** **WHAT A CREATION DELIVERS BEFORE ANY WINDOW EXISTS, HELD UNTIL A REALM CAN HEAR IT** (`D-219` (i), `D-218`;
- *  `docs/L3/app-shell/delivery.md` §3, `docs/L3/app-shell/signatures.md` §5).
- *
- *  **IT IS A QUEUE OF ADDRESSES AND NEVER OF READINGS.** A queue of values would be a SECOND AUTHORITY beside the record —
- *  `D-129`'s own class — while what is held here is the delivery's own argument: an address, which is all a push may ever
- *  carry (`D-92`, `guide §6.4`). **So the flush translates nothing**: it re-emits the crossing's one signal, exactly as a
- *  write's delivery does, and the renderer re-reads.
- *
- *  **`deliver` IS TOTAL AND IT IS THE LISTENER'S WHOLE ACT.** It runs no store verb, reads no family and formats nothing — a
- *  listener body's write would open a commit of its own inside the one that fired it (`guide §6.5` item 1) — and it never
- *  throws, because an uncontained throw at a registration instant refuses the construction at rank `21` `ListenerBodyThrew`
- *  (`D-124`). With no realm standing it HOLDS the address verbatim; once armed it pushes.
- *
- *  **`arm` IS THE FLUSH, IT IS UNCONDITIONAL, AND IT EMITS ONE PUSH PER CROSSING PER ARRIVAL.** A queue that flushed only
- *  when it had something held would leave a RELOADED realm unpainted until the next record change — a new silence of
- *  exactly the class this pass exists to remove — so every arrival owes that realm one delivery, and `held`'s content is
- *  the creation's EVIDENCE rather than the trigger. Clearing the list unconditionally is what keeps the arm from growing
- *  with the app's age, and the flag is idempotent within a realm and re-set by the next arrival (`D-216`, `D-217`).
- *
- *  **`held` IS A READING AND NEVER A DESTINATION**: an insertion-ordered list of the addresses the construction delivered
- *  while nothing could hear them. Nothing under `src/` reads it — it is the reading a battery takes. */
-interface DeliveryQueue {
-  /** THE LISTENER'S WHOLE ACT: the delivered ADDRESS — never a value, never a read (`D-92`). Total. */
-  deliver(address: readonly string[]): void
-  /** THE REALM HAS ARRIVED: one push for this crossing, then the held addresses are dropped. Idempotent, re-armed by the next arrival. */
-  arm(): void
-  /** WHAT WAS DELIVERED WITH NO DESTINATION — the creation's evidence, a reading for a battery and never a destination. */
-  readonly held: readonly (readonly string[])[]
-}
-
-function createDeliveryQueue(push: () => void): DeliveryQueue {
-  const held: (readonly string[])[] = []
-  let armed = false
-  return {
-    deliver(address: readonly string[]): void {
-      if (armed) {
-        push()
-        return
-      }
-      // HELD VERBATIM: the address is the delivery's own argument and a copy of it is the whole of what this queue keeps.
-      held.push([...address])
-    },
-    arm(): void {
-      // THE FLAG FIRST, SO NOTHING DELIVERED DURING THE PUSH IS HELD BEHIND IT; then ONE push for this crossing; then the
-      // held set is dropped whether or not it held anything (the clear is unconditional, the push is unconditional).
-      armed = true
-      push()
-      held.length = 0
-    },
-    get held(): readonly (readonly string[])[] {
-      // A READING: a copy, so a reader cannot reach the queue's own list.
-      return held.map((address) => [...address])
-    },
-  }
-}
-
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE SECURE CROSSING'S PENDING SET — ONE PER CHANNEL, ON `main()`'s OWN, FLUSHED AT THE REALM'S ARRIVAL
 // (`D-222` closes the half `D-221` named: *"bare broadcasts with no queue covering them"*)
@@ -289,52 +233,10 @@ async function main(): Promise<void> {
   const transport = transportFromArgs(process.argv.slice(1))
   const port = portFromArgs(process.argv.slice(1))
 
-  // ═══ `A-1` — THE TWO CROSSINGS' PUSH LOOPS, MOVED VERBATIM OUT OF THE SURFACES' `onChanged` OPTIONS (`D-92`, `D-104`) ═══
-  // Each body is unchanged: every window is told, the destroyed guard stands, and the push carries NO VALUE AND NO ADDRESS —
-  // it is the crossing's one signal and the renderer re-reads. **THEY LIVE HERE BECAUSE THE DELIVERY'S DESTINATION EXISTS
-  // BEFORE ANY SURFACE DOES**: a creation's delivery fires before the window is created, so the push it eventually causes is
-  // the QUEUE's and not an option's (`D-219`, `D-218`).
-  const pushTabsChanged = (): void => {
-    for (const win of BrowserWindow.getAllWindows()) {
-      if (!win.isDestroyed()) win.webContents.send(IPC_TABS_CHANGED)
-    }
-  }
-  const pushViewChanged = (): void => {
-    for (const win of BrowserWindow.getAllWindows()) {
-      if (!win.isDestroyed()) win.webContents.send(IPC_VIEW_CHANGED)
-    }
-  }
-  // ═══ `A-2` — ONE QUEUE PER CROSSING, BUILT BEFORE THE STORE, AND TWO CREATIONS MEAN TWO QUEUES (§3) ═══
-  // Each crossing delivers into its own queue and cannot collide with the other's; where one crossing ever did deliver twice
-  // into one queue the arm still emits ONE push, so the dedup is structural rather than counted.
-  const tabsDeliveries = createDeliveryQueue(pushTabsChanged)
-  const viewDeliveries = createDeliveryQueue(pushViewChanged)
-  // ═══ THE TWO ENTRY BUILDERS, CALLED BEFORE `createProfileStore` BECAUSE ITS `listeners` ARRAY IS READ INSIDE IT (§2) ═══
-  // The crossings own their addresses and their handles; this file names none of them and builds no entry (`G-5`, `D-53`).
-  // **THE SINK IS THE QUEUE'S `deliver`, TOTAL AND UNINTERPRETED**: an address in, and nothing else.
-  const tabsDelivery = createTabsDelivery((address) => tabsDeliveries.deliver(address))
-  // ═══ `A-7` — THE PLATFORM'S THREE BUTTONS ARE REPAINTED WHEN THE APPEARANCE FAMILY ARRIVES (`D-247`'s residual) ═══
-  // **THE SINK BELOW IS THE LISTENER `main` ALREADY HOLDS ON THIS FAMILY**: `viewDelivery.entries` is adopted by the ONE
-  // `createProfileStore` call (`A-3`), and that entry's listener calls this sink for EVERY address the crossing delivers —
-  // so `['theme']` reaches `main` on the same delivery the renderer paints from, and the repaint needs **no new channel, no
-  // new bridge member, no timer, no poll and no boot read applied beside a listener** (`D-216`, `D-247`). The value is
-  // READ, not carried: a delivery hands over an address and never a reading (`D-92`), so the paint asks the record.
-  //
-  // **THE PAINTER IS LATE-BOUND AND THAT IS MEASURED, NOT DEFENSIVE.** The construction's OWN delivery fires INSIDE
-  // `createProfileStore` — before the surface, before `storeHolder.current`, before any window — so a `const` painter
-  // declared further down would be a TDZ throw at that instant. The binding starts as a no-op and the real painter is
-  // assigned where BOTH of its subjects stand (`A-8`, beside the window); a delivery that reaches the no-op is a delivery
-  // no surface and no window could have served.
+  // **THE MAIN-SIDE VIEW/TAB DELIVERIES ARE RETIRED WITH THEIR RECORDS** (`D-362`): the profile store adopts no tab or
+  // view pair and no listener; the realm's records deliver to the renderer's own clients, and the bridge's routes forward.
+  // The boot repaint stays for the window's initial pair; the renderer pushes every later one.
   let repaintTitleBarOverlay: () => void = () => {}
-  const viewDelivery = createViewDelivery((address) => {
-    // THE PUSH FIRST, THE OVERLAY SECOND, AND THE ORDER IS THE POINT: the realm's re-read is what the delivery owes it, and
-    // this sink runs inside the entry's own contained turn (`D-124`) — so a repaint that failed after the push costs the
-    // buttons alone instead of the renderer's whole signal.
-    viewDeliveries.deliver(address)
-    // **THE THEME'S OVERLAY BRANCH IS DELETED AT `D-359`** (`D-354` §2c): the renderer owns the theme after Stage 1, so the
-    // pair arrives on `IPC_REALM_OVERLAY` from the appearance application. The boot repaint (`A-7`) stays for the window's
-    // initial paint; no theme delivery in the profile moves it any more.
-  })
 
   // ═══ `A-4` — THE SECURE CROSSING'S TWO PUSH LOOPS, HOISTED FOR THE SAME REASON THE TWO CROSSINGS' ARE (`A-1`), AND THEIR
   // PENDING SETS BUILT BEFORE THE SURFACE (`D-222`) ═══
@@ -401,8 +303,6 @@ async function main(): Promise<void> {
   /** **THE GATE'S RULE, REPLACED WITH THE REGISTRY'S** (`D-333`, `AN-43`): late-bound because the MCP server stands after the
    *  registry; `onCensusChanged` calls it with the recomposed rule. */
   let applyGroupRule: ((rule: GroupRule) => void) | null = null
-  const paneIds = () => moduleRegistry?.declaredPaneIds() ?? DECLARED_PANE_IDS
-  const zoneIds = () => moduleRegistry?.declaredZoneIds() ?? DECLARED_ZONE_IDS
   const settingsSurface = createSettingsSurface({
     userDataDir: app.getPath('userData'),
     groups: () => moduleRegistry?.declaredGroups() ?? [],
@@ -476,31 +376,6 @@ async function main(): Promise<void> {
   try {
     centralStore = createProfileStore({
       filePath: profileFilePath,
-      // ═══ THE BATCH IS TWO MODULES' AND ONE CALL (D-65, D-87, D-91, D-97) ═══
-      // The tab record's six, and the view record's three — `panes-must-stand`, `zones-must-stand` and
-      // `theme-must-stand` — NINE declarations in ONE construction. **NOTHING CONSTRUCTS A SECOND INSTANCE**: this is the
-      // app's one `createProfileStore`, and a module that declares a constraint hands its declaration HERE rather than
-      // building a store of its own. The two unwrapped pairs of the tab record's batch and ALL THREE of the view
-      // record's are the ones that can act at the registration instant, because the holder below is bound only after this
-      // call answers — which is exactly why those five bodies judge `context.value` and reach for no handle. The order is
-      // each module's own and the two sets do not interleave: the ids are one namespace, and `viewConstraintDeclarations`'
-      // three carry a `-must-stand` suffix no tab-record id repeats.
-      constraints: [...tabsConstraintDeclarations(() => storeHolder.current, isCommitCarrier), ...viewConstraintDeclarations(() => storeHolder.current, paneIds, zoneIds, isCommitCarrier)] as never,
-      // ═══ `A-3` — AND THE SAME CONSTRUCTION ADOPTS THE TWO CROSSINGS' LISTENERS, WHICH IS WHAT MAKES THE INITIAL RENDER A
-      // DELIVERY'S (`D-219`, `D-216`, `D-217`) ═══
-      // `1.11.0` delivers at FOUR registration instants — the creation, the boot, `addConstraint` and a re-arm — in `D-117`'s
-      // order `ASK → REPAIRS LAND → RE-RUN → SAVE → DELIVER → THE ANSWER`, so a listener supplied HERE is invoked after the
-      // creation's repairs have written. That is the event the app never had: the empty array this line replaces was the
-      // whole defect (`D-218`, `D-219`).
-      //
-      // **EACH ELEMENT IS `{ address, handle, listener }` WITH THE THIRD REQUIRED**, and a two-member element is refused
-      // `AddressMalformed` (subject `listeners`) before any filesystem act — so no entry here is a shape this file may thin,
-      // and none of them is a no-op: the package's own migration route (`listener: () => {}`) satisfies its refusal and
-      // changes nothing, which is a row that cannot fail (`D-219`, `G-1`). **THE ORDER IS TABS-THEN-VIEW AND IT MATCHES THE
-      // BATCH'S**: the tab record's delivery lands first, so the layout paint's own turn finds a held tabs reading rather than
-      // `null`. **`constraints:` MAKES NO BYTE OF THIS CALL A SECOND REGISTRATION** — it is a different list at the same
-      // store, and the crossings' entries are the only listener each address has (`D-129`, `D-93`).
-      listeners: [...tabsDelivery.entries, ...viewDelivery.entries],
     })
   } catch (refusal) {
     const shape = refusal as { status?: unknown; message?: unknown } | null
@@ -544,25 +419,6 @@ async function main(): Promise<void> {
   const moduleChannel: ModuleChannel = createModuleChannel({ store: centralStore, transport: moduleTransport, bindings: () => moduleBindings() })
   const appStore = moduleChannel.surface
   storeHolder.current = appStore
-  // THE TAB RECORD'S SURFACE (D-63): the one reference the crossing holds, named by no MCP-reachable file — the crossing
-  // is the bridge's and only the bridge's (L2 §2, L3 §6). It constructs nothing: the store above is its store.
-  const tabsSurface = createTabsSurface({
-    store: appStore,
-    // THE CROSSING'S DELIVERY, BUILT ABOVE AND ADOPTED BY THE CONSTRUCTION (A-2, A-3; `D-219`). The change push is the
-    // QUEUE's now, so no `onChanged` option and no `attach()` stand here: two registrations for one address is the copy
-    // `D-129` forbids (`D-93`).
-    delivery: tabsDelivery,
-  })
-  // **THE VIEW RECORD'S SURFACE (D-87)** — the same shape at the other family: one reference, over the ONE store this
-  // boot constructed, and one subscription that fires for any of its four roots. It constructs nothing.
-  const viewSurface = createViewSurface({
-    paneIds,
-    zoneIds,
-    store: appStore,
-    // THE VIEW RECORD'S DELIVERY, on the tab record's own terms (A-2, A-3; `D-219`): the four entries are the construction's
-    // and the push is the queue's — `attach()` is gone with its subject.
-    delivery: viewDelivery,
-  })
   const persisted = settingsSurface.read()
   // **`docs/specs/secure-exclusion.md` `§2.1` item 4 — THE ORDERING ENVELOPE, STEP 2 IS MOVED BY `S-8`**: the gate is
   // CONSTRUCTED AFTER THE REGISTRY (below, beside the census) and not here, because its group rule is the composed set —
@@ -890,24 +746,6 @@ async function main(): Promise<void> {
   // writing its ROW, and `order-names-its-tabs`' `'seat'` repair does the ordering — so the module contributes the facts and
   // this module performs the write (`ASM-TT-1`). Its constraints are registered through the store's own `addConstraint`
   // (`S-23`'s inverse). A value is logged, never thrown (`D-105`).
-  const tabTemplates = bootCensus.flatMap((record) => record.capabilities?.templates ?? [])
-  if (tabTemplates.length > 0) {
-    const templates = standTabTemplates(appStore, tabTemplates)
-    for (const refusal of templates.refused) {
-      console.error(`[provident-main] tab template: '${refusal.subject}' refused — ${refusal.reason}`)
-    }
-    if (templates.seated.length > 0) console.error(`[provident-main] tab template: seated ${templates.seated.join(', ')}`)
-    // **A REFUSED REGISTRATION IS LOGGED TOO** (`D-105`, `D-345`): the key stands, so silence here would be a tab whose
-    // constraint never armed and nobody named it. The reason is the store's own sentence, or the compiler's.
-    for (const refusal of templates.constraintRefusals) {
-      console.error(`[provident-main] tab template: '${refusal.subject}' constraint refused — ${refusal.reason}`)
-    }
-  }
-  const viewStand = viewSurface.standMissingFamilies()
-  for (const [family, answer] of [['panes', viewStand.panes], ['zones', viewStand.zones]] as const) {
-    if (answer.status === 'absent' && answer.added.length === 0) continue
-    if (answer.added.length > 0) console.error(`[provident-main] view repair: '${family}' minted ${answer.added.join(', ')}`)
-  }
   // THE ONE-LINE OPTIONS PASS (§2.8 item 3): the server's construction options receive the
   // re-pointed module surface — the module tools' REPLY SHAPES are UNCHANGED.
   // **AND THE `data` SURFACE IS HANDED THE BOOT'S OWN STORE** (D-79, D-80): `centralStore` was constructed above
@@ -923,7 +761,7 @@ async function main(): Promise<void> {
   // **THE REALM ARMS ONCE ITS DATA/VIEW HANDLERS STAND** (`D-359`): a boot with no renderer answers `no-store-host` at once.
   let realmArmed = false
   ipcMain.on(IPC_REALM_ARMED, () => { realmArmed = true })
-  const profileDataSurface = createDataSurface({ profileDir: app.getPath('userData'), store: appStore, declaredRoots: dataDeclaredRoots })
+  const profileDataSurface = createDataSurface({ profileDir: app.getPath('userData'), store: appStore, declaredRoots: [] })
   // **THE WIDENED ANSWER SITE** (`D-355`): the `host` member dispatches to the profile surface or to the renderer's
   // store behind one main→renderer pair. The port is the composition's transport only; the id, the bounded wait and the
   // two named refusals are the module's (`src/main/data/realm-port.ts`).
@@ -1036,7 +874,7 @@ async function main(): Promise<void> {
   // hands the gesture's placement and its ending — one whole value at `temp`, and a delete that ends it. The surface's shape
   // arms answer `malformed-pane`/`malformed-zone`/`malformed-theme` before any store verb; nothing here
   // inspects an argument.
-  ipcMain.handle(IPC_VIEW_READ, () => viewSurface.read())
+  ipcMain.handle(IPC_VIEW_READ, () => realmViewPort.request('read', []))
   ipcMain.handle(IPC_VIEW_PANE_COMMIT, (_event, id: unknown, geometry: unknown) => realmViewPort.request('commitPane', [id, geometry]))
   ipcMain.handle(IPC_VIEW_ZONES_COMMIT, (_event, id: unknown, zone: unknown) => realmViewPort.request('commitZones', [id, zone]))
   ipcMain.handle(IPC_VIEW_THEME_COMMIT, (_event, token: unknown, attributeName: unknown) => realmViewPort.request('commitTheme', [token, attributeName]))
@@ -1389,8 +1227,6 @@ async function main(): Promise<void> {
     // MACROTASK on that loop, so the delivery cannot be dispatched before that turn finishes and it finds every
     // `ipcRenderer.on` standing. **ONE ARM PER CROSSING, TABS FIRST**: the tab record's delivery lands first so the layout
     // paint's turn finds a held tabs reading rather than `null`.
-    tabsDeliveries.arm()
-    viewDeliveries.arm()
     // `S-26` — THE MODULE CHANNEL'S HELD MESSAGES, IN MAIN'S OWN ORDER, BEFORE THE CENSUS RE-SEND BELOW.
     channelArmed = true
     for (const message of channelPending.splice(0)) channelWindow?.webContents.send(IPC_CHANNEL_MESSAGE, message)
@@ -1491,17 +1327,17 @@ async function main(): Promise<void> {
   // even those quietly.
   repaintTitleBarOverlay = (): void => {
     if (win.isDestroyed()) return
-    const theme = viewSurface.read().theme
-    const pair = titleBarOverlayFor(theme)
-    win.setTitleBarOverlay(pair)
+    // **THE THEME IS THE RENDERER'S FROM `D-359`** (`D-362`): the boot paints the sheet's authored pair; every later pair
+    // arrives on `realm.setOverlay` from the appearance application.
+    win.setTitleBarOverlay({ ...TITLE_BAR_OVERLAY_LIGHT })
     // **AND THE CALL IS LOGGED, BECAUSE IT IS THE ONLY SELF-REPORT THIS SURFACE CAN MAKE.** The installed `44.4.5` typings
     // expose `setTitleBarOverlay` and **NO `getTitleBarOverlay` AT ALL** — there is no reading of the pair once set — and
     // the buttons are drawn natively ABOVE the page, so a rendered-HTML read, a screenshot and `desktopCapturer` have all
     // failed to return them here (`D-247`). So this line is **evidence BY CONSTRUCTION**: it names the arguments `main`
     // handed the platform, together with the record members they were derived from — never a claim about pixels.
     console.error(
-      `[provident-main] title bar overlay: color=${pair.color} symbolColor=${pair.symbolColor} ` +
-        `(record token=${String(theme.token)}, declaration=${JSON.stringify(theme.declaration)})`,
+      `[provident-main] title bar overlay: color=${TITLE_BAR_OVERLAY_LIGHT.color} ` +
+        `symbolColor=${TITLE_BAR_OVERLAY_LIGHT.symbolColor} (initial pair; the renderer pushes later pairs)`,
     )
   }
 

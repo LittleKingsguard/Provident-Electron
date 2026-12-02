@@ -74,7 +74,7 @@ export interface RealmTabsReply {
   readonly answer: unknown
 }
 
-export type RealmViewRoute = 'commitPane' | 'commitZones' | 'commitTheme' | 'commitDrag' | 'clearDrag'
+export type RealmViewRoute = 'read' | 'commitPane' | 'commitZones' | 'commitTheme' | 'commitDrag' | 'clearDrag'
 
 export interface RealmViewRequest {
   readonly id: number

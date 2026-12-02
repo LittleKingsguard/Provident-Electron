@@ -2496,7 +2496,9 @@ async function main(): Promise<void> {
     if (realmBridge !== undefined) {
       realmBridge.onViewRequest((request) => {
         const args = request.args
-        const answer = request.route === 'clearDrag'
+        const answer = request.route === 'read'
+          ? realmView.surface.read()
+          : request.route === 'clearDrag'
           ? realmView.surface.clearDrag()
           : request.route === 'commitPane'
             ? realmView.surface.commitPane(args[0], args[1])
