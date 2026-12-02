@@ -9,7 +9,7 @@
 ```ts
 export type ChannelOutcome = 'return' | 'passthrough' | 'empty' | 'threw' | 'refused'
 export type ChannelRefusal = 'main-half-threw' | 'not-transport-safe'
-export interface ChannelEntry { turn: number; module: string; listener: string; outcome: ChannelOutcome; address?: readonly string[]; data?: unknown; refusal?: ChannelRefusal }
+export interface ChannelEntry { turn: number; module: string; listener: string; outcome: ChannelOutcome; address?: readonly string[]; data?: unknown; refusal?: ChannelRefusal; origin?: unknown; reason?: 'transform' }
 export interface TurnData { turn: number; entries: readonly ChannelEntry[] }
 export type ClientStoreVerb = 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback' | 'constraints' | 'constraintOn' | 'constraintOff'
 export interface StoreRequest { module?: string; verb: ClientStoreVerb; args: readonly unknown[] }
@@ -121,5 +121,5 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-372","why":"rev 5 - Stage 3: the client defer/withdraw and callFor's policy"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-373","why":"the entry stub names origin/reason for a transform step"}]}
 ```

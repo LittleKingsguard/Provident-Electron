@@ -1,9 +1,10 @@
 // src/renderer/module-channel-client.ts — THE REALM END of `module-channel` (`docs/L3/module-channel/design.md` §7–§8).
-// Stage 1 put it on the broker; **STAGE 3 (`D-372`) ADDS THE POLICY**: the manifest's `timeoutMs`/`retries`/`retryIntervalMs`
-// `once`/`priority` on a subscription, the caller's `retryable`-gated retries on a call, and `settledLate` when a timed-out
-// body or call settles after the caller stopped waiting. It constructs no store and invokes no graph write of its own.
+// Stage 1 put it on the broker; Stage 3 added the policy; **STAGE 4 (`D-373`) ADDS THE GLOBAL CONSTRAINT GRAPH**: one
+// dependency is one row (`after` XOR `transform`), the turn is fired in the graph's order (the message's order where no
+// edge says otherwise), a blocked/skipped entry is a RECORD, a transformer is a STEP that may replace the target's data,
+// and the graph is global — so a required module's edge is ordered exactly as an own one.
 import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, RegistrationFrame, StoreSurface } from '../shared/module-contract.js'
-import type { BrokerEvent, CallPolicy, DeliveryPolicy } from '../shared/module-broker.js'
+import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy } from '../shared/module-broker.js'
 import { BROKER_EVENTS, BROKER_LIMITS, handleOwner, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
 import type { ChannelEntry, ChannelTransport, ClientStoreVerb, StoreAnswer, TurnData } from '../shared/module-channels.js'
@@ -18,26 +19,26 @@ export interface ModuleChannelClientOptions {
   readonly store?: StoreSurface
   /** A clock for the record; absent is `Date.now` (tests inject one). */
   readonly now?: () => number
-  /** **THE ONLY DELAY** (`D-372`): the retry interval and the timeout both await this, so a test drives a fake clock
-   *  and the row never flakes. Absent is `setTimeout`. */
+  /** **THE ONLY DELAY** (`D-372`): the retry interval and the timeout both await this, so a test drives a fake clock. */
   readonly defer?: (ms: number) => Promise<void>
 }
 
 export interface ModuleChannelClient {
-  /** The client ctx's `store` member: the nine data verbs, each answer a Promise (ASM-MC-1). */
   readonly store: ClientStoreSurface
-  /** The SAME nine verbs, with the caller named on every request (`D-370`). */
   storeFor(module: string): ClientStoreSurface
-  /** The client ctx's `log`, carried to the journal with the module named. */
   logFor(module: string): (line: string, detail?: unknown) => void
-  /** **THE CALL ROUTE** (`D-371`/`D-372`): the caller's own declared tool, answered on `replyTo`, under its policy. */
   callFor(module: string): (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
-  /** The declarations a module's registration event carried. */
   declarationsFor(module: string): RegistrationFrame | undefined
-  /** **THE MODULE IS GONE** (`D-372`): a pending retry or timeout is `aborted`, its policies and `once` marks clear. */
+  /** **THE MODULE IS GONE** (`D-372`/`D-373`): a pending retry, timeout or constraint edge is dropped, `aborted`. */
   withdraw(module: string): void
-  /** Registers the transport and both core subscriptions; the returned function withdraws them. Idempotent. */
   start(): () => void
+}
+
+type Outcome = 'delivered' | 'refused' | 'timeout' | 'blocked' | 'skipped' | 'aborted'
+
+interface BodyResult {
+  readonly outcome: Outcome
+  readonly value?: unknown
 }
 
 /** The six registration verbs are the foundation's; a client half that reaches one gets a named refusal, not a hole. */
@@ -65,7 +66,6 @@ const settled = (value: unknown): { status: 'delivered' | 'refused'; reason?: st
 
 const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error)
 
-/** The bounds a RUNTIME call policy is held to; out of bounds is a refusal, never a clamp (`D-372`). */
 const callPolicyInBounds = (policy: CallPolicy | undefined): boolean => {
   if (policy === undefined) return true
   const inRange = (value: number | undefined, limit: { readonly min: number; readonly max: number }): boolean =>
@@ -75,7 +75,6 @@ const callPolicyInBounds = (policy: CallPolicy | undefined): boolean => {
     && inRange(policy.retryIntervalMs, BROKER_LIMITS.retryIntervalMs)
 }
 
-/** The client store's ONE event proxy: a `provident.store` event per act, resolved on its `replyTo` name. */
 function eventStore(router: ReturnType<typeof createBrokerRouter>, module: string | undefined): ClientStoreSurface {
   let id = 0
   const ask = (verb: ClientStoreVerb) => (...args: readonly unknown[]): Promise<unknown> => new Promise((resolve) => {
@@ -100,7 +99,6 @@ function eventStore(router: ReturnType<typeof createBrokerRouter>, module: strin
   return surface as unknown as ClientStoreSurface
 }
 
-/** The under-one-realm arm: the SAME proxy shape over a realm-side store, the six registration verbs refused. */
 function directStore(store: StoreSurface): ClientStoreSurface {
   const surface: Record<string, unknown> = {}
   for (const verb of dataVerbs) surface[verb] = (...args: readonly unknown[]) => Promise.resolve((store[verb] as (...a: readonly unknown[]) => unknown)(...args))
@@ -114,11 +112,12 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   const router = createBrokerRouter({ side: 'realm', send: (event) => options.transport.send(event) })
   const declarations = new Map<string, RegistrationFrame>()
   const policies = new Map<string, DeliveryPolicy>()
+  const constraints = new Map<string, readonly ConstraintDeclaration[]>()
   const onceDone = new Set<string>()
-  /** The module's generation: a new frame or a withdrawal moves it, and a pending run sees the move (`D-372`). */
   const generations = new Map<string, number>()
-  /** The awaiting calls, so a withdrawal can drop their subscriptions AND answer the promise (`D-372`). */
   const pending = new Map<string, { readonly module: string; readonly off: () => void; readonly abort: () => void }>()
+  /** The latest settlement of each call name, for a listener's `after` edge (`D-373`). */
+  const lastCall = new Map<string, 'answered' | 'refused' | 'timeout'>()
   let logSeq = 0
   let callSeq = 0
   let stopMessages: (() => void) | null = null
@@ -130,6 +129,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     generations.set(module, (generations.get(module) ?? 0) + 1)
     for (const handle of [...policies.keys()]) if (handleOwner(handle) === module) policies.delete(handle)
     for (const handle of [...onceDone]) if (handleOwner(handle) === module) onceDone.delete(handle)
+    constraints.delete(module)
     for (const [reply, held] of [...pending]) {
       if (held.module !== module) continue
       held.off()
@@ -143,89 +143,219 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     router.dispatch({ name: BROKER_EVENTS.delivery, span, from: 'realm', data })
   }
 
-  /** **ONE ENTRY'S DELIVERY UNDER ITS POLICY** (`D-372`): attempts, interval, timeout, `once`, and the late settlement. */
-  const fireEntry = (entry: ChannelEntry, turn: number, turnSpan: string): void => {
+  /** **ONE BODY UNDER ITS POLICY** (`D-372`): attempts, interval, timeout, and the late settlement. Returns the settled
+   *  value so a `transform` step can hand it on (`D-373`). */
+  const runBody = async (
+    handle: string,
+    entry: ChannelEntry,
+    policy: DeliveryPolicy,
+    span: string,
+    turn: number,
+    reason?: 'transform',
+  ): Promise<BodyResult> => {
     const module = entry.module
-    const policy = policies.get(entry.listener) ?? {}
     const attempts = 1 + (policy.retries ?? 0)
     const interval = policy.retryIntervalMs ?? 0
     const timeoutMs = policy.timeoutMs ?? 0
-    const span = `${turnSpan}:${entry.listener}`
     const generation = generationOf(module)
     const aborted = (): boolean => generationOf(module) !== generation
     const report = (outcome: string, attempt: number, at: number, extra: Record<string, unknown> = {}): void => {
-      deliverReport({ turn, module, listener: entry.listener, outcome, attempt, durationMs: now() - at, ...extra }, span)
+      deliverReport({ turn, module, listener: handle, outcome, attempt, durationMs: now() - at, ...(reason === undefined ? {} : { reason }), ...extra }, span)
     }
-    const finish = (): void => {
-      if (policy.once === true) onceDone.add(entry.listener)
-    }
-
-    if (policy.once === true && onceDone.has(entry.listener)) {
-      report('skipped', 1, now(), { blockedBy: ['once'] })
-      return
-    }
-
-    const run = async (): Promise<void> => {
-      for (let attempt = 1; attempt <= attempts; attempt += 1) {
-        if (aborted()) {
-          report('aborted', attempt, now())
-          return
-        }
-        const at = now()
-        let value: unknown
-        try {
-          value = options.fire(entry.listener, entry)
-        } catch (error) {
-          value = { status: 'refused', reason: messageOf(error) }
-        }
-        if (!isThenable(value)) {
-          const outcome = settled(value)
-          report(outcome.status, attempt, at, outcome.reason === undefined ? {} : { reason: outcome.reason })
-          finish()
-          if (outcome.status === 'delivered' || attempt === attempts) return
-          await defer(interval)
-          continue
-        }
-        if (timeoutMs > 0) {
-          let timedOut = false
-          const raced = await Promise.race([
-            Promise.resolve(value).then((settledValue) => ({ kind: 'settled' as const, value: settledValue })),
-            defer(timeoutMs).then(() => ({ kind: 'timeout' as const })),
-          ])
-          if (raced.kind === 'timeout') {
-            timedOut = true
-            report('timeout', attempt, at)
-            // **A TIMEOUT IS NOT A CANCELLATION** (`D-372`): the body may still settle, and this record says so.
-            void Promise.resolve(value).then(() => {
-              if (timedOut && !aborted()) report('settledLate', attempt, at)
-            }, () => {
-              if (timedOut && !aborted()) report('settledLate', attempt, at)
-            })
-            if (attempt === attempts) return
-            await defer(interval)
-            continue
-          }
-          const outcome = settled(raced.value)
-          report(outcome.status, attempt, at)
-          finish()
-          if (outcome.status === 'delivered' || attempt === attempts) return
-          await defer(interval)
-          continue
-        }
-        let awaited: unknown
-        try {
-          awaited = await Promise.resolve(value)
-        } catch (error) {
-          awaited = { status: 'refused', reason: messageOf(error) }
-        }
-        const outcome = settled(awaited)
-        report(outcome.status, attempt, at, outcome.reason === undefined ? {} : { reason: outcome.reason })
-        finish()
-        if (outcome.status === 'delivered' || attempt === attempts) return
-        await defer(interval)
+    let last: BodyResult = { outcome: 'aborted' }
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      if (aborted()) {
+        report('aborted', attempt, now())
+        return { outcome: 'aborted' }
       }
+      const at = now()
+      let value: unknown
+      try {
+        value = options.fire(handle, entry)
+      } catch (error) {
+        value = { status: 'refused', reason: messageOf(error) }
+      }
+      if (!isThenable(value)) {
+        const outcome = settled(value)
+        report(outcome.status, attempt, at, outcome.reason === undefined ? {} : { reason: outcome.reason })
+        last = { outcome: outcome.status, value }
+        if (outcome.status === 'delivered' || attempt === attempts) return last
+        await defer(interval)
+        continue
+      }
+      if (timeoutMs > 0) {
+        let timedOut = false
+        const raced = await Promise.race([
+          Promise.resolve(value).then((settledValue) => ({ kind: 'settled' as const, value: settledValue })),
+          defer(timeoutMs).then(() => ({ kind: 'timeout' as const })),
+        ])
+        if (raced.kind === 'timeout') {
+          timedOut = true
+          report('timeout', attempt, at)
+          // **A TIMEOUT IS NOT A CANCELLATION** (`D-372`): the body may still settle, and this record says so.
+          void Promise.resolve(value).then(() => {
+            if (timedOut && !aborted()) report('settledLate', attempt, at)
+          }, () => {
+            if (timedOut && !aborted()) report('settledLate', attempt, at)
+          })
+          last = { outcome: 'timeout' }
+          if (attempt === attempts) return last
+          await defer(interval)
+          continue
+        }
+        const outcome = settled(raced.value)
+        report(outcome.status, attempt, at)
+        last = { outcome: outcome.status, value: raced.value }
+        if (outcome.status === 'delivered' || attempt === attempts) return last
+        await defer(interval)
+        continue
+      }
+      let awaited: unknown
+      try {
+        awaited = await Promise.resolve(value)
+      } catch (error) {
+        awaited = { status: 'refused', reason: messageOf(error) }
+      }
+      const outcome = settled(awaited)
+      report(outcome.status, attempt, at, outcome.reason === undefined ? {} : { reason: outcome.reason })
+      last = { outcome: outcome.status, value: awaited }
+      if (outcome.status === 'delivered' || attempt === attempts) return last
+      await defer(interval)
     }
-    void run()
+    return last
+  }
+
+  /** **ONE ENTRY'S DELIVERY** (`D-372`): the `once` gate, then the body under its policy. */
+  const fireEntry = async (entry: ChannelEntry, turn: number, turnSpan: string): Promise<BodyResult> => {
+    const policy = policies.get(entry.listener) ?? {}
+    const span = `${turnSpan}:${entry.listener}`
+    if (policy.once === true && onceDone.has(entry.listener)) {
+      deliverReport({ turn, module: entry.module, listener: entry.listener, outcome: 'skipped', blockedBy: ['once'] }, span)
+      return { outcome: 'skipped' }
+    }
+    const result = await runBody(entry.listener, entry, policy, span, turn)
+    if (policy.once === true && (result.outcome === 'delivered' || result.outcome === 'refused')) onceDone.add(entry.listener)
+    return result
+  }
+
+  /** **THE TURN'S GLOBAL GRAPH** (`D-373`): one dependency is one row; the turn fires in waves of ready entries. */
+  const scheduleTurn = async (entries: readonly ChannelEntry[], turn: number, turnSpan: string): Promise<void> => {
+    const byHandle = new Map(entries.map((entry) => [entry.listener, entry]))
+    const outcomes = new Map<string, Outcome>()
+    const remaining = new Set(entries)
+    const rows = [...constraints.values()].flat()
+
+    const rowsFor = (target: string): readonly ConstraintDeclaration[] => rows.filter((row) => row.target === target)
+    const refState = (ref: string): 'resolved' | 'missing' | 'failed' | 'pending' | 'skipped' => {
+      if (ref.includes('#')) {
+        if (!byHandle.has(ref)) return 'missing'
+        const outcome = outcomes.get(ref)
+        if (outcome === undefined) return 'pending'
+        if (outcome === 'delivered') return 'resolved'
+        if (outcome === 'blocked' || outcome === 'skipped') return 'skipped'
+        return 'failed'
+      }
+      const held = lastCall.get(ref)
+      if (held === undefined) return 'missing'
+      return held === 'answered' ? 'resolved' : 'failed'
+    }
+
+    const verdictOf = (entry: ChannelEntry): { kind: 'wait' } | { kind: 'ready' } | { kind: 'blocked' | 'skipped'; by: readonly string[] } => {
+      const own = rowsFor(entry.listener)
+      let pendingDependency = false
+      let skipped = false
+      const by = new Set<string>()
+      const held: { failure: ConstraintDeclaration | null; missing: ConstraintDeclaration | null } = { failure: null, missing: null }
+      const consider = (row: ConstraintDeclaration, ref: string): void => {
+        const state = refState(ref)
+        if (state === 'pending') pendingDependency = true
+        else if (state === 'skipped') { skipped = true; by.add(ref) }
+        else if (state === 'failed') { if (held.failure === null) held.failure = row; by.add(ref) }
+        else if (state === 'missing') { if (held.missing === null) held.missing = row; by.add(ref) }
+      }
+      for (const row of own) {
+        if (row.after !== undefined) consider(row, row.after)
+        if (row.transform !== undefined) {
+          // A step is INVOKED; its own `after` rows are its order, not its existence (`D-373`).
+          for (const stepRow of rowsFor(row.transform)) {
+            if (stepRow.after !== undefined) consider(row, stepRow.after)
+          }
+        }
+      }
+      if (pendingDependency) return { kind: 'wait' }
+      if (skipped) return { kind: 'skipped', by: [...by] }
+      if (held.failure !== null) return (held.failure.onFailure === 'fire' ? { kind: 'ready' } : { kind: 'blocked', by: [...by] })
+      if (held.missing !== null) return (held.missing.onMissing === 'fire' ? { kind: 'ready' } : { kind: 'blocked', by: [...by] })
+      return { kind: 'ready' }
+    }
+
+    const fireTarget = async (entry: ChannelEntry): Promise<BodyResult> => {
+      const transforms = rowsFor(entry.listener).filter((row) => row.transform !== undefined)
+      let value = entry.data
+      let transformed = false
+      for (const row of transforms) {
+        const transformer = row.transform as string
+        const step: ChannelEntry = {
+          turn,
+          module: handleOwner(transformer) ?? entry.module,
+          listener: transformer,
+          outcome: 'return',
+          data: value,
+          origin: entry.data,
+          reason: 'transform',
+        }
+        const result = await runBody(transformer, step, policies.get(transformer) ?? {}, `${turnSpan}:${entry.listener}:${transformer}`, turn, 'transform')
+        if (result.outcome !== 'delivered') {
+          if (row.onFailure === 'fire') continue
+          deliverReport({ turn, module: entry.module, listener: entry.listener, outcome: 'blocked', blockedBy: [transformer] }, `${turnSpan}:${entry.listener}`)
+          return { outcome: 'blocked' }
+        }
+        if (result.value !== undefined) {
+          value = result.value
+          transformed = true
+        }
+      }
+      const event: ChannelEntry = transformed ? { ...entry, data: value, origin: entry.data } : entry
+      return fireEntry(event, turn, turnSpan)
+    }
+
+    while (remaining.size > 0) {
+      const ready: ChannelEntry[] = []
+      let marked = 0
+      for (const entry of [...remaining]) {
+        const verdict = verdictOf(entry)
+        if (verdict.kind === 'wait') continue
+        remaining.delete(entry)
+        if (verdict.kind === 'ready') {
+          ready.push(entry)
+          continue
+        }
+        marked += 1
+        outcomes.set(entry.listener, verdict.kind)
+        deliverReport({
+          turn,
+          module: entry.module,
+          listener: entry.listener,
+          outcome: verdict.kind,
+          blockedBy: verdict.by,
+        }, `${turnSpan}:${entry.listener}`)
+      }
+      if (ready.length === 0) {
+        if (marked > 0) continue
+        // No edge can release the rest: a cycle the admission should have refused. It is a RECORD, never a hang.
+        for (const entry of remaining) {
+          outcomes.set(entry.listener, 'blocked')
+          deliverReport({ turn, module: entry.module, listener: entry.listener, outcome: 'blocked', blockedBy: ['cycle'] }, `${turnSpan}:${entry.listener}`)
+        }
+        break
+      }
+      const ordered = [...ready].sort((left, right) =>
+        (policies.get(right.listener)?.priority ?? 0) - (policies.get(left.listener)?.priority ?? 0))
+      await Promise.all(ordered.map(async (entry) => {
+        const result = await fireTarget(entry)
+        outcomes.set(entry.listener, result.outcome)
+      }))
+    }
   }
 
   return {
@@ -252,8 +382,6 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     },
     callFor(module) {
       return (tool, args, policy) => new Promise<CallAnswer>((resolve) => {
-        // **THE DECLARATION IS THE ALLOW-LIST** (`D-367`): a name the module did not declare is refused HERE and again at
-        // main's door. A `module:` spelling is never the caller's own name, so it is `call-foreign` and not a second route.
         const declared = declarations.get(module)?.requests ?? []
         if (tool.startsWith('module:')) {
           resolve(refusal('call-foreign', tool, `a call names a bare tool of its own module (${tool})`))
@@ -277,6 +405,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         const interval = policy?.retryIntervalMs ?? 0
         const timeoutMs = policy?.timeoutMs ?? 0
         const generation = generationOf(module)
+        const callName = toolEvent(module, tool)
 
         const attemptOnce = (attempt: number): Promise<CallAnswer> => new Promise((settle) => {
           const span = `call-${(callSeq += 1)}`
@@ -284,8 +413,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
           let answered = false
           const off = router.subscribe(replyTo, (event) => {
             const answer = event.data as CallAnswer | undefined
+            lastCall.set(callName, answer?.status === 'answered' ? 'answered' : 'refused')
             if (answered) {
-              // **A LATE ANSWER AFTER A TIMEOUT IS RECORDED, NOT LOST** (`D-372`): the caller already read `call-timeout`.
+              // **A LATE ANSWER AFTER A TIMEOUT IS RECORDED** (`D-372`): the caller already read `call-timeout`.
               pending.delete(replyTo)
               off()
               deliverReport({ module, listener: tool, outcome: 'settledLate', attempt }, span)
@@ -305,7 +435,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
             },
           })
           router.dispatch({
-            name: toolEvent(module, tool),
+            name: callName,
             span,
             from: 'realm',
             data: { module, ...(args === undefined ? {} : { args }), attempt },
@@ -315,7 +445,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
             void defer(timeoutMs).then(() => {
               if (answered) return
               answered = true
-              // The awaiting subscription STAYS so a late answer is recorded rather than lost.
+              lastCall.set(callName, 'timeout')
               settle(refusal('call-timeout', tool, `${module}'s ${tool} did not answer within ${timeoutMs} ms`))
               deliverReport({ module, listener: tool, outcome: 'timeout', attempt }, span)
             })
@@ -347,6 +477,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         if (frame === undefined || typeof frame?.module !== 'string' || frame.module === '') return
         if (declarations.has(frame.module)) bump(frame.module)
         declarations.set(frame.module, frame)
+        constraints.set(frame.module, frame.constraints ?? [])
         for (const entry of frame.policies ?? []) policies.set(entry.handle, entry.policy)
         if (typeof frame.client === 'string' && frame.client !== '') {
           options.evaluate({ module: frame.module, client: frame.client })
@@ -355,19 +486,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       const offTurn = router.subscribe(BROKER_EVENTS.turn, (event) => {
         const data = event.data as TurnData | undefined
         if (data === undefined || !Array.isArray(data.entries)) return
-        // THE BATCH IS THE EVENT; THE FIRING IS PER ENTRY, IN THE EVENT'S ORDER (`D-320`), with the policy's priority as a
-        // STABLE tie-break inside one module's group (`D-372`).
-        const byModule = new Map<string, ChannelEntry[]>()
-        for (const entry of data.entries) {
-          const held = byModule.get(entry.module)
-          if (held === undefined) byModule.set(entry.module, [entry])
-          else held.push(entry)
-        }
-        for (const entries of byModule.values()) {
-          const ordered = [...entries].sort((left, right) =>
-            (policies.get(right.listener)?.priority ?? 0) - (policies.get(left.listener)?.priority ?? 0))
-          for (const entry of ordered) fireEntry(entry, data.turn, event.span)
-        }
+        void scheduleTurn(data.entries, data.turn, event.span)
       }, 'turn')
       router.hello()
       stopMessages = () => {

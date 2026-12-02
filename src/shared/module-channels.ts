@@ -22,6 +22,10 @@ export interface ChannelEntry {
   readonly address?: readonly string[]
   readonly data?: unknown
   readonly refusal?: ChannelRefusal
+  /** **THE MAIN HALF'S ORIGINAL** when a `transform` step replaced `data` (Stage 4, `D-373`): absent otherwise. */
+  readonly origin?: unknown
+  /** `'transform'` on a step's synthesized event; absent on a delivered entry. */
+  readonly reason?: 'transform'
 }
 
 /** The turn event's payload: ONE event per turn, its entries in the message's order (`D-320`). */

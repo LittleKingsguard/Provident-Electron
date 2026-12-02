@@ -7286,6 +7286,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **NEXT: STAGE 4** — the constraint graph (`after`/`transform`, call prerequisites, `blocked`/`skipped`, the cross-module edge under `requires`) and the `D-320` order re-grain. **No ruling is owed.**
 
+## D-373 — STAGE 4 LANDS: THE CONSTRAINT GRAPH, IN WAVES, AND `D-320`'S ORDER SENTENCE RE-GRAINED
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* on `D-372`'s Stage 3 report.
+
+**ONE ROW IS ONE EDGE, AND THE GRAPH IS GLOBAL.** Every registration frame's `constraints` are flattened into ONE graph; `after` names a prerequisite — a listener's handle (an entry's settlement in this turn) or a call's name (its latest `lastCall` settlement: `answered`/`refused`/`timeout`) — and `transform` names a step. `onMissing`/`onFailure` decide a missing/failed prerequisite, both defaulting to `block`. **A required module's edge orders another module's entry exactly as an own one**, because the realm holds every frame; admission already refused an unrequired edge (`constraint-unrequired`) and a cycle (`constraint-cycle`), so the realm trusts what it received.
+
+**THE TURN FIRES IN WAVES.** `scheduleTurn` evaluates each entry's prerequisites: all resolved → ready; any still pending → wait; a blocked prerequisite → `skipped`; a refused/timeout one → `blocked` (or `fire`); no event/call → `blocked` (or `fire`). Ready entries fire in parallel in one wave, ordered by `priority` (stable) and the message's order on a tie; the next wave sees their outcomes. **`D-320` is re-grained to "the broker's order, which is the message's order unless a declared constraint states otherwise"** (L1 rev 38, L2 rev 10, L3 rev 11).
+
+**A BLOCKED OR SKIPPED ENTRY IS A RECORD, NOT AN ARM**: the `delivery` report carries `blockedBy` and the body never runs; **`C-2`'s five arms are untouched**. **A transform is a STEP**: `fireTarget` invokes the transformer through the same `runBody` (its own policy, `reason: 'transform'`), with `{...entry, listener: transformer, data: current, origin: entry.data}`; its return replaces the value (`undefined` keeps it) and its failure blocks the target unless `onFailure: 'fire'`. **An unfiled runtime cycle is `blockedBy: ['cycle']` and never a hang.** A withdrawn module's rows leave with its generation (`D-372`).
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,267 passed / 2 skipped of 3,269 over 201 files** (`+7` graph rows, `+1` file); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT` at **90 inputs**; **source files 87** (no new `src/**` file). `docs/L2/module-channel` rev 10, `module-channel`'s L3 design rev 11 and signatures' entry stub, `docs/L1/modularity.md` rev 38. **`L1` still owes `S-27`…`S-32`** (`OWED-15`).
+
+**NEXT: STAGE 5** — the adoption and the agent's read: the replica's client→main read and a constraint edge in the e2e battery, `provident.broker.journal`, and the docs/ledger closure. **No ruling is owed.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-372","why":"D-372 records Stage 3 landed: the policy, its bounds, the call retries and the late settlement"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-373","why":"D-373 records Stage 4 landed: the global constraint graph, the waves, the transform step and the D-320 re-grain"}]}
 ```
