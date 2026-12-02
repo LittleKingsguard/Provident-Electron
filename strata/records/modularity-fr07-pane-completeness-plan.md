@@ -92,6 +92,36 @@ receives `is-focused` and a `focus`/`blur` pair, and the renderer keeps **one** 
 the pane is withdrawn or re-parented (the re-parent releases focus — the drag's own measured reason). **No `focusable`
 member and no store family**: the state is presentation, and a family would make a transient durable.
 
+## 4d. D2b's BLOCKER, measured — the record's zone comes from a constant (`D-393`)
+
+**`pane-a` CANNOT MOVE INTO A DECLARED ZONE UNTIL THE RECORD'S ZONE CAN COME FROM THE DECLARATION, AND TODAY IT CANNOT.**
+`viewPanesPlaceholder`'s zone-resident branch is **one constant for every pane**:
+
+```ts
+} else {
+  // A ZONE-RESIDENT PANE: ... its `zone` is the member the design derives
+  record['zone'] = MENUS_PANE_ZONE_ID      // 'top', for EVERY declared pane that is not the stage's
+}
+```
+
+and the record's API carries **ids and not zones** at both surfaces — `ViewRecordOptions.paneIds?: () => readonly string[]`
+(`src/main/view-record/index.ts:355`) and `RealmViewPlanOptions.paneIds` (`src/renderer/realm-view.ts`), which the
+renderer's thunk feeds from `DECLARED_PANE_IDS` + the registry + the live declarations (`D-389`). **SO `pane-a` DECLARED IN
+`gutter-zone` WOULD BE MINTED WITH `zone: 'top'`** — and ADMITTED, because `gutter-zone` would be a declared zone id; the
+pane would stand in the WRONG zone and the paint's fill/scroll would follow the wrong row. This is `D-390`'s named reading
+(*"the declaration's zone does not flow into the mint generally"*) now become the critical one.
+
+**THE SPLIT, AND THE FIRST PIECE.** **D2b-1 — THE ZONE FEED**: a `paneZoneOf?: (id) => string | undefined` beside
+`paneIds`, threaded `view-record` → `view-surface` → `realm-view`, answered by the same two callers that answer `paneIds`
+(main's census/registry and the renderer's live declarations), and **defaulting to today's constant where it answers
+nothing** — so every existing row stands byte-unchanged while a declaration's zone reaches its minted record. **D2b-2 — THE
+MODULE'S ZONE**: `gutter-zone`'s node and provider in the card, `capabilities.zones`, `pane-a`'s declaration in that zone, its
+forest narrowing to title/body (through `D-393`'s order), and §4c's re-grains.
+
+**WHY IT IS NOT STARTED HERE**: D2b-1 is a cross-layer API feed whose default arm must keep every existing row green, and
+D2b-2 is §4c's sweep — each an atomic commit with its own runway. **THE ALTERNATIVE ORDER IS OPEN AND INDEPENDENT**: D1a's
+fixture sweep (§4b's 17 rows, five classes) touches no record API and can land first.
+
 ## 4c. D2's edit set, measured (`D-392`, D2a landed `D-393`)
 
 **D2a LANDED THE ORDER** (`D-393`): zone → template → content, so a module-declared zone can host the host's template. **D2b
@@ -186,5 +216,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-393","why":"\u00a74c: D2b's edit set, measured site by site, after D2a lands the composition's order"},{"path":"src/renderer/renderer.ts","d":"D-393","why":"startModuleShape's zone -> template -> content order, with merged answers"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-393","why":"the bundle provenance moved with the renderer; regenerated"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-393","why":"\u00a74d: D2b's blocker measured - the record's zone is a constant and the API carries ids only; split into D2b-1 (the zone feed) and D2b-2"}]}
 ```
