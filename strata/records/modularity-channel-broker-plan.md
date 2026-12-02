@@ -1,6 +1,6 @@
 # `module-channel` → the event broker — the plan (`D-365`…`D-368`)
 
-**Status:** PLAN — **CLOSED at `D-374`**: all five stages (0–5) landed. Adopted by `D-365`, amended by `D-366`, `D-367` and `D-368`. **Nothing is implemented**: this page
+**Status:** PLAN — **the five stages (0–5) are CLOSED at `D-374`; `D-375` opens Stage 6 (module events, broadcast to both sides)**. Adopted by `D-365`, amended by `D-366`, `D-367` and `D-368`. **Nothing is implemented**: this page
 is the L0 record the stages are built against. **Figures are read at the committing head, never estimated** (`D-26`);
 no `src/**` byte moves here.
 
@@ -214,7 +214,7 @@ neither (`D-15`). Observers never count as subscribers and never alter an outcom
 ## 4. Authorization, which the routing rule does not supply
 
 - **Names are namespaced**: the foundation owns `provident.*`; a module owns `module:<own>.<tool>` and
-  `module:<own>#<handle>`. **A module may subscribe only inside its own namespace**; a subscription on another
+  `module:<own>#<handle>`. **A module may subscribe only inside its own namespace** (SUPERSEDED FOR EVENTS AT `D-375`); a subscription on another
   module's name is `subscription-foreign`, and cross-module flow exists only as a constraint under `requires`
   (`D-366`) — never as a subscription or a call (`D-14` closed).
 - **A call is scoped to its own tool**: `call-undeclared` / `call-foreign`, checked at the emitting subscription and
@@ -262,14 +262,14 @@ block touch. **Any new `src/**` file joins `tests/gesture-session.test.ts`'s sib
 
 ## 7. What the broker does not do
 
-- **It does not open `D-14`'s call API** (`ctx.modules`, `ctx.forward`, module-to-module subscription or call). A
+- **It does not open `D-14`'s CALL API** (`ctx.modules`). **SUPERSEDED FOR EVENTS AT `D-375`**: module-to-module communication is the event bus, broadcast to both sides; the call stays own-module. A
   constraint is the one declared, host-owned cross-module edge (`D-366`), and `call-foreign`/`subscription-foreign`
   are the gates. The asymmetry is deliberate: constraints cross under `requires`, calls and subscriptions do not.
 - **`D-1` is closed by the call, and only for the caller's own tools**; a call cannot write (the main store still
   refuses every verb), cannot cancel a handler on timeout, and cannot reach another module.
 - **It does not migrate the foundation's own routes.** `view`/`tabs`/`theme`/`data` keep their members; they may
   subscribe to the broker later, as their own adoption, and none is claimed here.
-- **It does not add a module-facing `emit` API.** The model permits one; this plan does not adopt it, so
+- **It does not add a module-facing `emit` API** in Stages 0–5. **SUPERSEDED AT `D-375`**: Stage 6 adds `ctx.events` on both halves; this sentence is read as the five stages' scope, not the broker's limit.
   `MainHalfCtx`/`ClientHalfCtx` gain only `call` (`D-367`).
 - **It does not retry a store write**, and it does not reorder across turns (a cross-turn barrier is refused).
 - **It does not make the paint wait** for any subscription.
@@ -328,6 +328,12 @@ the name table's spelling for control events, the exact projection cap), each ta
 
 **What the plan leaves outside itself, named and not hidden**: the `L1` step rows `S-27`…`S-32` (`OWED-15`), and the `secure-panels` L1 page's inherited tool figure (its own pass's to re-take at 28). **Nothing in the five stages is deferred.**
 
+## 12. Stage 6 — module events, broadcast to both sides (`D-375`)
+
+- **THE RULING**: module-to-module communication is the event bus; an event is broadcast to all listeners on both sides; the call stays own-module. **`D-14` is answered** for events; `D-368`'s own-namespace rule is superseded for `module:*`; the peer-mirror economy retires (unconditional forward; each side delivers to its local listeners).
+- **THE API**: `ctx.events = { emit(name, data?), on(name, fn): off }` on BOTH halves — the main ctx's sixth key and the client ctx's seventh. `emit` is namespaced to the caller; `on` may name any `module:*` event; `provident.*` stays the foundation's.
+- **THE STAGES**: 0 grammar (`BrokerEvent.emitter?`, event types, name rules); 1 client events; 2 main events + lifecycle; 3 the router's broadcast (no peer gate, no control mirror, no deferred queue); 4 the battery and docs. Each green on its own commit; **nothing here is implemented**.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-374","why":"the plan is closed at Stage 5: all five stages landed, with the L1 step rows named as the remaining debt"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-375","why":"Stage 6 opens: module events broadcast to both sides; D-14 answered by the event bus; the call stays own-module"}]}
 ```
