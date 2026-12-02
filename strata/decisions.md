@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-360","why":"D-326\u2026D-360: D-360 records Stage 2 - panes in the realm, the union ids, the forwarded commitPane and the placement data half"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-361","why":"D-326\u2026D-361: D-361 records Stage 3 - the tab record in the realm, the carrier split, the tabs composite/port and D-6 data half"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7117,3 +7117,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT `D-7` CLOSES, AND WHAT IT DOES NOT.** A pane's `zone` or `index` write is now a local realm act, so the placement's DATA half is closed: the paint reads the record without a bridge turn, and the `AL-17` relocation writes the realm family. **The RE-PARENT IS STILL A GRAPH ATTACH** (`D-7`'s second half), and the **resize strip's missing second instant** is still FR-07's. The row is therefore `PARTLY CLOSED`, never marked whole.
 
 **THE ROWS.** `realm-host` `H-9` now asserts the pane family's creation (all `DECLARED_PANE_IDS` present, `source.panes === 'record'`). The e2e helpers route **all four** view roots to `host:'realm'` (app-layout, pane-drag, tier-readout, the session snapshot); `P-6`'s second boot runs a renderer so the realm image seeds the durable half and the `temp` drag is absent. **`npm test` readings are in the ledger row.**
+
+## D-361 — STAGE 3 LANDS: THE TAB RECORD IS THE RENDERER'S, AND `D-6`'S DATA HALF CLOSES
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Continue"* on `D-360`, taking the migration plan's Stage 3.
+
+**THE TAB RECORD MOVES, AND THE MODULE IS NOW BROWSER-SAFE.** `src/main/tabs-record/index.ts` no longer value-imports `provident-storeroom` (only its `StoreInstance`/`TriggerPair` TYPES) and no longer imports `node:util`: the strict commit-position class test (the `types.isProxy` arm) moved to `src/main/tabs-record/carrier.ts`, which `main.ts` passes to the declarations, while the record's default is the shared browser-safe `src/shared/commit-carrier.ts` projection (the same one `view-record` now uses). The module bundles for the browser; `compileSource` (the template body's one compiler) is browser-safe and stays.
+
+**THE REALM CONSTRUCTION.** `src/renderer/realm-tabs.ts` builds `createTabsDelivery` and the six declarations before `createRealmStore`; the store adopts both the view and tab constraint batches, the record attaches after construction, and the host registers the tabs delivery post-construction (`AN-52`: the wasm arm's `cfg.listeners` are inert). `standTabTemplates` seats the census's templates at boot and again after a frame that composed one.
+
+**THE TABS CLIENT IS THE COMPOSITE'S.** `getTabsClient` remains ambient for tests and a plain page; `main()` installs the composite before the runtime's instrument, and `setRealmTabs` binds the realm record and forwards its delivery to the local client and to the preload's `tabs.onChanged`. The client's `read` is the realm record's once it stands; the main `tabs` member is the boot fallback. **THE PRELOAD'S `tabs.read`/`commit`/`remove` ROUTES FORWARD TO THE REALM** through a bounded pair (the same shape the view commits use): the `tabs` member is unchanged, the realm record answers, and the app's tab acts also write `['tabs', <id>]` through the data arm with `host:'realm'`, the record's constraints repairing the order around them. **THE CHANNELS' RETIREMENT IS STAGE 4'S**, not this row's.
+
+**THE DATA ARM.** `writableRoots` admits `tabs`; the one direct tab-row write in the renderer names `host:'realm'`; the realm data arm answers the tab record's own shape at the root. The e2e session snapshot routes all five roots to the realm.
+
+**WHAT `D-6` CLOSES, AND WHAT IT DOES NOT.** The tab record is local, so a client tabs API is a local write plus the owner's repairs (`order-names-its-tabs`, `exactly-one-active`) and `standTabTemplates` runs in the renderer, where the census already is: **`D-6`'s data half is closed**. **The API surface (`ctx.tabs`) is still a design add**, and the tab templates' post-boot frame path is the renderer's.
+
+**ROWS.** `AL-2`/`AL-5`/`T-8` drive the realm tab record and the stage; the session snapshot's all-root host and the realm tabs' creation are the new positions. **`npm test` readings are in the ledger row.**

@@ -528,7 +528,7 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
 /** **THE MOVED ROOTS ARE THE REALM'S FROM STAGE 1** (`D-359`): `zones`, `theme` and `drag` left the profile, so a read or a
  *  write at one names `host:'realm'`; `panes` and `tabs` stay the profile's. */
 const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
-  path[0] === 'panes' || path[0] === 'zones' || path[0] === 'theme' || path[0] === 'drag' ? { host: 'realm' } : {}
+  path[0] === 'panes' || path[0] === 'zones' || path[0] === 'theme' || path[0] === 'drag' || path[0] === 'tabs' ? { host: 'realm' } : {}
 
 async function readAt(client: Client, path: Array<string | number>, tier?: Tier): Promise<CallAnswer> {
   const args: Record<string, unknown> = { path: [...path], ...hostOf(path) }

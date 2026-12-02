@@ -94,6 +94,7 @@ export {
 // carries their answer, and the renderer applies that answer as provident data. **THE MECHANISM IS NOT WIDENED AND NOT
 // RE-SPELLED** — it computes, this module carries, and the renderer writes.
 import { applyThemeDeclaration, resolveTheme } from '../../shared/theme.js'
+import { carrierCheck as defaultCarrierCheck, type CarrierCheck } from '../../shared/commit-carrier.js'
 
 type Store = TabsRecordStore
 /** The store handle this module works over, re-exported under this module's own name so the surface can declare it
@@ -508,21 +509,11 @@ const repairAnswer = (receipt: unknown): ViewRepairCredited => ({
  *  FOURTH position** — `writeJoinedAt`'s required second position, so a repair that names no commit is an ARITY ERROR
  *  here rather than a convention a reviewer holds. **BOTH ARMS ANSWER THROUGH `repairAnswer`**, and the failed arm is
  *  STATED rather than fallen into: a repair that reached no route and holds no store says so. */
-/** **BROWSER-SAFE BY CONSTRUCTION** (`D-359`): the own-`pending` + array arm of the tab record's class test, with no
- *  `node:util` and no `types.isProxy`. It is the DEFAULT `viewConstraintDeclarations` carries; `main.ts` passes the tab
- *  record's strict predicate explicitly, so the app's landing repairs keep the Proxy arm. The realm store's carriers are
- *  its own commit contexts, never a caller's Proxy. */
-export type ViewCarrierCheck = (value: unknown) => value is TabsCommitCarrier
-export const viewCarrierCheck: ViewCarrierCheck = (value): value is TabsCommitCarrier => {
-  if (!plain(value)) return false
-  try {
-    if (!Object.hasOwn(value, 'pending')) return false
-    const pending = value['pending']
-    return pending !== undefined && Array.isArray(pending)
-  } catch {
-    return false
-  }
-}
+/** **BROWSER-SAFE BY CONSTRUCTION, AND NOW ONE SPELLING WITH THE TAB RECORD** (`D-359`, `D-361`): the shared
+ *  `carrierCheck` is the own-`pending` + array projection; `main.ts` passes the strict Proxy test, so the app's landing
+ *  repairs keep that arm. The realm store's carriers are its own commit contexts, never a caller's Proxy. */
+export type ViewCarrierCheck = CarrierCheck
+export const viewCarrierCheck: ViewCarrierCheck = defaultCarrierCheck
 
 const writeWholeValue =
   (getStore: () => Store | null, carrierCheck: ViewCarrierCheck = viewCarrierCheck) =>
@@ -541,7 +532,7 @@ const writeWholeValue =
       // A LANDING record that names no commit is not written here (`D-73`): the failed arm, never a second attempt's write.
       return { ok: false, message: 'the family does not stand, and this repair was handed no commit to create it in' }
     }
-    return repairAnswer(writeJoinedAt(store, context, address, tier, whole))
+    return repairAnswer(writeJoinedAt(store, context as TabsCommitCarrier, address, tier, whole))
   }
 
 /** **THE ONE CALL A LANDING-INSTANT REPAIR NAMES ITS COMMIT AT — `write`'s FOURTH POSITION, AND IT IS REQUIRED** (`D-73`).

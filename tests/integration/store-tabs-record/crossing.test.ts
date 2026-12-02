@@ -52,12 +52,12 @@ import { createProfileStore } from '../../../src/main/storeroom'
 import {
   createTabsDelivery,
   createTabsRecord,
-  isCommitCarrier,
   SEAT_NAME_MESSAGE,
   SEAT_NAME_REASON,
   tabsConstraintDeclarations,
   writeJoined,
 } from '../../../src/main/tabs-record'
+import { isCommitCarrier } from '../../../src/main/tabs-record/carrier'
 import type {
   TabsCommitCarrier,
   TabsConstraintAnswer,

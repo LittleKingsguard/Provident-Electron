@@ -32,7 +32,7 @@ export type ViewSnapshot = ReadonlyMap<string, { readonly tier: string; readonly
 const keyOf = (address: readonly string[]): string => address.join('/')
 /** **ALL FOUR VIEW ROOTS ARE THE REALM'S FROM `D-360`**: a snapshot/restore of one names `host:'realm'`; `tabs` stays the profile's. */
 const hostOf = (address: readonly string[]): Record<string, unknown> =>
-  address[0] === 'panes' || address[0] === 'zones' || address[0] === 'theme' || address[0] === 'drag' ? { host: 'realm' } : {}
+  address[0] === 'panes' || address[0] === 'zones' || address[0] === 'theme' || address[0] === 'drag' || address[0] === 'tabs' ? { host: 'realm' } : {}
 
 /** One read per root, before the first row. `absent` is a lawful answer and is carried as `null`.
  *

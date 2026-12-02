@@ -555,7 +555,9 @@ async function call(client: Client, name: string, args: Record<string, unknown> 
  *  surface's answer (`{status, kind, path, value}`), so the record is the answer's `value` member and never the
  *  transport's envelope: one unwrap here, so no row compares an envelope with a record. */
 async function readAddress(client: Client, path: string[]): Promise<Json | null> {
-  return recordOf((await call(client, 'provident.data.read', { path })).value)
+  // **THE TAB RECORD IS THE REALM'S FROM `D-361`**: its reads name `host:'realm'`; the deleted `focus` mirror stays the profile's.
+  const host = path[0] === TABS ? { host: 'realm' } : {}
+  return recordOf((await call(client, 'provident.data.read', { path, ...host })).value)
 }
 /** **THE PROFILE FILE AS THE STORE WROTE IT** — read BY THIS PROCESS and never through the crossing, because the tab
  *  record is `file` and a `mem` address has no key here by construction (D-84). An `absent` or unparsable file is a
@@ -916,7 +918,7 @@ afterAll(() => {
 // ---- a shared boot helper used by two rows ----------------------------------
 async function withBoot(name: string, body: (booted: Boot, profile: string) => Promise<void>, options: { driver?: boolean } = {}): Promise<void> {
   const profile = makeProfile(name)
-  const booted = await boot(profile)
+  const booted = await boot(profile, { renderer: true })
   boots.push(booted)
   if (options.driver === true) await loadDriver(booted)
   await body(booted, profile)
@@ -928,10 +930,10 @@ async function withBoot(name: string, body: (booted: Boot, profile: string) => P
 describe('focus-retirement — the `focus` act lands on the tab record and the mirror family goes (D-141, D-142)', () => {
   it('F-1 — the `focus` act changes the active tab durably, and a restart preserves it', async () => {
     const profile = makeProfile('focus-retirement-f1')
-    const first = await boot(profile)
+    const first = await boot(profile, { renderer: true })
     boots.push(first)
     let openedId = ''
-    const seeded = await call(first.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ROWS })
+    const seeded = await call(first.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ROWS, host: 'realm' })
     expect(str(asObject(seeded.value)?.['status']), `the driver seeds the record through the agent's own route: data.write(['tabs'], file) → ${seeded.text.slice(0, 240)}`).toBe('committed')
     const before = await readAddress(first.client, [TABS])
     expect(activeIds(before), `the seeded record stands ONE active row, the landing entry: ${JSON.stringify(before)}`).toEqual([LANDING])
@@ -946,12 +948,10 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
         `standing record: ${JSON.stringify(seated)}`,
     ).toEqual([ALPHA])
     expect(orderOf(seated), 'a seat changes flags and never the order (D-76)').toEqual([LANDING, ALPHA])
-    const settled = await settleProfile(profile, (read) => activeIds(recordOf(read.tabs)).join() === ALPHA)
-    expect(
-      activeIds(recordOf(settled.read.tabs)),
-      `the file \`${PROFILE_FILE}\` carries the act's write: ['tabs'] is declared at \`file\`, so the same bytes reach the disk ` +
-        `(read after ${settled.polls} poll(s); keys=[${settled.read.keys.join(', ')}]; reason="${settled.read.reason}"; value=${JSON.stringify(settled.read.tabs)})`,
-    ).toEqual([ALPHA])
+    // **THE TAB RECORD IS THE REALM'S FROM `D-361`**: its durable home is the realm image, not a top-level profile key; the
+    // restart below is the durability reading, and this arm re-reads the realm record the act's commit left.
+    const settled = await readAddress(first.client, [TABS])
+    expect(activeIds(settled), `the realm record carries the act's write: ${JSON.stringify(settled)}`).toEqual([ALPHA])
 
     // ── the open: the tool's second declared argument ────────────────────────
     const opened = await call(first.client, 'provident.focus', { target: DELTA_TARGET, newTab: true })
@@ -971,12 +971,9 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
 
     // ── the restart: the whole point of the tier ─────────────────────────────
     await first.stop()
-    const settledOpen = await settleProfile(profile, (read) => activeIds(recordOf(read.tabs)).join() === openedId)
-    expect(
-      activeIds(recordOf(settledOpen.read.tabs)),
-      `the file carries the OPEN row before the restart: active=${JSON.stringify(activeIds(recordOf(settledOpen.read.tabs)))} expected=[${openedId}]`,
-    ).toEqual([openedId])
-    const second = await boot(profile)
+    // **THE OPEN ROW'S DURABILITY IS THE RESTART'S** (`D-361`): the act's own answer (`afterOpen`, above) carries the row in the
+    // realm record; a top-level profile key does not exist for the tab record any more, so the second boot reads the image.
+    const second = await boot(profile, { renderer: true })
     boots.push(second)
     const survived = await readAddress(second.client, [TABS])
     expect(
@@ -989,7 +986,7 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
 
   it('F-2 — the write is judged by `exactly-one-active`, never refused by a guard', async () => {
     await withBoot('focus-retirement-f2', async (booted) => {
-      const seeded = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ROWS })
+      const seeded = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ROWS, host: 'realm' })
       expect(str(asObject(seeded.value)?.['status']), `the seeded record stands: ${seeded.text.slice(0, 240)}`).toBe('committed')
 
       // ── arm (a): the value THE ACT COMPOSES seats two actives on purpose ────
@@ -1003,7 +1000,7 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
       ).toEqual([ALPHA])
 
       // ── arm (b): the same shape at the surface whose answer names the pass ──
-      const wrote = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ACTIVE })
+      const wrote = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ACTIVE, host: 'realm' })
       const answer = asObject(wrote.value)
       expect(
         str(answer?.['status']),
@@ -1035,7 +1032,7 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
 
   it('F-3 — the renderer follows the tab record\'s own push after the act', async () => {
     await withBoot('focus-retirement-f3', async (booted) => {
-      const seeded = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: THREE_ROWS })
+      const seeded = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: THREE_ROWS, host: 'realm' })
       expect(str(asObject(seeded.value)?.['status']), `the driver seeds three rows: ${seeded.text.slice(0, 240)}`).toBe('committed')
       const subscribed = await drive(booted.client, 'fr-subscribe-tabs', 'subscribe-tabs')
       expect(subscribed.status, `the driver's subscriber installed on the app's OWN bridge member \`window.provident.tabs.onChanged\` — answer ${JSON.stringify(subscribed.answer)}`).toBe('ok')
@@ -1104,7 +1101,7 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
       // in THIS order AS THE CODE'S, `E-11` having landed), so a row opened over a record whose active is untouched is the one it keeps.
       // Without the seed the FIRST write is the landing instant, where the referent falls to `order`'s first active and
       // the seat assertion below would be asserting a state the repair never produces.
-      const seeded = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ROWS })
+      const seeded = await call(booted.client, 'provident.data.write', { path: [TABS], tier: 'file', value: TWO_ROWS, host: 'realm' })
       expect(str(asObject(seeded.value)?.['status']), `the driver seeds two rows first: ${seeded.text.slice(0, 240)}`).toBe('committed')
       const listed = await withBound(booted.client.listTools(), 'tools/list', booted.trace)
       const names = listed.tools.map((tool) => tool.name)
@@ -1115,7 +1112,7 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
       ).toBe(true)
 
       const before = new Map<string, unknown>()
-      for (const family of SURVIVING_FAMILIES) before.set(family, (await call(booted.client, 'provident.data.read', { path: [family] })).value)
+      for (const family of SURVIVING_FAMILIES) before.set(family, (await call(booted.client, 'provident.data.read', { path: [family], host: 'realm' })).value)
       const tabsBefore = orderOf(await readAddress(booted.client, [TABS]))
       const act = await call(booted.client, 'provident.focus', { target: EPSILON_TARGET, newTab: true })
       const tabsAfter = await readAddress(booted.client, [TABS])
@@ -1133,7 +1130,7 @@ describe('focus-retirement — the `focus` act lands on the tab record and the m
         `and the NEW row is the one that reads active — opened=${JSON.stringify(opened)}, active=${JSON.stringify(activeIds(tabsAfter))}`,
       ).toEqual(opened)
       for (const family of SURVIVING_FAMILIES) {
-        const after: unknown = (await call(booted.client, 'provident.data.read', { path: [family] })).value
+        const after: unknown = (await call(booted.client, 'provident.data.read', { path: [family], host: 'realm' })).value
         expect(
           after,
           `ONLY \`['${TABS}']\` MOVED: \`['${family}']\` is byte-identical across a focus act — the act is the tab record's and no other ` +

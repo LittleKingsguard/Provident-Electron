@@ -568,7 +568,7 @@ type Tier = (typeof TIER_TOKENS)[number]
 /** **THE MOVED ROOT IS THE REALM'S FROM STAGE 1** (`D-359`): `['drag']` left the profile, so its reads and writes name
  *  `host:'realm'`; `['panes']` and `['tabs']` stay the profile's. */
 const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
-  path[0] === 'panes' || path[0] === 'drag' || path[0] === 'zones' || path[0] === 'theme' ? { host: 'realm' } : {}
+  path[0] === 'panes' || path[0] === 'drag' || path[0] === 'zones' || path[0] === 'theme' || path[0] === 'tabs' ? { host: 'realm' } : {}
 
 async function readAt(client: Client, path: string[], tier?: Tier): Promise<CallAnswer> {
   const args: Record<string, unknown> = { path: [...path], ...hostOf(path) }

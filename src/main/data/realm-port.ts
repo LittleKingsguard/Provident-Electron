@@ -23,6 +23,9 @@ import type {
   RealmDataRequest,
   RealmDataVerb,
   RealmImageAnswer,
+  RealmTabsReply,
+  RealmTabsRequest,
+  RealmTabsRoute,
   RealmViewReply,
   RealmViewRequest,
   RealmViewRoute,
@@ -150,6 +153,62 @@ export function createRealmViewPort(
   let nextId = 1
   const pending = new Map<number, (answer: unknown) => void>()
   transport.onReply((reply: RealmViewReply) => {
+    const settle = pending.get(reply.id)
+    if (settle === undefined) return
+    pending.delete(reply.id)
+    settle(reply.answer)
+  })
+  const refused = (reason: 'no-store-host' | 'realm-timeout'): unknown => ({
+    status: 'refused',
+    reason,
+    message: sentence(reason),
+    address: null,
+  })
+  return {
+    request(route, args) {
+      if (!transport.canSend()) return Promise.resolve(refused('no-store-host'))
+      const id = nextId
+      nextId += 1
+      return new Promise<unknown>((resolve) => {
+        const timer = setTimeout(() => {
+          pending.delete(id)
+          resolve(refused('realm-timeout'))
+        }, timeoutMs)
+        pending.set(id, (answer) => {
+          clearTimeout(timer)
+          resolve(answer)
+        })
+        try {
+          transport.send({ id, route, args })
+        } catch {
+          pending.delete(id)
+          clearTimeout(timer)
+          resolve(refused('no-store-host'))
+        }
+      })
+    },
+  }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// THE TAB RECORD'S PAIR — the bridge's `tabs.read`/`commit`/`remove` routes forward from `D-361`
+// ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+export interface RealmTabsPortTransport {
+  canSend(): boolean
+  send(request: RealmTabsRequest): void
+  onReply(handler: (reply: RealmTabsReply) => void): void
+}
+
+export interface RealmTabsPort {
+  request(route: RealmTabsRoute, args: readonly unknown[]): Promise<unknown>
+}
+
+export function createRealmTabsPort(transport: RealmTabsPortTransport, timeoutMs: number = REALM_DATA_TIMEOUT_MS): RealmTabsPort {
+  let nextId = 1
+  const pending = new Map<number, (answer: unknown) => void>()
+  transport.onReply((reply: RealmTabsReply) => {
     const settle = pending.get(reply.id)
     if (settle === undefined) return
     pending.delete(reply.id)

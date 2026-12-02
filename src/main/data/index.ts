@@ -39,12 +39,13 @@ export { DATA_TOOL_NAMES } from './types.js'
 export {
   createRealmDataPort,
   createRealmViewPort,
+  createRealmTabsPort,
   readRealmImage,
   saveRealmImage,
   REALM_IMAGE_ADDRESS,
   REALM_DATA_TIMEOUT_MS,
 } from './realm-port.js'
-export type { RealmDataPortTransport, RealmViewPortTransport } from './realm-port.js'
+export type { RealmDataPortTransport, RealmViewPortTransport, RealmTabsPortTransport } from './realm-port.js'
 
 import { parseHost } from './args.js'
 import { sentence } from './mapper.js'

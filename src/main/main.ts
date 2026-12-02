@@ -39,11 +39,11 @@ import {SecurityGate, composedGroupRule, foundationGroupRule, type GroupRule} fr
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
-import {createDataSurface, createDataRouter, createRealmDataPort, createRealmViewPort, readRealmImage, saveRealmImage} from './data/index.js'
+import {createDataSurface, createDataRouter, createRealmDataPort, createRealmTabsPort, createRealmViewPort, readRealmImage, saveRealmImage} from './data/index.js'
 // **THE REALM DATA PAIR AND THE IMAGE PAIR** (`D-355`, `D-354` §2a; `D-357`): the renderer's store is reached through
 // the same `provident.data.*` vocabulary, widened by a `host` argument; these four channel names are the composition's
 // transport and the renderer's, never the module's (`src/main/data/realm-port.ts` takes the transport by injection).
-import {IPC_REALM_DATA_REQUEST, IPC_REALM_DATA_REPLY, IPC_REALM_IMAGE_READ, IPC_REALM_IMAGE_SAVE, IPC_REALM_OVERLAY, IPC_REALM_VIEW_REQUEST, IPC_REALM_VIEW_REPLY, IPC_REALM_VIEW_CHANGED, IPC_REALM_ARMED, type RealmDataReply, type RealmOverlayPair, type RealmViewReply} from '../shared/data-channels.js'
+import {IPC_REALM_DATA_REQUEST, IPC_REALM_DATA_REPLY, IPC_REALM_IMAGE_READ, IPC_REALM_IMAGE_SAVE, IPC_REALM_OVERLAY, IPC_REALM_VIEW_REQUEST, IPC_REALM_VIEW_REPLY, IPC_REALM_VIEW_CHANGED, IPC_REALM_ARMED, IPC_REALM_TABS_CHANGED, IPC_REALM_TABS_REQUEST, IPC_REALM_TABS_REPLY, type RealmDataReply, type RealmTabsReply, type RealmOverlayPair, type RealmViewReply} from '../shared/data-channels.js'
 // **THE OVERLAY'S PAIR MOVED TO `src/shared` AT `D-359`** (`D-354` §2c): the renderer owns the theme, so the mapping is
 // shared and the renderer pushes the pair back through `realm.setOverlay`.
 import {TITLE_BAR_OVERLAY_LIGHT, titleBarOverlayFor} from '../shared/title-bar.js'
@@ -57,7 +57,8 @@ import {TOOL_GROUP_IDS} from '../shared/types.js'
 // of this file moves: it constructs no store, spells no `provident-*.json` literal for one, and reaches the
 // record only through the surface's own read/commit (the arrangement the operator's store already uses).
 import {createTabsSurface} from './tabs-surface/index.js'
-import {createTabsDelivery, isCommitCarrier, standTabTemplates, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
+import {createTabsDelivery, standTabTemplates, tabsConstraintDeclarations, tabsDeclaredRoots} from './tabs-record/index.js'
+import {isCommitCarrier} from './tabs-record/carrier.js'
 import {createProfileStore} from './storeroom.js'
 import {PROFILE_FILE_NAME} from './data/store.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
@@ -484,7 +485,7 @@ async function main(): Promise<void> {
       // call answers — which is exactly why those five bodies judge `context.value` and reach for no handle. The order is
       // each module's own and the two sets do not interleave: the ids are one namespace, and `viewConstraintDeclarations`'
       // three carry a `-must-stand` suffix no tab-record id repeats.
-      constraints: [...tabsConstraintDeclarations(() => storeHolder.current), ...viewConstraintDeclarations(() => storeHolder.current, paneIds, zoneIds, isCommitCarrier)] as never,
+      constraints: [...tabsConstraintDeclarations(() => storeHolder.current, isCommitCarrier), ...viewConstraintDeclarations(() => storeHolder.current, paneIds, zoneIds, isCommitCarrier)] as never,
       // ═══ `A-3` — AND THE SAME CONSTRUCTION ADOPTS THE TWO CROSSINGS' LISTENERS, WHICH IS WHAT MAKES THE INITIAL RENDER A
       // DELIVERY'S (`D-219`, `D-216`, `D-217`) ═══
       // `1.11.0` delivers at FOUR registration instants — the creation, the boot, `addConstraint` and a re-arm — in `D-117`'s
@@ -939,6 +940,13 @@ async function main(): Promise<void> {
   })
   // **THE VIEW COMMITS' PAIR** (`D-359`): the bridge's four moved-family routes forward to the renderer's realm record; the
   // payload and the answer are the record's own.
+  const realmTabsPort = createRealmTabsPort({
+    canSend: () => realmArmed && channelWindow !== null && !channelWindow.isDestroyed(),
+    send: (request) => channelWindow?.webContents.send(IPC_REALM_TABS_REQUEST, request),
+    onReply: (handler) => {
+      ipcMain.on(IPC_REALM_TABS_REPLY, (_event, reply: RealmTabsReply) => handler(reply))
+    },
+  })
   const realmViewPort = createRealmViewPort({
     canSend: () => realmArmed && channelWindow !== null && !channelWindow.isDestroyed(),
     send: (request) => channelWindow?.webContents.send(IPC_REALM_VIEW_REQUEST, request),
@@ -1017,9 +1025,9 @@ async function main(): Promise<void> {
   // supplies STATE, never the DECISION.
   // THE TAB RECORD'S TWO CHANNELS (L2 §2): a whole-record read takes no argument, and a commit names its tab.
   // The surface's shape arm answers `malformed-row` before any store verb; nothing here inspects the argument.
-  ipcMain.handle(IPC_TABS_READ, () => tabsSurface.read())
-  ipcMain.handle(IPC_TABS_COMMIT, (_event, row: unknown) => tabsSurface.commit(row))
-  ipcMain.handle(IPC_TABS_REMOVE, (_event, id: unknown) => tabsSurface.remove(id))
+  ipcMain.handle(IPC_TABS_READ, () => realmTabsPort.request('read', []))
+  ipcMain.handle(IPC_TABS_COMMIT, (_event, row: unknown) => realmTabsPort.request('commit', [row]))
+  ipcMain.handle(IPC_TABS_REMOVE, (_event, id: unknown) => realmTabsPort.request('remove', [id]))
   // **THE VIEW RECORD'S SIX CHANNELS (D-87, D-91, D-97, D-132, L2 §2)**: a whole-view read takes no argument; a pane commit names
   // a pane id and a geometry and never a path; a zone commit names
   // a zone id and the members it carries, and the crossing composes the family; **the appearance commit hands the ACT —
@@ -1063,6 +1071,10 @@ async function main(): Promise<void> {
   // and main re-broadcasts on the view crossing's existing one, so a driver's subscription sees a moved record.
   ipcMain.on(IPC_REALM_VIEW_CHANGED, () => {
     if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.webContents.send(IPC_VIEW_CHANGED)
+  })
+  // **THE REALM TAB DELIVERY REACHES THE PRELOAD'S `tabs.onChanged`** (`D-361`).
+  ipcMain.on(IPC_REALM_TABS_CHANGED, () => {
+    if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.webContents.send(IPC_TABS_CHANGED)
   })
   ipcMain.handle(IPC_REALM_OVERLAY, (_event, pair: unknown) => {
     if (pair === null || typeof pair !== 'object') return

@@ -29,6 +29,11 @@ export const IPC_REALM_VIEW_REPLY = 'provident:realm:view:reply'
 export const IPC_REALM_VIEW_CHANGED = 'provident:realm:view:changed'
 /** Renderer → main: the realm data/view arms are registered, so a realm request has a host. */
 export const IPC_REALM_ARMED = 'provident:realm:armed'
+/** Renderer → main → renderer: a realm tab-record delivery, re-broadcast on the preload's existing `tabs.onChanged` channel. */
+export const IPC_REALM_TABS_CHANGED = 'provident:realm:tabs:changed'
+/** Main → renderer: one tab-record route for the bridge's `tabs` member, and its reply (`D-361`). */
+export const IPC_REALM_TABS_REQUEST = 'provident:realm:tabs:request'
+export const IPC_REALM_TABS_REPLY = 'provident:realm:tabs:reply'
 
 /** The three verbs Stage 0's realm arm answers. `write` and `delete` never cross in Stage 0 — they refuse `read-only`
  *  on the main side, so the request type cannot spell them (`D-355`). */
@@ -56,6 +61,19 @@ export interface RealmDataReply {
 
 /** **THE IMAGE'S VERDICT, AND IT IS THE STORE'S OWN SHAPE** (`C-16`): `saveCall` answers `{success, message}` and the
  *  message is a LIST, so several sentences are one answer. An empty image is refused before it reaches the record. */
+export type RealmTabsRoute = 'read' | 'commit' | 'remove'
+
+export interface RealmTabsRequest {
+  readonly id: number
+  readonly route: RealmTabsRoute
+  readonly args: readonly unknown[]
+}
+
+export interface RealmTabsReply {
+  readonly id: number
+  readonly answer: unknown
+}
+
 export type RealmViewRoute = 'commitPane' | 'commitZones' | 'commitTheme' | 'commitDrag' | 'clearDrag'
 
 export interface RealmViewRequest {

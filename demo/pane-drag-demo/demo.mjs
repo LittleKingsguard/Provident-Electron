@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 79
-// @body-sha256 5e705dd274f98877e718ab5ba39149d7ee491a60574556bd124bc5e0860e39f5
+// @source-count 87
+// @body-sha256 6cae4d9acdcb82e58418000140f0ac97aa889bfc3495196adc6a9eac5944311f
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -60,19 +60,26 @@
 // @source 9696d3c56973881a348b8b114a813fc2e8392e46db9313898a0f2b880b312dc2 src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source e0f09e87fefb5fe74c2b609b73a67ca406ed4e0174e4f1e7375518351a63a5bf src/main/data/surface.ts
-// @source 5c974700b5f39a3b632c523e9bb7fc55fcf4615f287cc31d342906a55e392604 src/main/view-record/index.ts
+// @source 496b4b9f0d24076de0327984b61033c7a9a1dc645086ce557db74b6d362e7337 src/main/modules/activation.ts
+// @source 6683427b066acbfb4353888febeff2d64b1776590dd3aeef0d1f3f99799084a8 src/main/modules/admission.ts
+// @source 1add430666fac1e472cc1fe6e46214de25abfecefbc21ea3c4868069bf92b197 src/main/modules/handles.ts
+// @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
+// @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
+// @source 482a7af40e8d92ed59f452c6d1b6f3c79992d47b6d42e6950938eea12fbd2df8 src/main/view-record/index.ts
 // @source f7a4c66ecaf2ce3542548b60ff87197fb73671334e88d06fb33a04195a603a7b src/main/view-surface/index.ts
 // @source b20691dd74804c2b1c79cda47d49c83d8b07d61b7fb448da635591cb631e675f src/renderer/extensions.ts
 // @source 4e4c5559f64ef77af88be316d21a2bae043110c045b2b925b23cf7fc1a5e2640 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
-// @source f20a1ed26c1589d791b7b6575ba769460b52cb09b49a42afd958e1fda5282254 src/renderer/realm-data.ts
+// @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
+// @source 4df182b97efda6c3e25bbba0f3e07dafbbba402a30b44796203717def1dd5439 src/renderer/realm-tabs.ts
 // @source 8de193da60e962338d472d93fd4bb3877235e6f137af8e0003cec5fb380bf6f4 src/renderer/realm-view.ts
-// @source c05c52c704b2d4cad1126ae2eff7c12c855b0ed9bea01d2680c091ca2bdfc99f src/renderer/renderer.ts
+// @source b7b7b264e8bc1695c0d7deff6ff54631306d832d2d1907f1f6035985cbdc9de9 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source 84660cea077a0c098b9e4d7a94923cb1282014f6ee7607469f18088def9155c9 src/renderer/secure-panels.ts
+// @source a2036332ab24a0ee5504e1182bace6809023c515d558e3e711034d78f576a318 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
+// @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
 // @source b28c148cf61b331e77bef70f6521ea83a80cfdeec6078d02fffd5748a13b38f5 src/shared/demo-envelope.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
@@ -83,6 +90,7 @@
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source 2b90757c29ab7b847ed0193e470e3905a2eaf1fbda75a2e85934ac989482ef25 src/shared/store-defaults.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
+// @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
 // @source 69d7a0108f456f5f9f2657edea722d21f32ed2b86da0e5807c826cd9c3b5121d src/shared/types.ts
@@ -4148,6 +4156,18 @@ function applyThemeDeclaration(attributeName, resolved) {
   return { name, value: "", removal: true };
 }
 
+// src/shared/commit-carrier.ts
+var carrierCheck = (value) => {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  try {
+    if (!Object.hasOwn(value, "pending")) return false;
+    const pending = value.pending;
+    return pending !== void 0 && Array.isArray(pending);
+  } catch {
+    return false;
+  }
+};
+
 // src/main/view-record/index.ts
 var VIEW_PANES_ADDRESS = ["panes"];
 var VIEW_PANES_MUST_STAND_ID = "panes-must-stand";
@@ -4165,17 +4185,8 @@ var repairAnswer = (receipt) => ({
   ok: true,
   op: plain(receipt) ? receipt["op"] : null
 });
-var viewCarrierCheck = (value) => {
-  if (!plain(value)) return false;
-  try {
-    if (!Object.hasOwn(value, "pending")) return false;
-    const pending = value["pending"];
-    return pending !== void 0 && Array.isArray(pending);
-  } catch {
-    return false;
-  }
-};
-var writeWholeValue = (getStore, carrierCheck = viewCarrierCheck) => (context, address, tier, whole) => {
+var viewCarrierCheck = carrierCheck;
+var writeWholeValue = (getStore, carrierCheck2 = viewCarrierCheck) => (context, address, tier, whole) => {
   const route = plain(context) ? context["write"] : void 0;
   if (typeof route === "function") {
     const routeWrite = route;
@@ -4185,7 +4196,7 @@ var writeWholeValue = (getStore, carrierCheck = viewCarrierCheck) => (context, a
   if (store === null) {
     return { ok: false, message: "the view record does not stand, and this repair reached no write route" };
   }
-  if (!carrierCheck(context)) {
+  if (!carrierCheck2(context)) {
     return { ok: false, message: "the family does not stand, and this repair was handed no commit to create it in" };
   }
   return repairAnswer(writeJoinedAt(store, context, address, tier, whole));
@@ -4374,27 +4385,27 @@ var zonesAdmitAt = (node, value, zoneIds) => {
 var PANE_UNUSABLE_MESSAGE = "the pane geometry carries a member that is no geometry \u2014 no finite non-negative width or height, or a bounds pair of two finite numbers whose min does not exceed its max, or a zone the pane names that this record does not declare, or an index that is not a non-negative integer, or a collapsed that is not a boolean, or a status outside busy/waiting/done, or an updatedAt that is not a string, or a pane id this record does not declare";
 var ZONE_UNUSABLE_MESSAGE = "the zone family holds a member that is no record, or a zone carrying a size that is not finite and non-negative, a distance that is not finite, a display that is not a string, a collapsed that is not a boolean, or a slot the crossing refuses, or a zone id this record does not declare";
 var ZONE_UNSTATED_SIZE_MESSAGE = "the zone family leaves a declared zone stating no finite non-negative size, so the zones are written their declared default fixed dimension";
-var panesMustStand = (getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck) => (context) => {
+var panesMustStand = (getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   const node = nodeOf(context, VIEW_PANES_ADDRESS);
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: "the pane geometry does not stand",
-      repair: repairPanes(getStore, paneIds, carrierCheck)
+      repair: repairPanes(getStore, paneIds, carrierCheck2)
     };
   }
   if (node === null || panesAdmitAt(node, held, paneIds(), zoneIds())) return true;
   if (!writeInstant(context)) return true;
   return { message: PANE_UNUSABLE_MESSAGE };
 };
-var repairPanes = (getStore, paneIds, carrierCheck) => (context) => writeWholeValue(getStore, carrierCheck)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds()));
-var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck) => (context) => {
+var repairPanes = (getStore, paneIds, carrierCheck2) => (context) => writeWholeValue(getStore, carrierCheck2)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds()));
+var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   const node = nodeOf(context, VIEW_ZONES_ADDRESS);
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: "the zone family does not stand",
-      repair: repairZones(getStore, zoneIds, carrierCheck)
+      repair: repairZones(getStore, zoneIds, carrierCheck2)
     };
   }
   if (node === null) return true;
@@ -4408,11 +4419,11 @@ var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = ()
     return { message: ZONE_UNUSABLE_MESSAGE };
   }
   if (zoneFamilyStatesSizes(held, zoneIds())) return true;
-  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck) };
+  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck2) };
 };
-var repairZones = (getStore, zoneIds, carrierCheck) => (context) => {
+var repairZones = (getStore, zoneIds, carrierCheck2) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
-  return writeWholeValue(getStore, carrierCheck)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()));
+  return writeWholeValue(getStore, carrierCheck2)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()));
 };
 var repairedZones = (held, zoneIds) => {
   const placeholder = viewZonesPlaceholder(zoneIds);
@@ -4435,18 +4446,18 @@ var zoneStatesSize = (record) => {
   const size = record["size"];
   return finiteNumber(size) && size >= 0;
 };
-var themeMustStand = (getStore, _paneIds, _zoneIds, carrierCheck) => (context) => {
+var themeMustStand = (getStore, _paneIds, _zoneIds, carrierCheck2) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   if (!plain(held)) {
-    return { message: "the appearance record does not stand", repair: repairTheme(getStore, carrierCheck) };
+    return { message: "the appearance record does not stand", repair: repairTheme(getStore, carrierCheck2) };
   }
   if (sameThemeValue(composeTheme(derivedTheme(held)), held)) return true;
-  return { message: THEME_STALE_MESSAGE, repair: repairTheme(getStore, carrierCheck) };
+  return { message: THEME_STALE_MESSAGE, repair: repairTheme(getStore, carrierCheck2) };
 };
-var repairTheme = (getStore, carrierCheck) => (context) => {
+var repairTheme = (getStore, carrierCheck2) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   const whole = composeTheme(derivedTheme(plain(held) ? held : {}));
-  return writeWholeValue(getStore, carrierCheck)(context, VIEW_THEME_ADDRESS, THEME_TIER, whole);
+  return writeWholeValue(getStore, carrierCheck2)(context, VIEW_THEME_ADDRESS, THEME_TIER, whole);
 };
 function viewFamily(spec) {
   const root = { address: spec.address, tier: spec.tier };
@@ -4456,8 +4467,8 @@ function viewFamily(spec) {
   const paired = spec;
   return {
     root,
-    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck) {
-      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck) };
+    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2) {
+      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck2) };
     }
   };
 }
@@ -4496,6 +4507,13 @@ var FOUNDATION_GROUPS = [
   { id: "data", label: "data (data.read/write/delete/list/journal \u2014 the central store)" }
 ];
 var TOOL_GROUP_IDS = FOUNDATION_GROUPS.map((group) => group.id);
+
+// src/main/modules/services.ts
+var SERVICE_BODY_LIMIT = 1024 * 1024;
+
+// src/main/tabs-record/index.ts
+var TABS_ORDER_ADDRESS = ["tabs", "order"];
+var ORDER_SEAT_KEY = TABS_ORDER_ADDRESS[1];
 
 // src/shared/registry/index.ts
 var EMPTY_ENTRIES = Object.freeze([]);

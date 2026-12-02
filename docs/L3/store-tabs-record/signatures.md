@@ -97,7 +97,7 @@ export const MALFORMED_ROW_MESSAGE: string
 export const SEAT_NAME_REASON: string
 export const SEAT_NAME_MESSAGE: string
 
-export const isCommitCarrier: (value: unknown) => value is TabsCommitCarrier
+// `isCommitCarrier` MOVES TO `carrier.ts` FROM `D-361` (strict `node:util` arm, main-only; the module default is `src/shared/commit-carrier.ts`); it is NOT a value of `index.ts` any more.
 export const writeJoined: (store: TabsRecordStore, commit: TabsCommitCarrier, value: unknown) => unknown
 export function tabsConstraintDeclarations(getStore: () => TabsRecordStore | null): readonly TabsConstraintDeclaration[]
 export function tabsDeclaredRoots(): readonly { readonly address: readonly string[]; readonly tier: 'file' }[]

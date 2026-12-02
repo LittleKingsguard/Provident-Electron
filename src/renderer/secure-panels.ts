@@ -58,7 +58,7 @@ import type { SecurityShape } from './security-client.js'
 // `D-112` answers five routes over the boot's one profile store and this half declares what they answer rather than a
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataWriteAnswer } from '../main/data/index.js'
-import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
+import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmTabsReply, RealmTabsRequest, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
 
 declare global {
   interface Window {
@@ -170,6 +170,9 @@ declare global {
         sendViewReply(reply: RealmViewReply): void
         notifyViewChanged(): void
         notifyArmed(): void
+        notifyTabsChanged(): void
+        onTabsRequest(handler: (request: RealmTabsRequest) => void): () => void
+        sendTabsReply(reply: RealmTabsReply): void
       },
       // **THE MENUS ROUTE'S ONE MEMBER — THE TENTH — AND ITS LOCKSTEP HALF HERE** (`D-181`, `D-196`; the
       // `docs/L3/app-shell/signatures.md` §2(a) text verbatim): `main`'s ONE handler answers `{status:'admitted', role}` only

@@ -14,6 +14,9 @@ import { createRealmStore } from '../shared/store-realm.js'
 import { createRealmDataAnswerer } from './realm-data.js'
 // **STAGE 1'S REALM VIEW RECORD** (`D-358` shape A, `D-359`): `zones`/`theme`/`drag` over the renderer's store.
 import { createRealmViewPlan, type RealmView } from './realm-view.js'
+// **STAGE 3'S REALM TAB RECORD** (`D-361`): the six declarations, the order/landing seats and the template seating over
+// the renderer's store.
+import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_AFFORDANCE_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
@@ -24,7 +27,7 @@ import { createGutterAffordance, domEventSource } from '../shared/gutter-afforda
 import type { PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
-import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
+import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
 import { createViewClient, type ViewClient, type ViewClientBridge, type ViewClientReading, type ViewCommittedReading, type ViewSubscription, type ViewWriteOutcome } from './view-client.js'
 import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleSubscription } from './module-client.js'
 import { createSecurityClient, type SecurityClient, type SecurityClientReading, type SecuritySubscription } from './security-client.js'
@@ -82,6 +85,11 @@ let viewNotify: (() => void) | null = null
 let realmViewUnsub: (() => void) | null = null
 /** The realm record's surface, for the module panes' additive second instant (`D-360`). */
 let realmViewSurface: RealmView['surface'] | null = null
+/** **THE REALM TAB RECORD AND THE COMPOSITE'S PUSH** (`D-361`): `setRealmTabs` binds the record once the realm store stands;
+ *  until then the composite tabs client falls back to the main `tabs` member. */
+let realmTabs: RealmTabs | null = null
+let tabsNotify: (() => void) | null = null
+let realmTabsUnsub: (() => void) | null = null
 
 /** **THE COMPOSITE BRIDGE — ONE `view` MEMBER OVER TWO STORES** (`D-359`, `D-358` shape A). `panes` and the pane commit stay
  *  main's; `zones`, `theme` and `drag` and their four routes are the realm record's; the read merges the main panes with
@@ -176,6 +184,54 @@ export function setRealmView(view: RealmView): void {
   }
   void getViewClient().fill()
 }
+
+/** **THE COMPOSITE TABS BRIDGE — ONE `tabs` MEMBER OVER TWO STORES** (`D-361`). `tabs` is the realm's from Stage 3; before the
+ *  record stands the main crossing is the fallback (a boot arm), and the read/commit/remove routes resolve their host at
+ *  CALL time. The delivery reaches the local client through the same fan-out the view client uses. */
+function compositeTabsBridge(mainTabs: TabsClientBridge): TabsClientBridge {
+  const handlers = new Set<() => void>()
+  const notify = (): void => {
+    for (const handler of [...handlers]) {
+      try {
+        handler()
+      } catch {
+        // a handler's throw stops at the fan-out
+      }
+    }
+  }
+  tabsNotify = notify
+  mainTabs.onChanged(notify)
+  return {
+    read: (): Promise<unknown> => (realmTabs === null ? mainTabs.read() : Promise.resolve(realmTabs.record.read() as unknown)),
+    onChanged: (handler: () => void): (() => void) => {
+      handlers.add(handler)
+      return () => {
+        handlers.delete(handler)
+      }
+    },
+  }
+}
+
+/** **THE APP'S ONE INSTALL OF THE COMPOSITE TABS CLIENT** (`D-361`), after the runtime exists and before the instrument or an
+ *  authored control takes the client. Tests and a plain page keep the ambient client. */
+export function installCompositeTabsBridge(runtime: TabsNodeResolver | null): void {
+  if (typeof window === 'undefined') return
+  const member = (window as unknown as { provident?: { tabs?: unknown } }).provident?.tabs
+  if (member === undefined) return
+  tabsClient = createTabsClient({ bridge: compositeTabsBridge(member as TabsClientBridge), runtime })
+}
+
+/** **THE REALM TAB RECORD'S SECOND INSTANT** (`D-361`): bind the composite's realm half, subscribe its delivery, and push the
+ *  same change to the preload's `tabs.onChanged` for a driver. The boot instrument's read follows. */
+export function setRealmTabs(view: RealmTabs): void {
+  realmTabs = view
+  if (realmTabsUnsub !== null) realmTabsUnsub()
+  realmTabsUnsub = view.subscribe(() => {
+    tabsNotify?.()
+    window.provident?.realm?.notifyTabsChanged?.()
+  })
+}
+
 
 /** **THE APP-STATE ROWS' CLIENT — THE SHAPE THIS REALM RENDERS THE MODULE REGISTRY FROM** (`D-104`; `D-82`'s `V3`).
  *  Constructed EXACTLY ONCE per realm, at the same lazy-on-demand point as `getViewClient()` and `getTabsClient()`, so a
@@ -2000,7 +2056,7 @@ async function focusActRoute(payload: unknown): Promise<FocusActAnswer> {
   // record's active one and `newTab: true` always writes. ══════════════════════════════════════════════════════════════
   if (seat.kind === 'seat' && seat.row.active === true) return reading
   const row = rowForSeat(seat)
-  const written = await dataRoute('write', { path: ['tabs', row.id], tier: 'file', value: row })
+  const written = await dataRoute('write', { path: ['tabs', row.id], tier: 'file', value: row, host: 'realm' })
   const after = await getTabsClient().read()
   const refusal = refusalOf(written)
   return refusal === null ? after : withRefusal(after, refusal)
@@ -2088,6 +2144,8 @@ async function main(): Promise<void> {
   // created and loaded ONLY AFTER the hand-off answered — a boot whose first envelope
   // loads before the Y-1 answer FAILS the starting-order gate (§2.9 consequence (1)).
   const runtime = new Runtime({ mount, envelope: demoEnvelope(), maxJournalLength })
+  // **STAGE 3'S COMPOSITE TABS CLIENT** (`D-361`): installed before the instrument and the authored controls take it.
+  installCompositeTabsBridge(runtime)
   runtime.bootstrap()
   // ⟶ **THE AUTHORED PAGES' DRIVE IS NO LONGER TAKEN HERE, AND THAT IS A TIMING CHANGE THIS PASS STATES** (`D-92`). It was
   //    `driveTabsLandingPage(wired, runtime)` — a synchronous read of the frozen store whose whole answer `main()` DISCARDED
@@ -2384,6 +2442,7 @@ async function main(): Promise<void> {
     // **THE REALM VIEW RECORD'S DECLARATIONS ARE BUILT BEFORE THE STORE** (`D-359`; the profile store's own order): the
     // store adopts `cfg.constraints` and `cfg.listeners` at construction, so `zones-must-stand` / `theme-must-stand` mint
     // their families in the realm from the first instant. `panes` is not in this batch — it stays main's until Stage 2.
+    const realmTabsPlan = createRealmTabsPlan()
     const realmViewPlan = createRealmViewPlan({
       // **THE FOUNDATION'S OWN IDS PLUS THE CENSUS'S, NEVER ONE INSTEAD OF THE OTHER** (`D-360`): the renderer's registry is
       // composed with an empty foundation (`pane: []`, `zone: []`) because its other domains are the census's; the view
@@ -2407,12 +2466,31 @@ async function main(): Promise<void> {
       journalLength: 4096,
       ...(typeof realmImage === 'string' && realmImage !== '' ? { initialImage: realmImage } : {}),
       ...(realmBridge === undefined ? {} : { saveCall: (image: string) => { queueImage(image); return { success: true, message: [] } } }),
-      constraints: realmViewPlan.constraints as never,
+      constraints: [...realmViewPlan.constraints, ...realmTabsPlan.constraints] as never,
     })
     // The record stands over the store and the delivery the store adopted; the composite takes its second subscription and
     // one stated boot read.
     const realmView = realmViewPlan.attach(realmStore)
     setRealmView(realmView)
+    // **THE TAB RECORD STANDS OVER THE SAME STORE, AND THE CENSUS'S TEMPLATES SEAT IN IT** (`D-361`): the creation repairs
+    // minted the landing/order; `standTabTemplates` seats the module templates the census carries.
+    const realmTabsRecord = realmTabsPlan.attach(realmStore)
+    setRealmTabs(realmTabsRecord)
+    // **THE BRIDGE'S `tabs` ROUTES FORWARD HERE** (`D-361`): the preload's member is unchanged, main hands the request over,
+    // and the realm record answers `read`/`commit`/`remove`.
+    if (realmBridge !== undefined) {
+      realmBridge.onTabsRequest((request) => {
+        const args = request.args
+        const answer = request.route === 'read'
+          ? realmTabsRecord.record.read()
+          : request.route === 'commit'
+            ? realmTabsRecord.record.commit(args[0] as never)
+            : realmTabsRecord.record.remove(args[0] as string)
+        realmBridge.sendTabsReply({ id: request.id, answer })
+      })
+    }
+    const tabSeat = realmTabsRecord.standTemplates(templateDeclarations)
+    if (tabSeat.seated.length > 0) console.info(`[provident-renderer] tab template: seated ${tabSeat.seated.join(', ')}`)
     // **THE BRIDGE'S `view.commit*` ROUTES FORWARD HERE** (`D-359`): the preload's member is unchanged, main hands the
     // request over, and this record answers. `commitPane` is not in this pair — `panes` stays main's until Stage 2.
     if (realmBridge !== undefined) {
@@ -2469,6 +2547,7 @@ async function main(): Promise<void> {
           // **THE MODULE PANES' SECOND INSTANT** (`D-360`): a frame that composed a pane after the realm record stood mints it
           // in the realm's family; a frame that changed nothing costs one read.
           realmViewSurface?.standMissingFamilies()
+          realmTabs?.standTemplates(templateDeclarations)
           rebindBootListeners()
           console.info('[provident-renderer] boot listeners re-bound after a module composition')
         }

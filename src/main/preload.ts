@@ -32,10 +32,15 @@ import {
   IPC_REALM_VIEW_REPLY,
   IPC_REALM_VIEW_CHANGED,
   IPC_REALM_ARMED,
+  IPC_REALM_TABS_CHANGED,
+  IPC_REALM_TABS_REQUEST,
+  IPC_REALM_TABS_REPLY,
   type RealmDataReply,
   type RealmDataRequest,
   type RealmImageAnswer,
   type RealmOverlayPair,
+  type RealmTabsReply,
+  type RealmTabsRequest,
   type RealmViewReply,
   type RealmViewRequest,
 } from '../shared/data-channels.js'
@@ -178,6 +183,10 @@ export interface ProvidentBridge {
     notifyViewChanged(): void
     /** The realm data/view arms are registered: a main→renderer realm request has a host from here. */
     notifyArmed(): void
+    /** A realm tab-record delivery, re-broadcast by main on the existing `tabs.onChanged` channel. */
+    notifyTabsChanged(): void
+    onTabsRequest(handler: (request: RealmTabsRequest) => void): () => void
+    sendTabsReply(reply: RealmTabsReply): void
   },
   /** **THE MENUS ROUTE'S ONE MEMBER — THE TENTH** (`D-181`, `D-196`; `docs/L2/app-shell/interface.md` §5): the realm hands a
    *  role name, and `main`'s ONE handler answers `{status:'admitted', role}` ONLY after that role's operation ran, or a
@@ -516,6 +525,21 @@ const bridge: ProvidentBridge = {
     },
     notifyArmed(): void {
       ipcRenderer.send(IPC_REALM_ARMED)
+    },
+    notifyTabsChanged(): void {
+      ipcRenderer.send(IPC_REALM_TABS_CHANGED)
+    },
+    onTabsRequest(handler: (request: RealmTabsRequest) => void): () => void {
+      const listener = (_event: unknown, request: RealmTabsRequest): void => {
+        handler(request)
+      }
+      ipcRenderer.on(IPC_REALM_TABS_REQUEST, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC_REALM_TABS_REQUEST, listener)
+      }
+    },
+    sendTabsReply(reply: RealmTabsReply): void {
+      ipcRenderer.send(IPC_REALM_TABS_REPLY, reply)
     },
   },
   // THE MENUS ROUTE'S ONE ARM (`D-181`, `D-196`): the role name crosses the ONE channel and the answer is `main`'s total

@@ -22,15 +22,13 @@
 // instant the instance is constructed; `order-names-its-tabs` is the one that makes the `order` SEAT an invariant at that
 // same instant (D-83), so a seat that arrives from the file naming no row the record holds, or naming one twice, is the
 // engine's to correct before any act of a caller's reaches it.
-import { types } from 'node:util'
-
-import { storeCreate } from 'provident-storeroom'
-import type { TriggerPair } from 'provident-storeroom'
+import type { StoreInstance, TriggerPair } from 'provident-storeroom'
 import { compileSource } from '../modules/activation.js'
 import { TABS_LANDING_ENTRY_ID } from '../../shared/tabs-landing.js'
+import { carrierCheck as defaultCarrierCheck, type CarrierCheck } from '../../shared/commit-carrier.js'
 import type { TabTemplateDeclaration, TabsRecordRow } from '../../shared/types.js'
 
-type Store = ReturnType<typeof storeCreate>
+type Store = StoreInstance
 /** The store handle this module works over, named so the surface can declare it without re-deriving the package's type. */
 export type TabsRecordStore = Store
 
@@ -348,18 +346,7 @@ const plain = (value: unknown): value is Record<string, unknown> =>
  *  **AND THE VALUE IS PASSED ON AS IT WAS HANDED, NEVER REBUILT**: the commit carries its log under a symbol key
  *  (`state.mjs`'s `COMMIT_LOG`), read by the store's refusal path to report what the commit already held — a fresh
  *  `{pending}` built here would answer `[]` there, so the predicate NARROWS and nothing constructs. */
-export const isCommitCarrier = (value: unknown): value is TabsCommitCarrier => {
-  if (!plain(value)) return false // (i) non-null object, (iii) not an array — the one admission the module already carries
-  if (types.isProxy(value)) return false
-  if (!Object.hasOwn(value, 'pending')) return false
-  let pending: unknown
-  try {
-    pending = value['pending']
-  } catch {
-    return false // the class test's own guarded read: a getter that throws is outside the position's domain
-  }
-  return pending !== undefined && Array.isArray(pending)
-}
+
 
 /** **THE ONE PLACE A REPAIR'S WRITE IS MADE — AND ITS `commit` POSITION IS REQUIRED, SO A REPAIR CANNOT WRITE WITHOUT ONE**
  *  (`D-73`). A repair write names the commit it was handed at `write`'s **FOURTH** position, which is what makes it JOIN the
@@ -964,7 +951,7 @@ const healedFamily = (
  *  rather than fallen into**: a repair that reached no route and holds no store says so, and one handed no carrier does
  *  not write a second attempt's record. */
 const writeWholeRecord =
-  (getStore: () => Store | null) =>
+  (getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck) =>
   (context: unknown, whole: Record<string, unknown>): TabsRepairAnswer => {
     const route = plain(context) ? context['write'] : undefined
     if (typeof route === 'function') {
@@ -978,14 +965,14 @@ const writeWholeRecord =
       // the repair says so in the failed arm's own two members rather than answering `void`, which carries "no op".
       return { ok: false, message: 'the tab record does not stand, and this repair reached no write route' }
     }
-    if (!isCommitCarrier(context)) {
+    if (!carrierCheck(context)) {
       // A LANDING record that names no commit is not written here (`D-73`): the failed arm, never a second attempt's write.
       return { ok: false, message: 'the record does not stand, and this repair was handed no commit to create it in' }
     }
-    return repairAnswer(writeJoined(store, context, whole))
+    return repairAnswer(writeJoined(store, context as TabsCommitCarrier, whole))
   }
 
-const healRecord = (store: Store, hints: HealHints) => (context: unknown): TabsRepairAnswer => {
+const healRecord = (store: Store, hints: HealHints, carrierCheck: CarrierCheck = defaultCarrierCheck) => (context: unknown): TabsRepairAnswer => {
   // **`'family'` IS THIS REPAIR'S SCOPE, AND IT IS THE ONLY BODY THAT PASSES IT** (D-156): this is the pair that owns
   // ACTiveness, so its heal applies §7's successor precedence beside the membership the seat repair shares with it.
   const { order, rows } = healedFamily(viewOf(store), hints, new Date().toISOString(), 'family')
@@ -998,13 +985,13 @@ const healRecord = (store: Store, hints: HealHints) => (context: unknown): TabsR
   // THE ATTEMPT** instead of opening a second `K-2` at the address that already holds one (`surface.md §2.11` clause 6), the
   // op it lands is what the kernel credits — see `repairAnswer` — and **A REPAIR HANDED NO CARRIER WRITES NOTHING** (`D-73`):
   // the arm below is the failed one, not a write that names no commit.
-  if (!isCommitCarrier(context)) {
+  if (!carrierCheck(context)) {
     return {
       ok: false,
       message: 'the repair was handed no commit at its own position, so the record it corrects is not written here',
     }
   }
-  return repairAnswer(writeJoined(store, context, composeRecord(order, rows)))
+  return repairAnswer(writeJoined(store, context as TabsCommitCarrier, composeRecord(order, rows)))
 }
 
 /** The hints a FIELD repair can honestly state: it knows nothing of a referent, so it derives the removals from the
@@ -1018,7 +1005,7 @@ const liveHints = (store: Store): HealHints => {
   return { removals, written: null, removed: removals[0] ?? null, preOrder: pre.order }
 }
 
-const exactlyOneActive = (getStore: () => Store | null) => (context: unknown): TabsConstraintAnswer => {
+const exactlyOneActive = (getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck) => (context: unknown): TabsConstraintAnswer => {
   // **THE `body` WRAPPER'S ABSTENTION IS SPELLED HERE, AND THE MEMBER IT THREW AWAY IS THE WHOLE REASON THIS BODY IS
   // UNWRAPPED** (`D-211`). The wrapper is `void context` + the handle: it answers `true` while the boot has bound no
   // handle (`getStore() === null`, the creation instant) and hands the body a store with nothing else — so the kernel's
@@ -1093,7 +1080,7 @@ const exactlyOneActive = (getStore: () => Store | null) => (context: unknown): T
         : activeIds.length === 0
           ? 'the tab record carries no active tab'
           : 'the tab record carries more than one active tab',
-    repair: healRecord(store, { removals, written, removed, preOrder: pre.order }),
+    repair: healRecord(store, { removals, written, removed, preOrder: pre.order }, carrierCheck),
   }
 }
 
@@ -1146,30 +1133,30 @@ const landingOf = (store: Store): string | null => {
 }
 
 /** **`tab-has-title`** — a tab with no title, or an empty one, is repaired to `'untitled'`. */
-const tabHasTitle = (store: Store) => (): TabsConstraintAnswer => {
+const tabHasTitle = (store: Store, carrierCheck: CarrierCheck = defaultCarrierCheck) => (): TabsConstraintAnswer => {
   if (!entriesOf(store).some(({ row }) => blank(row['label']))) return true
   return {
     message: 'a tab carries no title',
-    repair: healRecord(store, liveHints(store)),
+    repair: healRecord(store, liveHints(store), carrierCheck),
   }
 }
 
 /** **`tab-has-content`** — a tab that contains no data object is pointed at the landing page. */
-const tabHasContent = (store: Store) => (): TabsConstraintAnswer => {
+const tabHasContent = (store: Store, carrierCheck: CarrierCheck = defaultCarrierCheck) => (): TabsConstraintAnswer => {
   if (!entriesOf(store).some(({ row }) => blank(row['target']))) return true
   return {
     message: 'a tab contains no data object',
-    repair: healRecord(store, liveHints(store)),
+    repair: healRecord(store, liveHints(store), carrierCheck),
   }
 }
 
 /** **`tab-has-lastActiveAt`** — a tab with no activation stamp is stamped with NOW. The stamp is written as an ISO
  *  string so the record's byte image stays JSON-plain and a reader needs no clock of its own to interpret it. */
-const tabHasLastActiveAt = (store: Store) => (): TabsConstraintAnswer => {
+const tabHasLastActiveAt = (store: Store, carrierCheck: CarrierCheck = defaultCarrierCheck) => (): TabsConstraintAnswer => {
   if (!entriesOf(store).some(({ row }) => blank(row['lastActiveAt']))) return true
   return {
     message: 'a tab carries no last-active stamp',
-    repair: healRecord(store, liveHints(store)),
+    repair: healRecord(store, liveHints(store), carrierCheck),
   }
 }
 
@@ -1207,8 +1194,8 @@ const tabHasLastActiveAt = (store: Store) => (): TabsConstraintAnswer => {
  *  are different KINDS (a three-position function the record lent us, and the store itself), so the helper is not applicable
  *  to the route and the route is not applicable to the store — the arity each takes is fixed by the shape it is spelled on.
  *  **A landing record the class test refuses writes nothing** and answers the failed arm, exactly as `healRecord` does. */
-const mintRecord = (getStore: () => Store | null) => (context: unknown): TabsRepairAnswer =>
-  writeWholeRecord(getStore)(context, composeRecord([TABS_LANDING_ID], { [TABS_LANDING_ID]: landingRow(new Date().toISOString()) }))
+const mintRecord = (getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck) => (context: unknown): TabsRepairAnswer =>
+  writeWholeRecord(getStore, carrierCheck)(context, composeRecord([TABS_LANDING_ID], { [TABS_LANDING_ID]: landingRow(new Date().toISOString()) }))
 
 /** **`tabs-must-stand` — THE RECORD ROOT IS AN ENFORCED INVARIANT, NOT A SIDE EFFECT OF THE FIRST COMMIT** (D-69).
  *
@@ -1239,14 +1226,14 @@ const mintRecord = (getStore: () => Store | null) => (context: unknown): TabsRep
  *  LANDING FLOOR OVER A RECORD HOLDING OTHER TABS**: measured, one delete of one tab erased the sibling row and
  *  re-stamped the floor, and the removal this module now performs is exactly that act (§3). So a deeper address is not
  *  this pair's to judge at all: it answers `true`, and the record's existence is the ROOT act's business. */
-const tabsMustStand = (getStore: () => Store | null) => (context: unknown): TabsConstraintAnswer => {
+const tabsMustStand = (getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck) => (context: unknown): TabsConstraintAnswer => {
   const address = plain(context) ? context['address'] : undefined
   // A DESCENDANT ACT'S ABSENCE IS THE LEAF'S AND NEVER THE RECORD'S (D-156): only the root is judged here.
   if (deeperThanRecord(address)) return true
   if (plain(context) && context['value'] !== undefined) return true
   return {
     message: 'the tab record does not stand',
-    repair: mintRecord(getStore),
+    repair: mintRecord(getStore, carrierCheck),
   }
 }
 
@@ -1298,7 +1285,7 @@ const ORDER_SEAT_MESSAGE = "the tab record's 'order' seat carries no sequence of
  *  is `exactly-one-active`'s and is chosen from ITS hints, on the record this repair leaves. */
 const NO_HINTS: HealHints = { removals: [], written: null, removed: null, preOrder: [] }
 
-const orderNamesItsTabs = (getStore: () => Store | null) => (context: unknown): TabsConstraintAnswer => {
+const orderNamesItsTabs = (getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck) => (context: unknown): TabsConstraintAnswer => {
   // **THE RECORD JUDGED IS THE ONE THE ACT IS AT** (`D-156`'s second hunk, and §4's address rule): at `['tabs']` — a
   // registration ask, a root write, a hand-driven context — the act HANDS the record; at any deeper address it hands the
   // LEAF (a row on a leaf write, absence on a descendant delete), so the record is read RAW through the handle instead.
@@ -1309,7 +1296,7 @@ const orderNamesItsTabs = (getStore: () => Store | null) => (context: unknown): 
   // minting one root inside one instant, and the minted record is judged by the re-run like any other. A deeper address
   // whose raw record cannot be read answers the same way, for the same reason — it has established nothing to refuse.
   if (!plain(held)) return true
-  const refuse: TabsConstraintAnswer = { message: ORDER_SEAT_MESSAGE, repair: repairOrderSeat(getStore) }
+  const refuse: TabsConstraintAnswer = { message: ORDER_SEAT_MESSAGE, repair: repairOrderSeat(getStore, carrierCheck) }
   const seat = held[ORDER_SEAT_KEY]
   if (!Array.isArray(seat) || seat.length === 0) return refuse
   const named = new Set<string>()
@@ -1362,12 +1349,12 @@ const orderNamesItsTabs = (getStore: () => Store | null) => (context: unknown): 
  *  require, and the registration's own RE-RUN judges the record it landed. **ITS SCOPE IS `'seat'`**: it repairs the
  *  MEMBERSHIP and leaves every `active` flag exactly as it stands, so `exactly-one-active` is asked on the record it left
  *  and remains the one owner of which tab is shown (§7). */
-const repairOrderSeat = (getStore: () => Store | null) => (context: unknown): TabsRepairAnswer => {
+const repairOrderSeat = (getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck) => (context: unknown): TabsRepairAnswer => {
   const registration = typeof (plain(context) ? context['write'] : undefined) === 'function'
   const handed = plain(context) ? context['value'] : undefined
   const whole = registration ? handed : (rawRecord(getStore()) ?? handed)
   const { order, rows } = healedFamily(seatViewFrom(whole), NO_HINTS, new Date().toISOString(), 'seat')
-  return writeWholeRecord(getStore)(context, composeRecord(order, rows))
+  return writeWholeRecord(getStore, carrierCheck)(context, composeRecord(order, rows))
 }
 
 /** **THE BATCHED DECLARATIONS, COLLECTED BY BOOT** (D-65's first act). Each element carries the pair and the body; the
@@ -1408,18 +1395,18 @@ const repairOrderSeat = (getStore: () => Store | null) => (context: unknown): Ta
  *  package's own declared return admits far more (and, from `1.9.0`, admits `void` outright), and this module's whole answer
  *  to that is a local type the boot and any later renderer work can annotate against. The wrapper carries the same rule as
  *  the elements: its pass arm is `true` and its other arm is the body's own answer, never a fall-through. */
-export function tabsConstraintDeclarations(getStore: () => Store | null): readonly TabsConstraintDeclaration[] {
+export function tabsConstraintDeclarations(getStore: () => Store | null, carrierCheck: CarrierCheck = defaultCarrierCheck): readonly TabsConstraintDeclaration[] {
   const body =
-    (evaluate: (store: Store) => () => TabsConstraintAnswer) =>
+    (evaluate: (store: Store, check: CarrierCheck) => () => TabsConstraintAnswer) =>
     (context: unknown): TabsConstraintAnswer => {
       void context
       const store = getStore()
-      return store === null ? true : evaluate(store)()
+      return store === null ? true : evaluate(store, carrierCheck)()
     }
   return [
-    { address: TABS_RECORD_ADDRESS, id: TABS_MUST_STAND_ID, constraint: tabsMustStand(getStore) },
-    { address: TABS_RECORD_ADDRESS, id: ORDER_NAMES_ITS_TABS_ID, constraint: orderNamesItsTabs(getStore) },
-    { address: TABS_RECORD_ADDRESS, id: TABS_CONSTRAINT_ID, constraint: exactlyOneActive(getStore) },
+    { address: TABS_RECORD_ADDRESS, id: TABS_MUST_STAND_ID, constraint: tabsMustStand(getStore, carrierCheck) },
+    { address: TABS_RECORD_ADDRESS, id: ORDER_NAMES_ITS_TABS_ID, constraint: orderNamesItsTabs(getStore, carrierCheck) },
+    { address: TABS_RECORD_ADDRESS, id: TABS_CONSTRAINT_ID, constraint: exactlyOneActive(getStore, carrierCheck) },
     { address: TABS_RECORD_ADDRESS, id: 'tab-has-title', constraint: body(tabHasTitle) },
     { address: TABS_RECORD_ADDRESS, id: 'tab-has-content', constraint: body(tabHasContent) },
     { address: TABS_RECORD_ADDRESS, id: 'tab-has-lastActiveAt', constraint: body(tabHasLastActiveAt) },

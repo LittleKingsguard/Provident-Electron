@@ -66,7 +66,7 @@ describe('the e2e session hook · SH-1 (`D-325`, `tests/e2e/harness/session.ts`)
       VIEW_ROOTS.map(() => 'provident.data.read'),
     )
     expect(calls, 'and each read names the root it asks for, all four view roots at `host:\'realm\'`').toEqual(
-      VIEW_ROOTS.map((address) => `provident.data.read ${JSON.stringify(address[0] === 'tabs' ? { path: address } : { path: address, host: 'realm' })}`),
+      VIEW_ROOTS.map((address) => `provident.data.read ${JSON.stringify({ path: address, host: 'realm' })}`),
     )
     expect(snapshot, 'a granted session answers a snapshot').not.toBeNull()
     expect([...snapshot!.values()][0], 'and the value rides with the tier the store answered, never a defaulted one').toEqual({
