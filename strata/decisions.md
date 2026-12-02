@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-362","why":"D-326\u2026D-362: D-362 records Stage 4 - the main records retire, the profile declares no moved root and the bridge routes are aliases"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-363","why":"D-326\u2026D-363: D-363 disposes the residues - alias declared, D-12b closed, D-7 placement closed, D-11 discharged, D-10c by name"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7145,3 +7145,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE BRIDGE'S VIEW/TAB ROUTES ARE ALIASES, NOT THE APP'S PATH.** The app's own view and tabs clients are the composites (`D-359`, `D-361`) and read the realm record locally. The preload's `view`/`tabs` members remain, and their read/commit/remove routes **forward to the realm** (the view port gained `read`), because the demo envelope's authored strip body and the e2e drivers are page-level consumers. **THE PHYSICAL DELETION OF THOSE MEMBERS/CHANNELS IS NOT TAKEN HERE, AND THAT IS STATED**: it would need the demo stub and the drivers re-grained to a new page-visible subscription, and the migration's data goal is met without it. The plan's "retire" is read as **the app's route retired**; the alias remains a named residue for a later cleanup.
 
 **THE READINGS.** The e2e profile-file positives (AL-8, P-1/P-2/P-6) move from a top-level `panes` key to the **realm image record** the profile carries, because the five families now live inside `['realm']`. `npm test` readings are in the ledger row.
+
+## D-363 — THE RESIDUES ARE DISPOSED: THE ALIAS IS DECLARED, `D-12b` CLOSES, AND THE REST ARE NAMED
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Close residues"* on `D-362`'s report.
+
+**THE ALIAS IS NOT A RESIDUE — IT IS THE PAGE-LEVEL SURFACE, AND IT STAYS.** `D-362` named the preload's `view`/`tabs` members as the one remaining deletion. The ruling is the other lawful disposition: **the app's own route is the realm composites and the agent's route is `data.*` with `host:'realm'`; the preload's `view`/`tabs` members are the PAGE-LEVEL DEBUG/DRIVER SURFACE** — the demo envelope's authored strip body and the e2e drivers are page consumers, and they are the only page-visible subscription. Deleting them would remove that surface with no replacement; retaining them is a declared surface, not a debt. **THE RESIDUE IS DISCHARGED, NOT DEFERRED.** The bridge-member census is unchanged at twelve.
+
+**`D-12b` CLOSES — THE FOUNDATION'S FOUR PLACEHOLDER IDS MOVE TO THE FOUNDATION'S OWN DECLARATION.** The four authored live regions lived in `src/renderer/secure-panels.ts` alone, so the main-side registry's foundation had none and the module-system's census could not see the ids it admits. `src/shared/placeholders.ts` now declares `FOUNDATION_PLACEHOLDER_IDS`; `secure-panels` re-exports the list for the overlay, and `main.ts`'s `createRegistry` foundation carries it beside the panes, zones, groups and tools. **A FIFTH REMAINS A FOUNDATION EDIT**, not a push.
+
+**`D-7` CLOSES FOR PLACEMENT; THE RESIZE STRIP IS FR-07'S.** The placement's data half closed at `D-360`, and the **re-parent is delivered**: `paneMoveAct`/the real preview write the record, and the delivery re-arranges the authored tree (`AL-17` drives the dispatch at a drop's node id and reads the zone/fill/figure/scroll). **The resize strip is the affordance's missing second instant and belongs to FR-07's requirement**, not to this migration's residue list; it is carried there.
+
+**`D-11`'S ROSTER HALF IS DISCHARGED TO THE MODULE-SYSTEM UNIT.** The renderer's registry/roster is boot-census-only; the precise second instant is the **overlay's graph recomposition** (`SecurePanels` builds its envelope from the roster at construction, and a post-boot group needs a new toggle node), not the render store. The module client already reads the full rows (no new wire field is owed by this migration); the fix is that unit's overlay second instant, and it is named at `src/renderer/renderer.ts`'s `reconcileModuleCensus`/`SecurePanels`.
+
+**`D-10c` CLOSES BY THE PUBLISHED NAME.** The five `provident.data.*` tool names and their declared members are the contract; no spelling alias is minted. The replica's spelling question is answered by the published set, and the MCP surface's `TOOL_GROUPS` rows are the one spelling.
+
+**THE CAPABILITY GAPS ARE NOT RESIDUES — THEY ARE A CAPABILITY REGISTER.** `D-1`'s route is **closed by the migration** (the UI's own data is local; the main-only data stays FR-02/03's), and `D-6`'s data half is closed (`ctx.tabs` remains a design add). **`D-2` storage, `D-3` declared families, `D-4` styles, `D-5` stage, `D-8` zones-as-capability, `D-9` commands/dialogs, `D-14` module-to-module and `D-20` app census are PROPOSALS**, each a new capability with its own gate/spec/red set; they are not open defects of this unit and none is claimed closed here. `D-10a` is refused as written; `D-10c` and `D-12b` close above; `D-11` is discharged to `module-system`.

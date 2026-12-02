@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 87
+// @source-count 88
 // @body-sha256 6cae4d9acdcb82e58418000140f0ac97aa889bfc3495196adc6a9eac5944311f
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -75,7 +75,7 @@
 // @source 8de193da60e962338d472d93fd4bb3877235e6f137af8e0003cec5fb380bf6f4 src/renderer/realm-view.ts
 // @source 5a2a7e3f3524816ee33876c5e2de0cc07f1968e63d09f6fdede582f97bbadb34 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source a2036332ab24a0ee5504e1182bace6809023c515d558e3e711034d78f576a318 src/renderer/secure-panels.ts
+// @source 704e3c53891fdcea135d0b31cda7db3babae212548fb29d7245d4b632a095877 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source ce0a6d037f99a7b3bd7b12f4404b7d716ae3c5ecd18f8e5df9d571119c888e54 src/renderer/view-client.ts
@@ -87,6 +87,7 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source 4c9655d9ba071056c1e7dc6c0f9d03bc28b9faab65c11e23b1632c8045f4649f src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
+// @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
 // @source 2b90757c29ab7b847ed0193e470e3905a2eaf1fbda75a2e85934ac989482ef25 src/shared/store-defaults.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts

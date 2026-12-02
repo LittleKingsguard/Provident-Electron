@@ -51,6 +51,14 @@
 4. **Stage 3 — `tabs`.** The six declarations, the `order`/`landing` seats, `standTabTemplates`; `IPC_TABS_*` retire (the client half's `ctx.store` is the same store). Rows: the order/landing/row shape; a template seated post-boot; a close removes the row and the order key. *This is where `D-6`'s data half closes.*
 5. **Stage 4 — the retirement.** The main-side view/tabs record modules lose the five families; the `data.*` declared roots shrink; the bridge's layout read/commit routes retire (the realm arm reads the records locally through its own surface); the census/figures/carriers re-grain. **No partial state may ship between stages**: each stage's leg is four legs green and a suite on a clean tree.
 
+## 4f. Residues disposed (`D-363`, `CH-107`)
+
+- **The alias is declared**: the preload `view`/`tabs` members are the page-level debug/driver surface; the app's route is the realm composites and the agent's is `data.*` host realm. No deletion.
+- **`D-12b` closed**: `src/shared/placeholders.ts` owns the foundation's four ids; `main`'s registry foundation reads them; `secure-panels` re-exports.
+- **`D-7`**: placement closed (the re-parent is delivered by `paneMoveAct`/the real preview, `AL-17`); the resize strip is FR-07's.
+- **`D-11`**: the roster's second instant (the overlay graph's recomposition) is discharged to `module-system`; the module client already reads the rows.
+- **`D-10c`** closes by the published name; the capability gaps are a register, not residues.
+
 ## 4e. Stage 4 landed (`D-362`, `CH-106`)
 
 - **The main boot retires the view/tab constructions**: no surfaces, deliveries, constraint batches or second instants; the profile store adopts no view/tab pair or listener.
@@ -95,5 +103,5 @@
 - **The title-bar overlay has its source** (§2c): the renderer's push is the one main-side effect of the theme's move, and it lands in Stage 1 with the theme.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-362","why":"\u00a74e - Stage 4 landed: the main records retire and the bridge routes are aliases"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-363","why":"\u00a74f - residues disposed"}]}
 ```

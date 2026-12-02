@@ -53,6 +53,7 @@ import {TITLE_BAR_OVERLAY_LIGHT, titleBarOverlayFor} from '../shared/title-bar.j
 import {createRegistry, declarationsOf, type DeclarationRegistry} from '../shared/registry/index.js'
 import {DECLARED_PANE_IDS, DECLARED_ZONE_IDS} from '../shared/view-shape.js'
 import {TOOL_GROUP_IDS} from '../shared/types.js'
+import {FOUNDATION_PLACEHOLDER_IDS} from '../shared/placeholders.js'
 // `store-tabs-record` (D-62, D-63) — the tab record's surface enters the composition HERE and nothing else
 // of this file moves: it constructs no store, spells no `provident-*.json` literal for one, and reaches the
 // record only through the surface's own read/commit (the arrangement the operator's store already uses).
@@ -685,7 +686,7 @@ async function main(): Promise<void> {
    *  BOOT NAMES WHAT IT REFUSED** (`D-105`): a duplicate id is a value and is logged here, never thrown. */
   const groupCarriers = bootCensus.map((record) => ({ name: record.name, capabilities: record.capabilities ?? {} }))
   const registry = createRegistry(
-    { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: [] },
+    { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: FOUNDATION_PLACEHOLDER_IDS },
     groupCarriers.flatMap((carrier) => declarationsOf(carrier)),
   ).registry
   moduleRegistry = registry
@@ -707,7 +708,7 @@ async function main(): Promise<void> {
       .map((name) => moduleSurface.get(name))
       .filter((record): record is ModuleRecord => record !== undefined)
     const rebuilt = createRegistry(
-      { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: [] },
+      { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: FOUNDATION_PLACEHOLDER_IDS },
       rows.flatMap((record) => declarationsOf({ name: record.name, capabilities: record.capabilities ?? {} })),
     )
     for (const refusal of rebuilt.refused) {

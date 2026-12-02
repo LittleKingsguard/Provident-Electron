@@ -239,10 +239,10 @@ function labelOf(carriers: readonly DeclarationCarrier[], origin: string | undef
   return undefined
 }
 
-/** **THE FIFTH DOMAIN'S FOUNDATION CONTRIBUTION** (`C-4`, `S-10`, `ASM-SP-3`): the overlay's four authored live regions,
- *  CLOSED here because the envelope authors them and no set pins them. **A fifth is a foundation edit**, not a push: a
- *  module may only ADD CHILDREN under one of these at `S-21`'s composition point, never redefine the id (`ASM-SP-4`). */
-export const PLACEHOLDER_IDS: readonly string[] = ['security-status', 'status', 'module-status', 'module-list']
+/** **THE FOUR IDS ARE `src/shared/placeholders.ts`'S FROM `D-363`** (`D-12b` closed): the foundation declares them once,
+ *  `main`'s registry reads the same list, and this file re-exports it for the overlay's own surface. */
+import { FOUNDATION_PLACEHOLDER_IDS } from '../shared/placeholders.js'
+export const PLACEHOLDER_IDS: readonly string[] = FOUNDATION_PLACEHOLDER_IDS
 
 /** U-ENGINE-PIN §2.4 (AMENDED — ruling 1 applied to the pane channel) — the
  *  managed channel's OWN call site for the same SHAPE-ONLY predicate as
