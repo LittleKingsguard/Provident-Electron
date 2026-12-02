@@ -1,4 +1,4 @@
-# `module-channel` → the event broker — the plan (`D-365`)
+# `module-channel` → the event broker — the plan (`D-365`, amended by `D-366`)
 
 **Status:** PLAN, adopted by `D-365`. **Nothing in it is implemented**: this page is the L0 record the stages are
 built against, and the four legs it will owe are stated per stage. **Figures are read at the committing head, never
@@ -13,9 +13,10 @@ turn, request and log line is **tracked** by id so a driver or an agent can read
 have settled.
 
 **"The event" is the entry.** The broker invents no second stream: a broker event is one `ChannelEntry` in one
-`write-turn`, and a registration is one body under one handle. **"Delegation" is policy**, not forwarding: the broker
-does not let a module hand its event to another module — that is `D-14`'s module-to-module capability, and it stays
-closed.
+`write-turn`, and a registration is one body under one handle. **"Delegation" is two things, and `D-366` separates
+them**: a **policy** (timeout, retries, interval, `once`, `priority`) and a **constraint** (one edge: `after` a handle,
+or `transform` through a handle). A constraint may cross modules when the declarer lists the owner in `requires` — the
+one declared coordination route `D-366` opens — but `D-14`'s call API, `ctx.forward` and bubbling stay closed.
 
 ## 2. What stands today, and the exact seam each piece widens
 
@@ -45,27 +46,26 @@ export interface DeliveryPolicy {
   readonly timeoutMs?: number          // 1..60_000, per attempt; async settlement only
   readonly retries?: number            // 0..5 additional attempts
   readonly retryIntervalMs?: number    // 0..10_000 between attempts
-  readonly dependsOn?: readonly string[] // ≤ 8 client keys, SAME module
-  readonly onMissing?: 'block' | 'fire'  // a prerequisite fired no entry this turn
-  readonly onFailure?: 'block' | 'fire'  // a prerequisite settled threw/refused/timeout
   readonly once?: boolean
-  readonly priority?: number           // -10..10; ties after the topological order
+  readonly priority?: number           // -10..10; ties after the constraint order
 }
 ```
 
 It rides the **manifest**, on `ModuleListenerDeclaration.policy`, and crosses on the registration frame as
 `{handle, policy}[]`. **The call site does not carry policy** (`onDelivery(handle, fn)` keeps its two arguments):
-one fact, one authority (`D-129`). The rejected alternative — a third argument that may only tighten — is recorded
-in §9.
+one fact, one authority (`D-129`). **Dependencies are not policy** (`D-366`): they are constraint records of their
+own (§3g), because one dependency is one fact, the edge may be owned by another module, and an edge can carry a
+transformer.
 
 ### 3b. The registration frame widens by one optional member
 
 ```ts
 | { kind: 'registration'; module: string; client: string
-    policies?: readonly { readonly handle: string; readonly policy: DeliveryPolicy }[] }
+    policies?: readonly { readonly handle: string; readonly policy: DeliveryPolicy }[]
+    constraints?: readonly ConstraintDeclaration[] }
 ```
 
-An absent `policies` means none — an older frame is still lawful. The realm stores policies by handle and refuses
+An absent `policies` or `constraints` means none — an older frame is still lawful. The realm stores both and refuses
 nothing at receipt: **admission is main's** (`D-12a`'s rule, kept by shape).
 
 ### 3c. The journal: one schema, main-side, sequence-ordered
@@ -76,7 +76,8 @@ export type DeliveryOutcome = 'delivered' | 'refused' | 'timeout' | 'blocked' | 
 export type JournalRecord =
   | { seq; kind: 'turn'; at; turn; entries: number }
   | { seq; kind: 'delivery'; at; turn; span; module; listener; outcome: DeliveryOutcome;
-      attempt; durationMs; blockedBy?: readonly string[] }
+      attempt; durationMs; reason?: 'entry' | 'transform'; transforms?: readonly string[];
+      blockedBy?: readonly string[] }
   | { seq; kind: 'request'; at; id; module?: string; verb; outcome: 'answered' | 'refused' | 'threw';
       durationMs; args?: unknown }
   | { seq; kind: 'log'; at; span?: string; module; line; detail?: unknown }
@@ -128,6 +129,45 @@ Today `createClientStore` is realm-wide, so no request names its caller. The bro
 `createClientStore({transport, module})`, the router builds `ctx.store` from `storeFor(module)`, and `StoreRequest`
 gains `module?: string`. **`StoreAnswer` does not move**: main stamps the timing into the journal.
 
+### 3g. The constraint — one edge per record, and it may be another module's (`D-366`)
+
+```ts
+export interface ConstraintDeclaration {
+  readonly id: string                  // the row's own id: census, journal, refusal subject
+  readonly target: string              // the governed handle; another module's is `module:<owner>#<key>`
+  readonly after?: string              // ONE prerequisite handle — one dependency, one row
+  readonly transform?: string          // ONE transformer handle; its return becomes the target's data
+  readonly onMissing?: 'block' | 'fire'
+  readonly onFailure?: 'block' | 'fire'
+}
+```
+
+- **One dependency is one constraint** (`D-366`): `a`, `b`, `c` before `d` is three rows, each with its own id,
+  its own outcome switch, and its own withdrawal. `after` and `transform` are exclusive in one row; a `transform`
+  row also orders the transformer before the target.
+- **A cross-module edge is lawful when the declarer requires the owner.** The target (or `after`/`transform` handle)
+  may be another module's **only if** that module is named in the declarer's `requires.modules` (`S-22`'s admission
+  gate); otherwise `constraint-unrequired`. **The target's owner is not asked**: the operator's admission is the
+  consent, and the census names the edge (below).
+- **The census carries every edge.** `module.list`'s row for the DECLARING module shows `{id, target, after?,
+  transform?}`; an operator can see that module B has inserted a step into module A's delivery. `A`'s own row does
+  not move — the edge is B's, and it withdraws with B.
+- **The graph is global and checked globally** at activation: a cycle across two modules is `constraint-cycle` (the
+  activating module is refused, because no lawful order exists); a handle nobody declares is `constraint-unknown`;
+  two transformers on one target with no order between them is `constraint-ambiguous`.
+- **A transform is invoked, not delivered.** The target's value starts as its entry's `data`; each transform in
+  topological order is called with `{...entry, listener: transformer, data: current, origin: entry.data,
+  reason: 'transform'}`, and its return replaces the current value (`undefined` keeps it). The target's body then
+  receives the final value in `data` and the main half's original in `origin`. **The host does not synthesize a
+  main-half turn for a step** — the main half's run is the store's (`D-311`) — so a transform is client-side only,
+  it does not need its own entry this turn, and `once` never consumes a step.
+- **A failed transform blocks the target by default** (`onFailure: 'fire'` fires it with the last good value); the
+  journal records `blockedBy: [transformer]`. A transform step obeys **its own** policy's timeout/retries, not the
+  target's.
+- **Cross-module transform is a declared data grant**: module A's entry `data` reaches module B's body. It is lawful
+  only through B's `requires` on A and it is visible in the census; it is the narrowest form of module-to-module
+  coordination and is **not** `D-14`'s call API.
+
 ## 4. Semantics, arm by arm
 
 ### 4a. Registration and its inverse
@@ -165,29 +205,31 @@ synchronous and unchanged.
   timed-out body stops neither the batch nor the paint;
 - **the app never awaits a delivery**: the fan-out schedules, it does not block the receipt.
 
-### 4f. Barriers: `a`, `b`, `c` before `d`
-Turn-scoped, same-module, settled-based:
-- `d`'s prerequisites are its `dependsOn` client keys, resolved to handles at admission;
-- a prerequisite **resolves** when its own delivery this turn settled `delivered`; a prerequisite with no entry this
-  turn is *missing*, and one that settled `refused`/`timeout` is *failed* — two different facts, two different
-  switches (`onMissing`, `onFailure`), both defaulting to `block`;
-- blocked `d` is journaled `blocked` with `blockedBy` naming the missing/failed keys and **does not fire**; blocked
-  is not an entry arm and never reaches the wire;
-- **order**: within one module the broker fires in a stable topological order of `dependsOn` (ties by `priority`, then
-  message order), so a dependent that precedes its prerequisite in the message is still fired after it. Across
-  modules the message order is untouched and containment stands.
-- **cycles are refused at admission** with `policy-cycle` (whole module, because no lawful order exists); a
-  `dependsOn` key that names no declaration of that module is refused with `policy-unknown`; bounds are refused with
-  `policy-out-of-bounds`; a malformed policy is **dropped** with the listener kept (`D-12a`'s rule).
+### 4f. Constraints: barriers, transforms, and the cross-module edge (`D-366`)
+Turn-scoped and settled-based:
+- `d`'s prerequisites are the union of its `after` edges and the transformers that target it; a prerequisite
+  **resolves** when its own delivery this turn settled `delivered`; one with no entry this turn is *missing*, and one
+  that settled `refused`/`timeout` is *failed* — two different facts, two switches (`onMissing`, `onFailure`), both
+  defaulting to `block`;
+- blocked `d` is journaled `blocked` with `blockedBy` naming the missing/failed handles and **does not fire**;
+  `blocked` is not an entry arm and never reaches the wire;
+- **order**: the broker fires in a stable topological order over the turn's edges (ties by `priority`, then message
+  order), so a dependent that precedes its prerequisite in the message is still fired after it, and a cross-module
+  edge is ordered exactly as an own one. **Containment stays per module**: a module's throw stops neither the batch
+  nor the paint, and the edge being another module's changes nothing about that;
+- **cycles are refused at admission** (global check, §3g) with `constraint-cycle`; an unknown handle is
+  `constraint-unknown`; an ambiguous pair of transformers is `constraint-ambiguous`; a cross-module edge without
+  `requires` is `constraint-unrequired`; a malformed policy or constraint is **dropped** with the listener kept
+  (`D-12a`'s rule).
+
+**This is the sentence `D-320` must be re-grained to**: *"each entry is fired in the message's order"* becomes
+*"each entry is fired in the broker's order, which is the message's order unless a declared constraint states
+otherwise"* — one clause, named at Stage 3, and `M-11`/`M-13` do not move unless they assert the order sentence.
 
 ### 4g. Observers
 `observe` reads the journal; it does not receive a synthesized event and cannot affect a turn. `once` stops after the
 first matching record; `backlog` is `since: 0`; an observer that throws is caught by the preload's poller and does not
 stop the poll (the next record still arrives).
-
-**This is the sentence `D-320` must be re-grained to**: *"each entry is fired in the message's order"* becomes
-*"each entry is fired in the broker's order, which is the message's order unless a declared dependency states
-otherwise"* — one clause, named at Stage 3, and `M-11`/`M-13` do not move unless they assert the order sentence.
 
 ## 5. The wire, counted
 
@@ -200,7 +242,8 @@ otherwise"* — one clause, named at Stage 3, and `M-11`/`M-13` do not move unle
 | `ChannelEntry` arms | 5 | **5** |
 | `ChannelTransport` methods | 2 + 2 | **3 + 3** (`onReport`/`report`) |
 | `StoreRequest` | `{id, verb, args}` | `+ module?` |
-| registration frame | `{module, client}` | `+ policies?` |
+| registration frame | `{module, client}` | `+ policies?, constraints?` |
+| `ModuleCapabilities` | 8 members | **9** (`+ constraints?`) |
 | new `src/**` files at full landing | — | **3** (`shared/module-broker.ts`, `renderer/module-broker.ts`, `main/module-channel/journal.ts`) |
 | source count (`/^src\/.*\.ts$/`) | 84 | **87** (Stage 0: 85) |
 
@@ -208,10 +251,10 @@ otherwise"* — one clause, named at Stage 3, and `M-11`/`M-13` do not move unle
 
 | Stage | What lands | Rows/pages it owes | The battery | Exit |
 |---|---|---|---|---|
-| **0 — the grammar and the frame** | `DeliveryPolicy` and its bounds; `ModuleListenerDeclaration.policy`; parse/validate in `mcp-server.ts` (`D-12a`'s rule); cycle and cross-module refusal; the registration frame's `policies`; the realm stores them and does nothing with them | `docs/L2/module-channel` rev 6; `docs/L3/module-channel/{design,signatures}` rev 7/2; `module-system`'s L2 listener row; **L1 owes `S-27`…`S-31`** (`OWED-15`) | policy parse/bounds/cycle; frame round-trip; a no-op policy changes nothing (the whole existing suite is the witness) | no behaviour moves; `npm test` unchanged |
+| **0 — the grammar and the frame** | `DeliveryPolicy` and `ConstraintDeclaration` with their bounds; `ModuleListenerDeclaration.policy`; `capabilities.constraints`; parse/validate in `mcp-server.ts` (`D-12a`'s rule); the `requires` and global-cycle checks; the registration frame's `policies`/`constraints`; the realm stores them and does nothing with them | `docs/L2/module-channel` rev 6; `docs/L3/module-channel/{design,signatures}` rev 7/2; `module-system`'s L2 listener row; **L1 owes `S-27`…`S-31`** (`OWED-15`) | policy parse/bounds/cycle; frame round-trip; a no-op policy changes nothing (the whole existing suite is the witness) | no behaviour moves; `npm test` unchanged |
 | **1 — the journal and attribution** | `module-broker.ts` (record union, ring, redaction); `report`/`onReport`; `StoreRequest.module`; per-module proxy; turn/delivery/request/log records; `channel.journal` | L2 §10–§12; L3 §11–§13; `app-shell`'s member methods | records' ids and order; ring retention; redaction; attribution; the driver reads one turn + one request | a driver can answer *what happened this turn* |
 | **2 — timeout, retries, interval** | the realm broker's async settlement; attempt records; abort on deactivate; injectable `now`/`wait` | L3 §14; `S-29` | fake-clock arms; sync-throw retried; timeout does not preempt sync; a failed body is contained | no timing row flakes |
-| **3 — barriers** | topological order within a module; `dependsOn`, `onMissing`, `onFailure`; `blocked`/`skipped`; the `D-320` re-grain | L2 §4; L3 §7; L1 `S-30`; `D-320` amended by a new row | a,b,c→d; missing; failed; cross-module refused; cycle refused; order | the dependency DAG is real, not a convention |
+| **3 — constraints** | the global graph: barriers and transforms; `after`/`transform`; `onMissing`/`onFailure`; `blocked`/`skipped`; cross-module edges under `requires`; the census rows; the `D-320` re-grain | L2 §4; L3 §7; L1 `S-30`; `D-320` amended by a new row | a,b,c→d; missing; failed; B inserts e into A's chain and transforms d's data; an unrequired edge refused; a global cycle refused; order | the constraint graph is real and visible, not a convention |
 | **4 — adoption and the agent's read** | the e2e driver's `observe` use; `provident.broker.journal` in the `module` group (a gate row and `ALL_TOOLS` widening); docs, ledger, handover, the demo bundle if its inputs move | L2/L3 final revs; `mcp-surface`; L1 `S-31` | the battery's request/log trace; boundary; the four legs | the feature is read by an agent, not only by its author |
 
 **Each stage is committed green on a clean tree** (`D-341`): the four legs when `src/**` moves, the boundary battery
@@ -221,8 +264,11 @@ edit, or the suite reds by design.
 ## 7. What the broker does not do
 
 - **It does not open `D-1`.** A client half still cannot ask its own main half: the journal tracks the channel's own
-  store requests, not a module request door. `D-2`, `D-3` and `D-14` are untouched.
-- **It does not forward events.** There is no `ctx.forward`, no cross-module subscription, no bubbling.
+  store requests, not a module request door. `D-2` and `D-3` are untouched.
+- **It does not open `D-14`'s call API.** There is no `ctx.modules`, no `ctx.forward`, no bubbling, no module
+  subscribing to another's events. **The constraint graph is the one declared, host-owned coordination route**
+  (`D-366`): the edge names a handle, the host owns it, the declarer must `requires` the owner, and the census shows
+  it — narrower than a call API, and it is the user's ruling, not a side effect.
 - **It does not retry writes or delete its record of a failure.** A retried write would be a second turn the caller
   cannot tell apart.
 - **It does not preempt a synchronous body**, and it does not pretend a timeout is a cancellation of a main-side
@@ -235,8 +281,10 @@ edit, or the suite reds by design.
   duration is an interval, not a proof. The driver reads intervals, never equality.
 - **`provident-ssr` and the wasm store are untouched** (`D-3`, `D-5`); the broker's timers are renderer-side, so
   `AN-52`'s `cfg.listeners` question is not on this path.
-- **A barrier is per turn and per module.** A stream-wide barrier ("d waits for the next *n* turns of a") is a
-  different feature and is refused here, because it would make a turn's delivery depend on a future turn.
+- **A constraint is per turn.** A stream-wide barrier ("d waits for the next *n* turns of a") is a different
+  feature and is refused here, because it would make a turn's delivery depend on a future turn. **A cross-module
+  transform is a data grant**: A's entry data reaches B's code, and only the census and the operator's admission
+  make that visible, so the census row is part of the security posture, not a report.
 - **The ring can hide a record** (bounded by design). Every reader states the bound; a test that needs a record sets
   the budget.
 
@@ -247,21 +295,26 @@ edit, or the suite reds by design.
 | a **second bridge member** for the broker | the census is a set-equality with three seats; `S-12`'s one member already carries both directions |
 | policy as a **third `onDelivery` argument** that may tighten | two authorities for one fact (`D-129`); the manifest is the one ceiling |
 | a **third `ChannelMessage` kind** for the journal push | a debug stream does not need push; polling keeps `C-15`'s one member and `ASM-CH-4` |
-| **cross-module `dependsOn`** | that is `D-14`; a barrier across modules is a side door to module-to-module control |
+| a **cross-module constraint without `requires`** | it would let any module inject a step into any other; the `requires` gate and the census are what make the edge lawful (`D-366`) |
+| a **`dependsOn` array inside `DeliveryPolicy`** | one dependency is one fact; each is its own constraint row, so an edge can be owned, named, switched and withdrawn on its own (`D-366`) |
+| a **synthesized main-half turn for a transformer** | the main half's run is the store's (`D-311`); a transform step is client-side only |
 | **async delivery for every entry** | the paint and the ordering would become nondeterministic for every module to serve a few |
 | **retrying `write`/`delete`** | the second attempt cannot know the first landed (`D-311`'s turn) |
 | a **global current span** for client logs across `await` | no `AsyncLocalStorage` in the renderer; the span rides the event instead |
 | a **second journal flag** | one debug budget is enough; the ring reads `maxJournalLength` |
 
-## 10. Two rulings owed before Stage 0
+## 10. The rulings taken (`D-366`), and what each changed
 
-1. **Policy authority**: the plan fixes **manifest-only** (one authority). The alternative is a call-site argument
-   that may only *tighten* — rejected here, but the user may prefer the module to adapt at registration.
-2. **`dependsOn` scope**: the plan fixes **same module only** (D-14 stays closed). The alternative is cross-module
-   barriers — refused here, because it would let one module's delivery be governed by another's.
+1. **Policy authority — manifest, except dependencies.** `DeliveryPolicy` keeps timeout/retries/interval/`once`/
+   `priority`; the call site carries none. **Dependencies are separate constraint records** (`capabilities.constraints`),
+   one dependency per row, so each edge has its own id, its own switches and its own withdrawal.
+2. **`dependsOn` scope — cross-module is lawful, under `requires`.** A module may place a constraint on a handle
+   owned by another module **it lists as required** (`requires.modules`), including a `transform` that inserts a step
+   into that chain and modifies the data the target receives. `D-14`'s unrestricted call API stays closed; the
+   constraint graph is the declared, host-owned route, and the census names every edge.
 
-Everything else in §3/§4 is a technical cell this plan decides, and `D-365` records it as such.
+Everything else in §3/§4 is a technical cell this plan decides, and `D-365`/`D-366` record it as such.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-365","why":"NEW - the channel-broker plan: policy grammar, journal, request attribution, timeouts/retries, barriers, the five stages, and the two rulings owed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-366","why":"D-366 rules policy-vs-constraint and opens cross-module constraints under requires; the plan is amended - policy grammar, journal, request attribution, timeouts/retries, barriers, the five stages, and the two rulings owed"}]}
 ```
