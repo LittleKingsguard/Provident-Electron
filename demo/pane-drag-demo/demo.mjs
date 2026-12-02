@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 90
-// @body-sha256 6cae4d9acdcb82e58418000140f0ac97aa889bfc3495196adc6a9eac5944311f
+// @body-sha256 aad7526c1f323730f1572dcdf2a9c5d5984b260e2082ddb6bea3efb10b0948b1
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -73,7 +73,7 @@
 // @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
 // @source 4df182b97efda6c3e25bbba0f3e07dafbbba402a30b44796203717def1dd5439 src/renderer/realm-tabs.ts
 // @source 8de193da60e962338d472d93fd4bb3877235e6f137af8e0003cec5fb380bf6f4 src/renderer/realm-view.ts
-// @source 526e92b3501715457bf6e5b99ee9d0f5efef852d7c40e68a79af0abe41c2d1dc src/renderer/renderer.ts
+// @source a3544db3a77b38db7bfb2c126cc4e49fa935f6536bea0a0bd5d108438c78bc92 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source 515f011ff68cd2128be5e698d0669818c24d06f815c36d317e98e513395cb96d src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -4580,14 +4580,25 @@ function createPaneDrag(backing, source2) {
       return null;
     }
   };
-  const addressing = Array.isArray(backingRecord?.addressing) ? backingRecord.addressing.filter((entry) => {
-    if (entry === null || typeof entry !== "object") return false;
-    const held = entry;
-    return typeof held.handleId === "string" && held.handleId.length > 0 && typeof held.paneId === "string" && held.paneId.length > 0;
-  }) : [];
+  const addressesIn = () => {
+    let raw = backingRecord?.addressing;
+    if (typeof raw === "function") {
+      try {
+        raw = raw();
+      } catch {
+        raw = null;
+      }
+    }
+    if (!Array.isArray(raw)) return [];
+    return raw.filter((entry) => {
+      if (entry === null || typeof entry !== "object") return false;
+      const held = entry;
+      return typeof held.handleId === "string" && held.handleId.length > 0 && typeof held.paneId === "string" && held.paneId.length > 0;
+    });
+  };
   const declaredPaneFor = (handleId) => {
     try {
-      const declared = addressing.find((entry) => entry.handleId === handleId);
+      const declared = addressesIn().find((entry) => entry.handleId === handleId);
       return declared === void 0 ? null : declared.paneId;
     } catch {
       return null;

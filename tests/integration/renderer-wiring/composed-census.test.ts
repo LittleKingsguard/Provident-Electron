@@ -21,11 +21,14 @@ import {
   composePaneCensus,
   composePaneTemplates,
   composedPaneCensus,
+  paneGestureAddresses,
   forgetComposedPane,
   headIdForPane,
   installPaneCollapse,
   nodeIdForPane,
+  startGutterAffordance,
   startPaneMove,
+  withdrawPaneTemplate,
 } from '../../../src/renderer/renderer.js'
 import type { GraphContribution } from '../../../src/shared/module-contract.js'
 import type { PaneDeclaration } from '../../../src/shared/types.js'
@@ -61,6 +64,10 @@ function paneForest(paneId: string, zone: string): Readonly<Record<string, unkno
 /** A router whose `contributions()` is the forest: the census reads that method and no other (`composePaneCensus` §3). */
 const routerOver = (contribution: GraphContribution, module = 'fixture-module'): CapabilityRouter =>
   ({ contributions: () => [{ module, contribution }], actions: () => [], modules: () => [module] }) as unknown as CapabilityRouter
+
+/** The menus pane's record key, spelled here as the row's own literal: the gesture list's entry is the list's, and the row
+ *  compares the DERIVED list to it rather than importing the constant the wiring uses. */
+const MENUS_PANE_ID_CONST = 'pane-menus'
 
 const boot = (contribution: GraphContribution): Runtime => {
   installShim()
@@ -187,6 +194,79 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     for (const id of ['pane-pane-content', 'pane-head-pane-content', 'body-slot-pane-content', 'collapse-pane-content', 'move-pane-content', 'resize-pane-content', 'content-head', 'content-body']) {
       expect(ids, `the template and the content both stand: ${id}`).toContain(id)
     }
+  })
+
+  it('M-18(vi) · THE COMPOSED STRIP IS A GESTURE ADDRESS — the derivation answers `resize-<paneId>`, the authored literals stay first, and the composition attaches it AFTER the recomposition (`D-384` B2)', () => {
+    installShim()
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+    runtime.bootstrap()
+    // THE COMPOSITION STANDS BEFORE THE PANE DOES — the `S-26` second instant this stage is about.
+    const gutter = startGutterAffordance(runtime)
+    const before = paneGestureAddresses()
+    expect(before.slice(0, 3).map((entry) => entry.handleId), 'the AUTHORED literals first, in their own order (`PS-1`)').toEqual(['gutter-horizontal', 'menus-vertical', 'inspector-vertical'])
+    expect(before.map((entry) => entry.handleId), 'and no composed pane has a strip yet').not.toContain('resize-pane-gesture')
+    // THE PANE ARRIVES: the host's template, then the module's two content records.
+    const head = { type: 'div', css: { id: 'gesture-head' }, props: { id: 'gesture-head' } }
+    const body = { type: 'div', css: { id: 'gesture-body' }, props: { id: 'gesture-body' } }
+    const records = [
+      { module: 'gesture-module', contribution: { parent: 'title-slot-pane-gesture', nodes: [head] } },
+      { module: 'gesture-module', contribution: { parent: 'body-slot-pane-gesture', nodes: [body] } },
+    ]
+    const router = { contributions: () => records, actions: () => [], modules: () => ['gesture-module'] } as unknown as CapabilityRouter
+    const pane = { paneId: 'pane-gesture', zone: 'top', head: 'gesture-head', body: 'gesture-body' }
+    expect(composePaneTemplates(runtime, router, [{ module: 'gesture-module', pane }])).toEqual(['pane-gesture'])
+    runtime.contribute(records.map((record) => record.contribution))
+    expect(composePaneCensus(router, [{ module: 'gesture-module', pane }]).added).toEqual(['pane-gesture'])
+    // THE DERIVATION, NOT A SNAPSHOT: the same call answers the new entry, with the pane's own key and the right-edge sign.
+    expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-gesture')).toEqual([{ handleId: 'resize-pane-gesture', paneId: 'pane-gesture', sign: 1 }])
+    // AND THE COMPOSITION'S SECOND INSTANT ATTACHES IT — `attach()` answered, so the strip is not the inert handle `D-117` names.
+    const rebound = gutter.rebindAll().filter((reading) => reading.handleId === 'resize-pane-gesture')
+    expect(rebound.at(-1), 'the composed strip is attached to its pane record').toEqual({ handleId: 'resize-pane-gesture', paneId: 'pane-gesture', subject: 'pane', attached: true })
+  })
+
+  it('M-18(vii) · A LEGACY STRIP IS NOT ADDRESSED TWICE — the census`s `stripId` is the module`s `gutter-handle`, which the authored list already names (`D-384`)', () => {
+    // THE MENUS PANE'S SHAPE, MINUS ITS MODULE: a container carrying `props.pane` and a `gutter-handle` child, so the census
+    // takes the LEGACY arm and answers the authored strip's id.
+    const forest = paneForest('pane-legacy', 'top') as Record<string, unknown>
+    const children = [...(forest['children'] as readonly Record<string, unknown>[]), { type: 'div', css: { id: 'menus-vertical', classes: ['gutter-handle'] }, props: { id: 'menus-vertical', axis: 'menus-vertical' } }]
+    const legacy = { ...forest, children }
+    const router = { contributions: () => [{ module: 'fixture-module', contribution: { parent: 'pane-inspector', nodes: [legacy] } }], actions: () => [], modules: () => ['fixture-module'] } as unknown as CapabilityRouter
+    const runtime = boot({ parent: 'pane-inspector', nodes: [legacy] })
+    expect(composePaneTemplates(runtime, router, [{ module: 'fixture-module', pane: declaration('pane-legacy') }]), 'a legacy forest is never templated').toEqual([])
+    composePaneCensus(router, [{ module: 'fixture-module', pane: declaration('pane-legacy') }])
+    expect(composedPaneCensus().get('pane-legacy')?.stripId, 'the census answers the authored strip').toBe('menus-vertical')
+    expect(paneGestureAddresses().filter((entry) => entry.handleId === 'menus-vertical'), 'and the gesture list names it ONCE').toEqual([{ handleId: 'menus-vertical', paneId: MENUS_PANE_ID_CONST, sign: 1 }])
+  })
+
+  it('M-18(viii) · THE HOST`S TEMPLATE LEAVES WITH ITS PANE — the router answers only the module`s authored ids, so the withdrawal names the chrome and its slots` content (`D-384`)', () => {
+    installShim()
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+    runtime.bootstrap()
+    const head = { type: 'div', css: { id: 'leave-head' }, props: { id: 'leave-head' } }
+    const body = { type: 'div', css: { id: 'leave-body' }, props: { id: 'leave-body' } }
+    const records = [
+      { module: 'leave-module', contribution: { parent: 'title-slot-pane-leave', nodes: [head] } },
+      { module: 'leave-module', contribution: { parent: 'body-slot-pane-leave', nodes: [body] } },
+    ]
+    const router = { contributions: () => records, actions: () => [], modules: () => ['leave-module'] } as unknown as CapabilityRouter
+    const pane = { paneId: 'pane-leave', zone: 'top', head: 'leave-head', body: 'leave-body' }
+    composePaneTemplates(runtime, router, [{ module: 'leave-module', pane }])
+    runtime.contribute(records.map((record) => record.contribution))
+    composePaneCensus(router, [{ module: 'leave-module', pane }])
+    const live = (): readonly string[] => runtime.listTargets().nodes
+      .flatMap((node) => [node.cssId, node.propsId])
+      .filter((id): id is string => id !== undefined)
+    expect(live(), 'the template and the content stand before the withdrawal').toEqual(expect.arrayContaining(['pane-pane-leave', 'resize-pane-leave', 'leave-head', 'leave-body']))
+    expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-leave'), 'and the strip is an address').toHaveLength(1)
+    // THE TWO CALLS THE ROSTER'S INVERSE MAKES, IN ITS ORDER (`D-384`): the host chrome first, then the map.
+    expect(withdrawPaneTemplate(runtime, 'pane-leave').length, 'the withdrawal names what it removed').toBeGreaterThan(0)
+    forgetComposedPane('pane-leave')
+    const after = live()
+    for (const id of ['pane-pane-leave', 'pane-head-pane-leave', 'move-pane-leave', 'collapse-pane-leave', 'title-slot-pane-leave', 'body-slot-pane-leave', 'resize-pane-leave', 'leave-head', 'leave-body']) {
+      expect(after, `the node left the document: ${id}`).not.toContain(id)
+    }
+    expect(nodeIdForPane('pane-leave'), 'and the census answers `null`').toBeNull()
+    expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-leave'), 'and no gesture addresses the withdrawn pane').toEqual([])
   })
 
 })

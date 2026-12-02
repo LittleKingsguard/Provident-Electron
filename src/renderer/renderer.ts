@@ -670,6 +670,30 @@ const PANE_DRAG_HANDLES: readonly PaneGestureAddress[] = [
   { handleId: 'inspector-vertical', paneId: INSPECTOR_PANE_ID, sign: 1 },
 ]
 
+/** **THE LIST, DERIVED OVER THE COMPOSED CENSUS** (`D-384`, B2): the three authored literals above PLUS one entry per composed
+ *  pane whose strip the HOST composed (`stripId`), which is how a content-only module's `resize-<paneId>` becomes a gesture
+ *  without a line of module code. **THE AUTHORED ENTRIES COME FIRST AND IN THEIR OWN ORDER** (`PS-1`'s reading), and a
+ *  derived entry whose strip the list already names is SKIPPED — a legacy module's `stripId` is its authored
+ *  `menus-vertical`, which stands in the list, so nothing is addressed twice. **`sign` IS `+1`** for the template's strip
+ *  for the menus entry's reason: it stands on the pane's right/bottom edge, the edge away from the anchor, so the figure
+ *  grows as the pointer moves toward the increasing coordinate. **A PANE WITH NO STRIP IS NOT AN ENTRY** (`C-9`'s absence:
+ *  a stage pane keeps its own forest and its own chrome).
+ *
+ *  **IT IS A FUNCTION AND NOT A CONST** because the census is filled after this module's own construction (`S-26`'s second
+ *  instant): a list captured at module load would answer the boot document forever. Its two readers (`gestureAddressesOf`'s
+ *  attach loop and `createPaneDrag`'s key→pane map) both call it per turn, so a composition that grew a pane grows its
+ *  gestures in the same breath. */
+export function paneGestureAddresses(): readonly PaneGestureAddress[] {
+  const declared = new Set(PANE_DRAG_HANDLES.map((handle) => handle.handleId))
+  const derived: PaneGestureAddress[] = []
+  for (const pane of composedPaneCensus().values()) {
+    const stripId = pane.stripId
+    if (stripId === undefined || declared.has(stripId)) continue
+    derived.push({ handleId: stripId, paneId: pane.paneId, sign: 1 })
+  }
+  return [...PANE_DRAG_HANDLES, ...derived]
+}
+
 /** **THE ZONE'S COUNTERPART OF `PaneGestureAddress` — THE SAME THREE IDEAS AND ONE MEMBER MORE**
  *  (`docs/L3/renderer-wiring/design-zone-handles.md` rev 1 §3; `D-234`, `D-238`, `D-243`).
  *  `handleId` is the authored strip's own node id — also the gesture key every seat of that strip is handed — and
@@ -808,7 +832,7 @@ function panePointerAxisOf (paneId: string): 'x' | 'y' {
  *  `D-189`'s placement rule as landed and `PS-1` pins the read it produces (`clientX 250 → 150`), so the axis is that
  *  row's and not this pass's; the anchoring fix is indifferent to which coordinate the entry names. */
 function gestureAddressesOf (): readonly GestureAddress[] {
-  const panes: GestureAddress[] = PANE_DRAG_HANDLES.map((handle) => ({
+  const panes: GestureAddress[] = paneGestureAddresses().map((handle) => ({
     handleId: handle.handleId,
     subject: { kind: 'pane', id: handle.paneId },
     pointerAxisOf: (): 'x' | 'y' => panePointerAxisOf(handle.paneId),
@@ -1038,7 +1062,9 @@ export function startGutterAffordance (runtime: Runtime): {
     {
       view: getViewClient(),
       ghostTarget: targetOf,
-      addressing: PANE_DRAG_HANDLES,
+      // **THE DERIVATION, NOT THE LITERAL** (`D-384`): a composed pane's strip is an address the census answers after this
+      // construction, and `createPaneDrag` resolves the list per turn — so the key→pane map grows with the census.
+      addressing: paneGestureAddresses,
       // THE HEAD ROW ONE PANE RECORD'S ID OWNS — the graph read, lazily and totally (`headIdForPane` answers `null` for a
       // pane the map does not declare, and a head the graph cannot resolve is that same absence).
       headElementOf: (paneId: string): unknown => {
@@ -2605,6 +2631,9 @@ async function main(): Promise<void> {
         moduleChannel.withdraw(name)
         for (const declaration of paneDeclarations) {
           if (declaration.module !== name) continue
+          // **THE HOST CHROME FIRST, THEN THE MAP** (`D-384`): the template's ids are the host's, so the router cannot answer
+          // them, and `forgetComposedPane` forgets the set that says whether there is one to take back.
+          if (withdrawPaneTemplate(runtime, declaration.pane.paneId).length > 0) changed = true
           forgetComposedPane(declaration.pane.paneId)
           changed = true
         }
@@ -2891,6 +2920,11 @@ export function replaceModule(
   templates: readonly TabTemplateDeclaration[] = [],
 ): ModuleShapeInstall {
   if (withdrawn.length > 0) runtime.withdraw(withdrawn)
+  // **AND THE HOST CHROME A REPLACED MODULE'S PANE STOOD IN** (`D-384`): the router answers the AUTHORED ids only, so the
+  // template's own nodes are withdrawn here, from the declarations this call is already handed. A legacy pane is a no-op.
+  for (const declaration of paneDeclarations) {
+    if (declaration.module === module) withdrawPaneTemplate(runtime, declaration.pane.paneId)
+  }
   return { ...startModuleShape(runtime, router, module, paneDeclarations, templates), withdrawn }
 }
 
@@ -5825,6 +5859,36 @@ const hostTemplates = new Set<string>()
  *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
 const capturedGrips = new Map<string, unknown>()
 
+/** **THE HOST'S TEMPLATE LEAVES WITH ITS PANE** (`D-384`, B2's `detached on withdraw`): the chrome is the HOST's, so the
+ *  router's `withdrawModule` cannot answer its ids — the module authored none of them. This is that act, and it is the
+ *  inverse of `composePaneTemplates`: the seven derived ids plus the grip's four drop operands, taken back through
+ *  `Runtime.withdraw`, which is also what removes the module's head/body content standing inside the two slots.
+ *  **A PANE THE HOST DID NOT TEMPLATE IS A NO-OP** (the legacy arm, and every pane before this stage), and **the call is
+ *  harmless in a realm where the nodes never landed**: `withdraw` names what it removed and leaves an absent set alone.
+ *  **IT MUST RUN BEFORE `forgetComposedPane`**, which forgets the very set this reads. */
+const PANE_TEMPLATE_ZONES = ['top', 'bottom', 'left', 'right'] as const
+
+export function withdrawPaneTemplate(runtime: Runtime, paneId: string): readonly string[] {
+  if (!hostTemplates.has(paneId)) return []
+  hostTemplates.delete(paneId)
+  const ids: string[] = [
+    `pane-${paneId}`,
+    `pane-head-${paneId}`,
+    `move-${paneId}`,
+    `collapse-${paneId}`,
+    `title-slot-${paneId}`,
+    `body-slot-${paneId}`,
+    `resize-${paneId}`,
+    ...PANE_TEMPLATE_ZONES.map((zone) => `move-${paneId}-${zone}`),
+  ]
+  try {
+    return runtime.withdraw(ids).removed
+  } catch {
+    // A HOSTILE RUNTIME IS THE STATED ABSENCE — the same arm every other withdrawal turn takes, and no throw.
+    return []
+  }
+}
+
 /** **ONE COMPOSED PANE'S ENTRY LEAVES THE CENSUS** (`AN-41`, `D-330`'s renderer half): a module the census stops loading is
  *  withdrawn, so the pane it declared must stop answering the five lookups and the move drag's grip set. The element
  *  itself is the runtime's to remove (`Runtime.withdraw`); this is the MAP's half, and it names the one thing it knows. */
@@ -8274,7 +8338,7 @@ export interface PaneDragBacking {
    *  **ABSENT IS THE DECLARED DEGRADATION AND IS TODAY'S BEHAVIOUR**: a backing that names nothing answers
    *  `DEFAULT_PANE_ID` on every arm — exactly what the node batteries and `demo/pane-drag-demo/demo.ts` construct — so no
    *  existing caller's reading moves. Entries are read structurally and an unreadable one is skipped, never a throw. */
-  readonly addressing?: readonly PaneGestureAddress[]
+  readonly addressing?: readonly PaneGestureAddress[] | (() => readonly PaneGestureAddress[])
 }
 
 /** **THE MEMBER ONE PANE'S `zone` MAKES ADJUSTABLE — NAMED ONCE, AND READ BY EVERY TURN THAT ANSWERS OR WRITES A FIGURE**
@@ -8357,21 +8421,34 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
   }
   /** **THE GESTURE'S ADDRESSES, READ STRUCTURALLY — AN ABSENT OR UNREADABLE LIST IS EMPTY, NEVER A THROW** (`D-95`'s
    *  total-read discipline applied to a list): an entry that is not a record with a non-empty `handleId` and `paneId` is
-   *  SKIPPED rather than judged, so a hostile list can only ever degrade to the `DEFAULT_PANE_ID` arm below. */
-  const addressing: readonly PaneGestureAddress[] = Array.isArray(backingRecord?.addressing)
-    ? (backingRecord.addressing as readonly unknown[]).filter((entry): entry is PaneGestureAddress => {
-        if (entry === null || typeof entry !== 'object') return false
-        const held = entry as { readonly handleId?: unknown; readonly paneId?: unknown }
-        return typeof held.handleId === 'string' && held.handleId.length > 0 && typeof held.paneId === 'string' && held.paneId.length > 0
-      })
-    : []
+   *  SKIPPED rather than judged, so a hostile list can only ever degrade to the `DEFAULT_PANE_ID` arm below.
+   *  **A FUNCTION IS READ PER TURN** (`D-384`): the wiring hands its derivation (`paneGestureAddresses`) rather than a
+   *  snapshot, because the census it derives over is filled after this construction — the composed pane's strip is an
+   *  address the boot could not have listed, and a captured array would answer the boot document forever. An array stays
+   *  an array, so every existing caller's reading is byte-unchanged. */
+  const addressesIn = (): readonly PaneGestureAddress[] => {
+    let raw: unknown = backingRecord?.addressing
+    if (typeof raw === 'function') {
+      try {
+        raw = (raw as () => unknown)()
+      } catch {
+        raw = null
+      }
+    }
+    if (!Array.isArray(raw)) return []
+    return (raw as readonly unknown[]).filter((entry): entry is PaneGestureAddress => {
+      if (entry === null || typeof entry !== 'object') return false
+      const held = entry as { readonly handleId?: unknown; readonly paneId?: unknown }
+      return typeof held.handleId === 'string' && held.handleId.length > 0 && typeof held.paneId === 'string' && held.paneId.length > 0
+    })
+  }
   /** **THE PANE ONE HANDLE'S GESTURE ADDRESSES, OR `null` WHERE THE DECLARATIONS DO NOT NAME IT** — the list's ONE reader,
    *  consulted by the write turns (through the gesture KEY) and by the read seams (through the ELEMENT's id), so the two
    *  can never point at different panes (`D-117`'s one-member rule applied to one handle). A find over a declared list and
    *  never an index signature, which is `PANE_NODE_IDS`' own reason (`D-188` debt 2): a missing key answers absence. */
   const declaredPaneFor = (handleId: string): string | null => {
     try {
-      const declared = addressing.find((entry) => entry.handleId === handleId)
+      const declared = addressesIn().find((entry) => entry.handleId === handleId)
       return declared === undefined ? null : declared.paneId
     } catch {
       // A HOSTILE LIST ANSWERS ABSENCE — the same arm an absent one does, and no write.

@@ -1,6 +1,6 @@
 # FR-07 — module-pane completeness (resize, placement, focus): the plan (`D-378`)
 
-**Status:** PLAN, adopted at `D-378`, amended at `D-379`/`D-380`, **Stage A LANDED at `D-381`** (the composed-set loop + `AL-17`'s re-parent arm), and **Stage B1 LANDED at `D-383`** (the host's pane template + the two content slots, proven by `M-18(v)`). Stages A0/A0b (the post-boot second instant), B2–B4, C and D remain open. The three arms are the replica's `D-7` residuals, and FR-07
+**Status:** PLAN, adopted at `D-378`, amended at `D-379`/`D-380`, **Stage A LANDED at `D-381`** (the composed-set loop + `AL-17`'s re-parent arm), **B1 LANDED at `D-383`** (the host's pane template + the two content slots, proven by `M-18(v)`), and **B2 LANDED at `D-384`** (the derived gesture list, the per-turn read, and the template's withdrawal, proven by `M-18(vi)`–`(viii)`). Stages A0/A0b (the post-boot second instant), B3–B4, C and D remain open. The three arms are the replica's `D-7` residuals, and FR-07
 (`Provident-Demo/foundation-requests/FR-07-pane-completeness.md`, P1) is the requirement that carries them. **The first step
 of a capability unit is its design**; the stages below are each green on their own commit.
 
@@ -66,7 +66,7 @@ strips.
 | Stage | What lands | The battery |
 |---|---|---|
 | **B1 — the template** (LANDED `D-383`) | the host composition of the chrome + the two content slots; `PaneDeclaration`'s head/body as content; the census reads the host's act (`hostTemplates`) | **`M-18(v)`**: a content-only declaration composes the template, the module's head/body land in the slots, and the census answers the derived ids; `M-18(iii)` stays `no-container` |
-| **B2 — the gestures** | the derived addresses (`move-<id>`, `resize-<id>`), attached at boot and after recomposition, detached on withdraw; the record writes unchanged | `AL-17`/`AL-18` (a module pane's grip and strip) |
+| **B2 — the gestures** (LANDED `D-384`) | the derived resize addresses (`paneGestureAddresses`), read per turn by the composition, attached through `rebindAll`, withdrawn by `withdrawPaneTemplate`; the relocation grip was `S-26`'s already; the record writes unchanged | **`M-18(vi)`** (the derivation + attach), **`M-18(vii)`** (the dedupe), **`M-18(viii)`** (the withdrawal), each with its measured control |
 | **B3 — the modules' migration** | the menus/inspector/demo forests narrow to head/body; the authored strips retire; the sheet keeps `gutter-handle` | `M-26`/`M-27`/`M-28` and the AL rows unmoved in meaning |
 | **B4 — the docs** | the L2/L3 pages, the census rows, the L1 step | the existing batteries |
 
@@ -119,5 +119,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-383","why":"B1 landed: the host's pane template and slots, its three named limits, and the status-on-the-head-row correction"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-384","why":"B2 is marked landed: the derived gesture list, the per-turn read, the withdrawal, and the three measured controls"}]}
 ```
