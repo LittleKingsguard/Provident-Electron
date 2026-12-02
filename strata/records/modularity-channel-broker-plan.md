@@ -1,4 +1,4 @@
-# `module-channel` → the event broker — the plan (`D-365`, amended by `D-366`)
+# `module-channel` → the event broker — the plan (`D-365`, amended by `D-366` and `D-367`)
 
 **Status:** PLAN, adopted by `D-365`. **Nothing in it is implemented**: this page is the L0 record the stages are
 built against, and the four legs it will owe are stated per stage. **Figures are read at the committing head, never
@@ -12,12 +12,13 @@ turn, request and log line is **tracked** by id so a driver or an agent can read
 **delegate** the delivery — a timeout, retries with an interval, or a barrier that holds `d` until `a`, `b` and `c`
 have settled.
 
-**"The event" is the entry.** The broker invents no second stream: a broker event is one `ChannelEntry` in one
-`write-turn`, and a registration is one body under one handle. **"Delegation" is two things, and `D-366` separates
-them**: a **policy** (timeout, retries, interval, `once`, `priority`) and a **constraint** (one edge: `after` a handle,
-or `transform` through a handle). A constraint may cross modules when the declarer lists the owner in `requires` — the
-one declared coordination route `D-366` opens — but `D-14`'s call API, `ctx.forward` and bubbling stay closed.
-
+**"The event" is the entry, and the request is its answer-bearing form.** A broker event is one `ChannelEntry` in
+one `write-turn`; **a call is the same broker's other direction** (`D-367`): the client asks its own main half and the
+answer is a value, tracked by the same span and the same policy grammar. **"Delegation" is three things, and the
+rulings separate them**: a **policy** (timeout, retries, interval, `once`, `priority`), a **constraint** (one edge:
+`after` a handle, or `transform` through a handle), and a **call** (one declared tool, own module, an answer). A
+constraint may cross modules when the declarer lists the owner in `requires`; `D-14`'s call API, `ctx.forward` and
+bubbling stay closed, and **the call is scoped to the caller's own module**.
 ## 2. What stands today, and the exact seam each piece widens
 
 | Piece | Today | Site |
@@ -62,11 +63,12 @@ transformer.
 ```ts
 | { kind: 'registration'; module: string; client: string
     policies?: readonly { readonly handle: string; readonly policy: DeliveryPolicy }[]
-    constraints?: readonly ConstraintDeclaration[] }
+    constraints?: readonly ConstraintDeclaration[]
+    requests?: readonly RequestDeclaration[] }
 ```
 
-An absent `policies` or `constraints` means none — an older frame is still lawful. The realm stores both and refuses
-nothing at receipt: **admission is main's** (`D-12a`'s rule, kept by shape).
+An absent `policies`, `constraints` or `requests` means none — an older frame is still lawful. The realm stores them
+and refuses nothing at receipt: **admission is main's** (`D-12a`'s rule, kept by shape).
 
 ### 3c. The journal: one schema, main-side, sequence-ordered
 
@@ -78,7 +80,9 @@ export type JournalRecord =
   | { seq; kind: 'delivery'; at; turn; span; module; listener; outcome: DeliveryOutcome;
       attempt; durationMs; reason?: 'entry' | 'transform'; transforms?: readonly string[];
       blockedBy?: readonly string[] }
-  | { seq; kind: 'request'; at; id; module?: string; verb; outcome: 'answered' | 'refused' | 'threw';
+  | { seq; kind: 'request'; at; id; route: 'store' | 'call'; module?: string;
+      verb?: ClientStoreVerb; tool?: string; attempt?: number; retryable?: boolean;
+      outcome: 'answered' | 'refused' | 'threw' | 'timeout' | 'settledLate';
       durationMs; args?: unknown }
   | { seq; kind: 'log'; at; span?: string; module; line; detail?: unknown }
 ```
@@ -92,26 +96,36 @@ export type JournalRecord =
 - **The five entry arms are not widened**: `timeout`, `blocked`, `skipped` and `aborted` are *client-side* outcomes
   and live only here. An entry still says what the MAIN half answered.
 
-### 3d. The realm reports what main cannot see — one new transport method, no new kind
+### 3d. One realm→main envelope, three arms — and `D-1`'s request form inside it (`D-367`)
 
-The realm owns the client body's outcome (delivered, threw, timed out, blocked, skipped) and the client log lines.
-The transport port widens by one method at each end:
+The realm→main direction already carries the client's store act; `D-367` puts **the call** and **the delivery report**
+in the SAME envelope, tagged, so one handler and one IPC name serve all three. **The `ChannelMessage` (main→realm)
+still has two kinds**; this is the *request envelope*, not a message kind (`C-15`).
 
 ```ts
-interface ChannelTransportMain { push(message); onRequest(handler); onReport(handler: (r: DeliveryRecord) => void): void }
-interface ChannelTransportRealm { onMessage(handler); request(request); report(record: DeliveryRecord): void }
+export type ChannelRequest =
+  | { kind: 'store'; id; module?: string; verb: ClientStoreVerb; args: readonly unknown[] }
+  | { kind: 'call'; id; module?: string; tool: string; args?: unknown; attempt?: number }
+  | { kind: 'report'; record: DeliveryRecord }
+export type ChannelAnswer =
+  | { kind: 'store'; id; answer: unknown }
+  | { kind: 'call'; id; answer: CallAnswer }
+  | { kind: 'report'; accepted: true }
+
+interface ChannelTransportMain { push(message); onRequest(handler: (r: ChannelRequest) => Promise<ChannelAnswer>): void }
+interface ChannelTransportRealm { onMessage(handler); request(request: ChannelRequest): Promise<ChannelAnswer> }
 ```
 
-`DeliveryRecord` is the realm's report — `{turn, span, module, listener, outcome, attempt, durationMs, blockedBy?, at}`
-— and is **not** a `ChannelEntry` (it is the client half's settlement, not the main half's answer). One new IPC
-name, `provident:channel:report`, inside the SAME `channel` member.
-
+**`StoreRequest`/`StoreAnswer` remain the `store` arms' aliases**, so existing readers and batteries name the same
+shapes. `DeliveryRecord` is the realm's report — `{turn, span, module, listener, outcome, attempt, durationMs,
+reason?, blockedBy?, at}` — and is **not** a `ChannelEntry` (it is the client half's settlement, not the main half's
+answer). **No new IPC name is added**: `provident:channel:request` carries all three.
 ### 3e. The page's read route: `journal`, and `observe` as a poll
 
 ```ts
 channel: {
   onMessage(handler): () => void
-  request(request: StoreRequest): Promise<StoreAnswer>
+  request(request: ChannelRequest): Promise<ChannelAnswer>
   journal(query?: JournalQuery): Promise<{ records: readonly JournalRecord[]; cursor: number }>
   observe(query: JournalQuery | undefined, handler: (r: JournalRecord) => void,
           opts?: { intervalMs?: number; once?: boolean }): () => void
@@ -135,7 +149,7 @@ gains `module?: string`. **`StoreAnswer` does not move**: main stamps the timing
 export interface ConstraintDeclaration {
   readonly id: string                  // the row's own id: census, journal, refusal subject
   readonly target: string              // the governed handle; another module's is `module:<owner>#<key>`
-  readonly after?: string              // ONE prerequisite handle — one dependency, one row
+  readonly after?: string              // ONE prerequisite handle (a listener's or a call's) — one row
   readonly transform?: string          // ONE transformer handle; its return becomes the target's data
   readonly onMissing?: 'block' | 'fire'
   readonly onFailure?: 'block' | 'fire'
@@ -152,6 +166,9 @@ export interface ConstraintDeclaration {
 - **The census carries every edge.** `module.list`'s row for the DECLARING module shows `{id, target, after?,
   transform?}`; an operator can see that module B has inserted a step into module A's delivery. `A`'s own row does
   not move — the edge is B's, and it withdraws with B.
+- **A prerequisite may be a CALL handle** (`module:<owner>.<tool>`, `D-367`): it resolves when that call settled
+  `answered`, so one DAG spans both sides of the channel — a listener can wait for the main half's answer. The
+  declarer must `requires` the owner here exactly as for a listener's handle, and the census names the edge.
 - **The graph is global and checked globally** at activation: a cycle across two modules is `constraint-cycle` (the
   activating module is refused, because no lawful order exists); a handle nobody declares is `constraint-unknown`;
   two transformers on one target with no order between them is `constraint-ambiguous`.
@@ -167,6 +184,35 @@ export interface ConstraintDeclaration {
 - **Cross-module transform is a declared data grant**: module A's entry `data` reaches module B's body. It is lawful
   only through B's `requires` on A and it is visible in the census; it is the narrowest form of module-to-module
   coordination and is **not** `D-14`'s call API.
+### 3h. The call — `D-1`'s request form, owned by the broker (`D-367`)
+
+```ts
+export interface RequestDeclaration {
+  readonly tool: string          // must name a tool the module already declares (`tools ⊇ requests`)
+  readonly retryable?: boolean   // false by default
+}
+export interface CallPolicy { timeoutMs?: number; retries?: number; retryIntervalMs?: number }
+export type CallAnswer = { readonly status: 'answered'; readonly value: unknown } | Refusal
+// ClientHalfCtx gains ONE member — the sixth key:
+//   call(tool: string, args?: unknown, policy?: CallPolicy): Promise<CallAnswer>
+```
+
+- **The declaration is the allow-list** (`C-17`'s pattern, `D-350`): only a name in the caller's own `requests` is
+  callable. An undeclared name is `call-undeclared`; a name outside the caller's own module is `call-foreign`, so
+  **`D-14` stays closed**; the route is the tool's existing published name `module:<caller>.<tool>` — no second
+  identity, no URL, no channel name.
+- **The host executes it through the executor's ONE door** (`src/main/modules/index.ts:331` `invoke`), which answers
+  the handler's value verbatim and returns refusals as VALUES (`tool-unknown`, `handler-threw`); **the broker adds no
+  second invocation path**.
+- **Retries are the caller's, and only when the endpoint is declared `retryable`**: an undeclared retry is refused with
+  `call-not-retryable`, because a handler may have reached `ctx.service` (`D-350`) and a retry is not always the same
+  act. **A timeout is the caller's bound, never a cancellation**: the handler is synchronous and main cannot preempt
+  it, so a timed-out call is journaled `timeout` and, if it settles later, a `settledLate` record says so.
+- **A call is not a write turn.** The main ctx's store refuses every verb (`D-311`), so a call can read, compute, log
+  and reach a declared service — it cannot move a record. A module that needs a write asks for a capability, not for
+  the door.
+- **The answer is a value, not a throw**: `{status:'answered', value}` or the `Refusal` arm; a non-portable value is
+  `not-transport-safe` (`C-2`'s rule, reused).
 
 ## 4. Semantics, arm by arm
 
@@ -181,12 +227,15 @@ The writer journals a `turn` record after the settled receipt, before the push. 
 record per entry it fires (and one per retry attempt), including the outcome it alone knows. Ordering is the realm's
 firing order; the reader sorts by `seq`, which main assigns on ingest, so two realms cannot interleave.
 
-### 4c. Requests
-`request` records carry the caller module, the verb, the duration and the outcome (`answered`, `refused`, `threw`).
-**No request is retried and none is timed out by the broker**: a write's retry cannot know whether the first landed,
-and the store's turn owns that fact (`D-311`). A read that the caller wants bounded is the caller's own promise race,
-journaled as it settles.
-
+### 4c. Requests — the store route and the call route (`D-367`)
+A `request` record carries `route`, the caller, the duration, the outcome, and whichever of `verb`/`tool` applies.
+- **The store route is neither retried nor timed out**: a write's retry cannot know whether the first landed, and the
+  store's turn owns that fact (`D-311`). A read that the caller wants bounded is the caller's own promise race,
+  journaled as it settles.
+- **The call route may be retried only on a declared `retryable` endpoint**, and only a call's retries produce more
+  than one `request` record (each with its `attempt`); a timeout records `timeout`, and a later settlement records
+  `settledLate` rather than rewriting the first record. **A call is answered by the executor's one door, and the
+  broker journals the door's own value** — never a copy.
 ### 4d. Logs
 `ctx.log` keeps its signature. Main's ctx journal a `log` record with the current span **while a main-half body runs**
 (the writer sets it around the body; synchronous, so exact). A client half's log is reported by the realm with the
@@ -207,10 +256,11 @@ synchronous and unchanged.
 
 ### 4f. Constraints: barriers, transforms, and the cross-module edge (`D-366`)
 Turn-scoped and settled-based:
-- `d`'s prerequisites are the union of its `after` edges and the transformers that target it; a prerequisite
-  **resolves** when its own delivery this turn settled `delivered`; one with no entry this turn is *missing*, and one
-  that settled `refused`/`timeout` is *failed* — two different facts, two switches (`onMissing`, `onFailure`), both
-  defaulting to `block`;
+- `d`'s prerequisites are the union of its `after` edges, the transformers that target it, and **any call handle it
+  names**; a listener prerequisite **resolves** when its own delivery this turn settled `delivered`, a **call
+  prerequisite** when that call settled `answered` (both carry a span, so the trace is one); one with no event this
+  turn is *missing*, and one that settled `refused`/`timeout`/`threw` is *failed* — two different facts, two switches
+  (`onMissing`, `onFailure`), both defaulting to `block`;
 - blocked `d` is journaled `blocked` with `blockedBy` naming the missing/failed handles and **does not fire**;
   `blocked` is not an entry arm and never reaches the wire;
 - **order**: the broker fires in a stable topological order over the turn's edges (ties by `priority`, then message
@@ -240,10 +290,11 @@ stop the poll (the next record still arrives).
 | internal IPC names on `channel` | 2 | **3** (`provident:channel:report` added; `journal` is an invoke) |
 | `ChannelMessage` kinds | 2 | **2** |
 | `ChannelEntry` arms | 5 | **5** |
-| `ChannelTransport` methods | 2 + 2 | **3 + 3** (`onReport`/`report`) |
-| `StoreRequest` | `{id, verb, args}` | `+ module?` |
-| registration frame | `{module, client}` | `+ policies?, constraints?` |
-| `ModuleCapabilities` | 8 members | **9** (`+ constraints?`) |
+| `ChannelTransport` methods | 2 + 2 | **2 + 2** (the envelope's three arms, one handler) |
+| realm→main envelope | `StoreRequest` | **`ChannelRequest`, three arms** (`store`, `call`, `report`); `StoreRequest` kept as the `store` alias |
+| `ClientHalfCtx` keys | 5 | **6** (`+ call`) |
+| registration frame | `{module, client}` | `+ policies?, constraints?, requests?` |
+| `ModuleCapabilities` | **7** members | **9** (`+ constraints?`, `+ requests?`) |
 | new `src/**` files at full landing | — | **3** (`shared/module-broker.ts`, `renderer/module-broker.ts`, `main/module-channel/journal.ts`) |
 | source count (`/^src\/.*\.ts$/`) | 84 | **87** (Stage 0: 85) |
 
@@ -251,11 +302,11 @@ stop the poll (the next record still arrives).
 
 | Stage | What lands | Rows/pages it owes | The battery | Exit |
 |---|---|---|---|---|
-| **0 — the grammar and the frame** | `DeliveryPolicy` and `ConstraintDeclaration` with their bounds; `ModuleListenerDeclaration.policy`; `capabilities.constraints`; parse/validate in `mcp-server.ts` (`D-12a`'s rule); the `requires` and global-cycle checks; the registration frame's `policies`/`constraints`; the realm stores them and does nothing with them | `docs/L2/module-channel` rev 6; `docs/L3/module-channel/{design,signatures}` rev 7/2; `module-system`'s L2 listener row; **L1 owes `S-27`…`S-31`** (`OWED-15`) | policy parse/bounds/cycle; frame round-trip; a no-op policy changes nothing (the whole existing suite is the witness) | no behaviour moves; `npm test` unchanged |
-| **1 — the journal and attribution** | `module-broker.ts` (record union, ring, redaction); `report`/`onReport`; `StoreRequest.module`; per-module proxy; turn/delivery/request/log records; `channel.journal` | L2 §10–§12; L3 §11–§13; `app-shell`'s member methods | records' ids and order; ring retention; redaction; attribution; the driver reads one turn + one request | a driver can answer *what happened this turn* |
-| **2 — timeout, retries, interval** | the realm broker's async settlement; attempt records; abort on deactivate; injectable `now`/`wait` | L3 §14; `S-29` | fake-clock arms; sync-throw retried; timeout does not preempt sync; a failed body is contained | no timing row flakes |
+| **0 — the grammar and the frame** | `DeliveryPolicy`, `ConstraintDeclaration` and `RequestDeclaration` with their bounds; `ModuleListenerDeclaration.policy`; `capabilities.constraints`/`requests`; parse/validate in `mcp-server.ts` (`D-12a`'s rule); the `requires` and global-cycle checks; the registration frame's three new members; the realm stores them and does nothing with them | `docs/L2/module-channel` rev 6; `docs/L3/module-channel/{design,signatures}` rev 7/2; `module-system`'s L2 listener row; **L1 owes `S-27`…`S-31`** (`OWED-15`) | policy/constraint/request parse, bounds and cycle; frame round-trip; a no-op policy changes nothing (the whole existing suite is the witness) | no behaviour moves; `npm test` unchanged |
+| **1 — the journal, attribution, and the call** | `module-broker.ts` (record union, ring, redaction); the three-arm envelope; per-module proxy; turn/delivery/request/log records; `channel.journal`; **`ctx.call`** through the executor's one door, with `call-undeclared`/`call-foreign`/`call-not-retryable` | L2 §10–§12; L3 §11–§13; `app-shell`'s member methods; `module-system`'s ctx row (**six keys**) | records' ids and order; ring retention; redaction; attribution; **a client half asks its own main half and reads the answer**; a foreign call is refused | **`D-1` is closed for the replica's client→main reads**, and a driver can answer *what happened this turn* |
+| **2 — timeout, retries, interval** | the realm broker's async settlement; attempt records; `retryable`-gated call retries; `settledLate`; abort on deactivate; injectable `now`/`wait` | L3 §14; `S-29` | fake-clock arms; sync-throw retried; a non-retryable call refused; a timeout does not preempt sync and a late settlement says so | no timing row flakes |
 | **3 — constraints** | the global graph: barriers and transforms; `after`/`transform`; `onMissing`/`onFailure`; `blocked`/`skipped`; cross-module edges under `requires`; the census rows; the `D-320` re-grain | L2 §4; L3 §7; L1 `S-30`; `D-320` amended by a new row | a,b,c→d; missing; failed; B inserts e into A's chain and transforms d's data; an unrequired edge refused; a global cycle refused; order | the constraint graph is real and visible, not a convention |
-| **4 — adoption and the agent's read** | the e2e driver's `observe` use; `provident.broker.journal` in the `module` group (a gate row and `ALL_TOOLS` widening); docs, ledger, handover, the demo bundle if its inputs move | L2/L3 final revs; `mcp-surface`; L1 `S-31` | the battery's request/log trace; boundary; the four legs | the feature is read by an agent, not only by its author |
+| **4 — adoption and the agent's read** | the replica's client→main read in the e2e battery; the e2e driver's `observe` use; `provident.broker.journal` in the `module` group (a gate row and `ALL_TOOLS` widening); docs, ledger, handover, the demo bundle if its inputs move | L2/L3 final revs; `mcp-surface`; L1 `S-31` | the battery's request/log trace; boundary; the four legs | the feature is read by an agent, not only by its author |
 
 **Each stage is committed green on a clean tree** (`D-341`): the four legs when `src/**` moves, the boundary battery
 when a block is touched. **Any new `src/**` file joins `tests/gesture-session.test.ts`'s sibling list** in the same
@@ -263,8 +314,10 @@ edit, or the suite reds by design.
 
 ## 7. What the broker does not do
 
-- **It does not open `D-1`.** A client half still cannot ask its own main half: the journal tracks the channel's own
-  store requests, not a module request door. `D-2` and `D-3` are untouched.
+- **`D-1` is closed by the broker (`D-367`), and that is the headline.** A client half asks its own main half through
+  `ctx.call`, declared in `requests`, answered by the executor's one door. It does **not** reach another module
+  (`call-foreign`), it does **not** write (the main store still refuses every verb), and it does **not** cancel a
+  handler on timeout. `D-2` and `D-3` are untouched.
 - **It does not open `D-14`'s call API.** There is no `ctx.modules`, no `ctx.forward`, no bubbling, no module
   subscribing to another's events. **The constraint graph is the one declared, host-owned coordination route**
   (`D-366`): the edge names a handle, the host owns it, the declarer must `requires` the owner, and the census shows
@@ -285,6 +338,11 @@ edit, or the suite reds by design.
   feature and is refused here, because it would make a turn's delivery depend on a future turn. **A cross-module
   transform is a data grant**: A's entry data reaches B's code, and only the census and the operator's admission
   make that visible, so the census row is part of the security posture, not a report.
+- **A timeout is not a cancellation** on the call route: the handler may still reach a declared service after the
+  caller stopped waiting, which is why `settledLate` is a record and why `retryable` is a declaration.
+- **`requests` is a deliberate widening of the page's reach**: a tool becomes page-callable only when it is named
+  there, never by default, and the census shows it. A tool that reaches `ctx.service` is not `retryable` unless its
+  author says so.
 - **The ring can hide a record** (bounded by design). Every reader states the bound; a test that needs a record sets
   the budget.
 
@@ -298,6 +356,11 @@ edit, or the suite reds by design.
 | a **cross-module constraint without `requires`** | it would let any module inject a step into any other; the `requires` gate and the census are what make the edge lawful (`D-366`) |
 | a **`dependsOn` array inside `DeliveryPolicy`** | one dependency is one fact; each is its own constraint row, so an edge can be owned, named, switched and withdrawn on its own (`D-366`) |
 | a **synthesized main-half turn for a transformer** | the main half's run is the store's (`D-311`); a transform step is client-side only |
+| a **second IPC route** for calls | one envelope, one handler, one direction; `provident:channel:request` already crosses (`D-367`) |
+| a **`reach` flag on `tools`** instead of a `requests` list | a tool's agent reach must not silently become the page's reach; the explicit list is the allow-list (`C-17`'s pattern) |
+| **retrying calls by default** | a handler may reach a service; retry is a declaration (`retryable`), not a guess |
+| a **second invocation door** beside `modules/index.ts`'s `invoke` | the executor's door already answers by value and refuses by name; the broker routes to it |
+| a **cross-module call** | that is `D-14`; `call-foreign` is the gate |
 | **async delivery for every entry** | the paint and the ordering would become nondeterministic for every module to serve a few |
 | **retrying `write`/`delete`** | the second attempt cannot know the first landed (`D-311`'s turn) |
 | a **global current span** for client logs across `await` | no `AsyncLocalStorage` in the renderer; the span rides the event instead |
@@ -313,8 +376,14 @@ edit, or the suite reds by design.
    into that chain and modifies the data the target receives. `D-14`'s unrestricted call API stays closed; the
    constraint graph is the declared, host-owned route, and the census names every edge.
 
+3. **The request form is a broker event (`D-367`).** `D-1`'s client→main route is `ctx.call` over the broker's
+   realm→main envelope: declared in `capabilities.requests`, scoped to the caller's own module, answered by the
+   executor's one door, retryable only when declared, bounded by a timeout that is a bound and not a cancellation,
+   and unable to write. **The broker now propagates across both sides of the channel**: deliveries main→realm,
+   calls realm→main, one journal and one span.
+
 Everything else in §3/§4 is a technical cell this plan decides, and `D-365`/`D-366` record it as such.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-366","why":"D-366 rules policy-vs-constraint and opens cross-module constraints under requires; the plan is amended - policy grammar, journal, request attribution, timeouts/retries, barriers, the five stages, and the two rulings owed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-367","why":"D-367 folds the client-main request form into the broker: capabilities.requests, ctx.call, the three-arm envelope and the both-sides journal - policy grammar, journal, request attribution, timeouts/retries, barriers, the five stages, and the two rulings owed"}]}
 ```
