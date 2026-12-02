@@ -1,6 +1,6 @@
 # FR-07 — module-pane completeness (resize, placement, focus): the plan (`D-378`)
 
-**Status:** PLAN, adopted at `D-378` and **amended at `D-379`**: the pane template owns the chrome, and the module controls only the title and the inner contents (and whether to create panes). **Nothing is implemented.** The three arms are the replica's `D-7` residuals, and FR-07
+**Status:** PLAN, adopted at `D-378`, **amended at `D-379`** (the template owns the chrome) and **at `D-380`** (a post-boot pane's declaration has no second instant; **Stage A0** is added). **Nothing is implemented.** The three arms are the replica's `D-7` residuals, and FR-07
 (`Provident-Demo/foundation-requests/FR-07-pane-completeness.md`, P1) is the requirement that carries them. **The first step
 of a capability unit is its design**; the stages below are each green on their own commit.
 
@@ -34,11 +34,12 @@ and keep `nodeIdForPane`'s stated `null` for a pane with no node. The desired se
 an unresolved pane is still skipped (`D-174`). **No record, family or API moves**: this is the one loop's grain, exactly
 FR-07 item 2.
 
-**The test route is the real cost**: `AL-17` drives the foundation pane's drop dispatch on the app-layout page, and the
-channel's `module.install` lives in the MCP harness. **Stage A's row needs ONE boot that both installs a pane module over
-MCP and reads the rendered page** — or a page-level install route (none is lawful: the bridge's `module` member is the
-MCP's). The plan names this as a small harness extension (`tests/e2e/harness/live-boot.ts` gains the page handle the
-app-layout harness uses), not a product change.
+**The test route, corrected at `D-380`**: the page is **not** a page handle — it is the MCP read
+`provident.get_rendered_html`, which the app-layout harness already takes, and `module.install` is the same MCP client. The
+real cost is the **gate seed**: the app-layout battery deliberately seeds `['read','dispatch','graph','data']` (no `module`,
+no `code`), and `module.install` is two-gated. The row therefore needs a sixth app-layout group with the six-group seed (the
+battery's own economy row moves `5 → 6` boots) **or** its own file. **And a post-boot install is blocked by `D-380`**:
+the pane declaration set is boot-composed, so the pane's census/record never stands; Stage A's row waits on **Stage A0**.
 
 ### 3b. Resize — the strip is part of the TEMPLATE, per composed pane (`D-379`)
 
@@ -79,7 +80,8 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 
 | Stage | What lands | The battery | Exit |
 |---|---|---|---|
-| **A — placement** | the composed-set loop; the harness's page handle for a module-pane row | `AL-17b` (install a pane module; dispatch its drop; the record's zone/index moves and the node re-parents; withdraw restores) plus `AL-17` unmoved | D-7's placement arm closes for module panes |
+| **A0 — the pane declaration's second instant** (`D-380`) | the renderer's `paneDeclarations`/registry's `declaredPaneIds` recompose from the LIVE census rows on an install, so `composePaneCensus` sees a post-boot pane and the view record's `paneIds` thunk admits its record (`panes-must-stand` no longer refuses it) | `M-18` extended: a post-boot declaration composes; the record's mint/read stands | a post-boot pane is a pane |
+| **A — placement** | the composed-set loop; `AL-17b` (the module boot's six-group seed) | `AL-17b` (install a pane module; dispatch its drop; the record's zone/index moves and the node re-parents; withdraw restores) plus `AL-17` unmoved | D-7's placement arm closes for module panes |
 | **B — resize** | the template's strip for EVERY composed pane (no `resizable`); the composed addressing; attach/recompose/withdraw | `AL-18` (a module pane's strip writes `width`/`height` through the record; a foundation pane's strip is unmoved; withdraw removes it) | FR-07 item 1 |
 | **C — focus** | the template's `is-focused` for every pane (no `focusable`), one focused pane, the clear | `AL-19` (focus/blur, one at a time, withdraw clears) | FR-07 item 3 |
 | **D — the docs** | the census rows (`resizable`/`focusable` in `module.list`), the L2/L3 pages, the L1 step, the ledger | the existing batteries | FR-07 closed |
@@ -95,5 +97,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-379","why":"the FR-07 plan is amended: the pane template owns the chrome; no resizable/focusable; the module controls title/body and whether to create"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-380","why":"the plan is amended: the post-boot pane declaration has no second instant; Stage A0 is added and the test route corrected"}]}
 ```

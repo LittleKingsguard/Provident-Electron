@@ -7371,6 +7371,35 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **THE PLAN IS AMENDED, NOT REOPENED.** `strata/records/modularity-fr07-pane-completeness-plan.md` §1/§2/§3b/§3c/§4 now carry the template's rule. **Stage A (the composed-set placement loop) is unchanged**; **Stage B is the template's strip for every composed pane** (no flag, the derived `resize-<paneId>`, the composed addressing, `attachHandle` at boot/recomposition, `withdraw`); **Stage C is the template's focus state for every pane** (no flag, one focused pane in renderer state, no family); **Stage D carries the declaration narrowing and the census/docs**. **Nothing is implemented.**
 
+## D-380 — STAGE A FOUND THE PANE DECLARATION'S MISSING SECOND INSTANT: A POST-BOOT PANE HAS NO CENSUS AND NO RECORD
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the Stage A attempt under the user's *"Proceed"* (`D-378`/`D-379`), measured, not inferred.
+
+**THE FINDING, MEASURED.** A module installed **after boot** with `capabilities.panes` gets no pane: the renderer's
+`paneDeclarations` is a **boot const** read from `censusRows` (`renderer.ts:2372`), `composePaneCensus` is called with that
+const at install, and the registry's `declaredPaneIds` — which the view record's `paneIds` thunk reads (`renderer.ts:2450`)
+— is the boot composition. So the module's `ctx.graph` forest enters the tree (the contribution is merged), but **no census
+entry and no pane record stand**. The view record's `panes-must-stand` constraint then refuses the record with
+**"a pane id this record does not declare"**: the attempted `AL-17b` (a post-boot `module.install`, a dispatch at the
+module's action, a write at `['panes','pane-module']`) answered `ConstraintPassRefused`, and the read answered `absent`.
+
+**THE CLASS IS NAMED.** This is the **second-instant class** the unit already tracks: `D-6`'s post-boot templates
+(`templateDeclarations` composed once) and `D-11`'s boot-composed roster are the same shape. **A pane declaration is boot
+data today; it must become a live reading** — the install's census row is already in the store and `moduleClient.fill()`
+already answers the live rows; `reconcileModuleCensus` reads them for the **withdrawal** half and has no add half.
+
+**THE PLAN IS AMENDED WITH STAGE A0, AND NO CODE LANDS FROM THIS ATTEMPT.** The loop fix (`DECLARED_PANE_IDS ∪
+composedPanes.keys()`) and `AL-17b` were drafted and **reverted**: the loop is correct, but without A0 the row cannot be
+green, and a code change with no reading is not a landing. **A0** recomposes the renderer's pane declarations and the
+registry's declared pane ids from the **live** census rows on an install (the add half of `reconcileModuleCensus`), so
+`composePaneCensus` composes the pane and the view record's `paneIds` thunk admits its record. **Stage A then lands the loop
+and `AL-17b`.** The test route is corrected too: the page is the MCP `get_rendered_html`, not a page handle; the cost is the
+app-layout's **six-group seed** (a sixth boot, its economy row `5 → 6`) or a new file. **`D-378`'s "harness page handle" was
+wrong and is corrected.**
+
+**NOTHING ELSE MOVED.** The tree is at the `D-379` commit; the boundary is green; the suite is unchanged at
+**3,286 passed / 2 skipped of 3,288 over 204 files**; **source 88**. The FR-07 plan's Stage A0 is the next act.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-379","why":"D-379 rules the pane template owns the chrome; resizable/focusable withdrawn; the module controls only title, contents and whether to create a pane"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-380","why":"D-380 records the post-boot pane declaration's missing second instant; Stage A0 is added; the loop fix and AL-17b are reverted, not landed"}]}
 ```
