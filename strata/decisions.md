@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-367","why":"D-367 folds the client-main request form into the broker: capabilities.requests, ctx.call, the three-arm realm-to-main envelope, retryable-gated retries and the both-sides constraint graph"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-368","why":"D-368 makes the broker subscription-routed and kind-blind: any event with a subscriber on the far side crosses; correlation by replyTo; one journal record; C-15/ASM-CH-4 re-grained"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7215,3 +7215,19 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE BROKER NOW PROPAGATES ACROSS BOTH DIRECTIONS.** Deliveries main→realm; calls realm→main; reports realm→main. **The constraint graph spans both sides too**: an `after` edge may name a call handle (`module:<owner>.<tool>`), resolved when the call settled `answered`, so a listener can wait for the main half's answer; the declarer must `requires` the owner, and the census names the edge — exactly as for a listener's handle (`D-366`). **The asymmetry is deliberate and stated**: constraints may cross modules under `requires`, calls may not (`call-foreign`), because a call would be `D-14`'s unrestricted door while a constraint is a declared, host-owned edge.
 
 **WHAT MOVES IN THE PLAN.** §1, §3b–§3e, §3g, §3h (new), §4c, §4f, §5, §6, §7, §8, §9 and §10 of `strata/records/modularity-channel-broker-plan.md` are amended; Stage 1 becomes *journal + attribution + the call*; Stage 2 gates retries on `retryable`; Stage 3 admits call prerequisites. **Nothing is implemented**: no `src/**` byte moves, and `npm test` is unchanged.
+
+## D-368 — THE BROKER IS SUBSCRIPTION-ROUTED AND KIND-BLIND: ANY EVENT WITH A SUBSCRIBER ON THE FAR SIDE CROSSES
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"The broker propagates any event that has subscribers on the other end of the channel, kind is irrelevant."*
+
+**THE RULE.** The broker is **a registry of subscriptions, not a catalogue of kinds**. For every event: deliver to the matching subscriptions **on its own side**, and forward it **iff the peer registry holds a matching subscription**; an event with no subscriber anywhere is journaled `unrouted`, never silently dropped. **Nothing branches on a kind**: the routing key is the event's `name`, the correlation is `replyTo`, and a `span` joins the call, its answer and every record. **Forward once per side, never back to a side already in `path`** (the loop guard), **per `(origin, name)` FIFO**, with a bounded queue whose overflow is `dropped`. **The propagation rule is transport-level; authorization is admission's** and is not supplied by it.
+
+**WHAT IT SUPERSEDES, NAMED.** `D-367`'s **three-arm `ChannelRequest`/`ChannelAnswer` envelope is retired as a plan cell** (the ruling stands: the call is a declared broker event, own-module, `retryable`-gated, bounded, no write) — an answer is an event carrying `replyTo`, and the store act and the call are the same shape. **`C-15`'s *"two kinds and no third"* and `ASM-CH-4` are re-grained to *"one event shape and open names"***; the registration is a name (`provident.registration`), not a kind; the turn is one event (`provident.turn`), so `D-320`'s batch atomicity is preserved; **`C-2`'s five arms are untouched** and stay the delivery payload's vocabulary — what the main half answered — not event kinds. The two internal IPC names become `provident:channel:event` and `provident:channel:journal`.
+
+**AUTHORIZATION IS SEPARATE, AND IT KEEPS `D-14` CLOSED.** Names are namespaced: the foundation owns `provident.*`, a module owns `module:<own>.<tool>` and `module:<own>#<handle>`. **A module may subscribe only inside its own namespace** (`subscription-foreign` otherwise) and may call only its own declared tools (`call-foreign`/`call-undeclared`). **Cross-module flow exists only as a constraint under `requires`** (`D-366`) — the declared, host-owned edge the census names. The asymmetry stands: constraints cross under `requires`; calls and subscriptions do not.
+
+**THE JOURNAL IS ONE RECORD, FILTERED BY NAME.** `BrokerRecord{seq, at, name, span, from, subscriber?, outcome, attempt?, durationMs?, blockedBy?, data?}` with `outcome` gaining `unrouted`/`dropped`/`settledLate`/`threw`; `turn`/`request`/`log`/`delivery` are **filters**, not schema branches. The ring stays bounded by the one `maxJournalLength` budget, and `data` is a bounded portable projection.
+
+**THE COUNTS.** Bridge **12**; `channel` **4** methods (`send`, `onEvent`, `journal`, `observe`); internal IPC names **2** (`event`, `journal`); **closed kinds 2 → 0**; delivery payload arms **5 → 5**; transport **2 + 2**, symmetric; `ClientHalfCtx` **5 → 6**; `ModuleCapabilities` **7 → 9**; new files **3**; source count **84 → 87**. **The stages are re-laid**: 0 grammar; 1 the bus + journal + the `C-15`/`ASM-CH-4` re-grain; 2 the call (`D-1` closes); 3 the policy; 4 the constraints; 5 adoption and the agent's read.
+
+**NOTHING IS IMPLEMENTED.** No `src/**` byte moves here; the plan at `strata/records/modularity-channel-broker-plan.md` is rewritten to this model, and `npm test` is unchanged.
