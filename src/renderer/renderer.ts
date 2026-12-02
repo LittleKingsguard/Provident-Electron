@@ -4703,7 +4703,11 @@ function paneSequenceAgreesOf (desired: readonly string[], current: readonly str
  *  per ZONE TRANSITION (`D-263`'s measurement, kept). */
 function driveZoneArrangement (runtime: TabsPageRuntime, panes: readonly ViewPaneGeometry[]): number {
   const elements = new Map<string, unknown>()
-  for (const paneId of DECLARED_PANE_IDS) {
+  // **THE LOOP'S SET IS THE COMPOSED SET** (`D-381`; FR-07 item 2, `D-379`'s template): the foundation's declared ids AND
+  // every module pane the census composed. `nodeIdForPane`'s stated `null` and the `elements.has` filter below keep an
+  // unresolved pane out of the desired sequence (`D-174`). The boot module panes (`pane-menus`, the demo's) are in
+  // `composedPanes` from the census; a post-boot pane's second instant is `D-380`/`D-382`'s, not this loop's.
+  for (const paneId of new Set<string>([...DECLARED_PANE_IDS, ...composedPanes.keys()])) {
     const nodeId = nodeIdForPane(paneId)
     if (nodeId === null) continue
     let element: unknown = null

@@ -3743,6 +3743,28 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         'remembered the old zone\'s axis would keep the old fill and the old scroll while the figure landed on the wrong ' +
         'axis — the failure §5 exists to exclude.',
     ).toEqual({ fill: true, figure: true, scroll: true })
+    // ── **THE RE-PARENT, WHICH THE PAINT ABOVE CANNOT SEE** (`D-381`, FR-07 item 2) ────────────────────────────────
+    // `pane-menus` IS A MODULE PANE (`S-26`): the menus module declares it, so the foundation's `DECLARED_PANE_IDS` does
+    // not name it, and an arrangement loop that walks only that list leaves its NODE under the old zone while the record
+    // and the paint move — the failure `D-364` narrowed and this arm exists for. The zone's own segment in the rendered
+    // HTML is the only reading that separates the two.
+    const zoneSegment = (html: string, zone: string): string => {
+      const start = html.indexOf(`id="${zone}"`)
+      if (start === -1) return ''
+      const next = ['top', 'left', 'right', 'bottom']
+        .map((id) => html.indexOf(`id="${id}"`))
+        .filter((at) => at > start)
+        .sort((leftAt, rightAt) => leftAt - rightAt)[0]
+      return html.slice(start, next ?? html.length)
+    }
+    const placed = await surfaceWithin(booted.client, (html) => zoneSegment(html, destination).includes(`id="${PANE_MENUS}"`))
+    expect(
+      zoneSegment(placed.html, destination),
+      `AL-17 — **THE MODULE PANE'S NODE MUST BE RE-PARENTED INTO \`${destination}\`** (polls ${String(placed.polls)}): ` +
+        `\`${PANE_MENUS}\` is a module pane, and the record's zone and the paint's fill/figure/scroll followed while its ` +
+        'node still stands in the zone it left — the arrangement loop walked only the foundation\'s declared ids, not the ' +
+        'composed set.',
+    ).toContain(`id="${PANE_MENUS}"`)
   }, ROW_MS)
 
   it('AL-14 — the collapse act, and its survival: a dispatch at the pane\'s collapse control writes the record, the markup carries it, and a relocation leaves it standing', async () => {

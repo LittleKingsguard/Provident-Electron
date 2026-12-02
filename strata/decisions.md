@@ -7400,6 +7400,18 @@ wrong and is corrected.**
 **NOTHING ELSE MOVED.** The tree is at the `D-379` commit; the boundary is green; the suite is unchanged at
 **3,286 passed / 2 skipped of 3,288 over 204 files**; **source 88**. The FR-07 plan's Stage A0 is the next act.
 
+## D-381 — STAGE A LANDS: THE ARRANGEMENT'S LOOP IS THE COMPOSED SET, AND A BOOT MODULE PANE'S NODE RE-PARENTS
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-380`'s finding.
+
+**THE CHANGE, ONE LOOP.** `driveZoneArrangement`'s element map is built from `DECLARED_PANE_IDS ∪ composedPanes.keys()` — the foundation's declared ids AND every module pane the census composed. `nodeIdForPane`'s stated `null` and the `elements.has` filter are unchanged (`D-174`), so an unresolved pane is skipped, never guessed. **No record, family, declaration or API moves.**
+
+**THE PROOF IS A BOOT MODULE PANE, NOT A POST-BOOT INSTALL.** `pane-menus` is the MENUS MODULE's pane (`S-26`: it left `DECLARED_PANE_IDS`), so the foundation's list does not name it and the old loop never placed it. **`AL-17` gains the re-parent arm**: after the drop's record write, `pane-menus`' own node must stand inside the destination zone's segment of the rendered HTML — the paint's `fill`/`figure`/`scroll` arms cannot see the difference. **THE CONTROL IS MEASURED**: with the old loop the arm reds (`the node still stands in the zone it left`); with the composed loop it greens. No sixth boot, no new row, and the app-layout economy is unmoved at five boots.
+
+**THE POST-BOOT PANE IS A DIFFERENT INSTANT, AND `D-380` STILL STANDS.** A `module.install` pane's declaration set is boot-composed; `composePaneCensus` and the view record's pane set do not know it, and the attempted post-boot `AL-17b` measured `ConstraintPassRefused`/`absent` even after the live recomposition. **Stage A0/A0b (the post-boot second instant) remains open and is not a prerequisite of Stage A**: the replica's modules are boot-seeded, and a boot module pane is exactly what this stage proves. The post-boot attempt's code was reverted; this stage's is the loop and the arm only.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,286 passed / 2 skipped of 3,288 over 204 files** (the arm lives inside `AL-17`; no new row or file), `typecheck`/`typecheck:tests`/`build` **0**, boundary **10/10**, demo `CURRENT`, source **88**. `docs/L3/renderer-wiring/design-pane-relocation.md` rev 3. **Next: the template's strip (Stage B), the post-boot A0/A0b, and the focus arm.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-380","why":"D-380 records the post-boot pane declaration's missing second instant; Stage A0 is added; the loop fix and AL-17b are reverted, not landed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-381","why":"D-381 records Stage A landed: the arranged loop is the composed set, proven by a boot module pane's re-parent arm and its control"}]}
 ```

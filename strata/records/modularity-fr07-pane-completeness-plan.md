@@ -1,6 +1,6 @@
 # FR-07 — module-pane completeness (resize, placement, focus): the plan (`D-378`)
 
-**Status:** PLAN, adopted at `D-378`, **amended at `D-379`** (the template owns the chrome) and **at `D-380`** (a post-boot pane's declaration has no second instant; **Stage A0** is added). **Nothing is implemented.** The three arms are the replica's `D-7` residuals, and FR-07
+**Status:** PLAN, adopted at `D-378`, amended at `D-379`/`D-380`, and **Stage A is LANDED at `D-381`** (the composed-set loop + `AL-17`'s re-parent arm). Stages A0/A0b (the post-boot second instant) remain open; B/C/D follow. The three arms are the replica's `D-7` residuals, and FR-07
 (`Provident-Demo/foundation-requests/FR-07-pane-completeness.md`, P1) is the requirement that carries them. **The first step
 of a capability unit is its design**; the stages below are each green on their own commit.
 
@@ -81,7 +81,7 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 | Stage | What lands | The battery | Exit |
 |---|---|---|---|
 | **A0 — the pane declaration's second instant** (`D-380`) | the renderer's `paneDeclarations`/registry's `declaredPaneIds` recompose from the LIVE census rows on an install, so `composePaneCensus` sees a post-boot pane and the view record's `paneIds` thunk admits its record (`panes-must-stand` no longer refuses it) | `M-18` extended: a post-boot declaration composes; the record's mint/read stands | a post-boot pane is a pane |
-| **A — placement** | the composed-set loop; `AL-17b` (the module boot's six-group seed) | `AL-17b` (install a pane module; dispatch its drop; the record's zone/index moves and the node re-parents; withdraw restores) plus `AL-17` unmoved | D-7's placement arm closes for module panes |
+| **A — placement** (LANDED `D-381`) | the composed-set loop | **`AL-17`'s re-parent arm** on the BOOT module pane `pane-menus` — its control reds with the old loop and greens with the composed one; the post-boot `AL-17b` moved to A0 | D-7's placement arm closes for a boot module pane |
 | **B — resize** | the template's strip for EVERY composed pane (no `resizable`); the composed addressing; attach/recompose/withdraw | `AL-18` (a module pane's strip writes `width`/`height` through the record; a foundation pane's strip is unmoved; withdraw removes it) | FR-07 item 1 |
 | **C — focus** | the template's `is-focused` for every pane (no `focusable`), one focused pane, the clear | `AL-19` (focus/blur, one at a time, withdraw clears) | FR-07 item 3 |
 | **D — the docs** | the census rows (`resizable`/`focusable` in `module.list`), the L2/L3 pages, the L1 step, the ledger | the existing batteries | FR-07 closed |
@@ -97,5 +97,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-380","why":"the plan is amended: the post-boot pane declaration has no second instant; Stage A0 is added and the test route corrected"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-381","why":"Stage A is marked landed: the composed-set loop and AL-17's re-parent arm; A0/A0b remain for post-boot panes"}]}
 ```
