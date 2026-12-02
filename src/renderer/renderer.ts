@@ -2712,6 +2712,9 @@ export function startModuleShape(
   paneDeclarations: readonly { readonly module: string; readonly pane: PaneDeclaration }[] = [],
   templates: readonly TabTemplateDeclaration[] = [],
 ): ModuleShapeInstall {
+  // **THE HOST TEMPLATE FIRST** (`D-382` B1): the content-only panes' slots must stand before their module's `ctx.graph`
+  // contribution is composed; a legacy forest is skipped by the composer.
+  composePaneTemplates(runtime, router, paneDeclarations)
   const composed = composeModuleGraph(runtime, router)
   // **EVERY MODULE'S ACTION, NOT ONLY THE ONE JUST COMPOSED** (`AN-48`; `D-343`'s second store surfaced it): the
   // composition RE-LOADS the authored document (`D-317`), so the previous modules' node handlers are re-created with
@@ -5804,11 +5807,19 @@ export interface ComposedPane {
   readonly bodyId: string
   readonly collapseId: string
   readonly gripId: string
+  /** **THE RESIZE STRIP'S ID** (`D-382` B1): the legacy forest's `gutter-handle` node where the module authored one, the
+   *  host template's derived `resize-<paneId>` where it did not. Absent is a pane whose template carries no strip (a stage
+   *  pane's both members are its own; no zone selects an adjustable axis). */
+  readonly stripId?: string
 }
 
 /** **THE OVERLAY ITSELF** — one entry per module pane that resolved, keyed by the declared record id. It holds the five ids
  *  and NOTHING ELSE (`C-9`'s entry rule): no geometry, no zone, no figure. */
 const composedPanes = new Map<string, ComposedPane>()
+/** **WHICH PANES THE HOST COMPOSED A TEMPLATE FOR** (`D-382` B1): `composePaneTemplates`'s act, and the census's operand.
+ *  A content-only declaration is composed only where the host's chrome already stands; a forest with no container and no
+ *  template is still `no-container` (`M-18(iii)`), so the arm cannot invent chrome the host did not compose. */
+const hostTemplates = new Set<string>()
 /** The element each grip's drag was captured on, so the composition's re-run never attaches a second one (`S-18` §3) —
  *  **AND SO A RE-LOADED DOCUMENT OWES ITS OWN CAPTURE**: `Runtime.contribute` re-loads the authored page (`D-317`), which
  *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
@@ -5821,6 +5832,7 @@ export function forgetComposedPane(paneId: string): void {
   const entry = composedPanes.get(paneId)
   if (entry === undefined) return
   composedPanes.delete(paneId)
+  hostTemplates.delete(paneId)
   capturedGrips.delete(entry.gripId)
 }
 
@@ -5880,6 +5892,93 @@ function descendantWithClass(
   return null
 }
 
+/** **THE HOST'S PANE TEMPLATE** (`D-382` B1): container, head row (drag grip, collapse control, title slot), body slot and
+ *  resize strip, composed with DERIVED ids — `pane-<id>`, `move-<id>`, `collapse-<id>`, `title-slot-<id>`, `body-slot-<id>`,
+ *  `resize-<id>`. **IT IS COMPOSED BEFORE THE MODULE'S CONTENT**, so a content-only module's `ctx.graph` can parent its head
+ *  and body under the slots. **A LEGACY FOREST IS SKIPPED**: a module that still authors its own container/chrome stays the
+ *  census's legacy arm (B3 migrates those). **A STAGE PANE HAS NO STRIP** (`C-9`'s absence: both members are its own; no zone
+ *  selects an adjustable axis). Idempotent: a template already in the graph is not composed again. */
+export function composePaneTemplates(
+  runtime: Runtime,
+  router: CapabilityRouter,
+  declarations: readonly { readonly module: string; readonly pane: PaneDeclaration }[],
+): readonly string[] {
+  const added: string[] = []
+  const live = new Set<string>()
+  for (const node of runtime.listTargets().nodes) {
+    if (node.cssId !== undefined) live.add(node.cssId)
+    if (node.propsId !== undefined) live.add(node.propsId)
+  }
+  for (const { module, pane } of declarations) {
+    // **A ZONE IS THE TEMPLATE'S PLACEMENT** (`C-6`): the zone node is where the module's own forest goes, so the host's
+    // chrome goes there too. **A ZONE-LESS DECLARATION KEEPS ITS FOREST**: the stage pane's parent is the module's chosen
+    // container (`demo-contents` for `pane-a`) and no declaration names it; naming it is Stage D's, and the legacy arm
+    // already composes that pane.
+    if (pane.zone === undefined) continue
+    const templateId = `pane-${pane.paneId}`
+    if (live.has(templateId)) {
+      hostTemplates.add(pane.paneId)
+      continue
+    }
+    const records = router.contributions().filter((entry) => entry.module === module)
+    if (records.length === 0) continue
+    // The legacy forest's own container is the module's chrome: the template is the content-only shape's.
+    let legacy = false
+    for (const record of records) {
+      walkContribution(record.contribution.nodes as readonly Readonly<Record<string, unknown>>[], (node) => {
+        if (paneOfNode(node) === pane.paneId) legacy = true
+      })
+    }
+    if (legacy) continue
+    const vertical = pane.zone === 'top' || pane.zone === 'bottom'
+    const handleStyle = vertical ? { cursor: 'col-resize', width: '14px' } : { cursor: 'row-resize', height: '14px' }
+    const drops = ['top', 'bottom', 'left', 'right'].map((zone) => ({
+      type: 'div',
+      css: { id: `move-${pane.paneId}-${zone}` },
+      props: { id: `move-${pane.paneId}-${zone}`, pane: pane.paneId, zone },
+    }))
+    const nodes = [{
+      type: 'div',
+      css: { id: templateId },
+      props: { id: templateId, pane: pane.paneId, zone: pane.zone },
+      // **THE PANE'S HALF OF THE ZONE BINDING**, authored by the host now (`D-265`): the nearest zone's form class reaches
+      // the template's own `css.classes`, so the host's chrome follows the position the engine resolved.
+      component: { reference: 'zone-format', target: 'css.classes' },
+      children: [
+        {
+          type: 'div',
+          css: { id: `pane-head-${pane.paneId}`, classes: ['pane-head'] },
+          props: { id: `pane-head-${pane.paneId}` },
+          children: [
+            {
+              type: 'div',
+              css: { id: `move-${pane.paneId}`, classes: ['pane-grab'] },
+              props: { id: `move-${pane.paneId}`, tabindex: '0' },
+              // THE GLYPH IS THE CHROME'S (`D-257` authored it on the grip); the pane's NAME is the module's, in the slot.
+              content: '⠿',
+              children: drops,
+            },
+            { type: 'div', css: { id: `collapse-${pane.paneId}`, classes: ['pane-collapse'] }, props: { id: `collapse-${pane.paneId}`, tabindex: '0', pane: pane.paneId } },
+            { type: 'div', css: { id: `title-slot-${pane.paneId}` }, props: { id: `title-slot-${pane.paneId}` } },
+          ],
+        },
+        { type: 'div', css: { id: `body-slot-${pane.paneId}`, classes: ['pane-body'] }, props: { id: `body-slot-${pane.paneId}` } },
+        {
+          type: 'div',
+          css: { id: `resize-${pane.paneId}`, classes: ['gutter-handle'], style: handleStyle },
+          props: { id: `resize-${pane.paneId}`, axis: `resize-${pane.paneId}` },
+        },
+      ],
+    }]
+    const answer = runtime.contribute([{ parent: pane.zone, nodes }])
+    if (answer.added.length > 0) {
+      hostTemplates.add(pane.paneId)
+      added.push(pane.paneId)
+    }
+  }
+  return added
+}
+
 /** **THE COMPOSITION'S ONE TURN** (`S-18` §3, `ASM-CC-1`…`ASM-CC-5`): resolve each declared pane against ITS OWN module's
  *  contributed forest, write the overlay, and answer what it added and what it refused BY NAME. A refusal is a value
  *  (`D-105`) and the caller names it; nothing here throws inside a contribution's turn (`C-6`). */
@@ -5891,30 +5990,56 @@ export function composePaneCensus(
   const refused: { paneId: string; reason: 'no-head' | 'no-container' | 'no-body' | 'no-collapse' | 'no-grip' }[] = []
   for (const { module, pane } of declarations) {
     if (composedPanes.has(pane.paneId)) continue
-    const record = router.contributions().find((entry) => entry.module === module)
-    if (record === undefined) {
+    // **A MODULE MAY CONTRIBUTE ITS PANE IN MORE THAN ONE FOREST** (`D-382` B1): a content-only module parents its head and
+    // body under the host template's two slots, and `ctx.graph` called twice is two records. The census reads ALL of the
+    // module's records; the legacy arm's single forest is the one-record case.
+    const records = router.contributions().filter((entry) => entry.module === module)
+    if (records.length === 0) {
       refused.push({ paneId: pane.paneId, reason: 'no-container' })
       continue
     }
-    const roots = record.contribution.nodes as readonly Readonly<Record<string, unknown>>[]
     let head: Readonly<Record<string, unknown>> | null = null
     let headPath: readonly Readonly<Record<string, unknown>>[] = []
     let bodyFound = false
-    walkContribution(roots, (node, path) => {
-      const id = authoredIdOf(node)
-      if (id === pane.head && head === null) {
-        head = node
-        headPath = path
-      }
-      if (id === pane.body) bodyFound = true
-    })
+    for (const record of records) {
+      walkContribution(record.contribution.nodes as readonly Readonly<Record<string, unknown>>[], (node, path) => {
+        const id = authoredIdOf(node)
+        if (id === pane.head && head === null) {
+          head = node
+          headPath = path
+        }
+        if (id === pane.body) bodyFound = true
+      })
+    }
     if (head === null) {
       refused.push({ paneId: pane.paneId, reason: 'no-head' })
       continue
     }
     const container = [...headPath].reverse().find((node) => paneOfNode(node) === pane.paneId)
     if (container === undefined) {
-      refused.push({ paneId: pane.paneId, reason: 'no-container' })
+      // **THE HOST TEMPLATE'S ARM** (`D-382` B1): a module that supplies only its head/body CONTENT has no container in its
+      // forest; `composePaneTemplates` has composed the host's chrome under the derived ids, so the census answers them.
+      // **NO TEMPLATE, NO PANE**: the arm reads the host's act, never the absence of a container, so `M-18(iii)`'s orphan
+      // forest is still `no-container`. The legacy arm below is the migration's.
+      if (!hostTemplates.has(pane.paneId)) {
+        refused.push({ paneId: pane.paneId, reason: 'no-container' })
+        continue
+      }
+      if (!bodyFound) {
+        refused.push({ paneId: pane.paneId, reason: 'no-body' })
+        continue
+      }
+      const id = pane.paneId
+      composedPanes.set(id, {
+        paneId: id,
+        nodeId: `pane-${id}`,
+        headId: `pane-head-${id}`,
+        bodyId: `body-slot-${id}`,
+        collapseId: `collapse-${id}`,
+        gripId: `move-${id}`,
+        ...(pane.zone === undefined ? {} : { stripId: `resize-${id}` }),
+      })
+      added.push(id)
       continue
     }
     if (!bodyFound) {
@@ -5938,6 +6063,8 @@ export function composePaneCensus(
       refused.push({ paneId: pane.paneId, reason: 'no-container' })
       continue
     }
+    const strip = descendantWithClass(container, 'gutter-handle')
+    const stripId = strip === null ? undefined : authoredIdOf(strip)
     composedPanes.set(pane.paneId, {
       paneId: pane.paneId,
       nodeId,
@@ -5945,6 +6072,7 @@ export function composePaneCensus(
       bodyId: pane.body,
       collapseId,
       gripId,
+      ...(stripId === null || stripId === undefined ? {} : { stripId }),
     })
     added.push(pane.paneId)
   }

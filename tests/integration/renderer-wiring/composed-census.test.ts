@@ -19,6 +19,7 @@ import { CapabilityRouter } from '../../../src/renderer/extensions.js'
 import {
   bodyIdForPane,
   composePaneCensus,
+  composePaneTemplates,
   composedPaneCensus,
   forgetComposedPane,
   headIdForPane,
@@ -150,4 +151,42 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(headIdForPane('pane-nobody')).toBeNull()
     expect(bodyIdForPane('pane-nobody')).toBeNull()
   })
+
+  it('M-18(v) · THE HOST TEMPLATE COMPOSES A CONTENT-ONLY PANE: the chrome is the host\'s derived ids and the module\'s head/body sit in its slots (`D-382` B1)', () => {
+    installShim()
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+    runtime.bootstrap()
+    const head = { type: 'div', css: { id: 'content-head' }, props: { id: 'content-head' } }
+    const body = { type: 'div', css: { id: 'content-body' }, props: { id: 'content-body' } }
+    const records = [
+      { module: 'content-module', contribution: { parent: 'title-slot-pane-content', nodes: [head] } },
+      { module: 'content-module', contribution: { parent: 'body-slot-pane-content', nodes: [body] } },
+    ]
+    const router = {
+      contributions: () => records,
+      actions: () => [],
+      modules: () => ['content-module'],
+    } as unknown as CapabilityRouter
+    const declaration = { paneId: 'pane-content', zone: 'top', head: 'content-head', body: 'content-body' }
+    // THE TEMPLATE FIRST — the slots must stand before the module's content is composed under them.
+    expect(composePaneTemplates(runtime, router, [{ module: 'content-module', pane: declaration }])).toEqual(['pane-content'])
+    expect(runtime.contribute(records.map((record) => record.contribution)).added.length, 'the head and the body both compose under the slots').toBe(2)
+    const census = composePaneCensus(router, [{ module: 'content-module', pane: declaration }])
+    expect(census.refused, 'a content-only pane is composed, never refused for a missing module-authored container').toEqual([])
+    expect(census.added).toEqual(['pane-content'])
+    expect(composedPaneCensus().get('pane-content')).toEqual({
+      paneId: 'pane-content',
+      nodeId: 'pane-pane-content',
+      headId: 'pane-head-pane-content',
+      bodyId: 'body-slot-pane-content',
+      collapseId: 'collapse-pane-content',
+      gripId: 'move-pane-content',
+      stripId: 'resize-pane-content',
+    })
+    const ids = runtime.listTargets().nodes.map((node) => node.cssId ?? node.propsId)
+    for (const id of ['pane-pane-content', 'pane-head-pane-content', 'body-slot-pane-content', 'collapse-pane-content', 'move-pane-content', 'resize-pane-content', 'content-head', 'content-body']) {
+      expect(ids, `the template and the content both stand: ${id}`).toContain(id)
+    }
+  })
+
 })

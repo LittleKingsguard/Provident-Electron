@@ -7424,6 +7424,20 @@ wrong and is corrected.**
 
 **NOTHING IS IMPLEMENTED BY THIS ROW; STAGE A STANDS.** `D-381`'s composed placement loop is landed and green. The old "B — resize" row is replaced because it assumed the module's authored chrome. The suite is unchanged at **3,286 / 2 / 3,288 over 204**, source **88**, boundary **10/10**.
 
+## D-383 — STAGE B1 LANDS: THE HOST COMPOSES THE PANE'S TEMPLATE, AND A MODULE'S HEAD/BODY ARE ITS CONTENT
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* on Stage B1 after `D-382`'s redesign.
+
+**THE ACT.** `composePaneTemplates(runtime, router, declarations)` composes, per ZONED declaration, the host's chrome under the zone node: `pane-<id>` (the container, carrying `props.pane` and the `zone-format` consumer `D-265` already needs), `pane-head-<id>` (the head row), `move-<id>` (the grip, with the four drop operands and the glyph), `collapse-<id>`, `title-slot-<id>`, `body-slot-<id>` (class `pane-body`) and `resize-<id>` (class `gutter-handle`, the axis's cursor and thickness). `startModuleShape` runs it BEFORE `composeModuleGraph`, so a content-only module's `ctx.graph` parents its head and body under the two slots. **The status is not a node**: `drivePaneHeads` writes `props.status` on the head row (`D-257`), so the template's head row carries it.
+
+**THE CENSUS READS THE HOST'S ACT, NOT THE ABSENCE OF A CONTAINER.** `composePaneCensus` gains a template arm: a declaration whose forest has no `props.pane` container is composed from the host's derived ids **only when `hostTemplates` holds the pane** — the set `composePaneTemplates` fills — and is still `no-container` otherwise. `M-18(iii)`'s orphan forest measures that gate. The entry gains its sixth unit, `stripId`: the module's `gutter-handle` where it authored one, `resize-<id>` where it did not. **`M-18(v)` asserts the whole entry and both slots, and the row is `M-18(v)` because `(iv)` was taken.**
+
+**A LEGACY FOREST IS SKIPPED, SO NO SHIPPED MODULE MOVES.** A module whose contribution carries the pane's `props.pane` container still composes exactly as before; the template is exercised by `M-18(v)`. **THREE LIMITS ARE NAMED**: (1) **a zone-less declaration keeps its forest** — the stage pane's parent is the module's own container (`demo-contents` for `pane-a`) and no declaration names it; the zone is the template's placement and Stage D owns the rest; (2) **the strip is the container's last child**, where the legacy sidebar pane puts it inside its body (`.pane-in-left > .pane-body > .gutter-handle`) — B3 re-grains that selector with the AL row that measures the rendered position; (3) **a withdrawn module's template is not yet withdrawn with it** — the chrome is the host's, so the inverse is B2's `detached on withdraw`.
+
+**B2 IS NOT LANDED**: the derived addresses (`move-<id>`/`resize-<id>` as `PANE_DRAG_HANDLES` entries) and the attach/detach are the next stage; the census's `stripId` and `gripId` are the identities those addresses will read.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,287 passed / 2 skipped of 3,289 over 204 files** (one new row, `M-18(v)`, in the existing file); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. `docs/L3/renderer-wiring/composed-census.md` rev 4. **Next: B2's derived addresses and the withdraw arm, then B3's migration, B4's docs, A0/A0b, and Stage C's focus.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-382","why":"D-382 applies D-379 to the composition: the host composes the pane template; Stage B is the B1-B4 template unit"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-383","why":"D-383 records Stage B1 landed: the host's pane template, the census's template arm and stripId, the legacy skip, and the three named limits"}]}
 ```

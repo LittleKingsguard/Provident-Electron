@@ -1,6 +1,6 @@
 # FR-07 — module-pane completeness (resize, placement, focus): the plan (`D-378`)
 
-**Status:** PLAN, adopted at `D-378`, amended at `D-379`/`D-380`, and **Stage A is LANDED at `D-381`** (the composed-set loop + `AL-17`'s re-parent arm). Stages A0/A0b (the post-boot second instant) remain open; B/C/D follow. The three arms are the replica's `D-7` residuals, and FR-07
+**Status:** PLAN, adopted at `D-378`, amended at `D-379`/`D-380`, **Stage A LANDED at `D-381`** (the composed-set loop + `AL-17`'s re-parent arm), and **Stage B1 LANDED at `D-383`** (the host's pane template + the two content slots, proven by `M-18(v)`). Stages A0/A0b (the post-boot second instant), B2–B4, C and D remain open. The three arms are the replica's `D-7` residuals, and FR-07
 (`Provident-Demo/foundation-requests/FR-07-pane-completeness.md`, P1) is the requirement that carries them. **The first step
 of a capability unit is its design**; the stages below are each green on their own commit.
 
@@ -52,8 +52,10 @@ That is why Stage B is not "add a strip node": adding one under a module-authore
 one template and a module that can still shape the rest of it.
 
 **THE TEMPLATE, IN ONE SENTENCE:** the host composes, per declared pane, the container and the chrome with **derived ids**
-(`pane-<paneId>`, `move-<paneId>`, `resize-<paneId>`, `collapse-<paneId>`, `status-<paneId>`), and **places** the module's
-head/title and body/content into the template's two slots. The module's contribution narrows to those two pieces; the
+(`pane-<paneId>`, `pane-head-<paneId>`, `move-<paneId>`, `collapse-<paneId>`, `title-slot-<paneId>`, `body-slot-<paneId>`,
+`resize-<paneId>`), and **places** the module's head/title and body/content into the template's two slots. **THE STATUS IS
+NOT A NODE**: `drivePaneHeads` writes `props.status` ON THE HEAD ROW (`D-257`), so the template's head row is the status's
+carrier and the derived id is the head row's. The module's contribution narrows to those two pieces; the
 `PaneDeclaration`'s `head`/`body` name CONTENT, not chrome. **The authored foundation strips retire from the address table**:
 `PANE_DRAG_HANDLES` becomes a DERIVATION over the composed panes (the old `gutter-horizontal`/`menus-vertical`/
 `inspector-vertical` literals are chrome the template now owns), and `gutter-handle`'s sheet rule styles the template's
@@ -63,10 +65,21 @@ strips.
 
 | Stage | What lands | The battery |
 |---|---|---|
-| **B1 — the template** | the host composition of the chrome + the two content slots; `PaneDeclaration`'s head/body as content; the census/registry read the template, not the module's chrome | `M-18` re-grained (a pane is head/body content; the chrome is the host's) |
+| **B1 — the template** (LANDED `D-383`) | the host composition of the chrome + the two content slots; `PaneDeclaration`'s head/body as content; the census reads the host's act (`hostTemplates`) | **`M-18(v)`**: a content-only declaration composes the template, the module's head/body land in the slots, and the census answers the derived ids; `M-18(iii)` stays `no-container` |
 | **B2 — the gestures** | the derived addresses (`move-<id>`, `resize-<id>`), attached at boot and after recomposition, detached on withdraw; the record writes unchanged | `AL-17`/`AL-18` (a module pane's grip and strip) |
 | **B3 — the modules' migration** | the menus/inspector/demo forests narrow to head/body; the authored strips retire; the sheet keeps `gutter-handle` | `M-26`/`M-27`/`M-28` and the AL rows unmoved in meaning |
 | **B4 — the docs** | the L2/L3 pages, the census rows, the L1 step | the existing batteries |
+
+**B1 IS LANDED (`D-383`), AND ITS SCOPE IS MEASURED RATHER THAN ASSUMED.** `composePaneTemplates` composes the chrome under the
+zone node and `startModuleShape` runs it BEFORE `composeModuleGraph`, so a content-only module's `ctx.graph` parents its head
+and body under the two slots. **A LEGACY FOREST IS SKIPPED** — a module whose contribution carries the pane's `props.pane`
+container still composes as it did — so no shipped module is touched by B1 and the template is exercised by `M-18(v)`.
+**THREE LIMITS ARE NAMED, NOT DISCOVERED LATER**: (1) **a zone-less declaration keeps its forest** — the stage pane's parent
+is the module's own container and no declaration names it, so a zone is the template's placement and Stage D owns the rest;
+(2) **the strip is the container's last child**, where the legacy sidebar pane puts it inside its body (`.pane-in-left >
+.pane-body > .gutter-handle`) — B3 re-grains that selector with the AL row that measures the strip's rendered position;
+(3) **a withdrawn module's template is not yet withdrawn with it** — the chrome is the host's, so the inverse needs its own
+arm (B2's `detached on withdraw`, one subject over).
 
 **THE POST-BOOT ARM IS A PREREQUISITE FOR A POST-BOOT PANE** (`D-380`): the template's declaration set is boot-composed, so
 A0/A0b (the live recomposition) must land before a `module.install` pane can be templated. Boot panes (the replica's shape)
@@ -91,7 +104,7 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 |---|---|---|---|
 | **A0 — the pane declaration's second instant** (`D-380`) | the renderer's `paneDeclarations`/registry's `declaredPaneIds` recompose from the LIVE census rows on an install, so `composePaneCensus` sees a post-boot pane and the view record's `paneIds` thunk admits its record (`panes-must-stand` no longer refuses it) | `M-18` extended: a post-boot declaration composes; the record's mint/read stands | a post-boot pane is a pane |
 | **A — placement** (LANDED `D-381`) | the composed-set loop | **`AL-17`'s re-parent arm** on the BOOT module pane `pane-menus` — its control reds with the old loop and greens with the composed one; the post-boot `AL-17b` moved to A0 | D-7's placement arm closes for a boot module pane |
-| **B1–B4 — the template** (see §3b, `D-382`) | the HOST-composed chrome + content slots; the derived addresses; the modules' forests narrow; the authored strips retire | `M-18` re-grained; `AL-17`/`AL-18`; the module rows | FR-07 item 1, as the template |
+| **B1 (landed `D-383`), B2–B4 — the template** (see §3b) | the HOST-composed chrome + content slots (`B1`); the derived addresses (`B2`); the modules' forests narrow (`B3`); the docs (`B4`) | `M-18(v)`; `AL-17`/`AL-18`; the module rows | FR-07 item 1, as the template |
 | **C — focus** | the template's `is-focused` for every pane (no `focusable`), one focused pane, the clear | `AL-19` (focus/blur, one at a time, withdraw clears) | FR-07 item 3 |
 | **D — the docs** | the census rows (`resizable`/`focusable` in `module.list`), the L2/L3 pages, the L1 step, the ledger | the existing batteries | FR-07 closed |
 
@@ -106,5 +119,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-382","why":"Stage B is redesigned as the template unit: the host composes the chrome, the module supplies title/content; B1-B4"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-383","why":"B1 landed: the host's pane template and slots, its three named limits, and the status-on-the-head-row correction"}]}
 ```
