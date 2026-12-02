@@ -7350,6 +7350,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,286 passed / 2 skipped of 3,288 over 204 files** (`+5` net: `EV-1`…`EV-6` and `S6-1` add 7, the router battery `RT-1`…`RT-8` → `RT-1`…`RT-6` retires 2; `+1` file); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT`; **source files 88** (no new `src/**` file). L2 rev 13, L3 design rev 15 and signatures rev 6, the module-system signatures' two ctx rows, L1 rev 40 with `S-33` and `S-28`'s re-grained battery. **Next: FR-07's resize strip, `D-11`'s roster second instant, and the capability register.**
 
+## D-378 — FR-07'S PLAN: PLACEMENT OVER THE COMPOSED SET, A FOUNDATION-COMPOSED STRIP, AND FOCUS AS RENDERER STATE
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-377`, over the remaining register's first item (FR-07 / `D-7`).
+
+**THE PLAN IS `strata/records/modularity-fr07-pane-completeness-plan.md`.** Three arms, four stages, and **nothing implemented**: a capability unit starts with its plan (`D-354`'s precedent). **THE THREE DECISIONS THIS ROW TAKES**:
+(i) **Placement** — `driveZoneArrangement`'s element loop moves from the foundation's `DECLARED_PANE_IDS` to the **composed set** (`DECLARED_PANE_IDS ∪ composedPanes.keys()`); `nodeIdForPane`'s stated `null` and `D-174`'s skip stay, and no record/family/API moves. **The cost is the test route**: `AL-17` has the page and `module.install` has the MCP; Stage A needs one boot that both installs and reads the page, so `tests/e2e/harness/live-boot.ts` gains the page handle the app-layout harness uses. That is a harness extension, not a product change.
+(ii) **Resize** — FR-07's *"the host composes the same affordance"* plus the UI authority put the strip **in the foundation's composition**: `PaneDeclaration.resizable?` (default true for a zone pane), a **derived injective** `resize-<paneId>` node at `composePaneCensus`, `gestureAddressesOf` walking `[...PANE_DRAG_HANDLES, ...composedStrips]`, `attachHandle` at boot and after every recomposition, and `Runtime.withdraw` removing it with the pane. **The gesture writes the pane record; the clamp and one-commit rule are untouched.** A module-authored strip is rejected: the element is the graph's, and FR-07 gives the host the composition.
+(iii) **Focus** — `PaneDeclaration.focusable?` (default false), `is-focused` and a `focus`/`blur` pair, **one focused pane in renderer state and no store family**: FR-07's "the host keeps one focused pane" is presentation, and a family would make a transient durable. The re-parent's focus release is the drag's own measured reason, cleared explicitly.
+
+**THE STAGES**: A placement (`AL-17b` + `AL-17` unmoved); B resize (`AL-18`); C focus (`AL-19`); D the docs and the census rows. **Each is a renderer unit with its own commit and four legs.** **No store family, no bridge member, no MCP tool, no foundation strip id or sign moves, and the broker is untouched.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-377","why":"D-377 records Stage 6 landed: the module bus, the broadcast, the ctx keys and D-14 answered for events"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-378","why":"D-378 adopts the FR-07 plan: composed-set placement, the foundation-composed strip and focus as renderer state"}]}
 ```
