@@ -115,6 +115,26 @@ the authored chrome. **D1a is the boundary's first half and is independent of D2
 | `strata/modules.json` | `demo-envelope`'s endpoints fall by the inspector's ids and `demo-contents`' rise by them |
 | the L1/L2/L3 pages | the inspector's author is the demo module; `demo-envelope`'s census loses its pane |
 
+**THE CASCADE, MEASURED ON A FULL PASS AND THEN REVERTED** (`D-392`, this pass's second measurement). D1a was attempted in
+the working tree and the suite was run: **17 rows in 12 files red**, and they are the real cost — not the four the first
+table named. **THE CLASSES** (each row's SUBJECT, not a stale number):
+
+| Class | Rows | What each owes |
+|---|---|---|
+| the registry's "a module claims a FOUNDATION id is refused" | `M-6b(ii)`, `M-17(iii)`, `R-2` | with no foundation PANE, the refusal's fixture must move to a still-declared id (a ZONE), or the arm retires with the reason |
+| the creation repair's family and the boot's batch | `central-data/profile-file` (`D-5` too), `M-7(b)`, `ZC-5` | the fixtures assert the foundation's ONE pane is minted; the family's boot now mints the modules' |
+| the nested address under a declared root | `ANC-1`, `ANC-3`, `ANC-4` | `['panes','pane-inspector',…]` is the fixture's root; it needs a module-declared pane or a different root |
+| the replacement/composition fixtures | `M-25(i)/(ii)/(iii)` | their parent/forest fixtures stand under the inspector's node |
+| the handles' census | `PS-1` | the authored strip's entry is the demo module's now |
+| the boundary | `B-1` | the docs' declarations, at the end of the pass |
+
+**SO D1a IS NOT A FOUR-ROW RE-GRAIN; IT IS A FIXTURE SWEEP WHOSE ROWS EACH NEED THEIR SUBJECT RE-READ** — and the tree was
+reverted to green rather than left mid-sweep. **THE ATTEMPT'S CODE IS THE MAP**: the demo module's forest and declaration, the
+envelope's removal (its `top` zone's children become `[]`), `DECLARED_PANE_IDS` empty, the five tables and the handle list,
+the boot checks re-grained to "every RESOLVED node wired", the fixture merging every `ctx.graph` payload under its own parent
+(this one is REQUIRED whatever else lands — the module records two now), and the four rows above. **`theme-control` PASSED
+under the attempt** (61/61): its census counts the fixture's tree, and the inspector's nodes are counted through the module.
+
 **WHY IT IS NOT STARTED IN THE SAME PASS AS ITS MEASUREMENT.** It is one atomic ownership change: a half-moved pane is a
 duplicate author (`C-5`) or a census refusal, and the corpus's floor is a GREEN TREE at the reported commit. The measurement
 above is this pass's deliverable; D1a is the next pass's one commit, and its rows are the four here.
@@ -146,5 +166,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-392","why":"\u00a74b: D1 is split into D1a (ownership) and D1b (shape), with D1a's edit set measured site by site"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-392","why":"\u00a74b's cascade, measured on a full pass and reverted: 17 rows in 12 files, in five classes, with what each owes"}]}
 ```
