@@ -7536,6 +7536,22 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,292 passed / 2 skipped of 3,294 over 204 files** (one new `tests/e2e/**` row, never marked); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**; the app-layout battery **six boots / eighteen rows**. **Next: Stage C's focus, then Stage D.**
 
+## D-391 — STAGE C LANDS: ONE FOCUSED PANE, ONE MARK ON THE HOST'S CONTAINER, AND NO FAMILY
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-390`.
+
+**THE STATE.** `focusedPane: string | null` is ONE module-level member (`D-379` §3c: presentation, so not a store family, no bridge member, no MCP tool). `focusPane` clears the previous pane's mark BEFORE writing the new one, so two containers cannot stand marked together; `blurPane` answers only the member; `focusedPaneId()` exists for the rows. **THE MARK IS `props.is-focused` ON THE HOST'S CONTAINER**, written through the same `state-slice` arm the status paint uses and REMOVED by `undefined` rather than a `"false"` string — the sheet reads `[is-focused="true"]`, and a value that is sometimes present and sometimes `"false"` is `D-129`'s two spellings. A refused write is `console.error`ed (`D-117`).
+
+**THE PAIR.** `installPaneFocus` attaches `focusin`/`focusout` to every composed pane's container — bubbling, so focusing the grip or the collapse focuses its PANE and no `focusable` member exists — and is idempotent per ELEMENT (`capturedGrips`' pattern) because a re-loaded document owes a new pair.
+
+**THE THREE CLEARS.** One at a time (`focusPane`); the withdrawal (`forgetComposedPane` clears the member and the element record); and **the re-parent** (`driveZoneArrangement`'s landed move calls `blurPane` for the moved pane — the re-parent releases focus, the drag's measured reason). **THE `focusout` ARM IS TOTAL**: a null `relatedTarget` clears; a non-null one is `contains`' question (inside keeps, outside clears); **where `contains` is absent the move is UNMEASURABLE AND THE MARK STANDS** (`D-127`) — the layout-less shim has no `contains` and its own no-new-surface rows forbid one (measured: `tests/census`, `gutter` and `zones` red when the shim was tried), so the node realm takes that arm and the real DOM takes the branch.
+
+**`AL-19` IS NOT CLAIMABLE, AND THAT IS RECORDED RATHER THAN RE-BADGED.** No MCP route moves DOM focus: `provident.dispatch` runs a node's handler for a name, `code.*` edits the envelope, and a driver envelope tears the graph down (`AN-46`). A `tests/e2e/**` row would fire a handler itself and call it the browser's. **The substitute is the seam**: `tests/integration/renderer-wiring/pane-focus.test.ts` (`F-1`–`F-3`) fires the very listeners the wiring attached, on the graph's own elements.
+
+**THE CONTROLS ARE MEASURED.** Removing the one-at-a-time clear reds `F-1` (measured); removing the withdrawal's clear reds `F-2` (measured). **WHAT NO ROW HERE SEES**: the browser's focus order, the sheet's `[is-focused]` styling, and the `contains` INSIDE arm — the first two are the `ui`/`panes` legs' and the sheet's, the third is named.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,295 passed / 2 skipped of 3,297 over 205 files** (three new rows, one new file); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. `docs/L3/renderer-wiring/design-pane-focus.md` rev 1. **Next: Stage D's docs/census pass, where FR-07 closes.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-390","why":"D-390 records AL-17b: the sixth boot, its four arms, the paneOwners fix for a dropped pane, and the two named readings"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-391","why":"D-391 records Stage C: the one member, the container's mark, the pair, the three clears, the measured controls and the AL-19 substitution"}]}
 ```

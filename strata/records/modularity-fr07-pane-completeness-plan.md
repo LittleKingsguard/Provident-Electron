@@ -105,7 +105,7 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 | **A0 — the pane declaration's second instant** (`D-380`; **LANDED `D-389`**) | `paneDeclarationsOf(shape)` is the ONE derivation: the frame reads it from the last census reading, the reconcile rebuilds the `let` and re-runs every live module's shape (the add half), and `paneIds` unions it — so the realm's repair names a post-boot pane | **`M-18(ix)`**: the boot snapshot's turn is the row's own control (no pane, no strip), then the loaded row's derivation composes the template, the content and the census; total arms for an unloaded row and an absent shape | a post-boot pane is a pane — **and `AL-17b`'s rendered arm is LANDED (`D-390`)** — the battery's sixth boot, the only grant carrying `module`+`code` |
 | **A — placement** (LANDED `D-381`) | the composed-set loop | **`AL-17`'s re-parent arm** on the BOOT module pane `pane-menus` — its control reds with the old loop and greens with the composed one; the post-boot `AL-17b` moved to A0 | D-7's placement arm closes for a boot module pane |
 | **B1 (landed `D-383`), B2–B4 — the template** (see §3b) | the HOST-composed chrome + content slots (`B1`); the derived addresses (`B2`); the modules' forests narrow (`B3`); the docs (`B4`) | `M-18(v)`; `AL-17`/`AL-18`; the module rows | FR-07 item 1, as the template |
-| **C — focus** | the template's `is-focused` for every pane (no `focusable`), one focused pane, the clear | `AL-19` (focus/blur, one at a time, withdraw clears) | FR-07 item 3 |
+| **C — focus** (LANDED `D-391`) | the template's `is-focused` for every composed pane (no `focusable`), one member, the three clears (one at a time, withdrawal, re-parent) | **`F-1`–`F-3`** — the `AL-19` arm is NOT claimable (no MCP route moves DOM focus) and the rows fire the installed listeners instead | FR-07 item 3 |
 | **D — the docs** | the census rows (`resizable`/`focusable` in `module.list`), the L2/L3 pages, the L1 step, the ledger | the existing batteries | FR-07 closed |
 
 **Each stage is a renderer unit with its own commit and four legs.** The composition and the gesture are
@@ -119,5 +119,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-390","why":"A0's rendered arm is marked landed: AL-17b's sixth boot and its four arms"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-391","why":"Stage C is marked landed: the focus member/mark/pair/clears, F-1..F-3, and the AL-19 substitution"}]}
 ```

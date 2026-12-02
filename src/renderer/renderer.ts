@@ -2352,6 +2352,7 @@ async function main(): Promise<void> {
     startPaneMove(runtime)
     installPaneCollapse(runtime)
     installZoneCollapse(runtime)
+    installPaneFocus(runtime)
     themeApplication.attach()
     overlayApplication.attach()
     gutter.rebindAll()
@@ -4815,7 +4816,12 @@ function driveZoneArrangement (runtime: TabsPageRuntime, panes: readonly ViewPan
       try {
         const answer = runtime.applyCommand({ kind: 'move', node: nodeId, to: { parent: zoneId } })
         const status = typeof answer?.status === 'string' ? answer.status : 'no-answer'
-        if (status === 'applied') moved += 1
+        if (status === 'applied') {
+          moved += 1
+          // **A RE-PARENT RELEASES FOCUS** (`D-391`, the drag's own measured reason): the node moved, so the mark and the
+          // member go with the position rather than following the box into its new zone.
+          if (focusedPane === paneId) blurPane(runtime, paneId)
+        }
         else console.error(`[provident-renderer] layout arrangement: the pane ${nodeId} answered ${status} to its place in ${zoneId}`)
       } catch (error) {
         console.error(`[provident-renderer] layout arrangement: the pane ${nodeId}'s place in ${zoneId} threw — ${String(error)}`)
@@ -5895,6 +5901,13 @@ const hostTemplates = new Set<string>()
  *  cannot see it. This map is filled where the pane is composed and cleared where it is forgotten, and `replaceModule` reads
  *  it to withdraw a pane its module no longer declares. */
 const paneOwners = new Map<string, string>()
+
+/** **THE ONE FOCUSED PANE** (`D-391`, Stage C): presentation, so it is ONE module-level member and never a store family
+ *  (`D-379`'s §3c). `null` is "nothing is focused" — the same absence the sheet reads on the container's `is-focused`. */
+let focusedPane: string | null = null
+/** **THE CONTAINER EACH PANE'S FOCUS LISTENERS WERE ATTACHED TO** (`D-391`, `capturedGrips`' pattern): a re-loaded document
+ *  makes every element new, so the guard is per ELEMENT and a second install on the same one is a no-op. */
+const focusedElements = new Map<string, unknown>()
 /** The element each grip's drag was captured on, so the composition's re-run never attaches a second one (`S-18` §3) —
  *  **AND SO A RE-LOADED DOCUMENT OWES ITS OWN CAPTURE**: `Runtime.contribute` re-loads the authored page (`D-317`), which
  *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
@@ -5930,6 +5943,95 @@ export function withdrawPaneTemplate(runtime: Runtime, paneId: string): readonly
   }
 }
 
+/** **ONE PANE'S FOCUS MARK — `props.is-focused` ON THE HOST'S CONTAINER** (`D-391`): the template's state, written through the
+ *  same `state-slice` arm the status paint uses, so a refused write is REPORTED rather than inferred from a sheet that never
+ *  lit (`D-117`'s rule). `undefined` REMOVES the member — the sheet's `[is-focused="true"]` is then absent, and no `"false"`
+ *  string stands in its place (an absence, `D-174`). */
+function markPaneFocus(runtime: TabsPageRuntime, paneId: string, focused: boolean): void {
+  const nodeId = nodeIdForPane(paneId)
+  if (nodeId === null) return
+  try {
+    const answer = runtime.applyCommand({
+      kind: 'state-slice',
+      node: nodeId,
+      mutation: [{ targetProp: 'props.is-focused', mode: 'replace', value: focused ? 'true' : undefined }],
+    })
+    const status = typeof answer?.status === 'string' ? answer.status : 'no-answer'
+    if (status !== 'applied') {
+      console.error(`[provident-renderer] pane focus: the container ${nodeId} answered ${status} for its \`is-focused\``)
+    }
+  } catch (error) {
+    console.error('[provident-renderer] pane focus: the mark write threw', error)
+  }
+}
+
+/** **ONE FOCUSED PANE AT A TIME** (`D-391`): focusing a pane clears the previous mark first, so two containers can never
+ *  carry `is-focused` in one tree. A repeated focus on the SAME pane costs nothing and writes nothing. */
+export function focusPane(runtime: TabsPageRuntime, paneId: string): void {
+  // **A PANE WITH NO CONTAINER IS NOT FOCUSABLE** (`nodeIdForPane`'s stated `null`): marking it would clear the previous
+  // pane's mark for one no sheet can light, which is the failure the map's absence exists to prevent (`D-174`).
+  if (nodeIdForPane(paneId) === null) return
+  if (focusedPane === paneId) return
+  if (focusedPane !== null) markPaneFocus(runtime, focusedPane, false)
+  focusedPane = paneId
+  markPaneFocus(runtime, paneId, true)
+}
+
+/** **AND THE CLEAR, WHICH ONLY THE FOCUSED PANE CAN ANSWER** (`D-391`): a `blur` from a pane that is not the member is not a
+ *  state change — it is the second of two panes reporting a focus the member already moved (`D-174`'s absence, not a guess). */
+export function blurPane(runtime: TabsPageRuntime, paneId: string): void {
+  if (focusedPane !== paneId) return
+  focusedPane = null
+  markPaneFocus(runtime, paneId, false)
+}
+
+/** The member, for a row — the ONE focused pane, or `null`. */
+export function focusedPaneId(): string | null {
+  return focusedPane
+}
+
+/** **THE TEMPLATE'S FOCUS LISTENERS, ONE PAIR PER COMPOSED PANE** (`D-391`): `focusin`/`focusout` on the HOST's container, so a
+ *  control inside the pane (the grip, the collapse) focuses its PANE and nothing has to be made focusable to opt in (`D-379`:
+ *  no `focusable` member). **THE PAIR IS BUBBLING**, which is what makes it the pane's rather than each control's. A
+ *  `focusout` whose `relatedTarget` is still inside the container is not a blur; a null or outside one is. **IDEMPOTENT PER
+ *  ELEMENT**: a re-loaded document owes a new pair, and the same element never gets a second.
+ *  **A PANE THE CENSUS DOES NOT NAME HAS NO CONTAINER TO MARK** (`nodeIdForPane`'s stated `null`), and one the graph cannot
+ *  resolve is the same absence — reported by the count, never by a throw (`D-127`). */
+export function installPaneFocus(runtime: TabsPageRuntime): { readonly panes: number; readonly attached: number } {
+  let attached = 0
+  for (const paneId of composedPaneCensus().keys()) {
+    const nodeId = nodeIdForPane(paneId)
+    if (nodeId === null) continue
+    let element: unknown = null
+    try {
+      element = runtime.elementForNodeId(nodeId)
+    } catch {
+      element = null
+    }
+    if (element === null || element === undefined) continue
+    if (focusedElements.get(paneId) === element) continue
+    const add = (element as { readonly addEventListener?: unknown }).addEventListener
+    if (typeof add !== 'function') continue
+    ;(add as (type: string, handler: (event: unknown) => void) => void).call(element, 'focusin', (): void => { focusPane(runtime, paneId) })
+    ;(add as (type: string, handler: (event: unknown) => void) => void).call(element, 'focusout', (event: unknown): void => {
+      const next = (event as { readonly relatedTarget?: unknown } | null | undefined)?.relatedTarget
+      // **A NULL TARGET IS THE CLEAR** — focus went nowhere, so the pane's mark goes with it. **A NON-NULL ONE IS JUDGED BY
+      // `contains`**: inside the container is a move WITHIN the pane (keep), outside is the clear. **AND WHERE `contains` IS
+      // ABSENT THE MOVE IS UNMEASURABLE, WHICH IS NOT A BLUR** (`D-127`'s stated absence): the layout-less shim carries no
+      // `contains` (its own no-new-surface rows forbid one), so that realm keeps the mark and the real DOM takes the branch.
+      if (next !== null && next !== undefined) {
+        const contains = (element as { readonly contains?: unknown }).contains
+        if (typeof contains !== 'function') return
+        if ((contains as (candidate: unknown) => boolean).call(element, next)) return
+      }
+      blurPane(runtime, paneId)
+    })
+    focusedElements.set(paneId, element)
+    attached += 1
+  }
+  return { panes: composedPaneCensus().size, attached }
+}
+
 /** **ONE COMPOSED PANE'S ENTRY LEAVES THE CENSUS** (`AN-41`, `D-330`'s renderer half): a module the census stops loading is
  *  withdrawn, so the pane it declared must stop answering the five lookups and the move drag's grip set. The element
  *  itself is the runtime's to remove (`Runtime.withdraw`); this is the MAP's half, and it names the one thing it knows. */
@@ -5939,6 +6041,8 @@ export function forgetComposedPane(paneId: string): void {
   composedPanes.delete(paneId)
   hostTemplates.delete(paneId)
   paneOwners.delete(paneId)
+  if (focusedPane === paneId) focusedPane = null
+  focusedElements.delete(paneId)
   capturedGrips.delete(entry.gripId)
 }
 
