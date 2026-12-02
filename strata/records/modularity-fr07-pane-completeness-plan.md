@@ -92,6 +92,33 @@ receives `is-focused` and a `focus`/`blur` pair, and the renderer keeps **one** 
 the pane is withdrawn or re-parented (the re-parent releases focus — the drag's own measured reason). **No `focusable`
 member and no store family**: the state is presentation, and a family would make a transient durable.
 
+## 4b. D1's edit set, measured (`D-392`) — and why it is ONE commit
+
+**D1 IS SPLIT, AND THE SPLIT IS WHAT MAKES IT LANDABLE.** **D1a — OWNERSHIP**: `pane-inspector`'s WHOLE FOREST moves from
+`src/shared/demo-envelope.ts` into the `demo` module's contribution, UNCHANGED (the same ids, the same authored chrome), under
+the `top` zone, with the module declaring it; the census's LEGACY arm resolves it exactly as it did for the menus at `S-26`,
+so no template, no sheet and no row about the forest moves. **D1b — SHAPE**: the content-only treatment (`D-386`'s), retiring
+the authored chrome. **D1a is the boundary's first half and is independent of D2.**
+
+**THE EDIT SET, NAMED SO THE NEXT PASS READS A MAP AND NOT A MEMORY:**
+
+| Site | What moves |
+|---|---|
+| `src/shared/demo-envelope.ts` | the inspector's subtree (`#pane-inspector`, `inspector-head`, `inspector-grab` + 4 drops, `inspector-collapse`, `inspector-body`, `inspector-vertical`) and its consts/styles go; the shared factories (`paneMoveGripNodeOf`, `paneCollapseNodeOf`) stay |
+| `src/modules/demo/index.ts` | the same forest as a second contribution under `parent: 'top'`, plus `capabilities.panes`' `{paneId:'pane-inspector', zone:'top', head:'inspector-head', body:'inspector-body'}` |
+| `src/shared/view-shape.ts` | `DECLARED_PANE_IDS` empties (the id constants stay: they name records, not authored nodes) |
+| `src/renderer/renderer.ts` | the five literal tables go empty with the set; `PANE_DRAG_HANDLES` loses `inspector-vertical` (the census DERIVES it); `PANE_MOVE_GRIP_IDS`, `PANE_MOVE_DROP_IDS` and `PANE_COLLAPSE_IDS` empty; the boot checks compare the COMPOSED census rather than a literal length |
+| `tests/theme-control.test.ts` | the NINTH declared term (7) retires and the control-bar term's `2`s become `1`s: `POST_CENSUS`, the walk's totals and the attribution strings re-grain |
+| `tests/unit/renderer-wiring/pane-node-map.test.ts` | `PM-1`/`PM-2`: the five tables are EMPTY and the composed census answers — the row's subject moves to that pair |
+| `tests/e2e/modularity/subtraction.test.ts` | `M-28`'s pane domain: the foundation declares NO pane |
+| `tests/integration/renderer-wiring/composed-census.test.ts` | `M-18(ii)`'s foundation-literal precedence has no literal left; the composed read is the only arm |
+| `strata/modules.json` | `demo-envelope`'s endpoints fall by the inspector's ids and `demo-contents`' rise by them |
+| the L1/L2/L3 pages | the inspector's author is the demo module; `demo-envelope`'s census loses its pane |
+
+**WHY IT IS NOT STARTED IN THE SAME PASS AS ITS MEASUREMENT.** It is one atomic ownership change: a half-moved pane is a
+duplicate author (`C-5`) or a census refusal, and the corpus's floor is a GREEN TREE at the reported commit. The measurement
+above is this pass's deliverable; D1a is the next pass's one commit, and its rows are the four here.
+
 ### 3d. Withdraw — the existing path
 
 `Runtime.withdraw(ids)` already takes a module's authored nodes; the composed strips and any focus mark are removed with
@@ -119,5 +146,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-392","why":"Stage D is re-scoped into D1/D2/D3 by the user's boundary: the demo panes leave the foundation, a module zone hosts pane-a, the stage belongs to the template"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-392","why":"\u00a74b: D1 is split into D1a (ownership) and D1b (shape), with D1a's edit set measured site by site"}]}
 ```
