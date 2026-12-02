@@ -7361,6 +7361,16 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **THE STAGES**: A placement (`AL-17b` + `AL-17` unmoved); B resize (`AL-18`); C focus (`AL-19`); D the docs and the census rows. **Each is a renderer unit with its own commit and four legs.** **No store family, no bridge member, no MCP tool, no foundation strip id or sign moves, and the broker is untouched.**
 
+## D-379 — THE PANE TEMPLATE OWNS THE CHROME; A MODULE CONTROLS THE TITLE, THE INNER CONTENTS AND WHETHER TO CREATE A PANE
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's clarification, verbatim: *"the resize handle, pane drag handle, etc. should be part of the pane template that the modules are populating from. They should always be present, and the modules do not get to declare their absence. The only parts of the pane that they get to control are the title and the inner contents (and whether to create a pane(s) at all)"*.
+
+**THE RULING, AND WHAT IT CORRECTS.** The **pane template** — the composition every module pane is populated INTO — owns the **resize strip, the drag grip, the collapse control, the status and the focus state**, plus the pane's placement and geometry. **They are always present; a module cannot declare any of them absent.** The module controls **its title**, **its inner contents**, and **whether to create panes at all**. **`D-378`'s `resizable` and `focusable` members are WITHDRAWN**: there is no `resizable: false`, no `focusable: false`, no opt-out. The template composes the strip for every pane whose **placement** gives it an adjustable axis — a stage pane's lack of a resize is the TEMPLATE's rule, never the module's choice.
+
+**THE DECLARATION NARROWS, AND THE LANDED GRAMMAR IS READ WITH THIS ROW.** The module's pane declaration carries its **identity**, its **head (title)** and its **body (inner contents)** — and its own wiring (`listeners`/`constraints`) where those name its data. **`zone`, `width` and `height` are the TEMPLATE's**: they are the record's defaults and the operator's moves, not a module's declaration. The Stage D grammar change drops them from the module-facing `PaneDeclaration`; a module that still spells them has its extra members **ignored by the template, not honoured**. **A module's only structural choice is whether to create a pane.**
+
+**THE PLAN IS AMENDED, NOT REOPENED.** `strata/records/modularity-fr07-pane-completeness-plan.md` §1/§2/§3b/§3c/§4 now carry the template's rule. **Stage A (the composed-set placement loop) is unchanged**; **Stage B is the template's strip for every composed pane** (no flag, the derived `resize-<paneId>`, the composed addressing, `attachHandle` at boot/recomposition, `withdraw`); **Stage C is the template's focus state for every pane** (no flag, one focused pane in renderer state, no family); **Stage D carries the declaration narrowing and the census/docs**. **Nothing is implemented.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-378","why":"D-378 adopts the FR-07 plan: composed-set placement, the foundation-composed strip and focus as renderer state"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-379","why":"D-379 rules the pane template owns the chrome; resizable/focusable withdrawn; the module controls only title, contents and whether to create a pane"}]}
 ```
