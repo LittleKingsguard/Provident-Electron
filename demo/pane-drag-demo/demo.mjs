@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 90
-// @body-sha256 ba1a211ff6acf0ee4bdbd1dfaf6a20021d665d3b9d6d03a1b95d9d0b2c506c4f
+// @body-sha256 1cf402f0b02ebfa12d0d7954b7fe7b0c88644ba87da8baf24ba0884af0e49998
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -65,15 +65,15 @@
 // @source bdbf2fe18d11e5e9cf3f2ce11ddd8950271fc95dab34f17e02072fca480b9029 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
-// @source 5524832c71ad5809c33e2a2850e8fa492a9d52a279c90d9b1b7fa10b5afb295b src/main/view-record/index.ts
-// @source f3aecd77ebc34aaa7ecb301d46ace7df206b271b416732b01511664f40f3f842 src/main/view-surface/index.ts
+// @source f39ceeddd2a03eb9ab5be5976dfabab349198a9f81955e67e17ffa95581d4ac9 src/main/view-record/index.ts
+// @source cb6d4294f610573a68d1fcb78655c897238ef80752cdbe353fe9427be412d741 src/main/view-surface/index.ts
 // @source 8a77c48aeff4c8d3ead9fa111a297f09635763b72d270af25d0959b3173d72c8 src/renderer/extensions.ts
 // @source 16a511627a4b738eacb1b75ffdfc0c66fa5e8cd183e33366009f25f9c3f3ba87 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
 // @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
 // @source 4df182b97efda6c3e25bbba0f3e07dafbbba402a30b44796203717def1dd5439 src/renderer/realm-tabs.ts
-// @source 28c263d6e35313221e50edffce327ba1519ec87b10038ea942959ef8295eb095 src/renderer/realm-view.ts
-// @source b71fda8288f6ec5d47651c94ca7c3b23d6329ed424e2ac35785dc85dddae104f src/renderer/renderer.ts
+// @source d53f8691a54a641d43c65aeb569dd8cfc3cd0a6685db37a36e017548b223b200 src/renderer/realm-view.ts
+// @source 7c2b587fae34817c619bfc5306662c5b19118d7e272f7c9030c3b6557389bc16 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source 515f011ff68cd2128be5e698d0669818c24d06f815c36d317e98e513395cb96d src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -90,14 +90,14 @@
 // @source 5ef31348253d8ad9f18f3ce5732e91410ef7709d7186c29fff58f0ccb3baa8e5 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
-// @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
+// @source e9b036d8cc643a8953e22c01856fcacdf35ff7e74c6e0198c42097318ba96693 src/shared/registry/index.ts
 // @source 2b90757c29ab7b847ed0193e470e3905a2eaf1fbda75a2e85934ac989482ef25 src/shared/store-defaults.ts
 // @source ea248be6915fc76fa95686e6f20244ce3121c83f2b5e040937a1a0c50c00fb5c src/shared/store-realm.ts
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source b84a4e2e1de7bf6cfb340d2094f5eb79f491b3b9984c18614234d764ba2ba704 src/shared/types.ts
-// @source 2b9ad914e09e198bc1e2b5fbca956f98c39d70d73034fd124155fd4d4d16d72f src/shared/view-shape.ts
+// @source c01248ba7d6bd7c519b450fb79f27e496d4aea21e325e85097587d9eb55568aa src/shared/types.ts
+// @source e8cef32c766a4c75d00349e2d204eb4a5e7b801eb717543cf6e94fae5341e0b3 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
 var __export = (target2, all) => {
@@ -4061,14 +4061,16 @@ var DEFAULT_ZONE_SIZES = [
   { id: "right", size: 90 }
   // a WIDTH: the rail at the stage's right
 ];
-var viewZonesPlaceholder = (ids) => {
+var viewZonesPlaceholder = (ids, sizeOf) => {
   const family = {};
-  for (const id of ids) family[id] = defaultZoneRecord(id);
+  for (const id of ids) family[id] = defaultZoneRecord(id, sizeOf);
   return family;
 };
-var defaultZoneRecord = (id) => {
+var defaultZoneRecord = (id, sizeOf) => {
   const held = DEFAULT_ZONE_SIZES.find((entry) => entry.id === id);
-  return held === void 0 ? {} : { size: held.size };
+  if (held !== void 0) return { size: held.size };
+  const declared = sizeOf?.(id);
+  return typeof declared === "number" && Number.isFinite(declared) ? { size: declared } : {};
 };
 var viewPanesPlaceholder = (ids, zoneOf2) => {
   const family = {};
@@ -4402,13 +4404,13 @@ var panesMustStand = (getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () 
   return { message: PANE_UNUSABLE_MESSAGE };
 };
 var repairPanes = (getStore, paneIds, carrierCheck2, paneZoneOf) => (context) => writeWholeValue(getStore, carrierCheck2)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds(), paneZoneOf));
-var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2) => (context) => {
+var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, _paneZoneOf, zoneSizeOf) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   const node = nodeOf(context, VIEW_ZONES_ADDRESS);
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: "the zone family does not stand",
-      repair: repairZones(getStore, zoneIds, carrierCheck2)
+      repair: repairZones(getStore, zoneIds, carrierCheck2, zoneSizeOf)
     };
   }
   if (node === null) return true;
@@ -4422,14 +4424,14 @@ var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = ()
     return { message: ZONE_UNUSABLE_MESSAGE };
   }
   if (zoneFamilyStatesSizes(held, zoneIds())) return true;
-  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck2) };
+  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck2, zoneSizeOf) };
 };
-var repairZones = (getStore, zoneIds, carrierCheck2) => (context) => {
+var repairZones = (getStore, zoneIds, carrierCheck2, zoneSizeOf) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
-  return writeWholeValue(getStore, carrierCheck2)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()));
+  return writeWholeValue(getStore, carrierCheck2)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds(), zoneSizeOf));
 };
-var repairedZones = (held, zoneIds) => {
-  const placeholder = viewZonesPlaceholder(zoneIds);
+var repairedZones = (held, zoneIds, zoneSizeOf) => {
+  const placeholder = viewZonesPlaceholder(zoneIds, zoneSizeOf);
   const family = {};
   for (const id of zoneIds) {
     const standing = plain(held) ? held[id] : void 0;
@@ -4470,8 +4472,8 @@ function viewFamily(spec) {
   const paired = spec;
   return {
     root,
-    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, paneZoneOf) {
-      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck2, paneZoneOf) };
+    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, paneZoneOf, zoneSizeOf) {
+      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck2, paneZoneOf, zoneSizeOf) };
     }
   };
 }

@@ -49,6 +49,9 @@ export interface RealmViewPlanOptions {
   /** **THE DECLARED ZONE, PER PANE** (`D-393`, D2b-1): the renderer's live declarations answer it, so a module's `zone` reaches
    *  the minted record through the same instant the ids do. */
   readonly paneZoneOf?: (paneId: string) => string | undefined
+  /** **A DECLARED ZONE'S OWN SIZE** (`D-395`): the renderer's live declarations answer it, so a module zone's figure reaches
+   *  the minted record and `zones-must-stand` admits it. */
+  readonly zoneSizeOf?: (zoneId: string) => number | undefined
   readonly zoneIds: () => readonly string[]
 }
 
@@ -64,6 +67,7 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
     undefined,
     VIEW_REALM_ADDRESSES,
     options.paneZoneOf,
+    options.zoneSizeOf,
   )
   return {
     delivery,
@@ -85,6 +89,7 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
         delivery,
         paneIds: options.paneIds,
         ...(options.paneZoneOf === undefined ? {} : { paneZoneOf: options.paneZoneOf }),
+        ...(options.zoneSizeOf === undefined ? {} : { zoneSizeOf: options.zoneSizeOf }),
         zoneIds: options.zoneIds,
       })
       return {

@@ -2487,6 +2487,18 @@ async function main(): Promise<void> {
       // record's mint takes it — `D-390`'s gap, closed where the ids are answered. **ABSENT IS THE PLACEHOLDER'S CONSTANT**,
       // so a shape that names no zone for a pane mints exactly as it did.
       paneZoneOf: (paneId: string) => paneDeclarationsOf(getModuleClient().shape()).find((declaration) => declaration.pane.paneId === paneId)?.pane.zone,
+      // **AND A MODULE ZONE'S SIZE, FROM ITS OWN DECLARATION** (`D-395`): `zones-must-stand` refuses a memberless zone, so the
+      // figure the record mints with is the module's statement — the four foundation zones keep `DEFAULT_ZONE_SIZES`.
+      zoneSizeOf: (zoneId: string) => {
+        const shape = getModuleClient().shape()
+        const loaded = new Set(shape.loaded ?? [])
+        for (const row of shape.modules ?? []) {
+          if (!loaded.has(row.name)) continue
+          const held = (row.capabilities?.zones ?? []).find((zone) => zone.zoneId === zoneId)
+          if (held !== undefined && typeof held.size === 'number' && Number.isFinite(held.size)) return held.size
+        }
+        return undefined
+      },
       zoneIds: () => [...new Set([...DECLARED_ZONE_IDS, ...rendererComposition.registry.declaredZoneIds()])],
     })
     // **THE CREATION'S SAVE MUST ANSWER SYNCHRONOUSLY** (`D-359`): the wasm arm refuses a thenable at the registration

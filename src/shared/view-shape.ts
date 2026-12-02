@@ -334,9 +334,14 @@ export const DEFAULT_ZONE_SIZES: readonly { readonly id: string; readonly size: 
  *  FIGURE COMES FROM `DEFAULT_ZONE_SIZES` AND FROM NOWHERE ELSE**, so the repair, the placeholder and the paint's operand
  *  are one spelling. A route supplying no member still writes nothing and answers `committed` (`D-53`'s reading at this
  *  family) — the repair is what states the figure, not the route. */
-export const viewZonesPlaceholder = (ids: readonly string[]): Record<string, unknown> => {
+export const viewZonesPlaceholder = (
+  ids: readonly string[],
+  /** **A DECLARED ZONE'S OWN SIZE** (`D-395`): a module's zone states its figure in its declaration, and the placeholder is
+   *  where the record mints it. **AN ID THE TABLE AND THE FEED BOTH DO NOT ANSWER KEEPS `{}`** — the declared degradation. */
+  sizeOf?: (zoneId: string) => number | undefined,
+): Record<string, unknown> => {
   const family: Record<string, unknown> = {}
-  for (const id of ids) family[id] = defaultZoneRecord(id)
+  for (const id of ids) family[id] = defaultZoneRecord(id, sizeOf)
   return family
 }
 
@@ -345,9 +350,11 @@ export const viewZonesPlaceholder = (ids: readonly string[]): Record<string, unk
  *  guess: a declared id the table does not name keeps ITS OWN old behaviour instead of borrowing a sibling's number. **A
  *  FRESH RECORD EVERY CALL** (`viewThemePlaceholder`'s rule), and the whole of the record is the one member the paint
  *  reads — no `display`, no `slot`, because this file states only what it declares. */
-const defaultZoneRecord = (id: string): Record<string, unknown> => {
+const defaultZoneRecord = (id: string, sizeOf?: (zoneId: string) => number | undefined): Record<string, unknown> => {
   const held = DEFAULT_ZONE_SIZES.find((entry) => entry.id === id)
-  return held === undefined ? {} : { size: held.size }
+  if (held !== undefined) return { size: held.size }
+  const declared = sizeOf?.(id)
+  return typeof declared === 'number' && Number.isFinite(declared) ? { size: declared } : {}
 }
 
 /** **THE PANE FAMILY'S PLACEHOLDER: EVERY DECLARED PANE ID WITH ITS DECLARED DEFAULT GEOMETRY** —

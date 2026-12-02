@@ -278,6 +278,17 @@ export interface ModuleServiceDeclaration {
  *  ran them**, so a module author read a promise the host did not keep. They are retired whole — the `OWED-6` precedent:
  *  a member with no executor is deleted, not documented around. A grammar that wants a render hook or a transform must
  *  land its consumer in the same edit that declares the member. */
+/** **THE ZONE DECLARATION — THE LAST UNTYPED DOMAIN, TYPED** (`D-395`, the pass `C-4`'s rule named): a module may declare a
+ *  zone of its own — a position INSIDE the stage, so a pane can be its child (`D-392`). **`size` IS REQUIRED AND IS NOT A
+ *  TASTE**: `zones-must-stand` refuses a memberless record (measured: `ConstraintPassRefused`), so a declared zone must state
+ *  the figure `['zones', id, 'size']` mints with; a default invented here would be a second authority beside the record. */
+export interface ZoneDeclaration {
+  /** The DECLARED RECORD ID: `['zones', zoneId]`'s key, and the id a pane's `zone` names. */
+  readonly zoneId: string
+  /** The zone's declared `size` — the figure the creation repair mints with. */
+  readonly size: number
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
@@ -288,6 +299,10 @@ export interface ModuleCapabilities {
    *  API owns plus the two arrays of `S-1` declarations PLACED on it. Before `S-17` this member was read structurally by
    *  `declarationsOf` and kept by no parser, so a module's pane declarations never reached the census at all. */
   panes?: readonly PaneDeclaration[]
+  /** **The zone domain's module half** (`D-392`/`D-395`): one entry per zone the module declares — a position inside the
+   *  stage, with the size its record mints with. **THE FOUNDATION'S FOUR STAY `DECLARED_ZONE_IDS`** and are not declared
+   *  here; this member is the module's own. */
+  zones?: readonly ZoneDeclaration[]
   /** **The tab-template point's module half** (`S-19`, `C-5`): one entry per template — a key, a constraint at ITS OWN
    *  address, a subscription at the crossing's `['tabs']`, and an action NAME as the stage (`docs/L3/store-tabs-record/
    *  tab-template.md` §2). The record's own six declarations and its `order` seat do not move for any of them. */

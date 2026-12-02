@@ -357,6 +357,9 @@ export interface ViewRecordOptions {
    *  and this is the THUNK the mint asks per id. **ABSENT ANSWERS THE PLACEHOLDER'S OWN CONSTANT** (`MENUS_PANE_ZONE_ID`), so
    *  every caller that predates the feed reads exactly as it did. */
   readonly paneZoneOf?: (paneId: string) => string | undefined
+  /** **A DECLARED ZONE'S OWN SIZE** (`D-395`): the zone's declaration states it, and the zone family's mint is where the
+   *  record takes it. **ABSENT ANSWERS THE PLACEHOLDER'S TABLE (and then `{}`)**, exactly as before. */
+  readonly zoneSizeOf?: (zoneId: string) => number | undefined
   /** THE ZONE DOMAIN, same rule. */
   readonly zoneIds?: () => readonly string[]
   /** **THE CROSSING'S DELIVERY, BUILT BEFORE THIS STORE EXISTED** (`D-219`; `docs/L3/view-record/delivery.md` §1). The
@@ -1182,7 +1185,7 @@ const repairPanes = (getStore: () => Store | null, paneIds: () => readonly strin
  *  `'record'`. **A ZONE THAT CARRIES NOTHING IS STILL LEGAL TO THE SHAPE** (`{}` at a declared zone id, admitted by
  *  `zonesAdmitAt`), because that state is the family's own shape and not a value fault — and it is now REPAIRED at the root
  *  rather than left standing, which is the difference between `D-151`'s answer and `D-233`'s. */
-const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly string[] = () => DECLARED_PANE_IDS, zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS, carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewConstraintAnswer => {
+const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly string[] = () => DECLARED_PANE_IDS, zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS, carrierCheck?: ViewCarrierCheck, _paneZoneOf?: (paneId: string) => string | undefined, zoneSizeOf?: (zoneId: string) => number | undefined) => (context: unknown): ViewConstraintAnswer => {
   const held = plain(context) ? context['value'] : undefined
   const node = nodeOf(context, VIEW_ZONES_ADDRESS)
   // **ABSENCE IS JUDGED AT THE ROOT** (D-151 H4): only the family's own address holding nothing is the fault the repair
@@ -1191,7 +1194,7 @@ const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly s
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: 'the zone family does not stand',
-      repair: repairZones(getStore, zoneIds, carrierCheck),
+      repair: repairZones(getStore, zoneIds, carrierCheck, zoneSizeOf),
     }
   }
   // **A NODE THIS BODY CANNOT PLACE IS NEVER A FAULT** (measured: no act reaches this arm, and the arm that cannot be
@@ -1219,7 +1222,7 @@ const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly s
   // the REGISTRATION instant through the three positions the record carries there (`writeWholeValue`). A guard here would
   // abstain at the one instant the cold profile's repair is the only thing that can make the zones present.
   if (zoneFamilyStatesSizes(held, zoneIds())) return true
-  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck) }
+  return { message: ZONE_UNSTATED_SIZE_MESSAGE, repair: repairZones(getStore, zoneIds, carrierCheck, zoneSizeOf) }
 }
 
 /** **THE ZONES' REPAIR: EVERY DECLARED ZONE ID, EACH STATING A `size`, AS ONE WHOLE LEGAL VALUE** — the FOUR
@@ -1241,9 +1244,9 @@ const zonesMustStand = (getStore: () => Store | null, _paneIds: () => readonly s
  *  each declared zone where the family answered none, while `zoneIn`'s `null` starts meaning *"an id this record does not
  *  declare"* — the two states told apart with NO new member on the reading, and no reader's own answer moves with the
  *  figure (`zoneIn` still hands back the record the family carries). */
-const repairZones = (getStore: () => Store | null, zoneIds: () => readonly string[], carrierCheck?: ViewCarrierCheck) => (context: unknown): ViewRepairAnswer => {
+const repairZones = (getStore: () => Store | null, zoneIds: () => readonly string[], carrierCheck?: ViewCarrierCheck, zoneSizeOf?: (zoneId: string) => number | undefined) => (context: unknown): ViewRepairAnswer => {
   const held = plain(context) ? context['value'] : undefined
-  return writeWholeValue(getStore, carrierCheck)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds()))
+  return writeWholeValue(getStore, carrierCheck)(context, VIEW_ZONES_ADDRESS, ZONES_TIER, repairedZones(held, zoneIds(), zoneSizeOf))
 }
 
 /** **THE FAMILY THE ZONES' REPAIR WRITES — THE STANDING RECORD WHERE IT STATES A `size`, THE DECLARED DEFAULT WHERE IT DOES
@@ -1267,8 +1270,8 @@ const repairedPanes = (held: unknown, paneIds: readonly string[], zoneIds: reado
   return family
 }
 
-const repairedZones = (held: unknown, zoneIds: readonly string[]): Record<string, unknown> => {
-  const placeholder = viewZonesPlaceholder(zoneIds)
+const repairedZones = (held: unknown, zoneIds: readonly string[], zoneSizeOf?: (zoneId: string) => number | undefined): Record<string, unknown> => {
+  const placeholder = viewZonesPlaceholder(zoneIds, zoneSizeOf)
   const family: Record<string, unknown> = {}
   for (const id of zoneIds) {
     const standing = plain(held) ? held[id] : undefined
@@ -1362,6 +1365,7 @@ export interface ViewPairedFamily {
     zoneIds: () => readonly string[],
     carrierCheck?: ViewCarrierCheck,
     paneZoneOf?: (paneId: string) => string | undefined,
+    zoneSizeOf?: (zoneId: string) => number | undefined,
   ) => (context: unknown) => ViewConstraintAnswer
 }
 
@@ -1407,6 +1411,7 @@ export interface ViewFamily {
     zoneIds?: () => readonly string[],
     carrierCheck?: ViewCarrierCheck,
     paneZoneOf?: (paneId: string) => string | undefined,
+    zoneSizeOf?: (zoneId: string) => number | undefined,
   ): ViewConstraintDeclaration | null
 }
 
@@ -1432,8 +1437,9 @@ export function viewFamily(spec: ViewFamilySpec): ViewFamily {
       zoneIds: () => readonly string[] = () => DECLARED_ZONE_IDS,
       carrierCheck?: ViewCarrierCheck,
       paneZoneOf?: (paneId: string) => string | undefined,
+      zoneSizeOf?: (zoneId: string) => number | undefined,
     ): ViewConstraintDeclaration {
-      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck, paneZoneOf) }
+      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck, paneZoneOf, zoneSizeOf) }
     },
   }
 }
@@ -1501,11 +1507,13 @@ export function viewConstraintDeclarations(
   addresses?: readonly (readonly string[])[],
   /** **THE ZONE FEED, PASSED STRAIGHT TO THE FAMILIES** (`D-393`, D2b-1): appended last so every existing positional call stands. */
   paneZoneOf?: (paneId: string) => string | undefined,
+  /** **THE ZONE SIZE FEED, PASSED STRAIGHT TO THE FAMILIES** (`D-395`), appended last so positional calls stand. */
+  zoneSizeOf?: (zoneId: string) => number | undefined,
 ): readonly ViewConstraintDeclaration[] {
   const families = addresses === undefined
     ? VIEW_FAMILIES
     : VIEW_FAMILIES.filter((family) => addresses.some((address) => address.length === family.root.address.length && address.every((segment, index) => segment === family.root.address[index])))
-  return families.map((family) => family.declaration(getStore, paneIds, zoneIds, carrierCheck, paneZoneOf)).filter(
+  return families.map((family) => family.declaration(getStore, paneIds, zoneIds, carrierCheck, paneZoneOf, zoneSizeOf)).filter(
     (declaration): declaration is ViewConstraintDeclaration => declaration !== null,
   )
 }
@@ -1716,6 +1724,8 @@ export function createViewRecord(options: ViewRecordOptions): ViewRecord {
   /** **THE ZONE FEED, DEFAULTED TO THE PLACEHOLDER'S OWN CONSTANT** (`D-393`, D2b-1): an absent answer is the pre-feed
    *  reading, so every caller that does not supply one mints exactly as it did. */
   const paneZoneOf = options.paneZoneOf
+  /** **THE ZONE SIZE FEED** (`D-395`), defaulted to the placeholder's table and then to `{}` — the pre-feed reading. */
+  const zoneSizeOf = options.zoneSizeOf
 
   const reading = (): ViewRecordReading => {
     const panes = panesOf(standing, zoneIds())
@@ -2075,11 +2085,11 @@ export function createViewRecord(options: ViewRecordOptions): ViewRecord {
       // **A ZONE WHOSE PLACEHOLDER STATES NO FIGURE IS NOT MINTED** (`OW-1`, `D-191`): `zoneFamilyStatesSizes` is not
       // loosened, so a memberless zone would be refused by the very constraint this pass must satisfy — the id stays
       // ABSENT from the family and is named in the design as the owed figure's consequence, never written as a guess.
-      const zoneFigure = viewZonesPlaceholder(zoneIds())
+      const zoneFigure = viewZonesPlaceholder(zoneIds(), zoneSizeOf)
       const mintableZones = zoneIds().filter((id) => Object.keys(zoneFigure[id] as Record<string, unknown>).length > 0)
       return {
         panes: mint(VIEW_PANES_ADDRESS, PANES_TIER, paneIds(), (held) => repairedPanes(held, paneIds(), zoneIds(), paneZoneOf)),
-        zones: mint(VIEW_ZONES_ADDRESS, ZONES_TIER, mintableZones, (held) => repairedZones(held, zoneIds())),
+        zones: mint(VIEW_ZONES_ADDRESS, ZONES_TIER, mintableZones, (held) => repairedZones(held, zoneIds(), zoneSizeOf)),
       }
     },
   }

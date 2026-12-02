@@ -280,6 +280,30 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
     expect(byId.get('pane-a')?.bounds, 'and it keeps its own clamp').toEqual({ min: 0, max: 200 })
   })
 
+  it('H-9c — A MODULE-DECLARED ZONE IS MINTED FROM ITS DECLARATION, and its pane stands in it (`D-395`)', () => {
+    // **THE TYPED ZONE DECLARATION'S END-TO-END READING**: `zones-must-stand` refuses a memberless zone, so a module zone's
+    // `size` is what lets it be minted at all — and the pane that names it is admitted because the zone id is declared.
+    const plan = createRealmViewPlan({
+      paneIds: () => ['pane-card'],
+      zoneIds: () => [...DECLARED_ZONE_IDS, 'gutter-zone'],
+      paneZoneOf: (paneId: string) => (paneId === 'pane-card' ? 'gutter-zone' : undefined),
+      zoneSizeOf: (zoneId: string) => (zoneId === 'gutter-zone' ? 220 : undefined),
+    })
+    const store = createRealmStore(bindings, {
+      journalLength: 4096,
+      saveCall: () => ({ success: true, message: [] }),
+      constraints: plan.constraints as never,
+      listeners: plan.delivery.entries as never,
+    })
+    const view = plan.attach(store)
+    const born = view.surface.read()
+    expect(born.source.zones, 'the zone family is minted — no `ConstraintPassRefused` for a declared module zone').toBe('record')
+    const zones = new Map(born.zones.map((zone) => [zone.id, zone]))
+    expect(zones.get('gutter-zone')?.size, 'the module zone carries ITS declared figure').toBe(220)
+    expect(zones.get('top')?.size, 'and a foundation zone keeps its table figure').toBe(140)
+    expect(born.panes.find((pane) => pane.id === 'pane-card')?.zone, 'and the pane stands in the zone its declaration names').toBe('gutter-zone')
+  })
+
   it('H-8 — the MCP schema carries `host` to the door: the real server lists the tool and the realm arm answers through it', async () => {
     const profile = profileStore()
     const route = createDataRouter({

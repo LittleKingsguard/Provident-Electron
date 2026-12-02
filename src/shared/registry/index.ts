@@ -180,12 +180,9 @@ export interface DeclarationCarrier {
   readonly capabilities: ModuleCapabilities
 }
 
-/** THE ONE DOMAIN MEMBER THIS FILE DOES NOT TYPE YET (`U5`), read structurally so the projection exists before the
- *  interface does. **`groups`, `panes`, `templates` AND `placeholders` ARE TYPED NOW** — `S-8`, `S-17`, `S-19` and `S-21`'s
- *  members — so only `zones` is widened here, and it drops to the typed member in the pass that types it (`C-4`'s rule). */
-interface DomainCapabilities extends ModuleCapabilities {
-  readonly zones?: readonly unknown[]
-}
+/** **EVERY DOMAIN IS TYPED NOW** (`D-395` typed the last one, `zones`, by `C-4`'s rule), so this file reads
+ *  `ModuleCapabilities` and no widened copy. */
+type DomainCapabilities = ModuleCapabilities
 
 const stringIds = (raw: readonly unknown[]): string[] =>
   raw.filter((value): value is string => typeof value === 'string' && value !== '')
@@ -198,6 +195,24 @@ const paneIds = (raw: readonly unknown[]): string[] => {
   for (const value of raw) {
     if (value === null || typeof value !== 'object') continue
     const id = (value as PaneDeclaration).paneId
+    if (typeof id === 'string' && id !== '' && !out.includes(id)) out.push(id)
+  }
+  return out
+}
+
+/** **A ZONE DECLARATION'S ID IS ITS `zoneId`** (`D-395`): the typed member's id, and the size stays the declaration's (the
+ *  renderer's zone feed reads it; this projection is ids only, `paneIds`' own rule one domain over). A bare STRING is still
+ *  read — the member accepted strings before it was typed, and a string is a zone with no size (which `zones-must-stand`
+ *  will refuse at the creation, the same as an absent one). */
+const zoneIds = (raw: readonly unknown[]): string[] => {
+  const out: string[] = []
+  for (const value of raw) {
+    if (typeof value === 'string') {
+      if (value !== '' && !out.includes(value)) out.push(value)
+      continue
+    }
+    if (value === null || typeof value !== 'object') continue
+    const id = (value as { readonly zoneId?: unknown }).zoneId
     if (typeof id === 'string' && id !== '' && !out.includes(id)) out.push(id)
   }
   return out
@@ -230,7 +245,7 @@ export function declarationsOf(carrier: DeclarationCarrier): readonly Declaratio
   }
 
   read('pane', capabilities.panes, paneIds)
-  read('zone', capabilities.zones, stringIds)
+  read('zone', capabilities.zones, zoneIds)
   read('group', capabilities.groups, groupIds)
   read('tool', capabilities.tools, stringIds)
   read('placeholder', capabilities.placeholders, stringIds)

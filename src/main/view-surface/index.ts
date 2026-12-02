@@ -75,6 +75,8 @@ export interface ViewSurfaceOptions {
   readonly paneIds?: () => readonly string[]
   /** **THE DECLARED ZONE, PER PANE** (`D-393`, D2b-1): passed straight through to the record, whose mint asks it per id. */
   readonly paneZoneOf?: (paneId: string) => string | undefined
+  /** **A DECLARED ZONE'S OWN SIZE** (`D-395`): passed straight through to the record's mint. */
+  readonly zoneSizeOf?: (zoneId: string) => number | undefined
   readonly zoneIds?: () => readonly string[]
 }
 
@@ -86,6 +88,7 @@ export function createViewSurface(options: ViewSurfaceOptions): ViewSurface {
     delivery: options.delivery,
     ...(options.paneIds === undefined ? {} : { paneIds: options.paneIds }),
     ...(options.paneZoneOf === undefined ? {} : { paneZoneOf: options.paneZoneOf }),
+    ...(options.zoneSizeOf === undefined ? {} : { zoneSizeOf: options.zoneSizeOf }),
     ...(options.zoneIds === undefined ? {} : { zoneIds: options.zoneIds }),
   })
 

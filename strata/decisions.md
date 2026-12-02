@@ -7586,6 +7586,18 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,296 passed / 2 skipped of 3,298 over 205 files** (one new row); all 17 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: the typed zone declaration (a size) — the last piece before D2b-2's module zone — then D2b-2 and D3, and D1a's sweep.**
 
+## D-395 — THE ZONE DECLARATION IS TYPED, AND A MODULE ZONE'S SIZE REACHES THE MINT
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-394`, whose row measured that a module zone cannot be minted without a size.
+
+**THE LAST UNTYPED DOMAIN, TYPED** (`C-4`'s rule, named at the registry's own widening). `ZoneDeclaration { zoneId, size }` joins `src/shared/types.ts`, and `ModuleCapabilities.zones?: readonly ZoneDeclaration[]` replaces the registry's `unknown[]` widening — **`size` IS REQUIRED AND IS NOT A TASTE**: `zones-must-stand` refuses a memberless record (measured at `D-394`), so the declaration states the figure `['zones', id, 'size']` mints with, and a default invented here would be a second authority. **The registry still reads a bare STRING** (the member accepted strings before it was typed): it answers the id, and the creation refuses the zone for its absent size — the same reading, one instant later.
+
+**THE SIZE FEED.** `viewZonesPlaceholder(ids, sizeOf?)` and `defaultZoneRecord(id, sizeOf?)` take the declaration's figure where the table does not answer, and keep `{}` where neither does. `zoneSizeOf` travels beside `paneZoneOf` through `view-record`'s options and constraint table (appended, positional callers stand) → `view-surface` → `realm-view`, and the renderer answers it from the loaded rows' TYPED declarations. `zonesMustStand`, `repairZones`, `repairedZones` and the mint thread it; **absent is the table and then `{}`, the pre-feed reading.**
+
+**THE PROOF.** `H-9c` constructs the realm plan with a module zone `gutter-zone` (size `220`), a pane declaring it, and the two feeds: the construction is NOT refused, the zone family mints `gutter-zone` at `220`, a foundation zone keeps its table figure (`top` = `140`), and the pane stands in `gutter-zone`.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,297 passed / 2 skipped of 3,299 over 205 files** (one new row); all 17 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: D2b-2 — the demo module's `gutter-zone` and `pane-a` living in it (§4c's edit set), which the two feeds and the order now make possible.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-394","why":"D-394 records D2b-1: the zone feed through the record/surface/realm, H-9b's end-to-end proof, and the module zone's size blocker"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-395","why":"D-395 types the zone declaration with its size, feeds the size through the record/surface/realm, and proves it with H-9c"}]}
 ```
