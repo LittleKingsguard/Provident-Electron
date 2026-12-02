@@ -1732,7 +1732,11 @@
     :has(> #left[collapsed="true"]) > #zone-left-vertical,
     :has(> #right[collapsed="true"]) > #zone-right-vertical { visibility: hidden; }
 
-    /* THE PANE-MOVE GRIP AND ITS FOUR ZONE OVERLAYS — THE MENUS' REVEAL, AND THE DRAG'S TARGETS
+    /* ⟶ **HEADSTONE (`D-386`): THE MENUS PANE'S GRIP IS THE HOST'S NOW** — `#move-pane-menus` with its four
+       `#move-pane-menus-<zone>` drops, composed by `composePaneTemplates`; `#menus-grab` is retired, and the gutter pane's
+       `#gutter-grab` is the one authored grip this block still names (`D-387` defers that pane's chrome to Stage D). The
+       measurements below are the record they were taken for.
+       THE PANE-MOVE GRIP AND ITS FOUR ZONE OVERLAYS — THE MENUS' REVEAL, AND THE DRAG'S TARGETS
        (`docs/L3/renderer-wiring/design-pane-relocation.md` rev 1 §1; `D-244`'s affordance class; the gesture the user
        asked for: *"click-drag into the vicinity of a zone and it shows a preview of the pane's placement, release causes
        it to commit"*). `src/shared/demo-envelope.ts` authors TWO `.pane-grab` grips (`#menus-grab` in the menus pane,

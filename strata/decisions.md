@@ -7480,6 +7480,32 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,290 passed / 2 skipped of 3,292 over 204 files**; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. `docs/L3/menus-module/design.md` rev 5, `docs/L2/menus-module/interface.md` rev 2, `docs/L3/renderer-wiring/composed-census.md` rev 6, `design-zone-handles.md` rev 5. **Next: B3c (the zone-less pane's placement), B4's docs, A0/A0b, Stage C.**
 
+## D-387 — B3c IS DEFERRED TO STAGE D BY THE USER'S OWN CHOICE: THE STAGE PANE KEEPS ITS AUTHORED CHROME
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's answer to B3c's question — **C, defer to Stage D** — after the three shapes were stated with their costs.
+
+**WHAT WAS ASKED.** The zone-less pane (`pane-a`, node `#gutter-pane`, inside `#gutter-card` in the landing page in the stage) is the last surface where a module still authors its chrome. Three shapes were offered: **A** a declared `parent` member (the host templates under it; the pane keeps living in the card), **B** give `pane-a` a zone (the pane leaves the card and joins the frame, losing the demo's pane-inside-content case), **C** defer to Stage D (`zone`/`width`/`height` drop) and leave the forest authored. **THE USER CHOSE C.**
+
+**WHAT STAGE D INHERITS, ITEMIZED SO IT IS NOT REDISCOVERED**: (1) **the placement answer** — a zone is the template's only placement, so a zone-less declaration needs either a declared `parent` or a zone before `composePaneTemplates` can compose it (`renderer.ts:5983`'s skip); (2) **`pane-a`'s chrome** — `gutter-head`'s row, `gutter-grab` and its four drops, `gutter-collapse` and `gutter-horizontal` are still the module's, and the demo module's id set is correspondingly larger; (3) **the last authored pane literal** — `PANE_DRAG_HANDLES` keeps `gutter-horizontal` (and `inspector-vertical`, the foundation's), so the list is not yet pure derivation; (4) **the stage's axis debt** — `adjustableMemberNameOf(undefined)` is `height` while `panePointerAxisOf` answers `'x'` for a pane with no declared zone (`PS-1` pins that read); (5) **the sheet's `#gutter-*` boxes** and `AL-1`'s gutter-handle clause; (6) **the map's `demo-contents`/`demo-panes` figures** if the module's authored set moves.
+
+**WHAT DOES NOT WAIT.** B3a (`D-385`) and B3b (`D-386`) stand: the template, the derived gesture list, the withdrawal, and the menus pane's rendered migration are landed. **B3 IS CLOSED EXCEPT FOR THIS DEFERRED ARM**, and FR-07's remaining stages are B4 (the docs sweep), A0/A0b (the post-boot pane), C (focus) and D (the zone/`width`/`height` drop, which owns the above). **THE RULING REMAINS HALF-TRUE FOR EXACTLY ONE PANE, AND THAT IS NOW A RECORDED CONSEQUENCE OF A CHOSEN ORDER RATHER THAN AN UNNOTICED GAP.**
+
+**THE READINGS AT THIS COMMIT:** no code; `npm test` **3,290 passed / 2 skipped of 3,292 over 204 files**, boundary **10/10**, source **88**. **Next: B4's docs sweep.**
+
+## D-388 — STAGE B4 LANDS: THE DOCS SWEEP AFTER THE TEMPLATE, AND TWO STALE BOUNDARY BLOCKS ARE REPLACED
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-387`'s deferral.
+
+**WHAT WAS FALSE AND IS NOW CORRECTED, IN THE PAGES THAT STATE THE CURRENT SHAPE.** `docs/L3/renderer-wiring/design.md` rev 20: the unverifiable list's second handle is the HOST's `resize-pane-menus` (token `pane-menus-vertical`), not `MENUS_AFFORDANCE_ID`, which is now only the envelope's cursor token. `design-pane-collapse.md` rev 5: the authored collapse census is the foundation's TWO, plus each composed pane's `collapse-<paneId>` — the `C1` loop is re-spelled. `docs/L3/demo-contents/design.md` rev 3: `gutter-horizontal` is the last authored pane entry beside the foundation's, and Stage D owns it. `docs/L3/app-envelope/design.md` rev 11: §3's `MENUS_AFFORDANCE_ID` is a TOKEN, not a node. `design-pane-control-bar.md` rev 3: the head-row and collapse-control tables are the foundation's two plus the composed entries, and the menus' `menus-head` is its TITLE content.
+
+**THE SHEET'S TWO HEADSTONES, AND WHAT IS KEPT.** The strip block's headstone was `D-386`'s; this pass adds the GRIP block's (`#menus-grab` retired for `#move-pane-menus`, `#gutter-grab` still authored until Stage D). **THE MEASUREMENTS BELOW EACH HEADSTONE ARE KEPT AS THE RECORD THEY ARE** — they are why the boxes, lanes and ranks are what they are — rather than re-measured or re-worded. `pane-a`'s pages wait for Stage D by `D-387`.
+
+**TWO BLOCKS WERE STALE, AND THE RULE THAT CAUGHT THEM IS THE CORPUS'S OWN.** `docs/L3/app-envelope/design.md`'s block still declared `tests/e2e/modularity/subtraction.test.ts` (a `D-328` write, long committed) and `composed-census.md`'s still declared the `D-386` writes; `D-302` §3's "replaced rather than appended when the page is revised" is what makes an in-flight page's old declarations a red. Both are replaced with the paths THIS pass writes, and the two pages that carry no block of their own (`design.md`, `design-pane-control-bar.md`) are declared by their siblings — one declaration per path, measured by `P-7`.
+
+**WHAT THIS STAGE DOES NOT DO.** It does not rewrite the sheet's historical prose wholesale (the headstones carry the delta), and it does not touch `pane-a`'s documentation: Stage D owns that pane's placement and chrome.
+
+**THE READINGS AT THIS COMMIT:** no code; `npm test` **3,290 passed / 2 skipped of 3,292 over 204 files**, boundary **10/10**, demo `CURRENT`, source **88**. **Next: A0/A0b (the post-boot pane), then Stage C's focus, then Stage D.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-386","why":"D-386 records B3b: the menus module is content-only, the template's strip-first shape and axis token, the published name's retirement, and the three named debts"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-388","why":"D-388 records B4: the five pages' current-shape corrections, the sheet's second headstone, and the two replaced stale blocks"}]}
 ```
