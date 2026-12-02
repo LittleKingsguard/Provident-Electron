@@ -858,7 +858,7 @@ describe('ZC · `docs/L3/renderer-wiring/design-zone-collapse.md` rev 1 — a zo
     expect(
       harness.writes[1],
       "ZC-5 — `{ path: ['panes', 'pane-menus', 'collapsed'], tier: 'file', value: false }`: the NEGATED record value (`X2`: `standing.collapsed !== true`) at the pane family's own tier — and NONE at `['zones', …]`, because this press spoke about the pane and not about the zone",
-    ).toEqual({ path: ['panes', INSPECTOR_PANE_ID, 'collapsed'], tier: 'file', value: false })
+    ).toEqual({ path: ['panes', INSPECTOR_PANE_ID, 'collapsed'], tier: 'file', value: false, host: 'realm' })
 
     // ─── (c) THE TWO ARMS ARE ONE WRITE EACH AND NEVER A PAIR ─────────────────────────────────────────────────────────────
     expect(

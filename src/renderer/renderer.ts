@@ -80,6 +80,8 @@ let viewClient: ViewClient | null = null
 let realmView: RealmView | null = null
 let viewNotify: (() => void) | null = null
 let realmViewUnsub: (() => void) | null = null
+/** The realm record's surface, for the module panes' additive second instant (`D-360`). */
+let realmViewSurface: RealmView['surface'] | null = null
 
 /** **THE COMPOSITE BRIDGE — ONE `view` MEMBER OVER TWO STORES** (`D-359`, `D-358` shape A). `panes` and the pane commit stay
  *  main's; `zones`, `theme` and `drag` and their four routes are the realm record's; the read merges the main panes with
@@ -100,21 +102,22 @@ function compositeViewBridge(mainView: ViewClientBridge): ViewClientBridge {
   mainView.onChanged(notify)
   return {
     read: async (): Promise<unknown> => {
-      const held = await mainView.read()
-      if (realmView === null) return held
-      if (held === null || typeof held !== 'object') return held
-      const base = held as ViewCommittedReading
-      if (base.status !== 'committed' || !Array.isArray(base.panes) || base.source === undefined) return held
-      const realm = realmView.surface.read()
-      return {
-        status: 'committed',
-        panes: base.panes,
-        zones: realm.zones,
-        theme: realm.theme,
-        source: { panes: base.source.panes, zones: realm.source.zones, theme: realm.source.theme },
+      // **FROM STAGE 2 THE REALM HOLDS ALL FOUR FAMILIES** (`D-360`): once the record stands, its reading IS the shape's
+      // reading — no main read and no merge. Before it stands, the main crossing is the fallback (the boot arm).
+      if (realmView !== null) {
+        const realm = realmView.surface.read()
+        return {
+          status: 'committed',
+          panes: realm.panes,
+          zones: realm.zones,
+          theme: realm.theme,
+          source: realm.source,
+        }
       }
+      return mainView.read()
     },
-    commitPane: (id: string, geometry: unknown): Promise<unknown> => mainView.commitPane(id, geometry),
+    commitPane: (id: string, geometry: unknown): Promise<unknown> =>
+      realmView === null ? mainView.commitPane(id, geometry) : Promise.resolve(realmView.surface.commitPane(id, geometry)),
     commitZones: (id: string, zone: unknown): Promise<unknown> =>
       realmView === null ? mainView.commitZones(id, zone) : Promise.resolve(realmView.surface.commitZones(id, zone)),
     commitTheme: (token: string, attributeName: string): Promise<unknown> =>
@@ -158,6 +161,7 @@ export function installCompositeViewBridge(): void {
  *  withdraws the first subscription and re-subscribes. */
 export function setRealmView(view: RealmView): void {
   realmView = view
+  realmViewSurface = view.surface
   if (realmViewUnsub !== null) realmViewUnsub()
   realmViewUnsub = view.subscribe(() => {
     viewNotify?.()
@@ -2381,10 +2385,11 @@ async function main(): Promise<void> {
     // store adopts `cfg.constraints` and `cfg.listeners` at construction, so `zones-must-stand` / `theme-must-stand` mint
     // their families in the realm from the first instant. `panes` is not in this batch — it stays main's until Stage 2.
     const realmViewPlan = createRealmViewPlan({
-      zoneIds: () => {
-        const composed = rendererComposition.registry.declaredZoneIds()
-        return composed.length > 0 ? composed : DECLARED_ZONE_IDS
-      },
+      // **THE FOUNDATION'S OWN IDS PLUS THE CENSUS'S, NEVER ONE INSTEAD OF THE OTHER** (`D-360`): the renderer's registry is
+      // composed with an empty foundation (`pane: []`, `zone: []`) because its other domains are the census's; the view
+      // record's domains are the union main uses, so the realm's creation repair mints the foundation's panes and zones too.
+      paneIds: () => [...new Set([...DECLARED_PANE_IDS, ...rendererComposition.registry.declaredPaneIds()])],
+      zoneIds: () => [...new Set([...DECLARED_ZONE_IDS, ...rendererComposition.registry.declaredZoneIds()])],
     })
     // **THE CREATION'S SAVE MUST ANSWER SYNCHRONOUSLY** (`D-359`): the wasm arm refuses a thenable at the registration
     // instant (`FileCommitFailed`), so the host queues the image and answers the store's own `{success, message}` shape. Every
@@ -2415,7 +2420,9 @@ async function main(): Promise<void> {
         const args = request.args
         const answer = request.route === 'clearDrag'
           ? realmView.surface.clearDrag()
-          : request.route === 'commitZones'
+          : request.route === 'commitPane'
+            ? realmView.surface.commitPane(args[0], args[1])
+            : request.route === 'commitZones'
             ? realmView.surface.commitZones(args[0], args[1])
             : request.route === 'commitTheme'
               ? realmView.surface.commitTheme(args[0], args[1])
@@ -2459,6 +2466,9 @@ async function main(): Promise<void> {
         // when it changed, so every element the boot wired is detached. One call re-binds them all; a frame that changed
         // nothing (a re-sent census, a module with no graph) costs nothing.
         if (install.added.length > 0) {
+          // **THE MODULE PANES' SECOND INSTANT** (`D-360`): a frame that composed a pane after the realm record stood mints it
+          // in the realm's family; a frame that changed nothing costs one read.
+          realmViewSurface?.standMissingFamilies()
           rebindBootListeners()
           console.info('[provident-renderer] boot listeners re-bound after a module composition')
         }
@@ -3625,7 +3635,7 @@ async function paneMoveAct(
   // X3 — ONE WRITE AT THE FAMILY'S OWN ADDRESS, THROUGH THE REALM'S OWN PASSTHROUGH.
   let written: unknown = null
   try {
-    written = await dataRoute('write', { path: [PANES_ADDRESS], tier: 'file', value })
+    written = await dataRoute('write', { path: [PANES_ADDRESS], tier: 'file', value, host: 'realm' })
   } catch (error) {
     // THE ROUTE THAT THREW IS AN ARM AND NOT AN ESCAPE: a rejected `data.write` is reported here and no caller sees it.
     console.error(`[provident-renderer] pane move: the write at ['${PANES_ADDRESS}'] threw — ${String(error)}`)
@@ -3715,7 +3725,7 @@ async function paneCollapseAct (runtime: Runtime, nodeId: string): Promise<boole
   // X3 — ONE LEAF WRITE AT `['panes', <id>, 'collapsed']`, AT `file`, THROUGH THE REALM'S OWN PASSTHROUGH.
   let written: unknown = null
   try {
-    written = await dataRoute('write', { path: [PANES_ADDRESS, paneId, 'collapsed'], tier: 'file', value: next })
+    written = await dataRoute('write', { path: [PANES_ADDRESS, paneId, 'collapsed'], tier: 'file', value: next, host: 'realm' })
   } catch (error) {
     console.error(`[provident-renderer] pane collapse: the write at ['${PANES_ADDRESS}', '${paneId}', 'collapsed'] threw — ${String(error)}`)
     return false

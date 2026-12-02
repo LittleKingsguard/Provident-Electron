@@ -11,7 +11,7 @@ import { commitLog } from '../shared/commit-log.js'
 import { createDataSurface } from '../main/data/surface.js'
 // **THE ROOTS THE REALM OWNS FROM STAGE 1** (`D-359`): the view record's own constants, so the whitelist cannot drift from
 // the family declarations.
-import { VIEW_DRAG_ADDRESS, VIEW_THEME_ADDRESS, VIEW_ZONES_ADDRESS } from '../main/view-record/index.js'
+import { VIEW_DRAG_ADDRESS, VIEW_PANES_ADDRESS, VIEW_THEME_ADDRESS, VIEW_ZONES_ADDRESS } from '../main/view-record/index.js'
 import type { DataSurface, DataDeclaredRoot } from '../main/data/types.js'
 import type { RealmDataAnswer, RealmDataReply, RealmDataRequest } from '../shared/data-channels.js'
 import type { StoreSurface } from '../shared/module-contract.js'
@@ -29,7 +29,7 @@ export function createRealmDataAnswerer(store: RealmDataStore): (request: RealmD
   let held: { readonly key: string; readonly surface: DataSurface } | null = null
   // **THE THREE FAMILIES THE REALM OWNS** (`D-359`): `zones`, `theme` and `drag` are writable through this arm; `panes`
   // stays main until Stage 2 and `tabs` until Stage 3, so both answer `read-only` at the surface.
-  const writableRoots = [VIEW_ZONES_ADDRESS[0], VIEW_THEME_ADDRESS[0], VIEW_DRAG_ADDRESS[0]]
+  const writableRoots = [VIEW_PANES_ADDRESS[0], VIEW_ZONES_ADDRESS[0], VIEW_THEME_ADDRESS[0], VIEW_DRAG_ADDRESS[0]]
   const surfaceFor = (roots: readonly DataDeclaredRoot[]): DataSurface => {
     const key = JSON.stringify(roots)
     if (held === null || held.key !== key) {

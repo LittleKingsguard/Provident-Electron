@@ -1029,7 +1029,7 @@ async function main(): Promise<void> {
   // arms answer `malformed-pane`/`malformed-zone`/`malformed-theme` before any store verb; nothing here
   // inspects an argument.
   ipcMain.handle(IPC_VIEW_READ, () => viewSurface.read())
-  ipcMain.handle(IPC_VIEW_PANE_COMMIT, (_event, id: unknown, geometry: unknown) => viewSurface.commitPane(id, geometry))
+  ipcMain.handle(IPC_VIEW_PANE_COMMIT, (_event, id: unknown, geometry: unknown) => realmViewPort.request('commitPane', [id, geometry]))
   ipcMain.handle(IPC_VIEW_ZONES_COMMIT, (_event, id: unknown, zone: unknown) => realmViewPort.request('commitZones', [id, zone]))
   ipcMain.handle(IPC_VIEW_THEME_COMMIT, (_event, token: unknown, attributeName: unknown) => realmViewPort.request('commitTheme', [token, attributeName]))
   ipcMain.handle(IPC_VIEW_DRAG_COMMIT, (_event, id: unknown, geometry: unknown) => realmViewPort.request('commitDrag', [id, geometry]))

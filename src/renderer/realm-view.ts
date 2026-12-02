@@ -44,7 +44,8 @@ export interface RealmViewPlan {
 }
 
 export interface RealmViewPlanOptions {
-  /** The declared zone ids, asked at each instant — the foundation's plus the census's, exactly as main asks them. */
+  /** The declared pane and zone ids, asked at each instant — the foundation's plus the census's, exactly as main asks them. */
+  readonly paneIds: () => readonly string[]
   readonly zoneIds: () => readonly string[]
 }
 
@@ -55,7 +56,7 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
   const delivery = createViewDelivery(() => {}, VIEW_REALM_ADDRESSES)
   const constraints = viewConstraintDeclarations(
     () => holder.current as never,
-    () => [],
+    options.paneIds,
     options.zoneIds,
     undefined,
     VIEW_REALM_ADDRESSES,
@@ -78,7 +79,7 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
       const surface = createViewSurface({
         store: store as never,
         delivery,
-        paneIds: () => [],
+        paneIds: options.paneIds,
         zoneIds: options.zoneIds,
       })
       return {

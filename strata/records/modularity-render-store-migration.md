@@ -51,6 +51,13 @@
 4. **Stage 3 — `tabs`.** The six declarations, the `order`/`landing` seats, `standTabTemplates`; `IPC_TABS_*` retire (the client half's `ctx.store` is the same store). Rows: the order/landing/row shape; a template seated post-boot; a close removes the row and the order key. *This is where `D-6`'s data half closes.*
 5. **Stage 4 — the retirement.** The main-side view/tabs record modules lose the five families; the `data.*` declared roots shrink; the bridge's layout read/commit routes retire (the realm arm reads the records locally through its own surface); the census/figures/carriers re-grain. **No partial state may ship between stages**: each stage's leg is four legs green and a suite on a clean tree.
 
+## 4c. Stage 2 landed (`D-360`, `CH-104`)
+
+- **`panes` is the realm's**: the family is minted at the realm construction from the union of `DECLARED_PANE_IDS` and the census's, `commitPane` forwards through the view port, the two direct pane writes name `host:'realm'`, and the composite reads the realm reading whole.
+- **The module panes' second instant**: after a frame that composed a pane, the renderer calls the realm surface's `standMissingFamilies()`.
+- **`D-7`**: the placement's DATA half is closed (a `zone`/`index` write is local); the re-parent is still a graph attach and the resize strip is still FR-07's.
+- **Rows**: `H-9`'s pane creation, the four-root e2e helpers, and `P-6`'s renderer second boot.
+
 ## 4b. Stage 1 landed (`D-359`, `CH-103`)
 
 - **The three families are the realm's**: `zones`, `theme` and `drag` stand in the renderer's store, minted at its construction; `panes` stays main's until Stage 2. The realm view record is the main module's, made browser-safe by injecting the carrier predicate (`D-358` shape A).
@@ -75,5 +82,5 @@
 - **The title-bar overlay has its source** (§2c): the renderer's push is the one main-side effect of the theme's move, and it lands in Stage 1 with the theme.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-359","why":"\u00a74b - Stage 1 landed: the three families, AN-52 and the deferred retirement"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-render-store-migration.md","d":"D-360","why":"\u00a74c - Stage 2 landed: panes, the union ids and the forwarded commitPane"}]}
 ```

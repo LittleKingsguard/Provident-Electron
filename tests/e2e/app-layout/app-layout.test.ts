@@ -653,7 +653,7 @@ type Tier = (typeof TIER_TOKENS)[number]
  *  `absent` arm or the closed ledger — because the rows assert the answer's own members and never a member of it. */
 /** **THE MOVED ROOTS ARE THE REALM'S FROM STAGE 1** (`D-359`): `zones`, `theme` and `drag` left the profile, so a row that
  *  writes or reads one names `host:'realm'`; `panes` and `tabs` stay the profile's. */
-const MOVED_ROOTS = new Set(['zones', 'theme', 'drag'])
+const MOVED_ROOTS = new Set(['panes', 'zones', 'theme', 'drag'])
 const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
   MOVED_ROOTS.has(String(path[0])) ? { host: 'realm' } : {}
 

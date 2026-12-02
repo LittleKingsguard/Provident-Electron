@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-359","why":"D-326\u2026D-359: D-359 records Stage 1 - the three families in the realm, AN-52, the widened arm, the forwarded commits and the overlay push"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-360","why":"D-326\u2026D-360: D-360 records Stage 2 - panes in the realm, the union ids, the forwarded commitPane and the placement data half"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7103,3 +7103,17 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE OVERLAY.** The title-bar pair moved to `src/shared/theme-overlay.ts`; the renderer's appearance application resolves it and pushes it over `realm.setOverlay`; main sets the native pair and its view-delivery theme branch is deleted. A boot push from `setRealmView` gives the window the record's pair at the instant the record stands; the page's attribute still waits for a delivery (`D-98`).
 
 **ROWS AND TESTS.** `realm-host.test.ts` `H-9` drives the realm record's creation and its five routes; `H-2`/`H-2b` move to the widened arm (a realm write crosses; the surface's whitelist refuses `panes`). `tests/unit/theme-overlay.test.ts` pins the pair. The e2e batteries are re-grained: the moved roots use `host:'realm'` (app-layout, pane-drag, tier-readout's T-8 boots a renderer, session snapshots), `P-5` excludes the realm image record from the byte comparison, `P-6` accepts `no-store-host` on a boot with no renderer, and `AN-52`'s workaround makes the realm deliveries fire. **`npm test` readings are in the ledger row.**
+
+## D-360 — STAGE 2 LANDS: `panes` JOINS THE RENDERER'S STORE, AND `D-7`'S PLACEMENT DATA HALF CLOSES
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Continue"* on `D-359`, taking the migration plan's Stage 2.
+
+**THE FOURTH FAMILY MOVES.** `VIEW_REALM_ADDRESSES` and `viewRealmDeclaredRoots()` now include `['panes']`; the realm record mints the pane family at its construction from the union **foundation + census** (`DECLARED_PANE_IDS` plus `rendererComposition.registry.declaredPaneIds()`), and its `panes-must-stand` states the same placeholder main's did. **The renderer's registry is composed with an empty foundation** (`pane: []`, `zone: []`), so the union is load-bearing: a composed-only list would have omitted `pane-a` and the paint would have read a family one pane short — the defect the e2e `AL-8` row found before the union landed.
+
+**THE DATA ARM AND THE BRIDGE.** `writableRoots` admits `panes`; the two direct pane writes in this realm — the relocation's whole-family write at `['panes']` and the collapse's leaf at `['panes', <id>, 'collapsed']` — name `host:'realm'`. `commitPane` joins the view port's forwarded routes, so the preload's `view.commitPane` and the pane drag's release reach the realm record. The composite's `read` now returns the **realm reading whole** once the record stands (no main read, no merge); before it stands the main crossing is the boot fallback. The composite's `commitPane` is the realm record's.
+
+**THE MODULE PANES' SECOND INSTANT.** The realm record's creation mints every declared pane known at boot (the census is renderer-side, `D-359`). After a later frame composes a pane (`install.added.length > 0`), the renderer calls the realm surface's `standMissingFamilies()`, so a module pane minted post-boot reaches the family in the same turn its graph contribution composes. The call costs one read where the family already names every composed id.
+
+**WHAT `D-7` CLOSES, AND WHAT IT DOES NOT.** A pane's `zone` or `index` write is now a local realm act, so the placement's DATA half is closed: the paint reads the record without a bridge turn, and the `AL-17` relocation writes the realm family. **The RE-PARENT IS STILL A GRAPH ATTACH** (`D-7`'s second half), and the **resize strip's missing second instant** is still FR-07's. The row is therefore `PARTLY CLOSED`, never marked whole.
+
+**THE ROWS.** `realm-host` `H-9` now asserts the pane family's creation (all `DECLARED_PANE_IDS` present, `source.panes === 'record'`). The e2e helpers route **all four** view roots to `host:'realm'` (app-layout, pane-drag, tier-readout, the session snapshot); `P-6`'s second boot runs a renderer so the realm image seeds the durable half and the `temp` drag is absent. **`npm test` readings are in the ledger row.**

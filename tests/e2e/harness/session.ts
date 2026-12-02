@@ -30,6 +30,9 @@ export const TRANSIENT_ROOTS: readonly (readonly string[])[] = [['drag']]
 export type ViewSnapshot = ReadonlyMap<string, { readonly tier: string; readonly value: unknown } | null>
 
 const keyOf = (address: readonly string[]): string => address.join('/')
+/** **ALL FOUR VIEW ROOTS ARE THE REALM'S FROM `D-360`**: a snapshot/restore of one names `host:'realm'`; `tabs` stays the profile's. */
+const hostOf = (address: readonly string[]): Record<string, unknown> =>
+  address[0] === 'panes' || address[0] === 'zones' || address[0] === 'theme' || address[0] === 'drag' ? { host: 'realm' } : {}
 
 /** One read per root, before the first row. `absent` is a lawful answer and is carried as `null`.
  *
@@ -41,7 +44,7 @@ const keyOf = (address: readonly string[]): string => address.join('/')
 export async function snapshotViews(client: Client): Promise<ViewSnapshot | null> {
   const snapshot = new Map<string, { tier: string; value: unknown } | null>()
   for (const [index, address] of VIEW_ROOTS.entries()) {
-    const answer = await call(client, 'provident.data.read', { path: address })
+    const answer = await call(client, 'provident.data.read', { path: address, ...hostOf(address) })
     if (!answer.ok) {
       // THE ROUTE ITSELF IS ABSENT (`-32602 tool not found`) OR REFUSED AT THE FIRST ROOT: no hook on this session.
       if (index === 0) return null
@@ -69,11 +72,11 @@ export async function restoreViews(client: Client, snapshot: ViewSnapshot | null
       throw new Error(`session restore: ${keyOf(address)} is not in the snapshot — a restore over a root nobody read would invent one`)
     }
     if (held === null) {
-      const deleted = await call(client, 'provident.data.delete', { path: address })
+      const deleted = await call(client, 'provident.data.delete', { path: address, ...hostOf(address) })
       if (!deleted.ok) throw new Error(`session restore: ${keyOf(address)} could not be cleared — ${deleted.text}`)
       continue
     }
-    const written = await call(client, 'provident.data.write', { path: address, tier: held.tier, value: held.value })
+    const written = await call(client, 'provident.data.write', { path: address, tier: held.tier, value: held.value, ...hostOf(address) })
     const answer = written.value as { status?: unknown; reason?: unknown }
     if (!written.ok || answer.status !== 'committed') {
       throw new Error(`session restore: ${keyOf(address)} was refused — ${String(answer.reason ?? written.text)}`)

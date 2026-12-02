@@ -56,7 +56,7 @@ export interface RealmDataReply {
 
 /** **THE IMAGE'S VERDICT, AND IT IS THE STORE'S OWN SHAPE** (`C-16`): `saveCall` answers `{success, message}` and the
  *  message is a LIST, so several sentences are one answer. An empty image is refused before it reaches the record. */
-export type RealmViewRoute = 'commitZones' | 'commitTheme' | 'commitDrag' | 'clearDrag'
+export type RealmViewRoute = 'commitPane' | 'commitZones' | 'commitTheme' | 'commitDrag' | 'clearDrag'
 
 export interface RealmViewRequest {
   readonly id: number

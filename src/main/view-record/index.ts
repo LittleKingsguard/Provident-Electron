@@ -1552,11 +1552,12 @@ export function viewDeclaredRoots(): readonly ViewDeclaredRoot[] {
 /** **THE THREE ROOTS THE REALM STORE OWNS IN STAGE 1** (`D-359`): `zones`, `theme` and `drag` — the tuple's projection
  *  without `panes`, which stays in main until Stage 2. A projection, so no address or tier is re-spelled. */
 export function viewRealmDeclaredRoots(): readonly ViewDeclaredRoot[] {
-  return VIEW_FAMILIES.filter((family) => family.root.address !== VIEW_PANES_ADDRESS).map((family) => family.root)
+  return VIEW_FAMILIES.map((family) => family.root)
 }
 
 /** The three addresses the realm construction declares and subscribes, in the tuple's order. */
 export const VIEW_REALM_ADDRESSES: readonly (readonly string[])[] = [
+  VIEW_PANES_ADDRESS,
   VIEW_ZONES_ADDRESS,
   VIEW_THEME_ADDRESS,
   VIEW_DRAG_ADDRESS,

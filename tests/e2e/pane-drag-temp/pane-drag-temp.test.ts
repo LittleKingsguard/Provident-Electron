@@ -568,7 +568,7 @@ type Tier = (typeof TIER_TOKENS)[number]
 /** **THE MOVED ROOT IS THE REALM'S FROM STAGE 1** (`D-359`): `['drag']` left the profile, so its reads and writes name
  *  `host:'realm'`; `['panes']` and `['tabs']` stay the profile's. */
 const hostOf = (path: readonly (string | number)[]): Record<string, unknown> =>
-  path[0] === 'drag' || path[0] === 'zones' || path[0] === 'theme' ? { host: 'realm' } : {}
+  path[0] === 'panes' || path[0] === 'drag' || path[0] === 'zones' || path[0] === 'theme' ? { host: 'realm' } : {}
 
 async function readAt(client: Client, path: string[], tier?: Tier): Promise<CallAnswer> {
   const args: Record<string, unknown> = { path: [...path], ...hostOf(path) }
@@ -1617,7 +1617,7 @@ describe('pane-drag-temp — the drag\'s in-process value at `temp`, its release
     ).toBe(false)
 
     // ── boot two: a SECOND PROCESS on the same profile ──────────────────────
-    const second = await boot(profile)
+    const second = await boot(profile, { renderer: true })
     boots.push(second)
     const afterRestart = await readAt(second.client, [DRAG])
     // **A BOOT WITH NO RENDERER HAS NO REALM HOST** (`D-359`): the realm arm answers `no-store-host` at once, which is the

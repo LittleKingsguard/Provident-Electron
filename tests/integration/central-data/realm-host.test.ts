@@ -37,7 +37,7 @@ import { createDataSurface as createCoreDataSurface } from '../../../src/main/da
 import { createRealmDataAnswerer } from '../../../src/renderer/realm-data.js'
 import { createRealmViewPlan } from '../../../src/renderer/realm-view.js'
 import type { RealmDataAnswer, RealmDataReply, RealmDataRequest } from '../../../src/shared/data-channels.js'
-import { DECLARED_ZONE_IDS } from '../../../src/shared/view-shape.js'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS } from '../../../src/shared/view-shape.js'
 import type { StoreSurface } from '../../../src/shared/module-contract.js'
 import { createRealmStore } from '../../../src/shared/store-realm.js'
 
@@ -228,7 +228,7 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
   })
 
   it('H-9 — the realm construction owns `zones`/`theme`/`drag`: the creation repairs mint them and the five routes write them', () => {
-    const plan = createRealmViewPlan({ zoneIds: () => DECLARED_ZONE_IDS })
+    const plan = createRealmViewPlan({ paneIds: () => DECLARED_PANE_IDS, zoneIds: () => DECLARED_ZONE_IDS })
     const store = createRealmStore(bindings, {
       journalLength: 4096,
       saveCall: () => ({ success: true, message: [] }),
@@ -237,6 +237,8 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
     })
     const view = plan.attach(store)
     const born = view.surface.read()
+    expect(born.source.panes, 'panes-must-stand minted the foundation panes in the realm').toBe('record')
+    expect(born.panes.map((pane) => pane.id).sort(), 'every declared pane stands').toEqual([...DECLARED_PANE_IDS].sort())
     expect(born.source.zones, 'zones-must-stand minted the family in the realm').toBe('record')
     expect(born.zones.map((zone) => zone.id).sort(), 'every declared zone stands').toEqual([...DECLARED_ZONE_IDS].sort())
     expect(born.source.theme, 'theme-must-stand minted the appearance record').toBe('record')
