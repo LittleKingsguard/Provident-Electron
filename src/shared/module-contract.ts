@@ -11,7 +11,7 @@
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
 import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod } from './types.js'
-import type { ConstraintDeclaration, PolicyBinding, RequestDeclaration } from './module-broker.js'
+import type { CallPolicy, ConstraintDeclaration, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
   Address,
@@ -122,6 +122,9 @@ export type RefusalName =
   | 'call-undeclared'
   | 'call-foreign'
   | 'call-unavailable'
+  | 'call-timeout'
+  | 'call-policy-refused'
+  | 'call-not-retryable'
   | 'not-transport-safe'
 
 /** THE DOOR's TWO answers, each a VALUE naming its subject (`L2` §11, `ASM-MS-4`): `tool-unknown` for a
@@ -186,7 +189,7 @@ export interface ClientHalfCtx {
   /** **THE CLIENT-MAIN REQUEST FORM** (`D-1` closed, `D-367`): the caller's OWN declared tool, answered by the executor's
    *  one door. The name is a bare tool; the route is its published `module:<caller>.<tool>`, and another module's name is
    *  `call-foreign`. **A call is not a write** and it cannot be cancelled on timeout. */
-  call(tool: string, args?: unknown): Promise<CallAnswer>
+  call(tool: string, args?: unknown, policy?: CallPolicy): Promise<CallAnswer>
 }
 
 /** **ONE CALL'S ANSWER** (`D-367`): a value, or the `Refusal` arm by name — never a throw and never an `undefined`. */

@@ -2596,6 +2596,9 @@ async function main(): Promise<void> {
       let changed = false
       for (const name of moduleRouter.modules()) {
         if (live.has(name)) continue
+        // **THE WITHDRAWAL REACHES THE BROKER TOO** (`D-372`): a pending retry or timeout for this module is `aborted` and
+        // its policies/`once` marks clear, so a withdrawn module cannot settle after it is gone.
+        moduleChannel.withdraw(name)
         for (const declaration of paneDeclarations) {
           if (declaration.module !== name) continue
           forgetComposedPane(declaration.pane.paneId)

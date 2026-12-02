@@ -3,12 +3,12 @@
 // the registration is an event, the client's store act is `provident.store` with `replyTo`, and the router decides what
 // stays local and what crosses by the peer's advertised subscriptions (`D-368`).
 import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StoreSurface } from '../../shared/module-contract.js'
-import type { BrokerEvent, JournalPage, JournalQuery } from '../../shared/module-broker.js'
+import type { BrokerEvent, BrokerOutcome, JournalPage, JournalQuery } from '../../shared/module-broker.js'
 import { BROKER_EVENTS, handleOwner, isPortable } from '../../shared/module-broker.js'
 import { createBrokerRouter, type RouterRecord } from '../../shared/broker-router.js'
 import type { ChannelTransport, StoreAnswer, StoreRequest } from '../../shared/module-channels.js'
 import { createStoreFacade, type BindingRecord } from './facade.js'
-import { createBrokerJournal, moduleOf } from './journal.js'
+import { attemptOf, createBrokerJournal, moduleOf } from './journal.js'
 import { createChannelWriter } from './writer.js'
 
 export interface ModuleChannelOptions {
@@ -47,6 +47,13 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
     send: (event) => options.transport.send(event),
     onRecord: (record: RouterRecord) => {
       const module = moduleOf(record.event.data)
+      const attempt = attemptOf(record.event.data)
+      // **A DELIVERY REPORT'S OUTCOME IS THE BODY'S** (`D-372`): the event itself was delivered to the journal, but the
+      // record answers what the SUBSCRIBER's body did — `refused`/`timeout`/`skipped`/`settledLate` — so the filter means
+      // the settlement and not the transport's success.
+      const settledOutcome = record.event.name === BROKER_EVENTS.delivery
+        ? (record.event.data as { readonly outcome?: BrokerOutcome } | undefined)?.outcome
+        : undefined
       journal.append({
         at: Date.now(),
         name: record.event.name,
@@ -54,7 +61,8 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
         from: record.event.from,
         ...(record.subscriber === undefined ? {} : { subscriber: record.subscriber }),
         ...(module === undefined ? {} : { module }),
-        outcome: record.outcome,
+        ...(attempt === undefined ? {} : { attempt }),
+        outcome: settledOutcome ?? record.outcome,
         data: record.event.data,
       })
     },

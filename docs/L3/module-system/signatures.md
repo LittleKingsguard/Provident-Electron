@@ -57,7 +57,7 @@ export interface ClientHalfCtx {                      // EXACTLY six keys (the s
   action(name: string, fn: (ctx: never, ...args: unknown[]) => unknown): void
   graph(contribution: GraphContribution): ContributionHandle
   log(line: string, detail?: unknown): void
-  call(tool: string, args?: unknown): Promise<CallAnswer>  // the caller's OWN declared tool (`D-371`)
+  call(tool: string, args?: unknown, policy?: CallPolicy): Promise<CallAnswer>  // the caller's OWN declared tool (`D-371`/`D-372`)
 }
 export interface GraphContribution { readonly parent: string; readonly nodes: readonly Readonly<Record<string, unknown>>[] }
 export type ModuleDelivery = { readonly kind: 'source'; readonly source: string }    // ONE loader's two arms, closed (L2 §2)
@@ -146,5 +146,5 @@ export declare class CapabilityRouter {
 - **A STUB HERE IS A DECLARATION, AND THE BATTERY IS NEVER A CONTRACT AGAINST IT** — a row's own local helpers (`manifestOf`, `fromSource`, `install`, …) belong to `tests/unit/module-system/executor.test.ts` and to nothing on this page: an argument list there that does not match that helper is the ROW's defect, corrected in the row with its subject, its assertions and its line count unmoved; only a stub whose MEMBER, name, arity or type the design fixes wrongly makes the *stub* the defect, and then the stub is re-grained here and the row left alone (rev 3, `D-306`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-371","why":"the client ctx stub names the sixth key, call (D-371)"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-372","why":"the client ctx call takes its policy (Stage 3)"}]}
 ```

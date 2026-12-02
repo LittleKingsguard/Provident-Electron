@@ -7272,6 +7272,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **NEXT: STAGE 3** — the policy (`timeoutMs`/`retries`/`retryIntervalMs`), `retryable`-gated call retries and `settledLate`. **No ruling is owed.**
 
+## D-372 — STAGE 3 LANDS: THE POLICY, ITS BOUNDS, AND THE LATE SETTLEMENT AS A RECORD
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* on `D-371`'s Stage 2 report.
+
+**THE MANIFEST'S POLICY IS ENFORCED AT THE REALM, INSIDE THE EXISTING FAN-OUT.** `timeoutMs` (1..60 000), `retries` (0..5), `retryIntervalMs` (0..10 000), `priority` (-10..10) and `once` ride the registration frame as `{handle, policy}[]`; a body with no timeout and no retries stays the SYNCHRONOUS path Stage 1 shipped. Attempts are `1 + retries`, each timed independently; a synchronous refusal or throw is an attempt failure and is retried after the interval. **A TIMEOUT IS NOT A CANCELLATION**: `timeoutMs` bounds the await, never a running frame, and a body that settles after the caller stopped waiting is journaled `settledLate`. **`once` consumes the subscription on its first SETTLED delivery** (`delivered`/`refused`), never on a timeout, and a later firing is `skipped` with `blockedBy: ['once']`. **`priority` is a stable tie-break inside one module's batch** and moves no other module's order.
+
+**THE CALL'S POLICY IS THE CALLER'S, AND RETRIES ARE A DECLARATION.** `call(tool, args?, policy?)` is the sixth key's full signature; the three bounds are checked at the call (`call-policy-refused`), and **`retries > 0` on an endpoint not declared `retryable` is `call-not-retryable`** — a handler may have reached `ctx.service` (`D-350`), so a retry is never a guess. Each attempt is its own `span`/`replyTo`; a timeout resolves `call-timeout` **and keeps the subscription**, so a late answer is a `settledLate` record rather than a lost value. **A call still does not write.**
+
+**WITHDRAWAL IS A GENERATION.** A new frame for a module — or the census's withdrawal, now wired from `renderer.ts` — bumps the module's generation, drops its policies and `once` marks, closes its awaiting calls with `call-unavailable`, and makes a pending run report `aborted`. **Nothing settles for a module that is gone.** **The journal's `outcome` for a delivery report is the BODY'S** (`data.outcome`), so the filter means the subscription's settlement and not the transport's success; the attempt is read off the payload. **Every interval and timeout awaits the ONE injected `defer`**, so the battery drives a fake clock and no timing row sleeps.
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,260 passed / 2 skipped of 3,262 over 200 files** (`+8` policy rows, `+1` file); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT` at **90 inputs**; **source files 87** (no new `src/**` file). `docs/L2/module-channel` rev 9, `module-channel`'s L3 design rev 10 and signatures rev 5, the `module-system` signatures' call line re-grained. **`L1` still owes `S-27`…`S-32`** (`OWED-15`).
+
+**NEXT: STAGE 4** — the constraint graph (`after`/`transform`, call prerequisites, `blocked`/`skipped`, the cross-module edge under `requires`) and the `D-320` order re-grain. **No ruling is owed.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-371","why":"D-371 records Stage 2 landed: the call, the tool subscriptions and D-1 closed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-372","why":"D-372 records Stage 3 landed: the policy, its bounds, the call retries and the late settlement"}]}
 ```

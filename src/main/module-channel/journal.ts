@@ -30,6 +30,13 @@ export function project(value: unknown): unknown {
   }
 }
 
+/** The event's attempt where its payload names one (`D-372`); a non-retried event names none. */
+export function attemptOf(value: unknown): number | undefined {
+  if (value === null || typeof value !== 'object') return undefined
+  const held = (value as { readonly attempt?: unknown }).attempt
+  return typeof held === 'number' && Number.isInteger(held) ? held : undefined
+}
+
 /** The event's caller where its payload names one; the turn names several and is left undefined. */
 export function moduleOf(value: unknown): string | undefined {
   if (value === null || typeof value !== 'object') return undefined
