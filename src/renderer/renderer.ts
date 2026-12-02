@@ -2769,10 +2769,22 @@ export function startModuleShape(
   paneDeclarations: readonly { readonly module: string; readonly pane: PaneDeclaration }[] = [],
   templates: readonly TabTemplateDeclaration[] = [],
 ): ModuleShapeInstall {
-  // **THE HOST TEMPLATE FIRST** (`D-382` B1): the content-only panes' slots must stand before their module's `ctx.graph`
-  // contribution is composed; a legacy forest is skipped by the composer.
+  // **THE COMPOSITION'S ORDER IS ZONE → TEMPLATE → CONTENT** (`D-392`, D2a): a module-declared ZONE (the stage's, D2b) is one
+  // of the module's OWN nodes, so a template can only compose under it AFTER that contribution lands; and the module's
+  // content lives in the template's slots, so it composes after the template. **THE FIRST GRAPH PASS LANDS THE MODULE'S OWN
+  // NODES**, the template pass composes the chrome, and **THE SECOND LANDS THE CONTENT** in the slots. A legacy forest is
+  // unaffected (its container IS the contribution's) and a shape with nothing pending costs one no-op pass.
+  // **THE EDGE THIS DOES NOT COVER, NAMED**: an ID-LESS content payload is marked composed by the first pass's `done` set when
+  // that pass changed anything, so the second pass would skip it; every app payload carries ids, and a module that ships an
+  // id-less forest needs `AN-6`'s bookkeeping widened (`D-392`).
+  const first = composeModuleGraph(runtime, router)
   composePaneTemplates(runtime, router, paneDeclarations)
-  const composed = composeModuleGraph(runtime, router)
+  const second = composeModuleGraph(runtime, router)
+  const composed = {
+    added: [...first.added, ...second.added],
+    skipped: [...new Set([...first.skipped, ...second.skipped])],
+    changed: first.changed || second.changed,
+  }
   // **EVERY MODULE'S ACTION, NOT ONLY THE ONE JUST COMPOSED** (`AN-48`; `D-343`'s second store surfaced it): the
   // composition RE-LOADS the authored document (`D-317`), so the previous modules' node handlers are re-created with
   // their authored bodies and the one-module filter (`AN-7`) would leave every earlier module's action uninstalled.

@@ -7564,6 +7564,16 @@ wrong and is corrected.**
 
 **NOTHING IS LANDED BY THIS ROW.** Each slice is an ownership change whose blast radius is the census and the sheet; one slice, one commit, one set of legs. **D1 is safe to take first and needs nothing from D2**; D2's ordering is the design piece and its row is the next one. The corpus's own reading is unchanged: **3,295 / 2 / 3,297 over 205**, boundary **10/10**, source **88**.
 
+## D-393 — D2a LANDS: THE COMPOSITION'S ORDER IS ZONE → TEMPLATE → CONTENT
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* on D2, after `D-392`.
+
+**THE ORDER, AND WHY IT HAD TO MOVE.** `startModuleShape` composed the host's template FIRST and the module's graph second — right while every pane's zone was one of the foundation's four (their nodes exist at boot), and WRONG for the zone `D-392` promises: a module-declared zone is one of the module's OWN nodes, so a template that names it as its parent has nowhere to stand until that contribution lands. And the module's CONTENT stands in the template's slots, so it lands after the template. **THE TURN IS NOW THREE PASSES**: the module's own nodes (`composeModuleGraph`), the chrome (`composePaneTemplates`), the content (`composeModuleGraph` again). A legacy forest is unaffected (its container IS the contribution's), and a shape with nothing pending costs one no-op pass. **THE ANSWERS ARE MERGED** (`added`, `skipped` as a set, `changed` as an OR) so the frame's own `install.added.length > 0` — the realm's repair and the boot re-bind — still fires on either pass.
+
+**THE EDGE THIS DOES NOT COVER, NAMED.** An ID-LESS content payload is marked composed by the first pass's `done` set when that pass changed anything (`AN-6`'s bookkeeping marks every record of a changing call), so the second pass skips it. Every app payload carries ids — the menus' and the demo's do — and a module that ships an id-less forest needs that bookkeeping widened; it is `D-392`'s, not a silent gap here.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,294 passed / 2 skipped of 3,297 over 205 files**; all 17 `AL` rows green on the built bundle (the menus pane's template and content still compose, now through the three passes); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **D2b IS NEXT, AND ITS EDIT SET IS MEASURED** (plan §4c): the demo module's `gutter-zone` (a declaration in `capabilities.zones`, the zone node and its provider in the gutter card), `pane-a`'s declaration moving into it, its forest narrowing to title/body, `PANE_DRAG_HANDLES` losing its LAST literal, the sheet's `gutter-*` selectors, the read-out's zone arm, `AL-1`/`AL-10` and the fixture's census terms.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-392","why":"D-392 records the user's boundary: the demo panes and stage contents are a module's, the stage belongs to the template, and a module may declare zones in it \u2014 Stage D becomes D1/D2/D3"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-393","why":"D-393 records D2a: the composition's zone -> template -> content order, its merged answers, and the id-less edge named"}]}
 ```

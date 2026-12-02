@@ -92,6 +92,26 @@ receives `is-focused` and a `focus`/`blur` pair, and the renderer keeps **one** 
 the pane is withdrawn or re-parented (the re-parent releases focus — the drag's own measured reason). **No `focusable`
 member and no store family**: the state is presentation, and a family would make a transient durable.
 
+## 4c. D2's edit set, measured (`D-392`, D2a landed `D-393`)
+
+**D2a LANDED THE ORDER** (`D-393`): zone → template → content, so a module-declared zone can host the host's template. **D2b
+IS THE PANE**: the demo module declares a zone inside the gutter card and `pane-a` lives in it as a normal zone-resident pane.
+
+| Site | What moves |
+|---|---|
+| `src/modules/demo/index.ts` | `capabilities.zones: ['gutter-zone']`; the gutter card's `#gutter-pane` becomes the zone node `#gutter-zone` with its `zone-format` provider and the card's own sizing; `pane-a`'s declaration gains `zone: 'gutter-zone'`; the pane's forest narrows to TITLE and BODY content under the host's slots (the chrome is `composePaneTemplates`') |
+| `src/shared/demo-envelope.ts` | nothing new — the card's nodes are the module's already (`S-27`) |
+| `src/renderer/renderer.ts` | `PANE_DRAG_HANDLES` loses `gutter-horizontal`: the list becomes PURE DERIVATION, every strip a composed one. `panePointerAxisOf` answers `'x'` for `gutter-zone` while the member is `height` — the stage's axis debt MOVES with the pane and is named, not fixed |
+| `src/renderer/index.html` | the `#gutter-pane`/`#gutter-body`/`#gutter-horizontal`/`#gutter-grab`/`#gutter-collapse` selectors retarget to `pane-a`/`body-slot-pane-a`/`resize-pane-a`/`move-pane-a`/`collapse-pane-a`; `pane-in-gutter` gets the form the card's box had |
+| the read-out | `#gutter-status`'s STAGE arm (`pane-a`'s stored figure) never fires: the pane states a zone, so the message names it. Its row re-grains |
+| `AL-1`, `AL-10` | the gutter handle's id, the stage pane's fill/figure/scroll readings, and the no-scroll clause are the composed ids' now |
+| `tests/demo-contents-fixture.ts` | already merges every payload (D1a's required piece); the card's `gutter-*` nodes leave the fixture's tree and the template's arrive at runtime, so **`theme-control`'s gutter term and totals re-grain** — the measured cascade D1a did NOT have (`theme-control` PASSED there; here it cannot, and that is the cost of the last authored chrome retiring) |
+| the map | `demo-contents`' endpoints fall by the chrome's ids and the composed pane's are not authored |
+
+**WHY IT IS NOT STARTED HERE.** It is the same shape as `D-386` (a pane's chrome retiring into the template), with one thing
+that migration did not have: the pane's ZONE is a module's, so the sheet's form, the read-out's arm and `theme-control`'s
+authored term all move at once. That is one pass with a whole runway, not the tail of one.
+
 ## 4b. D1's edit set, measured (`D-392`) — and why it is ONE commit
 
 **D1 IS SPLIT, AND THE SPLIT IS WHAT MAKES IT LANDABLE.** **D1a — OWNERSHIP**: `pane-inspector`'s WHOLE FOREST moves from
@@ -166,5 +186,5 @@ them, and the arrangement re-states the zone (`driveZoneArrangement`'s re-statem
 - It does not touch the broker.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-392","why":"\u00a74b's cascade, measured on a full pass and reverted: 17 rows in 12 files, in five classes, with what each owes"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-fr07-pane-completeness-plan.md","d":"D-393","why":"\u00a74c: D2b's edit set, measured site by site, after D2a lands the composition's order"},{"path":"src/renderer/renderer.ts","d":"D-393","why":"startModuleShape's zone -> template -> content order, with merged answers"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-393","why":"the bundle provenance moved with the renderer; regenerated"}]}
 ```
