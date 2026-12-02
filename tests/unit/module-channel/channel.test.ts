@@ -6,7 +6,6 @@ import { createModuleChannel } from '../../../src/main/module-channel/index.js'
 import type { Activation, StoreSurface } from '../../../src/shared/module-contract.js'
 import type { ChannelTransport, StoreAnswer, StoreRequest, TurnData } from '../../../src/shared/module-channels.js'
 import { BROKER_EVENTS, type BrokerEvent } from '../../../src/shared/module-broker.js'
-import { ROUTER_EVENTS } from '../../../src/shared/broker-router.js'
 
 type Body = (address: readonly string[]) => unknown
 
@@ -64,8 +63,6 @@ interface Transport {
   readonly main: ChannelTransport
   readonly messages: BrokerEvent[]
   ask(request: StoreRequest): Promise<StoreAnswer>
-  /** Advertise the realm's subscription, as the peer's control event does. */
-  declare(names: readonly string[]): void
 }
 
 /** **THE EVENT TRANSPORT, RECORDED** (`D-370`): every event main sends is kept; the answer to an `ask` resolves on the
@@ -91,16 +88,11 @@ function recordingTransport(): Transport {
       },
     },
     messages,
-    declare: (names) => {
-      if (incoming === null) throw new Error('no event handler stood')
-      incoming({ name: ROUTER_EVENTS.subscribe, span: 'decl', from: 'realm', data: { names } })
-    },
     ask: (request) => new Promise((resolve) => {
       const span = `ask-${(seq += 1)}`
       const replyTo = `${span}:reply`
       waiting.set(replyTo, resolve)
       if (incoming === null) throw new Error('no event handler stood')
-      incoming({ name: ROUTER_EVENTS.subscribe, span: 'decl', from: 'realm', data: { names: [replyTo] } })
       incoming({ name: BROKER_EVENTS.store, span, from: 'realm', data: request, replyTo })
     }),
   }
@@ -127,7 +119,6 @@ function subject(main: Body | undefined, body?: Body): Subject {
   const double = storeDouble()
   const transport = recordingTransport()
   const channel = createModuleChannel({ store: double.surface, transport: transport.main, bindings: () => binding(main) })
-  transport.declare([BROKER_EVENTS.turn, BROKER_EVENTS.registration])
   channel.surface.listen(HANDLE, [['m']])
   channel.surface.register(HANDLE, (body ?? main ?? ((address: readonly string[]) => address)) as unknown as StoreListener)
   double.fire.handle = HANDLE
@@ -192,8 +183,7 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
     const double = storeDouble()
     const transport = recordingTransport()
     const channel = createModuleChannel({ store: double.surface, transport: transport.main, bindings: () => binding(() => 1) })
-    transport.declare([BROKER_EVENTS.turn, BROKER_EVENTS.registration])
-    channel.surface.listen(HANDLE, [['m']])
+      channel.surface.listen(HANDLE, [['m']])
     channel.surface.register(HANDLE, () => 1)
     double.fire.handle = HANDLE
     channel.surface.write(['m'], 'mem', 1)

@@ -124,15 +124,15 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     expect(Object.keys(loose(alpha)).sort(), `§2 — ONE activation shape: ${JSON.stringify(alpha)} vs ${JSON.stringify(beta)}`).toEqual(Object.keys(loose(beta)).sort())
   })
 
-  it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY five members (the fifth is C-17’s service door), activation RUNS the entry, and the tool NAME is published', async () => {
+  it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY six members (the fifth is C-17’s service door), activation RUNS the entry, and the tool NAME is published', async () => {
     const { executor, logs } = await harness(); install(executor, 'MS-2', 'ms-ctx', '1.0.0', CTX_ENTRY, declares('answer'))
-    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, declare, tool, service, log}, off the entry\'s own log line').toEqual(['declare', 'log', 'service', 'store', 'tool'])
+    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, declare, tool, service, log}, off the entry\'s own log line').toEqual(['declare', 'events', 'log', 'service', 'store', 'tool'])
     const handle = str(detailFor(logs, 'tool-handle'))
     expect(handle, '§11 — `tool()` answers the name the composition publishes: `module:<name>.<tool>`').toBe('module:ms-ctx.answer')
     expect(toolsOf(activationNamed(executor, 'ms-ctx')), '§6 — the tool is there because the ENTRY registered it, and that is the name `activations()` carries').toEqual([handle])
   })
 
-  it('MS-3 — §3: the CLIENT ctx is EXACTLY six members, driven through the realm half that exists today', async () => {
+  it('MS-3 — §3: the CLIENT ctx is EXACTLY seven members, driven through the realm half that exists today', async () => {
     const router = new CapabilityRouter() // §12 I-2 constructs it with NO arguments: that stays lawful
     const seen: string[][] = []; let handle: unknown = null; let refusal: unknown = null
     try {
@@ -145,7 +145,7 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     } catch (error) {
       throw new Error(`MS-3 — the client ctx through \`src/renderer/extensions.ts\`: ${error instanceof Error ? error.message : String(error)}. THIS ROW REDS ON THE TREE and needs no absent file: the realm half still hands its entry the replaced seven-member \`ModuleCtx\`, and it greens the day \`S-2b\` replaces it (§3, D-305).`)
     }
-    expect(seen[0], '§3 — the client ctx is EXACTLY {store, onDelivery, action, graph, log, call}: no member present-but-inert').toEqual(['action', 'call', 'graph', 'log', 'onDelivery', 'store'])
+    expect(seen[0], '§3 — the client ctx is EXACTLY {store, onDelivery, action, graph, log, call}: no member present-but-inert').toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store'])
     for (const retired of ['captureView', 'onRender', 'emit', 'transform', 'uploadQueue', 'fetch']) expect(seen[0] ?? [], `§3 — \`${retired}\` retires WHOLE (L1 §7 OWED-1 items 8/9)`).not.toContain(retired)
     const view = loose(router); const action = asArray(callOn(view, 'actions'))[0]
     expect(typeof handle === 'string' && handle.length > 0, `§4 — \`onDelivery\` answers a non-empty DeliveryHandle: ${String(handle)}`).toBe(true)

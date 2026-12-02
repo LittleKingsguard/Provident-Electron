@@ -230,7 +230,7 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     router.registerModule('ctx-probe', (ctx) => { seen.push(Object.keys(ctx).sort()) })
     expect(seen.length, 'the router hands its entry one ctx, once').toBe(1)
     expect(seen[0], '§3 — the client ctx is EXACTLY {store, onDelivery, action, graph, log, call} and carries no inert member')
-      .toEqual(['action', 'call', 'graph', 'log', 'onDelivery', 'store'])
+      .toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store'])
     for (const retired of ['captureView', 'onRender', 'emit', 'transform', 'uploadQueue', 'fetch']) {
       expect(seen[0], `§3 — the replaced \`ModuleCtx\`'s \`${retired}\` retires rather than being re-pointed (L1 §7 OWED-1 items 8/9)`).not.toContain(retired)
     }
@@ -240,7 +240,7 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     const { executor, logs } = await harness()
     verdictsOf('I-3 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('ctx-probe', '1.0.0', CTX_ENTRY, declares('answer')) }))
     expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, declare, tool, log}, read off the entry\'s own log line')
-      .toEqual(['declare', 'log', 'service', 'store', 'tool'])
+      .toEqual(['declare', 'events', 'log', 'service', 'store', 'tool'])
     expect(toolNamesOf(activationNamed(executor, 'ctx-probe')), '§6 — the tool exists because the ENTRY registered it, not because the manifest declared it')
       .toEqual(['module:ctx-probe.answer'])
   })

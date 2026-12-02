@@ -10,7 +10,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { createModuleChannel } from '../../../src/main/module-channel/index.js'
 import { createModuleChannelClient } from '../../../src/renderer/module-channel-client.js'
 import { BROKER_EVENTS, toolEvent, type BrokerEvent } from '../../../src/shared/module-broker.js'
-import { ROUTER_EVENTS } from '../../../src/shared/broker-router.js'
 import type { ChannelEntry, ChannelTransport } from '../../../src/shared/module-channels.js'
 import type { CallAnswer, Refusal, StoreSurface } from '../../../src/shared/module-contract.js'
 
@@ -91,7 +90,6 @@ function subject(options: {
     now: () => 0,
   })
   client.start()
-  channel.hello()
   if (options.requests !== undefined) channel.syncTools(options.requests.map((request) => toolEvent('m', request.tool)))
   channel.pushRegistration({
     module: 'm',

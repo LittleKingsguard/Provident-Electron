@@ -4,8 +4,8 @@
 // edge says otherwise), a blocked/skipped entry is a RECORD, a transformer is a STEP that may replace the target's data,
 // and the graph is global — so a required module's edge is ordered exactly as an own one.
 import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, RegistrationFrame, StoreSurface } from '../shared/module-contract.js'
-import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy } from '../shared/module-broker.js'
-import { BROKER_EVENTS, BROKER_LIMITS, handleOwner, toolEvent } from '../shared/module-broker.js'
+import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy, ModuleEvents } from '../shared/module-broker.js'
+import { BROKER_EVENTS, BROKER_LIMITS, emittedEventName, handleOwner, subscribedEventName, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
 import type { ChannelEntry, ChannelTransport, ClientStoreVerb, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
@@ -28,6 +28,8 @@ export interface ModuleChannelClient {
   storeFor(module: string): ClientStoreSurface
   logFor(module: string): (line: string, detail?: unknown) => void
   callFor(module: string): (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
+  /** **THE MODULE-TO-MODULE BUS** (`D-375`): emit namespaced, listen to any `module:*`. */
+  eventsFor(module: string): ModuleEvents
   declarationsFor(module: string): RegistrationFrame | undefined
   /** **THE MODULE IS GONE** (`D-372`/`D-373`): a pending retry, timeout or constraint edge is dropped, `aborted`. */
   withdraw(module: string): void
@@ -118,6 +120,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   const pending = new Map<string, { readonly module: string; readonly off: () => void; readonly abort: () => void }>()
   /** The latest settlement of each call name, for a listener's `after` edge (`D-373`). */
   const lastCall = new Map<string, 'answered' | 'refused' | 'timeout'>()
+  const eventSurfaces = new Map<string, ModuleEvents>()
+  const eventSubscriptions = new Map<string, Set<() => void>>()
+  let eventSeq = 0
   let logSeq = 0
   let callSeq = 0
   let stopMessages: (() => void) | null = null
@@ -136,6 +141,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       held.abort()
       pending.delete(reply)
     }
+    for (const off of eventSubscriptions.get(module) ?? []) off()
+    eventSubscriptions.delete(module)
+    eventSurfaces.delete(module)
   }
   const generationOf = (module: string): number => generations.get(module) ?? 0
 
@@ -376,6 +384,38 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     declarationsFor(module) {
       return declarations.get(module)
     },
+    eventsFor(module) {
+      const held = eventSurfaces.get(module)
+      if (held !== undefined) return held
+      const surface: ModuleEvents = {
+        emit: (name, data) => {
+          const full = emittedEventName(module, name)
+          if (full === null) return false
+          router.dispatch({
+            name: full,
+            span: `event-${(eventSeq += 1)}`,
+            from: 'realm',
+            emitter: module,
+            ...(data === undefined ? {} : { data }),
+          })
+          return true
+        },
+        on: (name, fn) => {
+          const full = subscribedEventName(module, name)
+          if (full === null) return () => undefined
+          const off = router.subscribe(full, fn, `module:${module}`)
+          const heldOffs = eventSubscriptions.get(module) ?? new Set<() => void>()
+          heldOffs.add(off)
+          eventSubscriptions.set(module, heldOffs)
+          return () => {
+            if (!heldOffs.delete(off)) return
+            off()
+          }
+        },
+      }
+      eventSurfaces.set(module, surface)
+      return surface
+    },
     withdraw(module) {
       bump(module)
       declarations.delete(module)
@@ -488,7 +528,6 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         if (data === undefined || !Array.isArray(data.entries)) return
         void scheduleTurn(data.entries, data.turn, event.span)
       }, 'turn')
-      router.hello()
       stopMessages = () => {
         offTurn()
         offRegistration()

@@ -3,8 +3,8 @@
 // the registration is an event, the client's store act is `provident.store` with `replyTo`, and the router decides what
 // stays local and what crosses by the peer's advertised subscriptions (`D-368`).
 import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StoreSurface } from '../../shared/module-contract.js'
-import type { BrokerEvent, BrokerOutcome, JournalPage, JournalQuery } from '../../shared/module-broker.js'
-import { BROKER_EVENTS, handleOwner, isPortable } from '../../shared/module-broker.js'
+import type { BrokerEvent, BrokerOutcome, JournalPage, JournalQuery, ModuleEvents } from '../../shared/module-broker.js'
+import { BROKER_EVENTS, emittedEventName, handleOwner, isPortable, subscribedEventName } from '../../shared/module-broker.js'
 import { createBrokerRouter, type RouterRecord } from '../../shared/broker-router.js'
 import type { ChannelTransport, StoreAnswer, StoreRequest } from '../../shared/module-channels.js'
 import { createStoreFacade, type BindingRecord } from './facade.js'
@@ -30,8 +30,10 @@ export interface ModuleChannel {
   pushRegistration(frame: RegistrationFrame): void
   /** The journal's read: the page's `channel.journal` and the agent's route both call it. */
   journal(query?: JournalQuery): JournalPage
-  /** Announce main's subscriptions to the realm (the realm's `hello` also asks for them). */
-  hello(): void
+  /** **THE MODULE-TO-MODULE BUS** (`D-375`): `emit` namespaced, `on` any `module:*`. */
+  eventsFor(module: string): ModuleEvents
+  /** **THE ACTIVATION SET'S SUBSCRIPTIONS** (`D-375`): a module no longer active loses its `on` handlers. */
+  syncModules(modules: readonly string[]): void
   /** **THE ONE JOURNAL BUDGET** (`D-376`): the ring follows the operator's `maxJournalLength`, like the secure-panels
    *  journal; `undefined` restores the default. */
   setJournalLimit(limit?: number): void
@@ -49,7 +51,7 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
     side: 'main',
     send: (event) => options.transport.send(event),
     onRecord: (record: RouterRecord) => {
-      const module = moduleOf(record.event.data)
+      const module = record.event.emitter ?? moduleOf(record.event.data)
       const attempt = attemptOf(record.event.data)
       // **A DELIVERY REPORT'S OUTCOME IS THE BODY'S** (`D-372`): the event itself was delivered to the journal, but the
       // record answers what the SUBSCRIBER's body did — `refused`/`timeout`/`skipped`/`settledLate` — so the filter means
@@ -94,6 +96,10 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
   // subscription's own effect, composed in `onRecord`).
   router.subscribe(BROKER_EVENTS.delivery, () => undefined, 'delivery')
   router.subscribe(BROKER_EVENTS.log, () => undefined, 'log')
+
+  const eventSurfaces = new Map<string, ModuleEvents>()
+  const eventSubscriptions = new Map<string, Set<() => void>>()
+  let eventSeq = 0
 
   const refusal = (reason: RefusalName, subject: string, message: string): Refusal =>
     ({ status: 'refused', reason, subject, message })
@@ -158,7 +164,47 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
       })
     },
     journal: (query) => journal.read(query),
-    hello: () => router.hello(),
+    eventsFor: (module) => {
+      const held = eventSurfaces.get(module)
+      if (held !== undefined) return held
+      const surface: ModuleEvents = {
+        emit: (name, data) => {
+          const full = emittedEventName(module, name)
+          if (full === null) return false
+          router.dispatch({
+            name: full,
+            span: `event-${(eventSeq += 1)}`,
+            from: 'main',
+            emitter: module,
+            ...(data === undefined ? {} : { data }),
+          })
+          return true
+        },
+        on: (name, fn) => {
+          const full = subscribedEventName(module, name)
+          if (full === null) return () => undefined
+          const off = router.subscribe(full, fn, `module:${module}`)
+          const heldOffs = eventSubscriptions.get(module) ?? new Set<() => void>()
+          heldOffs.add(off)
+          eventSubscriptions.set(module, heldOffs)
+          return () => {
+            if (!heldOffs.delete(off)) return
+            off()
+          }
+        },
+      }
+      eventSurfaces.set(module, surface)
+      return surface
+    },
+    syncModules: (modules) => {
+      const live = new Set(modules)
+      for (const module of [...eventSubscriptions.keys()]) {
+        if (live.has(module)) continue
+        for (const off of eventSubscriptions.get(module) ?? []) off()
+        eventSubscriptions.delete(module)
+        eventSurfaces.delete(module)
+      }
+    },
     setJournalLimit: (limit) => journal.resize(limit),
     syncTools: (tools) => {
       const wanted = new Set(tools)

@@ -11,7 +11,6 @@ import { describe, expect, it } from 'vitest'
 import { createModuleChannel } from '../../../src/main/module-channel/index.js'
 import { createModuleChannelClient } from '../../../src/renderer/module-channel-client.js'
 import { BROKER_EVENTS, toolEvent, type BrokerEvent } from '../../../src/shared/module-broker.js'
-import { ROUTER_EVENTS } from '../../../src/shared/broker-router.js'
 import type { ChannelTransport } from '../../../src/shared/module-channels.js'
 import type { CallAnswer, Refusal, StoreSurface } from '../../../src/shared/module-contract.js'
 
@@ -69,7 +68,6 @@ function subject(answer: (name: string, args: unknown) => unknown, requests: rea
     fire: () => undefined,
   })
   client.start()
-  channel.hello()
   channel.syncTools([toolEvent('m', 'search')])
   channel.pushRegistration({
     module: 'm',
@@ -106,7 +104,6 @@ describe('module-channel — the call: declared, own-module, answered by the one
   it('CALL-4 — main refuses a caller that is not the tool\'s owner, even if the wire let the event through', async () => {
     const s = subject(() => 'never')
     const reply = 'forged:reply'
-    s.pair.realm.send({ name: ROUTER_EVENTS.subscribe, span: 'adv', from: 'realm', data: { names: [reply] } })
     s.pair.realm.send({ name: toolEvent('m', 'search'), span: 'forged', from: 'realm', data: { module: 'other', args: null }, replyTo: reply })
     const answer = s.pair.sent.filter((event) => event.name === reply).at(-1)?.data as CallAnswer | undefined
     expect(answer, 'the answer is a VALUE naming the refusal, not a throw').toMatchObject({ status: 'refused', reason: 'call-foreign' })

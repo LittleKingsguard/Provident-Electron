@@ -75,7 +75,6 @@ function subject(options: {
     now: () => 0,
   })
   client.start()
-  channel.hello()
   if (options.tools !== undefined) channel.syncTools(options.tools)
   for (const frame of options.frames) channel.pushRegistration(frame)
   return {

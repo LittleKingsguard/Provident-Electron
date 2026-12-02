@@ -1,6 +1,6 @@
 # L3 — `module-channel`: the signature stubs L4 implements against
 
-- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 5 — **STAGE 3 ADDS THE POLICY TO §3** (`D-372`): the client's `defer`/`withdraw` and `callFor`'s policy argument. **REV 4** — **STAGE 2 ADDS THE CALL TO §3** (`D-371`): `callFor(module)` is the sixth ctx key's route; §3's block is re-grained to the event transport. **REV 3** — **STAGE 1 REPLACES §1 WITH THE EVENT WIRE AND ADDS §1c** (`D-370`): the two kinds and the two transport interfaces are retired; one `ChannelTransport`, the `TurnData`/`StoreRequest`/`StoreAnswer` payloads, the router and the journal. **REV 2** — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
+- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 6 — **STAGE 6 ADDS `eventsFor` TO §3** (`D-377`). **REV 5** — **STAGE 3 ADDS THE POLICY TO §3** (`D-372`): the client's `defer`/`withdraw` and `callFor`'s policy argument. **REV 4** — **STAGE 2 ADDS THE CALL TO §3** (`D-371`): `callFor(module)` is the sixth ctx key's route; §3's block is re-grained to the event transport. **REV 3** — **STAGE 1 REPLACES §1 WITH THE EVENT WIRE AND ADDS §1c** (`D-370`): the two kinds and the two transport interfaces are retired; one `ChannelTransport`, the `TurnData`/`StoreRequest`/`StoreAnswer` payloads, the router and the journal. **REV 2** — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
 - **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§10; `L2` §0–§9; `docs/L2/module-system/interface.md` §4, `execution.md` §9; `docs/L3/module-system/executor.md` §4, `design.md` §6; `src/shared/module-contract.ts` (`StoreSurface`, `ListenerBinding`, `RegistrationFrame`, `Refusal`, `RefusalName`); `D-307`, `D-310`, `D-311`, `D-312`, `D-105` · **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (D-3)
 - **Read order:** §1 the message file → §2 the main side → §3 the realm side → §4 the invariants a stub reader must not lose
 
@@ -103,6 +103,7 @@ export interface ModuleChannelClient {
   storeFor(module: string): ClientStoreSurface               // the nine data verbs, the caller named (`D-370`)
   logFor(module: string): (line: string, detail?: unknown) => void
   callFor(module: string): (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>  // `D-371`/`D-372`
+  eventsFor(module: string): ModuleEvents                     // `D-375`: emit namespaced / on any module:*
   declarationsFor(module: string): RegistrationFrame | undefined
   withdraw(module: string): void                                // a pending retry/timeout is `aborted` (`D-372`)
   start(): () => void
@@ -121,5 +122,5 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-373","why":"the entry stub names origin/reason for a transform step"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-377","why":"rev 6 - Stage 6: eventsFor on the realm client"}]}
 ```

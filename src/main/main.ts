@@ -633,7 +633,14 @@ async function main(): Promise<void> {
     onActivationChanged: () => {
       // **THE TOOL SUBSCRIPTIONS FOLLOW THE SET** (`D-371`): one per published `module:<n>.<t>`, and no stale one.
       moduleChannel.syncTools(modulePort.activations().flatMap((activation) => activation.tools))
+      // **AND THE EVENT SUBSCRIPTIONS FOLLOW IT TOO** (`D-375`): a module no longer active loses its `on` handlers.
+      moduleChannel.syncModules(modulePort.activations().map((activation) => activation.name))
       publishDynamic?.()
+    },
+    // **THE SIXTH KEY'S SEAM** (`D-375`): the main ctx's `events` is the channel's bus, bound per module.
+    events: {
+      emit: (module, name, data) => moduleChannel.eventsFor(module).emit(name, data),
+      on: (module, name, fn) => moduleChannel.eventsFor(module).on(name, fn),
     },
     // **THE CO-EFFECT FACTS AT THE RAISE** (`D-331`): the app's three stores answered in one thunk — the ACTIVE modules and
     // the addresses their listeners provisioned (the executor's own set), the registry's declared panes and groups, and the

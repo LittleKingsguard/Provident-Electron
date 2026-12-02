@@ -5,7 +5,6 @@
 import { describe, expect, it } from 'vitest'
 import { createModuleChannelClient } from '../../../src/renderer/module-channel-client.js'
 import { BROKER_EVENTS, type BrokerEvent } from '../../../src/shared/module-broker.js'
-import { ROUTER_EVENTS } from '../../../src/shared/broker-router.js'
 import type { ChannelEntry, ChannelTransport, StoreAnswer } from '../../../src/shared/module-channels.js'
 import type { StoreSurface } from '../../../src/shared/module-contract.js'
 
@@ -14,7 +13,6 @@ interface Realm {
   readonly sent: BrokerEvent[]
   readonly requests: BrokerEvent[]
   send(event: BrokerEvent): void
-  advertise(names: readonly string[]): void
   listening(): boolean
 }
 
@@ -43,10 +41,6 @@ function realm(): Realm {
       if (handler === null) throw new Error('no event handler stood')
       handler(event)
     },
-    advertise: (names) => {
-      if (handler === null) throw new Error('no event handler stood')
-      handler({ name: ROUTER_EVENTS.subscribe, span: 'adv', from: 'main', data: { names } })
-    },
     listening: () => handler !== null,
   }
 }
@@ -73,7 +67,6 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     const fired: Array<[string, ChannelEntry]> = []
     const client = createModuleChannelClient({ transport: wire.transport, evaluate: () => undefined, fire: (handle, at) => { fired.push([handle, at]); return { status: 'delivered' } } })
     client.start()
-    wire.advertise([BROKER_EVENTS.delivery])
     const entries = [entry('a', 'module:a#x', 'return', 1), entry('a', 'module:a#y', 'empty'), entry('b', 'module:b#z', 'passthrough', ['x'])]
     wire.send({ name: BROKER_EVENTS.turn, span: 't1', from: 'main', data: { turn: 1, entries } })
     expect(fired.map(([handle]) => handle), 'every entry, in the event\'s order, grouped by module').toEqual([
@@ -90,7 +83,6 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     const wire = realm()
     const client = createModuleChannelClient({ transport: wire.transport, evaluate: () => undefined, fire: () => undefined })
     client.start()
-    wire.advertise([BROKER_EVENTS.store])
     const answer = await client.storeFor('ms').write(['m'], 'mem', 1)
     expect(wire.requests, 'ONE event, the verb and the caller\'s args by identity, the caller NAMED').toEqual([
       expect.objectContaining({

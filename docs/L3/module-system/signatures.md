@@ -44,20 +44,22 @@ export type RefusalName =
 export type InvocationRefusal = Refusal & { readonly reason: 'tool-unknown' | 'handler-threw' }   // the door's TWO answers, each naming its subject (`L2` §11)
 export type ListenerDeclaration = { readonly address: readonly string[]; readonly main?: string; readonly client?: string }; export type CapabilityDeclaration = { readonly kind: 'listener'; readonly address: readonly string[]; readonly main?: string; readonly client?: string }
 export interface ServiceRequest { readonly method: ServiceMethod; readonly path: string; readonly body?: string }; export type ServiceAnswer = { readonly status: 'answered'; readonly code: number; readonly body: string } | Refusal   // C-17 (`D-350`)
-export interface MainHalfCtx {                        // EXACTLY five keys (the fifth is C-17's service door)
+export interface MainHalfCtx {                        // EXACTLY six keys (the fifth is C-17's service door, the sixth the event bus, D-375)
   readonly store: StoreSurface                        // every verb answers Refusal 'reentrant-call'
   declare(declaration: CapabilityDeclaration): DeclarationHandle
   tool(tool: string, handler: (args: unknown) => unknown): ToolHandle
   service(name: string): ServiceHandle                 // C-17 (`D-350`): a DECLARED service, never a URL
   log(line: string, detail?: unknown): void
+  events: ModuleEvents                                // `D-375`: emit namespaced / on any module:*
 }
-export interface ClientHalfCtx {                      // EXACTLY six keys (the sixth is Stage 2's call, `D-371`)
+export interface ClientHalfCtx {                      // EXACTLY seven keys (the sixth is the call, the seventh the event bus)
   readonly store: ClientStoreSurface                   // ASYNC: a verb is an e2e REQUEST the channel executes (D-311)
   onDelivery(listener: string, fn: (entry: ChannelEntry) => void): DeliveryHandle
   action(name: string, fn: (ctx: never, ...args: unknown[]) => unknown): void
   graph(contribution: GraphContribution): ContributionHandle
   log(line: string, detail?: unknown): void
   call(tool: string, args?: unknown, policy?: CallPolicy): Promise<CallAnswer>  // the caller's OWN declared tool (`D-371`/`D-372`)
+  events: ModuleEvents                                // `D-375`: emit namespaced / on any module:*
 }
 export interface GraphContribution { readonly parent: string; readonly nodes: readonly Readonly<Record<string, unknown>>[] }
 export type ModuleDelivery = { readonly kind: 'source'; readonly source: string }    // ONE loader's two arms, closed (L2 §2)
@@ -115,7 +117,6 @@ export type Resolution = { readonly ok: true; readonly order: readonly string[] 
 export declare function resolve(candidates: readonly Candidate[], appVersion: string): Resolution
 export declare function satisfies(version: string, range: string): boolean       // an unparsable range = FALSE: named and refused, never silently satisfied (`L2` §7 read at a range)
 ```
-
 ## 3. `src/renderer/extensions.ts` — the realm half (`S-2b`), replacing `ModuleCtx` whole
 
 ```ts
@@ -137,7 +138,6 @@ export declare class CapabilityRouter {
   withdraw(module: string): boolean                  // the realm's inverse of one registration frame
 }
 ```
-
 ## 4. The invariants a stub reader must not lose
 
 - **`declare` is the runtime registration of a listener's MAIN half; a tool declares itself by `tool()`** — `compare` reads `tools` and `mains` against `capabilities` in both directions, and a manifest declaration with no `main` is the PASSTHROUGH arm: lawful, and still ONE REGISTERED store entry under its handle (`L2` §4, `C-12`, `D-307`).
@@ -146,5 +146,5 @@ export declare class CapabilityRouter {
 - **A STUB HERE IS A DECLARATION, AND THE BATTERY IS NEVER A CONTRACT AGAINST IT** — a row's own local helpers (`manifestOf`, `fromSource`, `install`, …) belong to `tests/unit/module-system/executor.test.ts` and to nothing on this page: an argument list there that does not match that helper is the ROW's defect, corrected in the row with its subject, its assertions and its line count unmoved; only a stub whose MEMBER, name, arity or type the design fixes wrongly makes the *stub* the defect, and then the stub is re-grained here and the row left alone (rev 3, `D-306`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-372","why":"the client ctx call takes its policy (Stage 3)"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-377","why":"the two ctx rows carry the event bus key"}]}
 ```

@@ -11,7 +11,7 @@
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
 import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod } from './types.js'
-import type { CallPolicy, ConstraintDeclaration, PolicyBinding, RequestDeclaration } from './module-broker.js'
+import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
   Address,
@@ -166,8 +166,8 @@ export interface ServiceHandle {
   request(request: ServiceRequest): Promise<ServiceAnswer>
 }
 
-/** EXACTLY five keys (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, `D-350`): a member present-but-inert is
- *  unspellable. */
+/** **EXACTLY six keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth is the module event surface,
+ *  `D-375`): a member present-but-inert is unspellable. */
 export interface MainHalfCtx {
   /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
   readonly store: StoreSurface
@@ -176,10 +176,13 @@ export interface MainHalfCtx {
   /** **THE SERVICE DOOR** (`C-17`): `service(name)` answers a handle for a DECLARED service, and a name the manifest did
    *  not declare answers a `service-unknown` refusal AT THE CALL — the module never composes a URL. */
   service(name: string): ServiceHandle
+  /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
+   *  any module's event. The foundation's `provident.*` names are not a module surface. */
+  events: ModuleEvents
   log(line: string, detail?: unknown): void
 }
 
-/** **EXACTLY SIX KEYS** (`L2` §3, `ASM-MS-1`; the sixth is Stage 2's call, `D-371`). */
+/** **EXACTLY SEVEN KEYS** (`L2` §3, `ASM-MS-1`; the sixth is the call `D-371`, the seventh the module event surface `D-375`). */
 export interface ClientHalfCtx {
   /** A verb is an e2e REQUEST the channel executes, so its answer is a Promise and the channel owns the turn (`D-311`). */
   readonly store: ClientStoreSurface
@@ -191,6 +194,9 @@ export interface ClientHalfCtx {
    *  one door. The name is a bare tool; the route is its published `module:<caller>.<tool>`, and another module's name is
    *  `call-foreign`. **A call is not a write** and it cannot be cancelled on timeout. */
   call(tool: string, args?: unknown, policy?: CallPolicy): Promise<CallAnswer>
+  /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
+   *  any module's event, and the far side's listeners hear it too. */
+  events: ModuleEvents
 }
 
 /** **ONE CALL'S ANSWER** (`D-367`): a value, or the `Refusal` arm by name — never a throw and never an `undefined`. */
@@ -263,12 +269,21 @@ export interface CoeffectFacts {
   readonly placeholders: readonly string[]
 }
 
+/** **THE HOST'S EVENT SEAM** (`D-375`): the executor binds the module's name and hands the ctx one `events` member; the
+ *  channel behind it owns the router. Absent in a node fixture, where `emit` answers `false` and `on` answers a no-op. */
+export interface ModuleEventHost {
+  emit(module: string, name: string, data?: unknown): boolean
+  on(module: string, name: string, fn: (event: BrokerEvent) => void): () => void
+}
+
 export interface ModuleHost {
   readonly store: StoreSurface
   /** The ONE number the resolver judges (`C-11`). */
   readonly appVersion: () => string
   readonly sendRegistration: (frame: RegistrationFrame) => void
   readonly log: (line: string, detail?: unknown) => void
+  /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
+  readonly events?: ModuleEventHost
   /** **THE ACTIVATION SINK** (`D-330`) — called after EVERY change to the activator set: an install's activations, a
    *  `deactivate`, a move. The composition wires it to the transport's ONE re-publication (`syncPublishedTools`), so the
    *  live surface follows the set **at its own instant** instead of an unrelated composition's. **OPTIONAL**, so a node

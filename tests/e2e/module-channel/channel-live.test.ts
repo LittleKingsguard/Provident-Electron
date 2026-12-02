@@ -487,6 +487,54 @@ const waitForJournal = async (label: string, ready: (rows: readonly JournalRow[]
   throw new Error(`the broker journal did not carry ${label} in time: ${JSON.stringify(await journalRows())}`)
 }
 
+const EVENTS_A = 'matrix-events-a'
+const EVENTS_B = 'matrix-events-b'
+const eventsSource = (name: string, client: string): string => JSON.stringify({
+  name,
+  version: '1.0.0',
+  capabilities: {},
+  client,
+})
+
+describe('module-channel — Stage 6: module events broadcast to both sides (D-375)', () => {
+  it('S6-1 — A emits, B hears it across the bus and logs the emitter, and the agent reads both from the journal', async () => {
+    const listener = await call(client(), 'module.install', {
+      name: EVENTS_B,
+      version: '1.0.0',
+      source: eventsSource(EVENTS_B, [
+        'function (ctx) {',
+        '  ctx.events.on("module:' + EVENTS_A + '.changed", function (event) {',
+        '    ctx.log("heard", JSON.stringify({ from: event.emitter, data: event.data }))',
+        '  })',
+        '}',
+      ].join('\n')),
+    })
+    expect(statusOf(listener), `module.install for ${EVENTS_B} answered ${listener.text}`).toBe('installed')
+    const emitter = await call(client(), 'module.install', {
+      name: EVENTS_A,
+      version: '1.0.0',
+      source: eventsSource(EVENTS_A, 'function (ctx) { ctx.events.emit("changed", { n: 7 }) }'),
+    })
+    expect(statusOf(emitter), `module.install for ${EVENTS_A} answered ${emitter.text}`).toBe('installed')
+
+    const rows = await waitForJournal('the heard log line', (held) => held.some((row) => {
+      const data = asObject(row['data'])
+      return str(row['name']) === 'provident.log' && str(data?.['module']) === EVENTS_B && str(data?.['line']) === 'heard'
+    }))
+    const heard = rows
+      .filter((row) => str(row['name']) === 'provident.log')
+      .map((row) => asObject(row['data']))
+      .filter((data): data is Record<string, unknown> => data !== null && str(data['module']) === EVENTS_B && str(data['line']) === 'heard')
+      .map((data) => str(data['detail']))
+    expect(heard, 'B heard the event, and the emitter crossed with it').toEqual([
+      JSON.stringify({ from: EVENTS_A, data: { n: 7 } }),
+    ])
+    const broadcast = rows.find((row) => str(row['name']) === `module:${EVENTS_A}.changed`)
+    expect(broadcast, 'the journal carries the module event under its namespaced name').toBeDefined()
+    expect(str(broadcast?.['module']), 'and names its emitter').toBe(EVENTS_A)
+  }, ROW_MS)
+})
+
 describe('module-channel — Stage 5: the call, the constraint edge, and the agent\'s read (D-374)', () => {
   it('S5-1 — a client half calls its own tool, the graph orders a before d, and ONE journal read carries both', async () => {
     const installed = await call(client(), 'module.install', { name: STAGE5, version: '1.0.0', source: stage5Source() })

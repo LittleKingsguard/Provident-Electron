@@ -2578,6 +2578,8 @@ async function main(): Promise<void> {
       storeFor: (module) => moduleChannel.storeFor(module),
       // **THE CALL ROUTE REACHES THE SIXTH KEY** (`D-374`): the client ctx's `call` is the broker's, not the fallback.
       callFor: (module) => moduleChannel.callFor(module),
+      // **THE EVENT BUS REACHES THE SEVENTH KEY** (`D-375`): `ctx.events` is the broker's, on the realm side.
+      eventsFor: (module) => moduleChannel.eventsFor(module),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
       logFor: (module) => (line, detail) => {
         console.log(`[provident-module] ${line}`, detail)

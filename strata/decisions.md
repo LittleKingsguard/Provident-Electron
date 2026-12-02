@@ -7336,6 +7336,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,281 passed / 2 skipped of 3,283 over 203 files** (`+13` rows: `RT-1`…`RT-8`, `OB-1`…`OB-4`, `B-10`; `+2` files); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT`; **source files 88**. **No behaviour changed beyond the two named refusals (the budget and the ambiguity); Stage 6 starts next.**
 
+## D-377 — STAGE 6 LANDS: THE MODULE BUS, BROADCAST TO BOTH SIDES, AND `D-14` ANSWERED FOR EVENTS
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Close debts first then proceed on stage 6"*, after `D-375`.
+
+**THE API IS ONE MEMBER ON EACH HALF.** `ctx.events = {emit(name, data?), on(name, fn)}`: `MainHalfCtx` moves **5 → 6**, `ClientHalfCtx` **6 → 7**. `emit` runs `emittedEventName` — a bare name is namespaced to the caller, a full `module:<caller>.<event>` is accepted, a foreign spelling or `provident.*` answers **`false`** and crosses nowhere. `on` runs `subscribedEventName` — **any `module:*` event** (the bus is module-to-module), a bare name is the caller's own, `provident.*` stays the channel's internal envelope. **The call stays own-module** (`call-foreign`); a request/answer is not a broadcast.
+
+**THE ROUTER BROADCASTS.** `dispatch` delivers to every local listener and **sends the event to the far side unconditionally**; `receive` delivers locally and never forwards; a side with no listener records `unrouted`. **The peer mirror, the `hello`/`subscribe`/`unsubscribe` controls, the deferred queue and the `dropped` outcome retire**; the `path` still records the visited sides and the loop is structurally impossible. The journal's `module` is `event.emitter`, so the emitter crosses with the payload.
+
+**LIFECYCLE.** `syncModules(active)` on main and `withdraw(module)` on the realm drop a module's `on` handlers when it leaves its activation set — a disabled module neither emits nor hears. The main ctx's `events` is `ModuleHost.events` bound to the module (`activation.ts`); `main.ts` binds it to the channel's `eventsFor` and calls `syncModules` beside `syncTools`.
+
+**THE BATTERY.** `EV-1`…`EV-6` (a client emit reaches both sides; a main emit does too; the journal names the emitter; `provident.*` refused; a foreign namespace refused; withdrawal on each side) and the e2e `S6-1` (two modules, A emits and B logs, one journal read). **`RT-1`…`RT-8` is re-grained to `RT-1`…`RT-6`** for the broadcast — the mirror/deferred/dropped rows retire with the behaviour, none is weakened.
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,286 passed / 2 skipped of 3,288 over 204 files** (`+5` net: `EV-1`…`EV-6` and `S6-1` add 7, the router battery `RT-1`…`RT-8` → `RT-1`…`RT-6` retires 2; `+1` file); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT`; **source files 88** (no new `src/**` file). L2 rev 13, L3 design rev 15 and signatures rev 6, the module-system signatures' two ctx rows, L1 rev 40 with `S-33` and `S-28`'s re-grained battery. **Next: FR-07's resize strip, `D-11`'s roster second instant, and the capability register.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-376","why":"D-376 closes the debts: OWED-15 paid, the journal budget wired, constraint-ambiguous refused, the router/observe batteries written"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-377","why":"D-377 records Stage 6 landed: the module bus, the broadcast, the ctx keys and D-14 answered for events"}]}
 ```

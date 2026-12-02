@@ -12,6 +12,8 @@ export interface BrokerEvent {
   readonly name: string
   readonly span: string
   readonly from: 'main' | 'realm'
+  /** **THE MODULE THAT RAISED IT** (`D-375`): present on a module event, absent on the foundation's own envelope. */
+  readonly emitter?: string
   readonly data?: unknown
   readonly replyTo?: string
   /** The sides already visited, for the loop guard: the broker never forwards an event back to one of them. */
@@ -29,7 +31,7 @@ export interface Subscription {
 /** What one event did, at the journal's grain (`D-368`): `turn`/`request`/`log` are FILTERS on `name`, never kinds. */
 export type BrokerOutcome =
   | 'delivered' | 'refused' | 'timeout' | 'blocked' | 'skipped' | 'aborted'
-  | 'unrouted' | 'dropped' | 'settledLate' | 'threw'
+  | 'unrouted' | 'settledLate' | 'threw'
 
 export interface BrokerRecord {
   readonly seq: number
@@ -73,6 +75,37 @@ export interface ConstraintDeclaration {
   readonly transform?: string
   readonly onMissing?: 'block' | 'fire'
   readonly onFailure?: 'block' | 'fire'
+}
+
+/** **THE MODULE EVENT SURFACE** (`D-375`): one member on each half, so nothing is present-but-inert. `emit` answers whether
+ *  the event was broadcast (a reserved or foreign name answers `false` and crosses nowhere); `on` returns its withdrawal. */
+export interface ModuleEvents {
+  emit(name: string, data?: unknown): boolean
+  on(name: string, fn: (event: BrokerEvent) => void): () => void
+}
+
+const EVENT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+/** **THE EMITTER'S NAME IS ITS OWN** (`D-375`): a bare name is namespaced to the caller, a full `module:<owner>.<event>` must
+ *  name the caller, and `provident.*` is the foundation's. `null` means refused — nothing is broadcast. */
+export function emittedEventName(module: string, name: string): string | null {
+  if (typeof name !== 'string' || name === '' || module === '') return null
+  if (name.startsWith('provident.')) return null
+  const full = /^module:([^.#]+)\.(.+)$/.exec(name)
+  if (full !== null) return full[1] === module && EVENT_NAME.test(full[2] as string) ? name : null
+  if (name.includes(':') || name.includes('#')) return null
+  return EVENT_NAME.test(name) ? `module:${module}.${name}` : null
+}
+
+/** **A LISTENER MAY NAME ANY MODULE EVENT** (`D-375`): the bus is module-to-module; `provident.*` stays the foundation's. A
+ *  bare name resolves to the caller's own namespace. `null` means refused. */
+export function subscribedEventName(module: string, name: string): string | null {
+  if (typeof name !== 'string' || name === '' || module === '') return null
+  if (name.startsWith('provident.')) return null
+  const full = /^module:([^.#]+)\.(.+)$/.exec(name)
+  if (full !== null) return EVENT_NAME.test(full[2] as string) ? name : null
+  if (name.includes(':') || name.includes('#')) return null
+  return EVENT_NAME.test(name) ? `module:${module}.${name}` : null
 }
 
 /** **THE CALLER'S TERMS** (`D-367`, Stage 3's grammar): the timeout, the retries and their interval. **Stage 2 accepts

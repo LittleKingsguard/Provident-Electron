@@ -95,6 +95,12 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
       return name
     },
     log: (line, detail) => host.log(`module:${manifest.name}: ${line}`, detail),
+    // **THE SIXTH KEY** (`D-375`): the host's event bus, bound to this module; a node fixture with no bus answers `false`
+    // and a no-op withdrawal, which is an absence and not an inert member on a real host.
+    events: {
+      emit: (name, data) => host.events?.emit(manifest.name, name, data) ?? false,
+      on: (name, fn) => host.events?.on(manifest.name, name, fn) ?? (() => undefined),
+    },
   }
 
   const entry = manifest.entry

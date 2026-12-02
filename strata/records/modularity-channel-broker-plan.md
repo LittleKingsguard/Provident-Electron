@@ -1,6 +1,6 @@
 # `module-channel` → the event broker — the plan (`D-365`…`D-368`)
 
-**Status:** PLAN — **the five stages (0–5) are CLOSED at `D-374`; `D-375` opens Stage 6 (module events, broadcast to both sides)**. Adopted by `D-365`, amended by `D-366`, `D-367` and `D-368`. **Nothing is implemented**: this page
+**Status:** PLAN — **the five stages (0–5) are CLOSED at `D-374`; Stage 6 (module events, broadcast to both sides) LANDED at `D-377`.** Adopted by `D-365`, amended by `D-366`, `D-367` and `D-368`. **Nothing is implemented**: this page
 is the L0 record the stages are built against. **Figures are read at the committing head, never estimated** (`D-26`);
 no `src/**` byte moves here.
 
@@ -332,8 +332,8 @@ the name table's spelling for control events, the exact projection cap), each ta
 
 - **THE RULING**: module-to-module communication is the event bus; an event is broadcast to all listeners on both sides; the call stays own-module. **`D-14` is answered** for events; `D-368`'s own-namespace rule is superseded for `module:*`; the peer-mirror economy retires (unconditional forward; each side delivers to its local listeners).
 - **THE API**: `ctx.events = { emit(name, data?), on(name, fn): off }` on BOTH halves — the main ctx's sixth key and the client ctx's seventh. `emit` is namespaced to the caller; `on` may name any `module:*` event; `provident.*` stays the foundation's.
-- **THE STAGES**: 0 grammar (`BrokerEvent.emitter?`, event types, name rules); 1 client events; 2 main events + lifecycle; 3 the router's broadcast (no peer gate, no control mirror, no deferred queue); 4 the battery and docs. Each green on its own commit; **nothing here is implemented**.
+- **THE STAGES LANDED** (`D-377`): 0 grammar (`BrokerEvent.emitter?`, `ModuleEvents`, the name rules); 1 client events; 2 main events + lifecycle; 3 the router's broadcast (no peer gate, no control mirror, no deferred queue); 4 `EV-1`…`EV-6`, `S6-1`, the re-grained `RT-1`…`RT-6` and the docs. **`D-14` is answered for events; the call stays own-module.**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-375","why":"Stage 6 opens: module events broadcast to both sides; D-14 answered by the event bus; the call stays own-module"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-377","why":"Stage 6 landed: the module bus, broadcast to both sides; D-14 answered for events"}]}
 ```

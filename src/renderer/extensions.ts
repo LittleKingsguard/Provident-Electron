@@ -13,7 +13,7 @@
 // name (`C-10`, `D-313`). The batch that calls `fire` is `module-channel`'s and never this file's.
 import { moduleHandle } from '../shared/module-contract.js'
 import type { ChannelEntry } from '../shared/module-channels.js'
-import type { CallPolicy } from '../shared/module-broker.js'
+import type { CallPolicy, ModuleEvents } from '../shared/module-broker.js'
 import type {
   CallAnswer,
   ClientHalfCtx,
@@ -38,6 +38,8 @@ export interface ClientHalfDeps {
   readonly logFor?: (module: string) => (line: string, detail?: unknown) => void
   /** **THE CALL ROUTE** (`D-371`): the caller's own declared tool, over the broker. Absent answers `call-unavailable`. */
   readonly callFor?: (module: string) => (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
+  /** **THE EVENT BUS** (`D-375`): `emit`/`on` for this module. Absent is a no-op surface (a node fixture, not a host). */
+  readonly eventsFor?: (module: string) => ModuleEvents
 }
 
 /** What ONE registration frame did (`S-23`'s realm inverse): whether it EVALUATED a source (a repeated delivery of the same
@@ -128,6 +130,7 @@ export class CapabilityRouter {
       },
       log: this.logFor(module),
       call: this.callFor(module),
+      events: this.eventsFor(module),
     }
     if (typeof entry === 'string') {
       let run: (passed: ClientHalfCtx) => void
@@ -233,6 +236,12 @@ export class CapabilityRouter {
       subject: tool,
       message: `no broker stands for ${module}'s call (${tool})`,
     })
+  }
+
+  /** **THE MODULE'S EVENT SURFACE** (`D-375`): the broker's `emit`/`on` where it stands, else the named absence. */
+  private eventsFor(module: string): ModuleEvents {
+    if (this.deps.eventsFor !== undefined) return this.deps.eventsFor(module)
+    return { emit: () => false, on: () => () => undefined }
   }
 
   /** The module's own log route where the broker stands, else the ambient sink. */
