@@ -815,7 +815,11 @@ async function main(): Promise<void> {
   // exception's `E-3` claim, with `dataSurface` passed by name instead of constructed in it.
   // **AND `modulePort` REPLACES `router` ON THE SAME LINE** (`design.md` §2's two option rows): the transport's dynamic
   // half is the PORT and no router is passed, so no second source stands behind the composition (`ASM-1`).
-  const mcp = new ProvidentMcpServer({ backend, transport, port, gate, moduleStore: moduleSurface, modulePort, dataSurface })
+  const mcp = new ProvidentMcpServer({
+    backend, transport, port, gate, moduleStore: moduleSurface, modulePort, dataSurface,
+    // **THE AGENT'S READ OF THE BROKER** (`D-374`): the channel's one journal, read at the request's turn.
+    brokerJournal: (query) => moduleChannel.journal(query),
+  })
   // THE SINK'S OTHER HALF (`D-330`): the ONE re-registration act, named at the site that owns the server.
   publishDynamic = () => {
     mcp.syncPublishedTools()

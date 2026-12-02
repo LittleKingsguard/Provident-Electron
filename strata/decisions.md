@@ -7300,6 +7300,18 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **NEXT: STAGE 5** — the adoption and the agent's read: the replica's client→main read and a constraint edge in the e2e battery, `provident.broker.journal`, and the docs/ledger closure. **No ruling is owed.**
 
+## D-374 — STAGE 5 LANDS: THE AGENT'S READ, THE ADOPTION ROW, AND THE BROKER PLAN CLOSED
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* on `D-373`'s Stage 4 report.
+
+**`provident.broker.journal` IS THE AGENT'S ROUTE TO THE ONE RECORD SHAPE.** It is registered from the composition that holds the channel (`brokerJournal`, injected in `main.ts`) and answers the channel's `journal(query)`; its members are the read's own filters (`since`, `name`, `module`, `outcome`, `limit`), sanitized by the handler, and its records are the bounded `BrokerRecord`s — **the delivery outcome is the BODY'S, the attempt is the payload's, and a call and its answer share one `span`**. It is the `module` group's tool (`TOOL_GROUPS`), so the operator's toggle governs it as it governs `module.list`; **`ALL_TOOLS` moves `27 → 28` and the three name-complete pins move in the SAME COMMIT** (`tests/engine-pin-version.test.ts`, `tests/census.test.ts`, `tests/focus-tool-register.ts`) — the gate row this stage owed.
+
+**THE ADOPTION IS MEASURED AT THE APP'S OWN SURFACE** (`S5-1`, `tests/e2e/module-channel/channel-live.test.ts`): a module's client half calls its OWN declared tool and logs the value; a constraint orders `a` before `d` in the same write turn; and **ONE** `provident.broker.journal` read answers the ordered `order` lines, the call under `module:<name>.search` with its attempt, and the answer on its `replyTo` sharing the call's span. **The client's `callFor` is wired in `renderer.ts`** — the fallback `call-unavailable` was the defect the row found first, and it is fixed, not papered over.
+
+**THE PLAN IS CLOSED.** All five stages (0–5) landed: grammar → bus/journal → call (`D-1`) → policy → constraints → the agent's read. **The plan's record carries the closure (§11)**, and the two facts it leaves outside itself are named there: **the `L1` step rows `S-27`…`S-32` (`OWED-15`)** and the `secure-panels` L1 page's inherited tool figure (its own pass's to re-take at 28).
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,268 passed / 2 skipped of 3,270 over 201 files** (`+1` adoption row, no new file); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT` at **90 inputs**; **source files 87**. `docs/L2/module-channel` rev 11, `module-channel`'s L3 design rev 12, the brief's tool figure **28**. **Nothing is pushed.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-373","why":"D-373 records Stage 4 landed: the global constraint graph, the waves, the transform step and the D-320 re-grain"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-374","why":"D-374 records Stage 5 landed: the agent journal tool, the adoption row and the plan closed"}]}
 ```

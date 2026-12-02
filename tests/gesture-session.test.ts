@@ -3052,8 +3052,8 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
     const siblingPinned = readArrayLiteral('tests/engine-pin-version.test.ts', /const\s+PINNED_TOOL_SET\s*=\s*\[/)
     expect(
       siblingPinned.length,
-      'R-6(c)/§4.4 S-2 — the sibling name-complete row (`tests/engine-pin-version.test.ts`) pins the 27 tool NAMES (`N-15`/`N-19`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
-    ).toBe(27)
+      'R-6(c)/§4.4 S-2 — the sibling name-complete row (`tests/engine-pin-version.test.ts`) pins the 28 tool NAMES (`N-15`/`N-19`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
+    ).toBe(28)
     expect(
       toolsLive.sort(),
       `R-6(c)/§2.2 P-6 — the LIVE \`ALL_TOOLS\` set equals the pinned 27-NAME set (a tool ADDED or REMOVED fails BY NAME, not by count): ${JSON.stringify(
@@ -5297,8 +5297,8 @@ describe('F — §3.2 the documented fail-states (every outcome is a VALUE)', ()
     // (`src/shared/gesture-session.test.ts` would be a fabricated seam: the six sites are
     // this repo's own, and the five NAME-COMPLETE sets below are theirs).
     const toolsLive = readArrayLiteral('src/main/mcp-server.ts', /static\s+readonly\s+ALL_TOOLS\s*:\s*string\[\]\s*=\s*\[/)
-    expect(toolsLive.length, 'F-9(b)/§0 ruling 9 / `N-15` — `ALL_TOOLS` reads its 27 names (set equality is asserted against the sibling name-complete row in `R-6(c)`)').toBe(27)
-    expect(new Set(toolsLive).size, 'F-9(b) / `N-15` — the tool census is a SET (distinct names), so no name is a duplicate').toBe(27)
+    expect(toolsLive.length, 'F-9(b)/§0 ruling 9 / `N-15` — `ALL_TOOLS` reads its 28 names (set equality is asserted against the sibling name-complete row in `R-6(c)`)').toBe(28)
+    expect(new Set(toolsLive).size, 'F-9(b) / `N-15` — the tool census is a SET (distinct names), so no name is a duplicate').toBe(28)
     const groupsLive = foundationGroupIds()
     expect(groupsLive.sort(), 'F-9(b) — `VALID_GROUPS` keeps its SIX named members').toEqual([
       'code',

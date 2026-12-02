@@ -340,6 +340,8 @@ export const EXPECTED_ALL_TOOLS: string[] = [
   'provident.load', 'provident.op', 'provident.export', 'provident.validate', 'provident.teardown',
   'provident.journal', 'provident.code.set', 'provident.code.create', 'provident.code.delete',
   'provident.code.load', 'provident.code.loadBatch', 'module.install', 'module.update', 'module.list',
+  // Stage 5 (`D-374`): the broker journal is the module group's 28th name.
+  'provident.broker.journal',
   // The sixth group's five names, moved here by the declared census exception
   // (`docs/L1/central-data-census-exception.md` §4: `ALL_TOOLS` 22 → 27).
   'provident.data.read', 'provident.data.write', 'provident.data.delete', 'provident.data.list',
@@ -1683,9 +1685,9 @@ export const REGISTER: readonly RegisterRow[] = [
     controls: [{ label: 'control: a name that is NOT in the set is rejected by the same read', run: () => { expect(liveAllTools()).not.toContain('provident.focus_missing_control') } }],
     drives: [
       { label: '(1) membership of `provident.focus` in the name set', run: () => expect(liveAllTools(), 'RT-1 — the name is in the listing.').toContain(TOOL_NAME) },
-      { label: '(2) the set size as a duplicate check', run: () => expect(liveAllTools().length, 'RT-1 — 27 members.').toBe(27) },
+      { label: '(2) the set size as a duplicate check', run: () => expect(liveAllTools().length, 'RT-1 — 28 members.').toBe(28) },
       { label: '(3) the absence of a duplicate entry', run: () => expect(new Set(liveAllTools()).size, 'RT-1 — no duplicate.').toBe(liveAllTools().length) },
-      { label: '(4) the absence of a second new name', run: () => expect([...liveAllTools()].sort(), 'RT-1 — name-set equality against the 27 declared names.').toEqual([...EXPECTED_ALL_TOOLS].sort()) },
+      { label: '(4) the absence of a second new name', run: () => expect([...liveAllTools()].sort(), 'RT-1 — name-set equality against the 28 declared names.').toEqual([...EXPECTED_ALL_TOOLS].sort()) },
     ],
   },
   {

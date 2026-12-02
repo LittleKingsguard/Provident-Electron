@@ -3045,7 +3045,7 @@ describe('S — §2.1 the surface + §2.2/§4.4 the static rows over the module'
     }
     const allTools = mcp.ProvidentMcpServer.ALL_TOOLS
     expect(Array.isArray(allTools), 'S-5: the LIVE `ALL_TOOLS` list is reachable').toBe(true)
-    expect(allTools.length, 'S-5 / §2.2 prohibition 5 / `N-18`: `ALL_TOOLS` reads 27 — the live listing, read from its OWN live module').toBe(27)
+    expect(allTools.length, 'S-5 / §2.2 prohibition 5 / `N-18`: `ALL_TOOLS` reads 28 — the live listing, read from its OWN live module').toBe(28)
     for (const tool of allTools) {
       const group = security.groupForTool(tool)
       expect(

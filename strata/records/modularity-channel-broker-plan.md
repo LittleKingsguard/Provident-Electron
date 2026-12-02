@@ -1,6 +1,6 @@
 # `module-channel` → the event broker — the plan (`D-365`…`D-368`)
 
-**Status:** PLAN, adopted by `D-365` and amended by `D-366`, `D-367` and `D-368`. **Nothing is implemented**: this page
+**Status:** PLAN — **CLOSED at `D-374`**: all five stages (0–5) landed. Adopted by `D-365`, amended by `D-366`, `D-367` and `D-368`. **Nothing is implemented**: this page
 is the L0 record the stages are built against. **Figures are read at the committing head, never estimated** (`D-26`);
 no `src/**` byte moves here.
 
@@ -317,6 +317,17 @@ block touch. **Any new `src/**` file joins `tests/gesture-session.test.ts`'s sib
 **No ruling is owed before Stage 0.** The open questions this page leaves are implementation cells (the queue depth,
 the name table's spelling for control events, the exact projection cap), each taken at its stage with its reading.
 
+## 11. The plan is closed (`D-374`)
+
+- **Stage 0** (`D-369`): the grammar, the three declaration sets and the global cycle gate.
+- **Stage 1** (`D-370`): one `BrokerEvent` with open names, the subscription router, the one-shape journal, `C-15`/`ASM-CH-4` re-grained.
+- **Stage 2** (`D-371`): `ctx.call`, the tool subscriptions, the `replyTo` answer — **`D-1` closed**.
+- **Stage 3** (`D-372`): the policy, `retryable`-gated call retries, `settledLate`, `aborted`.
+- **Stage 4** (`D-373`): the global constraint graph, the waves, the transform step, call prerequisites, `D-320` re-grained.
+- **Stage 5** (`D-374`): `provident.broker.journal` in the `module` group, the pinned 28-name set, and `S5-1` — a real client call, a constraint-ordered pair, and ONE journal read.
+
+**What the plan leaves outside itself, named and not hidden**: the `L1` step rows `S-27`…`S-32` (`OWED-15`), and the `secure-panels` L1 page's inherited tool figure (its own pass's to re-take at 28). **Nothing in the five stages is deferred.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-368","why":"the plan is rewritten to the subscription-routed, kind-blind broker: any event with a subscriber on the far side crosses; correlation by replyTo, one journal record, and the five stages amended"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-channel-broker-plan.md","d":"D-374","why":"the plan is closed at Stage 5: all five stages landed, with the L1 step rows named as the remaining debt"}]}
 ```

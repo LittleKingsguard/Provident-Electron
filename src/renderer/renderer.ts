@@ -2576,6 +2576,8 @@ async function main(): Promise<void> {
       // **EVERY REQUEST AND LOG LINE NAMES ITS MODULE** (Stage 1, `D-370`): the broker's per-module proxies sit under the
       // ambient surface, so a journal record can be filtered by the caller and a call's span joins its request.
       storeFor: (module) => moduleChannel.storeFor(module),
+      // **THE CALL ROUTE REACHES THE SIXTH KEY** (`D-374`): the client ctx's `call` is the broker's, not the fallback.
+      callFor: (module) => moduleChannel.callFor(module),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
       logFor: (module) => (line, detail) => {
         console.log(`[provident-module] ${line}`, detail)

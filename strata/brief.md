@@ -36,7 +36,7 @@ gate corpus's as-filed copy is cited by path under the archive prefix (§7, D-2)
 
 | Fact | Value | Cite |
 |---|---|---|
-| MCP tools registered | **27** in `ALL_TOOLS` | `src/main/mcp-server.ts` (`ALL_TOOLS`) |
+| MCP tools registered | **28** in `ALL_TOOLS` | `src/main/mcp-server.ts` (`ALL_TOOLS`) — **RE-TAKEN AT `D-374`** (`+1`: `provident.broker.journal`, the `module` group's read of the broker; `27` stood at `D-11`'s central-data move) |
 | MCP resources | **3** — 2 fixed URIs + 1 template | `src/main/mcp-server.ts`'s `ALL_RESOURCES` (D-41: the site, not an offset) |
 | Gate groups | **6** — `read`, `dispatch`, `graph`, `code`, `module`, `data`; default grant `['read','dispatch']` registers **8** tools, **13** with `data` — counted as the `ALL_TOOLS` entries whose `TOOL_GROUPS` row carries the group | `src/main/security.ts` (`TOOL_GROUPS`, `VALID_GROUPS`), `src/main/operator-settings/index.ts`'s second live copy of `VALID_GROUPS` (`security-store.ts` having been deleted — D-16) |
 | Transports | Streamable HTTP on `127.0.0.1:3787` (stateless, token-gated, push is a no-op) and stdio (long-lived, push-capable) | `src/main/mcp-server.ts`'s two transport setup sites (D-41: the sites, not offsets) |

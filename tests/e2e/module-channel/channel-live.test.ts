@@ -441,3 +441,90 @@ describe('module-channel — U1: the client half crosses, is evaluated, and is R
     expect(Object.keys(mine ?? {}).sort(), 'the census entry names no source member (`C-15`)').not.toContain('source')
   }, ROW_MS)
 })
+
+// ---- STAGE 5 (`D-374`): the call, the constraint edge and the agent's journal read -------------------------------
+const STAGE5 = 'matrix-stage5'
+const STAGE5_ADDRESS = ['matrix-stage5']
+const stage5Source = (): string => JSON.stringify({
+  name: STAGE5,
+  version: '1.0.0',
+  capabilities: {
+    tools: ['search'],
+    requests: [{ tool: 'search' }],
+    listeners: [
+      { address: STAGE5_ADDRESS, client: 'a' },
+      { address: STAGE5_ADDRESS, client: 'd' },
+    ],
+    constraints: [{ id: 'd-after-a', target: `module:${STAGE5}#d`, after: `module:${STAGE5}#a` }],
+  },
+  entry: 'function (ctx) { ctx.tool("search", function (args) { return { got: args } }) }',
+  client: [
+    'function (ctx) {',
+    '  var order = []',
+    '  ctx.onDelivery("a", function () { order.push("a"); ctx.log("order", order.join(",")) })',
+    '  ctx.onDelivery("d", function () { order.push("d"); ctx.log("order", order.join(",")) })',
+    '  ctx.call("search", { q: 7 }).then(function (answer) { ctx.log("answer", JSON.stringify(answer)) })',
+    '}',
+  ].join('\n'),
+})
+
+interface JournalRow { readonly [key: string]: unknown }
+
+const journalRows = async (): Promise<readonly JournalRow[]> => {
+  const answer = await call(client(), 'provident.broker.journal', { limit: 500 })
+  expect(answer.ok, `provident.broker.journal did not answer: ${answer.text}`).toBe(true)
+  const body = asObject(answer.value) ?? {}
+  const records = Array.isArray(body['records']) ? body['records'] : []
+  return records.map((record) => asObject(record)).filter((record): record is JournalRow => record !== null)
+}
+
+const waitForJournal = async (label: string, ready: (rows: readonly JournalRow[]) => boolean): Promise<readonly JournalRow[]> => {
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const rows = await journalRows()
+    if (ready(rows)) return rows
+    await sleep(100)
+  }
+  throw new Error(`the broker journal did not carry ${label} in time: ${JSON.stringify(await journalRows())}`)
+}
+
+describe('module-channel — Stage 5: the call, the constraint edge, and the agent\'s read (D-374)', () => {
+  it('S5-1 — a client half calls its own tool, the graph orders a before d, and ONE journal read carries both', async () => {
+    const installed = await call(client(), 'module.install', { name: STAGE5, version: '1.0.0', source: stage5Source() })
+    expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
+
+    // THE STIMULUS: ONE write at the address both declarations watch. The graph must fire a, then d.
+    await write(STAGE5_ADDRESS, { go: 1 })
+
+    const rows = await waitForJournal('the answer and the ordered pair', (held) => {
+      const lines = held
+        .filter((row) => str(row['name']) === 'provident.log')
+        .map((row) => asObject(row['data']))
+        .filter((data): data is Record<string, unknown> => data !== null && str(data['module']) === STAGE5)
+      return lines.some((data) => str(data['line']) === 'answer') && lines.some((data) => str(data['line']) === 'order' && str(data['detail']) === 'a,d')
+    })
+
+    // (i) THE CONSTRAINT EDGE: the client half saw a first and d only after it.
+    const orders = rows
+      .filter((row) => str(row['name']) === 'provident.log')
+      .map((row) => asObject(row['data']))
+      .filter((data): data is Record<string, unknown> => data !== null && str(data['module']) === STAGE5 && str(data['line']) === 'order')
+      .map((data) => str(data['detail']))
+    expect(orders, 'the constraint made a precede d').toEqual(['a', 'a,d'])
+
+    // (ii) THE CALL: the client half asked its own declared tool, and the answer is the executor door's value.
+    const answers = rows
+      .filter((row) => str(row['name']) === 'provident.log')
+      .map((row) => asObject(row['data']))
+      .filter((data): data is Record<string, unknown> => data !== null && str(data['module']) === STAGE5 && str(data['line']) === 'answer')
+      .map((data) => str(data['detail']))
+    expect(answers, 'the call answered `{got:{q:7}}` through the executor').toEqual([
+      JSON.stringify({ status: 'answered', value: { got: { q: 7 } } }),
+    ])
+    const callRecord = rows.find((row) => str(row['name']) === `module:${STAGE5}.search`)
+    expect(callRecord, 'the journal carries the call under the tool\'s own name').toBeDefined()
+    expect(asObject(callRecord?.['data'])?.['attempt'], 'and the attempt it took').toBe(1)
+    const reply = rows.find((row) => str(row['name']) === `${str(callRecord?.['span'])}:reply`)
+    expect(reply, 'the answer is a record on the call\'s `replyTo`, sharing its span').toBeDefined()
+    expect(str(reply?.['span']), 'ONE span joins the call and its answer').toBe(str(callRecord?.['span']))
+  }, ROW_MS)
+})

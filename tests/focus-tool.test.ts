@@ -891,7 +891,7 @@ describe('§5.2 item 4 — the census as a list: counts (duplicate checks) besid
   it('C-a/E-a `ALL_TOOLS`: the COUNT 27 beside the name-set equality', () => {
     const live = ProvidentMcpServer.ALL_TOOLS
     expect([...live].sort(), 'E-a — the load-bearing half: name-set equality including `provident.focus`.').toEqual([...EXPECTED_ALL_TOOLS].sort())
-    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check.').toBe(27)
+    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (28 at D-374).').toBe(28)
     expect(live, 'E-a — the NAME, not the count, is what pins the invariant.').toContain(TOOL_NAME)
   })
 

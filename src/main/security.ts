@@ -37,6 +37,8 @@ const TOOL_GROUPS: Record<string, ToolGroup> = {
   'module.install': 'module',
   'module.update': 'module',
   'module.list': 'module',
+  // Stage 5 (`D-374`): the broker's journal is the agent's read of the crossing, and it is the `module` group's.
+  'provident.broker.journal': 'module',
   'module.disable': 'module',
   'module.enable': 'module',
   // central-data (`docs/L1/central-data-census-exception.md` §2 E-1) — the sixth group, `data`

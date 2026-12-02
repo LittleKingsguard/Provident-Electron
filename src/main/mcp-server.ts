@@ -35,6 +35,7 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, 
 // (`src/shared/module-contract.ts`) and this surface is its SECOND READER, never a second authority. The
 // `'0.1.0'` literal that stood in `createServer` retires HERE, into the default of the `versionReader` seam.
 import {appVersion} from '../shared/module-contract.js'
+import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
 import type {DataAnswerSource} from './data/index.js'
@@ -754,6 +755,9 @@ export interface McpServerOptions {
    *  no `data` tool, even with the group enabled: the five names are enumerated in `ALL_TOOLS` and
    *  would otherwise register nothing (D-11). */
   dataSurface?: DataAnswerSource
+  /** **THE BROKER'S JOURNAL, AS THE AGENT READS IT** (Stage 5, `D-374`): the one record shape's read, injected from the
+   *  composition that holds the channel. Absent leaves the tool unregistered. */
+  brokerJournal?: (query: JournalQuery) => JournalPage
 }
 
 export interface SecuritySnapshot { token: string | null; enabled: ToolGroup[] }
@@ -775,6 +779,7 @@ export class ProvidentMcpServer {
    *  construction spells one call and no number (`docs/L2/mcp-surface/interface.md` §11). */
   private readonly versionReader: () => string
   private readonly dataSurface: DataAnswerSource | null
+  private readonly brokerJournal: ((query: JournalQuery) => JournalPage) | null
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
   private _gate: SecurityGate
@@ -819,6 +824,7 @@ export class ProvidentMcpServer {
     this._modulePort = opts.modulePort ?? null
     this.versionReader = opts.appVersion ?? appVersion
     this.dataSurface = opts.dataSurface ?? null
+    this.brokerJournal = opts.brokerJournal ?? null
     // `§2.2` item 3 — THE ACCEPTOR'S EPOCH SOURCE IS BOUND TO THE **LIVE** GATE HERE (`PAR-5`
     // forbids any caller-supplied epoch; the stamp therefore comes from the gate this server
     // holds, read through `this`, never from an argument). The backend holds the READER, not a
@@ -979,6 +985,7 @@ export class ProvidentMcpServer {
     'module.install',
     'module.update',
     'module.list',
+    'provident.broker.journal',
     'provident.data.read',
     'provident.data.write',
     'provident.data.delete',
@@ -1056,7 +1063,7 @@ export class ProvidentMcpServer {
       const liveGate = (): SecurityGate => this._gate
       const rePublish = (): void => { this.syncPublishedTools() }
       const liveDoor = (): ModulePort | null => this._modulePort
-      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, liveGate, rePublish, liveDoor)
+      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, liveGate, rePublish, liveDoor)
     }
     const added = [...this.registered.keys()].filter((name) => !before.has(name))
     return {added, withdrawn}
@@ -1271,7 +1278,7 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), this.registered, this.moduleStore, this.dataSurface, liveGate, rePublish, liveDoor)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, liveGate, rePublish, liveDoor)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     const allowedResources = ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
@@ -1286,6 +1293,7 @@ export class ProvidentMcpServer {
     registered: Map<string, RegisteredTool>,
     moduleStore: ModuleStore | null,
     dataSurface: DataAnswerSource | null,
+    brokerJournal: ((query: JournalQuery) => JournalPage) | null,
     liveGate: () => SecurityGate,
     /** **THE INSTALL/UPDATE ARM'S RE-REGISTRATION CALL** (`docs/L3/mcp-surface/design.md` §5's first caller):
      *  the callback the delivery arm makes in the SAME act as the activation, so the live server's tool set
@@ -1650,6 +1658,36 @@ export class ProvidentMcpServer {
           ),
         }, guarded(async (args: unknown) => text(await run(surface, args)))))
       }
+    }
+
+    // **THE AGENT'S READ OF THE CROSSING** (`D-374`): the one record shape, filtered by name/module/outcome and read after
+    // a `seq`. It is a `module`-group tool, so the operator's toggle governs it exactly as it governs `module.list`.
+    if (brokerJournal !== null && allowed.includes('provident.broker.journal')) {
+      registered.set('provident.broker.journal', server.registerTool('provident.broker.journal', {
+        title: 'Read the broker journal',
+        description:
+          'Read the event broker\'s bounded record window — the turns, deliveries, store acts, calls, answers and log lines the crossing carried — after a `seq` cursor. Each record names its `name`, `span`, `from`, `subscriber`, `outcome`, attempt/duration where they apply, and a bounded portable `data` projection. Filters: `name`, `module`, `outcome`, `limit`.',
+        inputSchema: z.preprocess(
+          (carried) => (carried ?? {}),
+          z.object({
+            since: z.unknown().optional().describe('Read after this seq; omit it for the whole retained window'),
+            name: z.string().optional().describe('Only records whose event name is exactly this'),
+            module: z.string().optional().describe('Only records that name this module'),
+            outcome: z.unknown().optional().describe("Only records whose outcome is this (e.g. 'delivered', 'refused', 'timeout', 'blocked', 'skipped', 'settledLate', 'unrouted')"),
+            limit: z.unknown().optional().describe('The maximum number of records to answer, newest kept'),
+          }).passthrough(),
+        ),
+      }, guarded(async (args: unknown) => {
+        const held = (args ?? {}) as Record<string, unknown>
+        const query = {
+          ...(typeof held['since'] === 'number' ? { since: held['since'] } : {}),
+          ...(typeof held['name'] === 'string' ? { name: held['name'] } : {}),
+          ...(typeof held['module'] === 'string' ? { module: held['module'] } : {}),
+          ...(typeof held['outcome'] === 'string' ? { outcome: held['outcome'] as JournalQuery['outcome'] } : {}),
+          ...(typeof held['limit'] === 'number' ? { limit: held['limit'] } : {}),
+        }
+        return text(brokerJournal(query))
+      })))
     }
   }
 

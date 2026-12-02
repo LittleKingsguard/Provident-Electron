@@ -208,7 +208,12 @@ function portOf(activations: () => readonly (readonly string[])[]): RecordedPort
  *  could not find at run time. */
 type ServerOptions = ConstructorParameters<typeof surface.ProvidentMcpServer>[0]
 const build = (options: Record<string, unknown>): Server =>
-  new surface.ProvidentMcpServer(options as unknown as ServerOptions)
+  // **THE BROKER JOURNAL IS REGISTERED FROM THE CHANNEL** (`D-374`), so a fixture that does not inject the read would
+  // show it in `ALL_TOOLS` and not on the wire. The default stub is the honest empty page; a row may override it.
+  new surface.ProvidentMcpServer({
+    brokerJournal: () => ({ records: [], cursor: 0 }),
+    ...options,
+  } as unknown as ServerOptions)
 
 /** **THE OPTIONS' OWN `dataSurface` SEAT, NAMED THROUGH THIS MODULE AND NEVER THROUGH A SIBLING'S CLASS** — the rule
  *  the door stub in `MS-4` follows: a battery reads the signature THIS module declares, so the seat is read off

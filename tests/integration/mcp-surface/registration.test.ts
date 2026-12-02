@@ -396,6 +396,9 @@ async function live(groups: ToolGroup[], options: LiveOptions = {}): Promise<Liv
     moduleStore: options.moduleStore,
     modulePort: options.modulePort,
     dataSurface: cannedDataSurface,
+    // **THE BROKER JOURNAL IS REGISTERED FROM THE CHANNEL** (`D-374`): the composition injects the read, so this
+    // surface's tool set carries it exactly as `main.ts` does. An empty page is the honest stub.
+    brokerJournal: () => ({ records: [], cursor: 0 }),
   })
   const mcp = server.ensureServerRegistered()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
