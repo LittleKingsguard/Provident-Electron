@@ -7506,6 +7506,22 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** no code; `npm test` **3,290 passed / 2 skipped of 3,292 over 204 files**, boundary **10/10**, demo `CURRENT`, source **88**. **Next: A0/A0b (the post-boot pane), then Stage C's focus, then Stage D.**
 
+## D-389 — A0/A0b LAND: THE PANE DECLARATION SET IS LIVE, AND THE REALM'S REPAIR ASKS THE SAME QUESTION
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after B4.
+
+**THE FINDING THAT WAS `D-380`'S, NOW ANSWERED.** `paneDeclarations` was a boot const: the composition's frame path and the roster's reconcile both read the snapshot, so a module whose `module.install` arrived after boot had **no declaration** — `composePaneTemplates` could not parent its chrome and `composePaneCensus` refused it. And `paneIds` (the realm plan's thunk, "asked at each instant") read the BOOT registry, so `standMissingFamilies`/`viewConstraintDeclarations` never named the new pane: the repair rewrote the root without it.
+
+**THE ONE DERIVATION.** `paneDeclarationsOf(shape)` — pure and total, exported for its row — answers the LOADED rows' own `capabilities.panes` (`AN-33`'s filter, the boot's rule). **THE FRAME PATH READS IT FROM THE LAST READING** (`getModuleClient().shape()`, synchronous), so an install that lands after the census update composes in its own frame. **THE RECONCILE REBUILDS IT AND ADDS**: `paneDeclarations` is a `let`, refilled from the same reading, and every live module with a declaration is run again through `startModuleShape` — cheap when nothing is pending (`composeModuleGraph` answers no change), and the pane's own composition when a declaration finally stands. A pane added there asks the realm's repair once more. **THIS MAKES THE TWO ORDERS EQUIVALENT**: a frame before the census row is composed by the reconcile, and a row before the frame by the frame.
+
+**A0b IS THE SAME QUESTION.** `paneIds` is now `DECLARED_PANE_IDS ∪ the registry's ∪ paneDeclarationsOf(shape)`, asked at each instant — so the creation repair and its `panesMustStand` constraint name a post-boot pane, which is what the realm's `standMissingFamilies` needed to mint it.
+
+**THE PROOF, AND ITS OWN CONTROL.** `M-18(ix)` boots, registers a content-only module, and runs the shape with the BOOT SNAPSHOT: the content's slots are absent, both payloads are skipped, no pane answers and no strip is an address — **the row contains the failure it deletes**. Then the derivation answers the loaded row's pane, the next turn composes the template, the content and the census, the six derived answers stand, the strip joins `paneGestureAddresses()`, and the total arms (an unloaded row, an absent shape) answer the empty list.
+
+**THE GAP THIS DOES NOT CLOSE, NAMED.** `AL-17b`'s RENDERED arm — a real `module.install` through MCP, then a dispatch at the new pane's drop — needs a boot whose grant carries `module`+`code`; the app-layout battery is **five boots** by its own economy (`D-381`), so that row needs its own boot and its own decision rather than a silently widened grant. The mechanism is proven at the declaration/composition grain; the rendered arm is the next act.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,291 passed / 2 skipped of 3,293 over 204 files** (one new row); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: `AL-17b`'s rendered arm, then Stage C's focus, then Stage D.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-388","why":"D-388 records B4: the five pages' current-shape corrections, the sheet's second headstone, and the two replaced stale blocks"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-389","why":"D-389 records A0/A0b: the live declaration derivation, the reconcile's add half, the live paneIds thunk, and M-18(ix) with its control"}]}
 ```

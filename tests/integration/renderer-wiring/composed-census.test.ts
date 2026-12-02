@@ -26,7 +26,9 @@ import {
   headIdForPane,
   installPaneCollapse,
   nodeIdForPane,
+  paneDeclarationsOf,
   startGutterAffordance,
+  startModuleShape,
   startPaneMove,
   withdrawPaneTemplate,
 } from '../../../src/renderer/renderer.js'
@@ -263,6 +265,46 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     }
     expect(nodeIdForPane('pane-leave'), 'and the census answers `null`').toBeNull()
     expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-leave'), 'and no gesture addresses the withdrawn pane').toEqual([])
+  })
+
+  it('M-18(ix) · THE DECLARATION SET IS LIVE — a pane whose module installs after the composition is composed by the NEXT turn (`D-389`, A0/A0b)', () => {
+    installShim()
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+    runtime.bootstrap()
+    const client = `function (ctx) {
+      ctx.graph({"parent":"title-slot-pane-late","nodes":[{"type":"div","css":{"id":"late-head"},"props":{"id":"late-head"}}]});
+      ctx.graph({"parent":"body-slot-pane-late","nodes":[{"type":"div","css":{"id":"late-body"},"props":{"id":"late-body"}}]});
+    }`
+    const router = new CapabilityRouter()
+    expect(router.registerModule('late-module', client).registered).toBe(true)
+    // THE BOOT'S SNAPSHOT: no declaration for this module, so the template cannot compose and the content's slots are absent.
+    const first = startModuleShape(runtime, router, 'late-module', [])
+    expect(first.added, 'the content has nowhere to stand: both payloads are skipped for absent slots').toEqual([])
+    expect(composedPaneCensus().has('pane-late'), 'and no pane answers').toBe(false)
+    expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-late'), 'no strip is an address').toEqual([])
+    // THE CENSUS'S OWN DERIVATION, which the frame path and the reconcile both read now.
+    const fresh = paneDeclarationsOf({
+      modules: [{ name: 'late-module', capabilities: { panes: [{ paneId: 'pane-late', zone: 'top', head: 'late-head', body: 'late-body' }] } }],
+      loaded: ['late-module'],
+    })
+    expect(fresh, 'the loaded row answers its one pane').toEqual([{ module: 'late-module', pane: { paneId: 'pane-late', zone: 'top', head: 'late-head', body: 'late-body' } }])
+    // THE ADD HALF: the next turn composes the template, then the content, then the census.
+    startModuleShape(runtime, router, 'late-module', fresh)
+    expect(composedPaneCensus().get('pane-late'), 'the pane answers, with the host\'s derived ids').toEqual({
+      paneId: 'pane-late',
+      nodeId: 'pane-late',
+      headId: 'pane-head-pane-late',
+      bodyId: 'body-slot-pane-late',
+      collapseId: 'collapse-pane-late',
+      gripId: 'move-pane-late',
+      stripId: 'resize-pane-late',
+    })
+    expect(paneGestureAddresses().filter((entry) => entry.paneId === 'pane-late'), 'and its strip joins the gesture list').toEqual([{ handleId: 'resize-pane-late', paneId: 'pane-late', sign: 1 }])
+    const ids = runtime.listTargets().nodes.flatMap((node) => [node.cssId, node.propsId])
+    expect(ids, 'the module\'s content stands in the slots').toEqual(expect.arrayContaining(['late-head', 'late-body']))
+    // THE DERIVATION IS TOTAL: an unloaded row and an absent shape are the empty list, never a throw.
+    expect(paneDeclarationsOf({ modules: [{ name: 'late-module', capabilities: { panes: [{ paneId: 'pane-late', head: 'x', body: 'y' }] } }], loaded: [] })).toEqual([])
+    expect(paneDeclarationsOf({})).toEqual([])
   })
 
 })

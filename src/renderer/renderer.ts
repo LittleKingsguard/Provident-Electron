@@ -2397,9 +2397,9 @@ async function main(): Promise<void> {
   }
   // **THE PANE DECLARATIONS THE CENSUS COMPOSES FROM** (`S-18` §3): the census rows' own `capabilities.panes`, carried
   // beside the carriers they were read from, so the composition asks nothing it did not already hold.
-  const paneDeclarations = censusRows.flatMap((row) =>
-    (row.capabilities?.panes ?? []).map((pane) => ({ module: row.name, pane })),
-  )
+  /** **THE LIVE DECLARATION SET** (`D-389`): a `let`, rebuilt by the census reconcile — the frame path reads the shape, so a
+   *  pane whose module installs after boot reaches the census in the same instant its records do. */
+  let paneDeclarations = paneDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
   /** The tab templates the stage table resolves (`S-20`): the census rows' own, carried beside the carriers. */
   const templateDeclarations = censusRows.flatMap((row) => row.capabilities?.templates ?? [])
   const panels = panesMount
@@ -2475,7 +2475,13 @@ async function main(): Promise<void> {
       // **THE FOUNDATION'S OWN IDS PLUS THE CENSUS'S, NEVER ONE INSTEAD OF THE OTHER** (`D-360`): the renderer's registry is
       // composed with an empty foundation (`pane: []`, `zone: []`) because its other domains are the census's; the view
       // record's domains are the union main uses, so the realm's creation repair mints the foundation's panes and zones too.
-      paneIds: () => [...new Set([...DECLARED_PANE_IDS, ...rendererComposition.registry.declaredPaneIds()])],
+      // **LIVE** (`D-389`, A0b): the realm's creation repair and its `panesMustStand` ask THIS thunk at each instant, so a
+      // post-boot module's pane joins the repaired set the moment its row does — the boot registry alone could never name it.
+      paneIds: () => [...new Set([
+        ...DECLARED_PANE_IDS,
+        ...rendererComposition.registry.declaredPaneIds(),
+        ...paneDeclarationsOf(getModuleClient().shape()).map((declaration) => declaration.pane.paneId),
+      ])],
       zoneIds: () => [...new Set([...DECLARED_ZONE_IDS, ...rendererComposition.registry.declaredZoneIds()])],
     })
     // **THE CREATION'S SAVE MUST ANSWER SYNCHRONOUSLY** (`D-359`): the wasm arm refuses a thenable at the registration
@@ -2565,7 +2571,9 @@ async function main(): Promise<void> {
         const answer = moduleRouter.registerModule(frame.module, frame.client)
         if (!answer.registered) return
         // **THE REPLACEMENT'S ONE CALL** (`S-25`): withdraw-then-compose is this function's order, not this site's.
-        const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarations, templateDeclarations)
+        // **THE DECLARATIONS ARE READ AT THE FRAME** (`D-389`): the boot's list is a snapshot, and a module whose install
+        // arrives after it must be composed from ITS OWN row — `getModuleClient().shape()` is the last reading, synchronously.
+        const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarationsOf(getModuleClient().shape()), templateDeclarations)
         // **AND A COMPOSED PANE'S RESIZE STRIP IS ATTACHED HERE** (`S-26`): the boot's composition ran before this pane
         // stood, so `startGutterAffordance` refused its entry; the census's pane declarations are exactly the set whose
         // handles may have been waiting. The `attachedHandles` guard inside the composition is what makes a second frame
@@ -2644,6 +2652,23 @@ async function main(): Promise<void> {
           runtime.withdraw(ids)
           changed = true
         }
+      }
+      // **THE ADD HALF** (`D-389`, A0): the reconciliation used to be withdrawal-only, so a module whose row arrived after its
+      // frame stayed uncomposed forever. The declarations are rebuilt from the SAME reading, and every live module is run
+      // again through the shape's one turn — cheap when nothing is pending (`composeModuleGraph` answers no change) and the
+      // pane's own composition when a declaration finally stands. **A PANE ADDED HERE IS THE SECOND INSTANT'S**: the realm's
+      // repair is asked once more (`A0b`) and the boot listeners follow the re-loaded document.
+      const fresh = paneDeclarationsOf(reading)
+      paneDeclarations = fresh
+      const composedBefore = composedPaneCensus().size
+      for (const name of moduleRouter.modules()) {
+        if (!live.has(name)) continue
+        if (!fresh.some((declaration) => declaration.module === name)) continue
+        startModuleShape(runtime, moduleRouter, name, fresh, templateDeclarations)
+      }
+      if (composedPaneCensus().size > composedBefore) {
+        realmViewSurface?.standMissingFamilies()
+        changed = true
       }
       if (changed) rebindBootListeners()
     }
@@ -6052,6 +6077,27 @@ export function composePaneTemplates(
     }
   }
   return added
+}
+
+/** **THE PANE DECLARATIONS ONE MODULE SHAPE CARRIES** (`D-389`, A0/A0b): the renderer's boot read used to be the ONLY producer
+ *  of the declaration list, so a module whose `module.install` frame arrived after boot had no declaration and its pane was
+ *  never composed. This is the ONE derivation both the frame path and the census reconcile read — the shape's LOADED rows
+ *  (`AN-33`) and their own `capabilities.panes`, exactly as the boot composed them (`S-18` §3). **IT IS PURE AND TOTAL**:
+ *  a shape with no `modules`, an unloaded row, or a row with no panes answers the empty list, and nothing throws. */
+export function paneDeclarationsOf(shape: {
+  readonly modules?: readonly {
+    readonly name: string
+    readonly capabilities?: { readonly panes?: readonly PaneDeclaration[]; readonly templates?: readonly TabTemplateDeclaration[] }
+  }[]
+  readonly loaded?: readonly string[]
+}): readonly { readonly module: string; readonly pane: PaneDeclaration }[] {
+  const loaded = new Set(shape.loaded ?? [])
+  const out: { readonly module: string; readonly pane: PaneDeclaration }[] = []
+  for (const row of shape.modules ?? []) {
+    if (!loaded.has(row.name)) continue
+    for (const pane of row.capabilities?.panes ?? []) out.push({ module: row.name, pane })
+  }
+  return out
 }
 
 /** **THE COMPOSITION'S ONE TURN** (`S-18` §3, `ASM-CC-1`…`ASM-CC-5`): resolve each declared pane against ITS OWN module's
