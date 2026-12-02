@@ -14,6 +14,8 @@ import {z} from 'zod'
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
 import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
 import {SERVICE_METHODS} from '../shared/types.js'
+import {readConstraintDeclaration, readDeliveryPolicy, readRequestDeclaration} from '../shared/module-broker.js'
+import type {ConstraintDeclaration, DeliveryPolicy, RequestDeclaration} from '../shared/module-broker.js'
 import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed, type GroupRule } from './security.js'
 // **THE MODULE REGISTRY'S INTERFACE LIVES HERE NOW (D-81, 2026-11-02).** It stood in `module-store.ts`
 // — the raw-`fs` registry module, deleted with the Q-5 arm that was its only reader (`D-78`'s second
@@ -343,13 +345,17 @@ function listenersOf(value: unknown): ModuleListenerDeclaration[] | undefined {
   const out: ModuleListenerDeclaration[] = []
   for (const entry of value) {
     if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
-    const held = entry as { address?: unknown; main?: unknown; client?: unknown }
+    const held = entry as { address?: unknown; main?: unknown; client?: unknown; policy?: unknown }
     if (!Array.isArray(held.address) || held.address.length === 0) continue
     const address = held.address.filter((part): part is string => typeof part === 'string' && part !== '')
     if (address.length !== held.address.length) continue
-    const listener: { address: string[]; main?: string; client?: string } = { address }
+    const listener: { address: string[]; main?: string; client?: string; policy?: DeliveryPolicy } = { address }
     if (typeof held.main === 'string' && held.main !== '') listener.main = held.main
     if (typeof held.client === 'string' && held.client !== '') listener.client = held.client
+    // **A POLICY IS KEPT BY SHAPE AND BOUNDS OR DROPPED WHOLE** (`D-12a`, `D-369`): the listener stands either way, and a
+    // malformed one is a dropped MEMBER, never a refused module.
+    const policy = readDeliveryPolicy(held.policy)
+    if (policy !== undefined) listener.policy = policy
     out.push(listener)
   }
   return out
@@ -370,7 +376,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown }
+    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; requests?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -508,6 +514,35 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
       }
       const heldServices = servicesOf(c.services)
       const heldPlaceholders = strArr(c.placeholders)
+      // **THE BROKER'S TWO DECLARATION SETS, KEPT BY SHAPE** (Stage 0, `D-366`/`D-367`): a malformed row is DROPPED and
+      // NAMED, the module still installs (`D-12a`), and the relational checks — a request naming a declared tool, a
+      // constraint's ownership and its cycle — stay the admission's (`D-323`'s split).
+      const brokerConstraintsOf = (v: unknown): { rows: ConstraintDeclaration[]; refused: number } => {
+        if (!Array.isArray(v)) return { rows: [], refused: 0 }
+        const rows: ConstraintDeclaration[] = []
+        let refused = 0
+        for (const entry of v) {
+          const row = readConstraintDeclaration(entry)
+          if (row === undefined) { refused += 1; continue }
+          rows.push(row)
+        }
+        return { rows, refused }
+      }
+      const brokerRequestsOf = (v: unknown): { rows: RequestDeclaration[]; refused: number } => {
+        if (!Array.isArray(v)) return { rows: [], refused: 0 }
+        const rows: RequestDeclaration[] = []
+        let refused = 0
+        for (const entry of v) {
+          const row = readRequestDeclaration(entry)
+          if (row === undefined) { refused += 1; continue }
+          rows.push(row)
+        }
+        return { rows, refused }
+      }
+      const heldConstraints = brokerConstraintsOf(c.constraints)
+      const heldRequests = brokerRequestsOf(c.requests)
+      if (heldConstraints.refused > 0) console.error(`[provident-mcp] ${heldConstraints.refused} constraint row(s) refused - constraint-malformed`)
+      if (heldRequests.refused > 0) console.error(`[provident-mcp] ${heldRequests.refused} request row(s) refused - request-malformed`)
       return {
         ...(strArr(c.tools) ? { tools: strArr(c.tools) } : {}),
         ...(groups === undefined ? {} : { groups }),
@@ -516,6 +551,8 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
         ...(heldPlaceholders === undefined ? {} : { placeholders: heldPlaceholders }),
         ...(heldPanes.panes.length > 0 ? { panes: heldPanes.panes } : {}),
         ...(heldTemplates.templates.length > 0 ? { templates: heldTemplates.templates } : {}),
+        ...(heldConstraints.rows.length > 0 ? { constraints: heldConstraints.rows } : {}),
+        ...(heldRequests.rows.length > 0 ? { requests: heldRequests.rows } : {}),
       }
     }
     return {}

@@ -20,12 +20,14 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitDeclaration, admitServices, admitSource } from './admission.js'
+import { FOUNDATION, admitConstraints, admitDeclaration, admitRequests, admitServices, admitSource } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
 import { loadDelivery, type LoadedModule } from './loader.js'
+import { registrationFrame } from './handles.js'
 import { resolve, type Candidate } from './resolver.js'
+import { findConstraintCycle, type ConstraintRow } from '../../shared/module-broker.js'
 
 /** The refusal shape both admission and the resolver answer with — a name AND its subject. */
 type Reasoned = { readonly reason: RefusalName; readonly subject: string }
@@ -104,8 +106,8 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   })
 
   const sendFrame = (manifest: ModuleManifest): void => {
-    const client = manifest.client
-    if (typeof client === 'string' && client !== '') host.sendRegistration({ module: manifest.name, client })
+    const frame = registrationFrame(manifest)
+    if (frame !== null) host.sendRegistration(frame)
   }
 
   /** The withdrawal WITHOUT the announcement or the move: the move's own performing half calls it, so a dependent's
@@ -201,7 +203,13 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
 
     const refused = new Map<string, Reasoned>()
     for (const module of loaded) {
-      for (const check of [admitSource, admitServices, (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION)]) {
+      for (const check of [
+        admitSource,
+        admitServices,
+        (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION),
+        admitRequests,
+        admitConstraints,
+      ]) {
         const admission = check(module)
         if (!admission.ok && !refused.has(module.manifest.name)) refused.set(module.manifest.name, admission)
       }
@@ -210,6 +218,27 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     const incoming = new Map<string, LoadedModule>()
     for (const module of loaded) {
       if (!refused.has(module.manifest.name)) incoming.set(module.manifest.name, module)
+    }
+
+    // **THE CONSTRAINT GRAPH IS GLOBAL AND CHECKED BEFORE THE PLAN** (`D-366`, Stage 0): a standing module's rows plus this
+    // delivery's, as one graph. A cycle necessarily touches an incoming module — a standing one was checked at its own
+    // install — so the DECLARING incoming modules are refused by their first row's id and leave `incoming` before the
+    // resolver sees them. Nothing routes a row yet; this only refuses a set that could never have a lawful order.
+    const graph: ConstraintRow[] = []
+    for (const [name, module] of held) {
+      if (incoming.has(name) || !admittedOrder.includes(name)) continue
+      for (const constraint of module.manifest.capabilities?.constraints ?? []) graph.push({ module: name, constraint })
+    }
+    for (const [name, module] of incoming) {
+      for (const constraint of module.manifest.capabilities?.constraints ?? []) graph.push({ module: name, constraint })
+    }
+    const cycle = findConstraintCycle(graph)
+    if (cycle !== null) {
+      for (const row of cycle) {
+        if (!incoming.has(row.module)) continue
+        refused.set(row.module, { reason: 'constraint-cycle', subject: row.constraint.id })
+      }
+      for (const row of cycle) incoming.delete(row.module)
     }
 
     // The ADMITTED set first, in the order it stands, then this delivery's additions — a re-delivered name REPLACES its

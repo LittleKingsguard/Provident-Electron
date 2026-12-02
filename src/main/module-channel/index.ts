@@ -35,6 +35,13 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
 
   return {
     surface,
-    pushRegistration: (frame) => options.transport.push({ kind: 'registration', module: frame.module, client: frame.client }),
+    pushRegistration: (frame) => options.transport.push({
+      kind: 'registration',
+      module: frame.module,
+      client: frame.client,
+      ...(frame.policies === undefined ? {} : { policies: frame.policies }),
+      ...(frame.constraints === undefined ? {} : { constraints: frame.constraints }),
+      ...(frame.requests === undefined ? {} : { requests: frame.requests }),
+    }),
   }
 }

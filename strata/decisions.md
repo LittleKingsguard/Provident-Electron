@@ -6871,7 +6871,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-368","why":"D-368 makes the broker subscription-routed and kind-blind: any event with a subscriber on the far side crosses; correlation by replyTo; one journal record; C-15/ASM-CH-4 re-grained"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-369","why":"D-369 records Stage 0 landed: the broker grammar, the declarations carried on the registration frame, admission and the cycle gate; nothing routes"}]}
 ```
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
@@ -7231,3 +7231,15 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE COUNTS.** Bridge **12**; `channel` **4** methods (`send`, `onEvent`, `journal`, `observe`); internal IPC names **2** (`event`, `journal`); **closed kinds 2 → 0**; delivery payload arms **5 → 5**; transport **2 + 2**, symmetric; `ClientHalfCtx` **5 → 6**; `ModuleCapabilities` **7 → 9**; new files **3**; source count **84 → 87**. **The stages are re-laid**: 0 grammar; 1 the bus + journal + the `C-15`/`ASM-CH-4` re-grain; 2 the call (`D-1` closes); 3 the policy; 4 the constraints; 5 adoption and the agent's read.
 
 **NOTHING IS IMPLEMENTED.** No `src/**` byte moves here; the plan at `strata/records/modularity-channel-broker-plan.md` is rewritten to this model, and `npm test` is unchanged.
+
+## D-369 — STAGE 0 LANDS: THE BROKER'S GRAMMAR IS ADMITTED AND CARRIED, AND NOTHING ROUTES
+
+**Status:** ACTIVE · **Date:** 2026-12-01 · **Source:** the user's *"Proceed"* on the plan of `D-368`.
+
+**WHAT LANDED.** `src/shared/module-broker.ts` holds the grammar: `BrokerEvent`, `Subscription`, `BrokerRecord`, `DeliveryPolicy` (bounded by `BROKER_LIMITS`), `ConstraintDeclaration` (one edge, `after` XOR `transform`), `RequestDeclaration`, the `BROKER_EVENTS` table, `toolEvent`/`replyEvent`, `handleOwner`, the three pure readers and `findConstraintCycle`. **`ModuleCapabilities` gains `constraints?`/`requests?` (7 → 9 members) and `ModuleListenerDeclaration` gains `policy?`**; `parseCapabilities` keeps each by shape and DROPS a malformed row or an out-of-bounds policy by name (`D-12a`'s rule, the listener and the module standing). **`admitRequests`** holds a request to a declared tool (`request-undeclared`; a duplicate is one `request-malformed`); **`admitConstraints`** holds the id unique (`constraint-duplicate`), an own reference to a declaration (`constraint-unknown`), a foreign reference to a module the declarer `requires` (`constraint-unrequired`), and the spelling to `module:<owner>#<key>` / `module:<owner>.<tool>` (`constraint-malformed`); a foreign handle's EXISTENCE is not judged — that module may not be installed yet. **`registrationFrame` (main-side `handles.ts`) is the ONE composition** the boot and the no-op paths both send: the client source, the policies under their own `module:<name>#<key>` handles, and the two admitted sets; the registration payload carries them. **`findConstraintCycle` runs at the executor's install over the standing rows plus the delivery's, before the resolver**, and refuses each incoming DECLARING module by its first row's id (`constraint-cycle`) — a module with a cycle is never activated.
+
+**WHAT DID NOT MOVE.** **Nothing routes**: the realm reads no policy, no constraint and no request; the frame's meaning is unchanged (a module with no client source sends none, and its rows stay in the census); the store, the turn, the fan-out and the door are untouched. **The whole suite is the witness**: the two rows that red on the first dirty run were the expected ones — `P-3` on the unfiled `D-369` reference and `F-9(b)` on the new main-side paths not yet on the sibling list — and both are discharged by this row and that list, not by a re-tuned row.
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,246 passed / 2 skipped of 3,248 over 198 files** (`+21` tests, `+2` files: `G-1`…`G-12` and `B-1`…`B-9`); `typecheck`, `typecheck:tests` and `build` **0**; the demo bundle `CURRENT` at **89 inputs**; **source files 85**. `docs/L2/module-channel` is rev 6, `docs/L3/module-channel/design.md` rev 7, `signatures.md` rev 2, and the map's `module-channel` row names the new file. **`L1` still owes the rows `S-27`…`S-32`** (`OWED-15`) — they land with the stages whose behaviour they describe, not with the grammar alone.
+
+**NEXT: STAGE 1** — the symmetric `send`/`onEvent` bus, the two registries and the propagation rule, the one record shape, and the `C-15`/`ASM-CH-4` re-grain. **No ruling is owed.**

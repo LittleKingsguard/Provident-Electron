@@ -19,7 +19,7 @@ import {
 } from '../../shared/module-contract.js'
 import type { Address, Listener } from 'provident-storeroom'
 import { FOUNDATION, compare, declaredListeners, isFoundationTool, type Registrations } from './admission.js'
-import { listenerHandle } from './handles.js'
+import { listenerHandle, registrationFrame } from './handles.js'
 import { serviceTable, type ServiceTable } from './services.js'
 import type { LoadedModule } from './loader.js'
 
@@ -136,8 +136,8 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
     }
   }
 
-  const client = manifest.client
-  if (typeof client === 'string' && client !== '') host.sendRegistration({ module: manifest.name, client })
+  const frame = registrationFrame(manifest)
+  if (frame !== null) host.sendRegistration(frame)
 
   return {
     ok: true,

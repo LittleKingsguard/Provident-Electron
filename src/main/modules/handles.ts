@@ -3,7 +3,8 @@
 // ONE HANDLE PER DECLARATION, composed from the contract's `moduleHandle` and from nowhere else: no
 // counter, no random id, no store-minted handle, no collision with a constraint id (`C-3`, `D-310`).
 // `toolName` is the PUBLISHED name and is never minted here (`L2` §4 vs §11).
-import { moduleHandle } from '../../shared/module-contract.js'
+import { moduleHandle, type RegistrationFrame } from '../../shared/module-contract.js'
+import type { ModuleManifest } from '../../shared/types.js'
 
 /** The key ONE declaration is held under: its address, written once and read by every side. */
 export function addressKey(address: readonly string[]): string {
@@ -15,4 +16,28 @@ export function addressKey(address: readonly string[]): string {
  *  otherwise**, so a declaration's two halves never carry two handles (`C-3`, `D-307`). */
 export function listenerHandle(module: string, declaration: { readonly address: readonly string[]; readonly client?: string }): string {
   return moduleHandle(module, declaration.client ?? addressKey(declaration.address))
+}
+
+/** **THE ONE REGISTRATION FRAME** (Stage 0, `D-369`): the client source, the declared listeners' policies under their
+ *  OWN handles, and the two admitted declaration sets. **A module with no client source sends none** — the frame is the
+ *  client half's, and a clientless module's rows stay main-side (the census) until Stage 1's registry. The frame's
+ *  extra members are READ BY NOTHING YET; the executor sends the same frame from the boot path and the no-op path so
+ *  there is one composition and no second spelling (`D-129`). */
+export function registrationFrame(manifest: ModuleManifest): RegistrationFrame | null {
+  const client = manifest.client
+  if (typeof client !== 'string' || client === '') return null
+  const capabilities = manifest.capabilities ?? {}
+  const policies = (capabilities.listeners ?? []).flatMap((declaration) =>
+    declaration.policy === undefined
+      ? []
+      : [{ handle: listenerHandle(manifest.name, declaration), policy: declaration.policy }])
+  const constraints = capabilities.constraints ?? []
+  const requests = capabilities.requests ?? []
+  return {
+    module: manifest.name,
+    client,
+    ...(policies.length === 0 ? {} : { policies }),
+    ...(constraints.length === 0 ? {} : { constraints }),
+    ...(requests.length === 0 ? {} : { requests }),
+  }
 }

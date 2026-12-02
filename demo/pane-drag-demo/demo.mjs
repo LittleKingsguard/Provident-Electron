@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 88
+// @source-count 89
 // @body-sha256 6cae4d9acdcb82e58418000140f0ac97aa889bfc3495196adc6a9eac5944311f
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -60,9 +60,9 @@
 // @source 9696d3c56973881a348b8b114a813fc2e8392e46db9313898a0f2b880b312dc2 src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source e0f09e87fefb5fe74c2b609b73a67ca406ed4e0174e4f1e7375518351a63a5bf src/main/data/surface.ts
-// @source 496b4b9f0d24076de0327984b61033c7a9a1dc645086ce557db74b6d362e7337 src/main/modules/activation.ts
-// @source 6683427b066acbfb4353888febeff2d64b1776590dd3aeef0d1f3f99799084a8 src/main/modules/admission.ts
-// @source 1add430666fac1e472cc1fe6e46214de25abfecefbc21ea3c4868069bf92b197 src/main/modules/handles.ts
+// @source 1b2e8209c7df60986c9210ee303a326da4ac6af1e9dd9c72cf0d73cb02dc8484 src/main/modules/activation.ts
+// @source dd06c981946bb0f1cf1c4e30fdefc91dc489364bce59674cca5b891d638be9e4 src/main/modules/admission.ts
+// @source bdbf2fe18d11e5e9cf3f2ce11ddd8950271fc95dab34f17e02072fca480b9029 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
 // @source 482a7af40e8d92ed59f452c6d1b6f3c79992d47b6d42e6950938eea12fbd2df8 src/main/view-record/index.ts
@@ -85,7 +85,8 @@
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
-// @source 4c9655d9ba071056c1e7dc6c0f9d03bc28b9faab65c11e23b1632c8045f4649f src/shared/module-contract.ts
+// @source e8a6be12016c7d8ea7a58354858b6ede52106a4f253811a34635fb8ffb984cbd src/shared/module-broker.ts
+// @source 7a0c5ab53179219ef73ebcacb511fcfeba7cc8a9769ed53c62d870e827a85c73 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 7c852bef798197f6769c0cc2ee3968df810c92897480b05e105e3ba25513a46a src/shared/registry/index.ts
@@ -94,7 +95,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 69d7a0108f456f5f9f2657edea722d21f32ed2b86da0e5807c826cd9c3b5121d src/shared/types.ts
+// @source b84a4e2e1de7bf6cfb340d2094f5eb79f491b3b9984c18614234d764ba2ba704 src/shared/types.ts
 // @source c62d29be8e7f331ddd222d2cd1e9c9c64300aec4f7c273d39863dd4a7c490bcd src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

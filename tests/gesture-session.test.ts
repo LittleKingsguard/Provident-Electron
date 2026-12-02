@@ -1580,6 +1580,19 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/tabs-record/carrier.ts', // `D-361` — the strict carrier test, main-only
   'src/shared/commit-carrier.ts', // `D-361` — the browser-safe carrier projection
   'src/main/view-record/index.ts', // `strata/decisions.md` D-87/D-89 — the crossing's two declarations, the same sibling's
+  // **ADDED 2026-12-01 (`D-369`)**: the broker's grammar — the event/subscription shapes, the policy and the two
+  // declaration kinds, their bounds, the name table and the cycle finder that Stage 0 lands for `module-channel`.
+  // A later unit's declared artifact, excluded BY NAME as its siblings above; the DENIED predicate is untouched.
+  'src/shared/module-broker.ts', // `strata/decisions.md` D-369 — the broker's grammar
+  // **ADDED 2026-12-01 (`D-369`)**: the four main-side seats Stage 0 touches for the same unit's declarations — the
+  // registration frame's one composition, the executor's admission and cycle gate, and the channel's copy. Excluded BY
+  // NAME as the siblings above; the DENIED predicate and the `src/renderer/**` positive control are untouched.
+  'src/shared/module-channels.ts', // `D-369` — the registration kind carries the three sets
+  'src/shared/module-contract.ts', // `D-369` — `RegistrationFrame` and the broker refusals by name
+  'src/main/modules/activation.ts', // `D-369` — the boot frame is `registrationFrame`
+  'src/main/modules/admission.ts', // `D-369` — `admitRequests`/`admitConstraints`
+  'src/main/modules/handles.ts', // `D-369` — `registrationFrame`
+  'src/main/module-channel/index.ts', // `D-369` — `pushRegistration` copies the three sets
   // **ADDED 2026-11-28 (THE `F-9(b)` REPAIR, `S-26`/`D-326`)**: the `modularity` unit's module census seed — a seeded row
   // must carry its manifest's `capabilities`, found at `S-26`'s first boot. A later unit's declared artifact, excluded BY
   // NAME as `view-client.ts` above; the DENIED predicate and the `src/renderer/**` positive control are untouched.

@@ -5,6 +5,8 @@
 // NOT a ChannelMessage kind and NOT the shared `RpcRequest` — so the one `S-12` member carries both directions and
 // `RpcMethod` gains nothing (`C-15`, `D-307`, `D-311`). No behaviour, no store import, no `src/main/**` import.
 
+import type { ConstraintDeclaration, PolicyBinding, RequestDeclaration } from './module-broker.js'
+
 /** The five arms `C-2` fixes, and no sixth (`design.md` §5). */
 export type ChannelOutcome = 'return' | 'passthrough' | 'empty' | 'threw' | 'refused'
 
@@ -23,10 +25,19 @@ export interface ChannelEntry {
   readonly refusal?: ChannelRefusal
 }
 
-/** The message's TWO kinds and no third (`C-15`). */
+/** The message's TWO kinds and no third (`C-15`). **STAGE 0 CARRIES THE BROKER'S DECLARATIONS ON THE REGISTRATION**
+ *  (`D-369`): the policies, the constraint rows and the page-callable requests ride beside the client source and are
+ *  READ BY NOTHING YET — Stage 1 replaces the two kinds with one event shape (`D-368`). */
 export type ChannelMessage =
   | { readonly kind: 'write-turn'; readonly turn: number; readonly entries: readonly ChannelEntry[] }
-  | { readonly kind: 'registration'; readonly module: string; readonly client: string }
+  | {
+    readonly kind: 'registration'
+    readonly module: string
+    readonly client: string
+    readonly policies?: readonly PolicyBinding[]
+    readonly constraints?: readonly ConstraintDeclaration[]
+    readonly requests?: readonly RequestDeclaration[]
+  }
 
 /** The data half of the store surface the client proxy exposes (`ASM-MC-1`, `design.md` §8). */
 export type ClientStoreVerb =

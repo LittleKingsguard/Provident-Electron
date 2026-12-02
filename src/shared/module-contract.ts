@@ -11,6 +11,7 @@
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
 import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod } from './types.js'
+import type { ConstraintDeclaration, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
   Address,
@@ -99,6 +100,15 @@ export type RefusalName =
   | 'service-unreachable'
   | 'service-body-refused'
   | 'entry-malformed'
+  /** **THE BROKER'S ADMISSION** (Stage 0, `D-366`/`D-367`): a request must name a declared tool; a constraint row is
+   *  one edge, its id unique, its own handles declared, a foreign handle required, and no cycle across the graph. */
+  | 'request-malformed'
+  | 'request-undeclared'
+  | 'constraint-malformed'
+  | 'constraint-duplicate'
+  | 'constraint-unknown'
+  | 'constraint-unrequired'
+  | 'constraint-cycle'
   | 'entry-threw'
   | 'dependency-cycle'
   | 'dependency-unsatisfied'
@@ -197,10 +207,15 @@ export interface DeactivationVerdict {
   readonly reason?: string
 }
 
-/** `{module, client}` — the payload is the manifest's own STRING (`C-15`, `D-308`). */
+/** `{module, client}` — the payload is the manifest's own STRING (`C-15`, `D-308`). **STAGE 0 WIDENS IT** (`D-369`):
+ *  the listener policies, the constraint rows and the page-callable requests ride the SAME frame, by name, so the
+ *  realm can hold them at Stage 1. **Nothing routes them yet**, and an absent member is the older frame. */
 export interface RegistrationFrame {
   readonly module: string
   readonly client: string
+  readonly policies?: readonly PolicyBinding[]
+  readonly constraints?: readonly ConstraintDeclaration[]
+  readonly requests?: readonly RequestDeclaration[]
 }
 
 export interface ListenerBinding {

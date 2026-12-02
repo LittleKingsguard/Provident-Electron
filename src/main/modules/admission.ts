@@ -11,6 +11,7 @@
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
+import { handleOwner, toolEvent } from '../../shared/module-broker.js'
 import { listenerHandle } from './handles.js'
 import type { LoadedModule } from './loader.js'
 
@@ -106,6 +107,56 @@ export function admitServices(module: LoadedModule): Admission {
     }
     for (const method of service.methods ?? []) {
       if (!SERVICE_METHODS.has(method)) return { ok: false, reason: 'service-malformed', subject: `${name}:${String(method)}` }
+    }
+  }
+  return { ok: true }
+}
+
+/** **THE PAGE-CALLABLE TOOLS ARE A SUBSET OF THE DECLARED ONES** (Stage 0, `D-367`): a request that names a tool the
+ *  module does not declare is `request-undeclared`; a duplicate name is ONE refusal, not two (`D-129`). The route the
+ *  call will take is the tool's own published name, so a request mints no second identity. */
+export function admitRequests(module: LoadedModule): Admission {
+  const capabilities = module.manifest.capabilities ?? {}
+  const declared = new Set(declaredTools(capabilities))
+  const seen = new Set<string>()
+  for (const request of capabilities.requests ?? []) {
+    const tool = bareToolName(typeof request?.tool === 'string' ? request.tool : '')
+    if (tool === '') return { ok: false, reason: 'request-malformed', subject: '(no tool)' }
+    if (seen.has(tool)) return { ok: false, reason: 'request-malformed', subject: tool }
+    if (!declared.has(tool)) return { ok: false, reason: 'request-undeclared', subject: tool }
+    seen.add(tool)
+  }
+  return { ok: true }
+}
+
+/** **THE CONSTRAINT ROWS, ADMITTED BY IDENTITY** (Stage 0, `D-366`): each id is unique; each reference is a fully spelled
+ *  handle (`module:<owner>#<key>`) or call name (`module:<owner>.<tool>`); an OWN reference must name a declaration this
+ *  manifest carries, and a FOREIGN one must name a module the declarer `requires` — **the foreign handle's existence is
+ *  not judged here**, because that module may not be installed yet, so the edge is inert until both stand. The global
+ *  cycle is the executor's check, where every admitted module's rows are together (`findConstraintCycle`). */
+export function admitConstraints(module: LoadedModule): Admission {
+  const capabilities = module.manifest.capabilities ?? {}
+  const name = module.manifest.name
+  const required = new Set((module.manifest.requires?.modules ?? []).map((dependency) => dependency.name))
+  const own = new Set<string>([
+    ...[...declaredListeners(capabilities)].map((declaration) => listenerHandle(name, declaration)),
+    ...declaredTools(capabilities).map((tool) => toolEvent(name, tool)),
+  ])
+  const seen = new Set<string>()
+  for (const row of capabilities.constraints ?? []) {
+    const id = typeof row?.id === 'string' ? row.id : ''
+    if (id === '') return { ok: false, reason: 'constraint-malformed', subject: '(no id)' }
+    if (seen.has(id)) return { ok: false, reason: 'constraint-duplicate', subject: id }
+    seen.add(id)
+    const references = [row.target, row.after, row.transform].filter((ref): ref is string => typeof ref === 'string' && ref !== '')
+    for (const ref of references) {
+      const owner = handleOwner(ref)
+      if (owner === null) return { ok: false, reason: 'constraint-malformed', subject: `${id}:${ref}` }
+      if (owner === name) {
+        if (!own.has(ref)) return { ok: false, reason: 'constraint-unknown', subject: `${id}:${ref}` }
+      } else if (!required.has(owner)) {
+        return { ok: false, reason: 'constraint-unrequired', subject: `${id}:${ref}` }
+      }
     }
   }
   return { ok: true }

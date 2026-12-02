@@ -7,6 +7,8 @@
 // args). The renderer owns the producing graph; the main process owns the MCP
 // server and forwards tool calls over IPC (renderer DOM + IPC bridge).
 
+import type { ConstraintDeclaration, DeliveryPolicy, RequestDeclaration } from './module-broker.js'
+
 /** A render target in the producing graph. Two vocabularies per the Phase B
  *  synthetic-event contract (docs/specs/ssr-synthetic-event.md §2.2):
  *  ERGONOMIC — an authored `css.id`; AUTHORITATIVE — a `nodeId`/`wire`. */
@@ -212,6 +214,10 @@ export interface ModuleListenerDeclaration {
   readonly address: readonly string[]
   readonly main?: string
   readonly client?: string
+  /** **THE SUBSCRIPTION'S OPTIONAL TERMS** (Stage 0, `D-366`/`D-369`): timeout, retries, interval, `once`, `priority`.
+   *  Carried on the declaration, never at the call site; the bounds are `BROKER_LIMITS` and a malformed policy is
+   *  dropped with the listener kept (`D-12a`). **Nothing routes it yet.** */
+  readonly policy?: DeliveryPolicy
 }
 
 /** ONE GROUP A MODULE DECLARES (`S-8`, `ASM-GD-3`): the id, the label the renderer's roster paints (`S-10`), and the
@@ -294,6 +300,12 @@ export interface ModuleCapabilities {
    *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`
    *  whose `parent` is one of these carries the nodes, and they are merged into the isolated graph BEFORE its translation. */
   placeholders?: readonly string[]
+  /** **DEPENDENCIES ARE CONSTRAINT ROWS, NOT A POLICY ARRAY** (`D-366`): one row is one edge (`after` XOR `transform`),
+   *  and a row may name a required module's handle. Stage 0 parses and admits them; the broker routes them at Stage 4. */
+  constraints?: readonly ConstraintDeclaration[]
+  /** **THE PAGE-CALLABLE TOOLS** (`D-367`): each must name a tool this module already declares; `retryable` is false
+   *  unless its author says otherwise. Stage 0 parses and admits them; `ctx.call` lands at Stage 2. */
+  requests?: readonly RequestDeclaration[]
 }
 
 /** **ONE TAB TEMPLATE A MODULE DECLARES** (`S-19`, `C-5`; `docs/L3/store-tabs-record/tab-template.md` §2): FOUR members,

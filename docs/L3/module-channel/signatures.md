@@ -1,6 +1,6 @@
 # L3 — `module-channel`: the signature stubs L4 implements against
 
-- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
+- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
 - **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§10; `L2` §0–§9; `docs/L2/module-system/interface.md` §4, `execution.md` §9; `docs/L3/module-system/executor.md` §4, `design.md` §6; `src/shared/module-contract.ts` (`StoreSurface`, `ListenerBinding`, `RegistrationFrame`, `Refusal`, `RefusalName`); `D-307`, `D-310`, `D-311`, `D-312`, `D-105` · **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (D-3)
 - **Read order:** §1 the message file → §2 the main side → §3 the realm side → §4 the invariants a stub reader must not lose
 
@@ -49,6 +49,21 @@ export interface ChannelTransportRealm {
 
 export const isWriteTurn = (m: ChannelMessage): m is Extract<ChannelMessage, { kind: 'write-turn' }> => m.kind === 'write-turn'
 export const isRegistration = (m: ChannelMessage): m is Extract<ChannelMessage, { kind: 'registration' }> => m.kind === 'registration'
+```
+
+## 1b. `src/shared/module-broker.ts` — the grammar (Stage 0, `D-369`)
+
+```ts
+export interface BrokerEvent { name: string; span: string; from: 'main' | 'realm'; data?: unknown; replyTo?: string; path?: readonly ('main' | 'realm')[] }
+export interface Subscription { name: string; owner: { kind: 'foundation' } | { kind: 'module'; module: string }; filter?: (event: BrokerEvent) => boolean; policy?: DeliveryPolicy }
+export interface DeliveryPolicy { timeoutMs?: number; retries?: number; retryIntervalMs?: number; once?: boolean; priority?: number }
+export interface ConstraintDeclaration { id: string; target: string; after?: string; transform?: string; onMissing?: 'block' | 'fire'; onFailure?: 'block' | 'fire' }
+export interface RequestDeclaration { tool: string; retryable?: boolean }
+export const BROKER_EVENTS: { turn: string; registration: string; store: string; delivery: string; log: string }
+export function readDeliveryPolicy(value: unknown): DeliveryPolicy | undefined
+export function readConstraintDeclaration(value: unknown): ConstraintDeclaration | undefined
+export function readRequestDeclaration(value: unknown): RequestDeclaration | undefined
+export function findConstraintCycle(rows: readonly ConstraintRow[]): readonly ConstraintRow[] | null
 ```
 
 ## 2. `src/main/module-channel/` — the facade, the writer, and the one composition
@@ -131,5 +146,5 @@ export function createClientStore(source: { readonly transport: ChannelTransport
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-335","why":"this page, re-pointed - the module-system split by owner (D-335) moved sections 4-9; the citations in this page follow the subject"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-369","why":"rev 2 - Stage 0 adds the broker's grammar as section 1b; sections 2-4 unmoved"}]}
 ```

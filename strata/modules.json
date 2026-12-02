@@ -175,6 +175,7 @@
       "name": "module-channel",
       "paths": [
         "src/shared/module-channels.ts",
+        "src/shared/module-broker.ts",
         "src/main/module-channel/",
         "src/renderer/module-channel-client.ts",
         "tests/unit/module-channel/",
