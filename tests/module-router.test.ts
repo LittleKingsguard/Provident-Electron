@@ -50,13 +50,13 @@ describe('CapabilityRouter — ONE frame in, ONE five-member ctx out (L2 §3, D-
     }
   })
 
-  it('1. the ctx handed a client half is EXACTLY five members — and none of the six retired ones (old row 9/10 subject: a ctx member a module could call)', () => {
+  it('1. the ctx handed a client half is EXACTLY six members — and none of the six retired ones (Stage 2 adds `call`, `D-371`)', () => {
     const { ctx } = capture()
     const handed = ctx()
-    expect(Object.keys(handed).sort()).toEqual(['action', 'graph', 'log', 'onDelivery', 'store'])
+    expect(Object.keys(handed).sort()).toEqual(['action', 'call', 'graph', 'log', 'onDelivery', 'store'])
     for (const member of RETIRED) expect(member in handed).toBe(false)
     expect(typeof handed.store).toBe('object')
-    for (const member of ['onDelivery', 'action', 'graph', 'log'] as const) expect(typeof handed[member]).toBe('function')
+    for (const member of ['onDelivery', 'action', 'graph', 'log', 'call'] as const) expect(typeof handed[member]).toBe('function')
   })
 
   it('2. registerModule(name, fn) records the module under its OWN name — modules() is the registration set (old row 1: a registration under a namespaced name)', () => {

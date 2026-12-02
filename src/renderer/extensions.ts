@@ -14,6 +14,7 @@
 import { moduleHandle } from '../shared/module-contract.js'
 import type { ChannelEntry } from '../shared/module-channels.js'
 import type {
+  CallAnswer,
   ClientHalfCtx,
   ClientStoreSurface,
   ContributionHandle,
@@ -34,6 +35,8 @@ export interface ClientHalfDeps {
   readonly log?: (line: string, detail?: unknown) => void
   /** The broker's log route: the module named, the line carried to the journal. Absent falls back to `log`. */
   readonly logFor?: (module: string) => (line: string, detail?: unknown) => void
+  /** **THE CALL ROUTE** (`D-371`): the caller's own declared tool, over the broker. Absent answers `call-unavailable`. */
+  readonly callFor?: (module: string) => (tool: string, args?: unknown) => Promise<CallAnswer>
 }
 
 /** What ONE registration frame did (`S-23`'s realm inverse): whether it EVALUATED a source (a repeated delivery of the same
@@ -123,6 +126,7 @@ export class CapabilityRouter {
         return moduleHandle(module, `graph:${contribution.parent}`)
       },
       log: this.logFor(module),
+      call: this.callFor(module),
     }
     if (typeof entry === 'string') {
       let run: (passed: ClientHalfCtx) => void
@@ -217,6 +221,17 @@ export class CapabilityRouter {
   /** The module's own proxy where the broker stands, else the ambient surface (`D-370`). */
   private storeFor(module: string): ClientStoreSurface {
     return this.deps.storeFor === undefined ? this.storeSurface() : this.deps.storeFor(module)
+  }
+
+  /** The module's own call route where the broker stands, else a named refusal (`D-371`). */
+  private callFor(module: string): (tool: string, args?: unknown) => Promise<CallAnswer> {
+    if (this.deps.callFor !== undefined) return this.deps.callFor(module)
+    return (tool) => Promise.resolve({
+      status: 'refused',
+      reason: 'call-unavailable',
+      subject: tool,
+      message: `no broker stands for ${module}'s call (${tool})`,
+    })
   }
 
   /** The module's own log route where the broker stands, else the ambient sink. */

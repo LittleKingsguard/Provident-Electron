@@ -2,9 +2,9 @@
 // else (`docs/L3/module-channel/design.md` §1). **STAGE 1 (`D-370`) MAKES IT A BROKER**: the writer emits `provident.turn`,
 // the registration is an event, the client's store act is `provident.store` with `replyTo`, and the router decides what
 // stays local and what crosses by the peer's advertised subscriptions (`D-368`).
-import type { Activation, RegistrationFrame, StoreSurface } from '../../shared/module-contract.js'
+import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StoreSurface } from '../../shared/module-contract.js'
 import type { BrokerEvent, JournalPage, JournalQuery } from '../../shared/module-broker.js'
-import { BROKER_EVENTS } from '../../shared/module-broker.js'
+import { BROKER_EVENTS, handleOwner, isPortable } from '../../shared/module-broker.js'
 import { createBrokerRouter, type RouterRecord } from '../../shared/broker-router.js'
 import type { ChannelTransport, StoreAnswer, StoreRequest } from '../../shared/module-channels.js'
 import { createStoreFacade, type BindingRecord } from './facade.js'
@@ -18,6 +18,10 @@ export interface ModuleChannelOptions {
   readonly bindings?: () => readonly Activation[]
   /** The journal's ring depth; absent is the journal's own default. */
   readonly journalLimit?: number
+  /** **THE EXECUTOR'S ONE DOOR** (`D-371`): a call's body. Absent answers `call-unavailable` (a node fixture). */
+  readonly invoke?: (toolName: string, args: unknown) => unknown
+  /** The declared page-callable tools of a module, for the door's own allow-list check. */
+  readonly requests?: (module: string) => readonly string[]
 }
 export interface ModuleChannel {
   /** The fifteen-member surface every consumer of the app's store is handed (`design.md` §3). */
@@ -28,6 +32,8 @@ export interface ModuleChannel {
   journal(query?: JournalQuery): JournalPage
   /** Announce main's subscriptions to the realm (the realm's `hello` also asks for them). */
   hello(): void
+  /** **THE TOOL SUBSCRIPTIONS FOLLOW THE ACTIVATION SET** (`D-371`): one subscription per published tool, and no stale one. */
+  syncTools(tools: readonly string[]): void
 }
 
 export function createModuleChannel(options: ModuleChannelOptions): ModuleChannel {
@@ -78,6 +84,56 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
   router.subscribe(BROKER_EVENTS.delivery, () => undefined, 'delivery')
   router.subscribe(BROKER_EVENTS.log, () => undefined, 'log')
 
+  const refusal = (reason: RefusalName, subject: string, message: string): Refusal =>
+    ({ status: 'refused', reason, subject, message })
+
+  const answerCall = (name: string, event: BrokerEvent, answer: CallAnswer): void => {
+    router.dispatch({ name: event.replyTo ?? `${name}:reply`, span: event.span, from: 'main', data: answer })
+  }
+
+  /** **ONE PUBLISHED TOOL'S DOOR** (`D-371`): the caller must be the tool's own module and must have DECLARED the request;
+   *  the body is the executor's ONE `invoke`, and its value or refusal is the answer. */
+  const callTool = (name: string, event: BrokerEvent): void => {
+    const owner = handleOwner(name)
+    const caller = (event.data as { readonly module?: unknown } | undefined)?.module
+    if (owner === null || typeof caller !== 'string' || caller === '' || caller !== owner) {
+      answerCall(name, event, refusal('call-foreign', name, `a call reaches its own module's tool (${name})`))
+      return
+    }
+    const prefix = `module:${owner}.`
+    const tool = name.startsWith(prefix) ? name.slice(prefix.length) : ''
+    const declared = options.requests?.(caller) ?? []
+    if (tool === '' || !declared.includes(tool)) {
+      answerCall(name, event, refusal('call-undeclared', name, `${caller} does not declare a request for ${tool || name}`))
+      return
+    }
+    if (options.invoke === undefined) {
+      answerCall(name, event, refusal('call-unavailable', name, 'no executor door stands'))
+      return
+    }
+    const args = (event.data as { readonly args?: unknown } | undefined)?.args
+    let value: unknown
+    try {
+      value = options.invoke(name, args)
+    } catch (error) {
+      answerCall(name, event, refusal('handler-threw', name, error instanceof Error ? error.message : String(error)))
+      return
+    }
+    void Promise.resolve(value).then((settled) => {
+      if (settled !== null && typeof settled === 'object' && (settled as { readonly status?: unknown }).status === 'refused') {
+        answerCall(name, event, settled as Refusal)
+        return
+      }
+      answerCall(name, event, isPortable(settled)
+        ? { status: 'answered', value: settled }
+        : refusal('not-transport-safe', name, `${name} answered a value the wire cannot carry`))
+    }, (error: unknown) => {
+      answerCall(name, event, refusal('handler-threw', name, error instanceof Error ? error.message : String(error)))
+    })
+  }
+
+  const toolSubscriptions = new Map<string, () => void>()
+
   options.transport.onEvent((event) => router.receive(event))
 
   return {
@@ -92,5 +148,17 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
     },
     journal: (query) => journal.read(query),
     hello: () => router.hello(),
+    syncTools: (tools) => {
+      const wanted = new Set(tools)
+      for (const [name, off] of toolSubscriptions) {
+        if (wanted.has(name)) continue
+        off()
+        toolSubscriptions.delete(name)
+      }
+      for (const name of wanted) {
+        if (toolSubscriptions.has(name)) continue
+        toolSubscriptions.set(name, router.subscribe(name, (event) => callTool(name, event), 'tool'))
+      }
+    },
   }
 }

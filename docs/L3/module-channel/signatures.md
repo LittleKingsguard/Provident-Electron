@@ -1,6 +1,6 @@
 # L3 — `module-channel`: the signature stubs L4 implements against
 
-- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 3 — **STAGE 1 REPLACES §1 WITH THE EVENT WIRE AND ADDS §1c** (`D-370`): the two kinds and the two transport interfaces are retired; one `ChannelTransport`, the `TurnData`/`StoreRequest`/`StoreAnswer` payloads, the router and the journal. **REV 2** — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
+- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 4 — **STAGE 2 ADDS THE CALL TO §3** (`D-371`): `callFor(module)` is the sixth ctx key's route; §3's block is re-grained to the event transport. **REV 3** — **STAGE 1 REPLACES §1 WITH THE EVENT WIRE AND ADDS §1c** (`D-370`): the two kinds and the two transport interfaces are retired; one `ChannelTransport`, the `TurnData`/`StoreRequest`/`StoreAnswer` payloads, the router and the journal. **REV 2** — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
 - **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§10; `L2` §0–§9; `docs/L2/module-system/interface.md` §4, `execution.md` §9; `docs/L3/module-system/executor.md` §4, `design.md` §6; `src/shared/module-contract.ts` (`StoreSurface`, `ListenerBinding`, `RegistrationFrame`, `Refusal`, `RefusalName`); `D-307`, `D-310`, `D-311`, `D-312`, `D-105` · **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (D-3)
 - **Read order:** §1 the message file → §2 the main side → §3 the realm side → §4 the invariants a stub reader must not lose
 
@@ -84,33 +84,28 @@ export interface ModuleChannel {
 export function createModuleChannel(options: ModuleChannelOptions): ModuleChannel
 ```
 
-## 3. `src/renderer/module-channel-client.ts` — the realm's receipt, fan-out and proxy
+## 3. `src/renderer/module-channel-client.ts` — the realm's router, fan-out, proxies and call
 
 ```ts
-import type { ClientStoreSurface, Refusal, StoreSurface } from '../../shared/module-contract.js'
-import type { ChannelEntry, ChannelMessage, ChannelTransportRealm, StoreRequest } from '../../shared/module-channels.js'
+import type { CallAnswer, ClientStoreSurface, Refusal, RegistrationFrame, StoreSurface } from '../../shared/module-contract.js'
+import type { ChannelEntry, ChannelTransport } from '../../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
-  readonly transport: ChannelTransportRealm
-  /** `module-system`'s client-source evaluation: `CapabilityRouter.registerModule(module, source)` (L3 module-system §6). */
+  readonly transport: ChannelTransport
   readonly evaluate: (frame: { readonly module: string; readonly client: string }) => void
-  /** `module-system`'s ONE delivery entry, contained per handle; `ASM-MC-6` fires it with the ENTRY. */
-  readonly fire: (handle: string, entry: ChannelEntry) => void
-  /** Under ONE realm the store is realm-side and the proxy WRAPS its answers in resolved Promises (C-13, S-13b). */
+  readonly fire: (handle: string, entry: ChannelEntry) => unknown
   readonly store?: StoreSurface
+  readonly now?: () => number
 }
 export interface ModuleChannelClient {
-  /** The client ctx's `store` member: the ASYNC data verbs, the registration verbs refused (ASM-MC-1). */
-  readonly store: ClientStoreSurface
-  /** Registers both kinds on the transport; the returned function withdraws it. */
+  readonly store: ClientStoreSurface                         // the ambient proxy (no caller named)
+  storeFor(module: string): ClientStoreSurface               // the nine data verbs, the caller named (`D-370`)
+  logFor(module: string): (line: string, detail?: unknown) => void
+  callFor(module: string): (tool: string, args?: unknown) => Promise<CallAnswer>  // the OWN declared tool (`D-371`)
+  declarationsFor(module: string): RegistrationFrame | undefined
   start(): () => void
 }
 export function createModuleChannelClient(options: ModuleChannelClientOptions): ModuleChannelClient
-
-/** `ASM-MC-1`'s refusal: the six registration verbs answer this by name, as a VALUE (D-105). */
-export type ClientRegistrationRefusal = Refusal & { readonly reason: 'client-registration-refused' }
-/** The two realms' proxy: a `StoreRequest` over the transport, or the realm store's answers — each a resolved Promise. */
-export function createClientStore(source: { readonly transport: ChannelTransportRealm } | { readonly store: StoreSurface }): ClientStoreSurface
 ```
 
 ## 4. The invariants a stub reader must not lose

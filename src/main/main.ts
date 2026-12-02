@@ -422,7 +422,15 @@ async function main(): Promise<void> {
     },
   }
   ipcMain.on(IPC_CHANNEL_EVENT, (_event, envelope: BrokerEvent) => { channelIncoming?.(envelope) })
-  const moduleChannel: ModuleChannel = createModuleChannel({ store: centralStore, transport: moduleTransport, bindings: () => moduleBindings() })
+  const moduleChannel: ModuleChannel = createModuleChannel({
+    store: centralStore,
+    transport: moduleTransport,
+    bindings: () => moduleBindings(),
+    // **THE CALL'S DOOR AND ITS ALLOW-LIST** (`D-371`): the executor's ONE `invoke` is the body, and the census row's
+    // admitted `requests` are the names a page may reach. Both are read at the call, never captured from a listing.
+    invoke: (toolName, args) => modulePort.invoke(toolName, args),
+    requests: (name) => (moduleSurface.get(name)?.capabilities?.requests ?? []).map((request) => request.tool),
+  })
   ipcMain.handle(IPC_CHANNEL_JOURNAL, (_event, query: JournalQuery | undefined) => moduleChannel.journal(query))
   const appStore = moduleChannel.surface
   storeHolder.current = appStore
@@ -620,6 +628,8 @@ async function main(): Promise<void> {
     // re-publishes the live surface from the set, so a `disabled` row and a provision move take effect at their OWN
     // instant instead of at an unrelated composition's.
     onActivationChanged: () => {
+      // **THE TOOL SUBSCRIPTIONS FOLLOW THE SET** (`D-371`): one per published `module:<n>.<t>`, and no stale one.
+      moduleChannel.syncTools(modulePort.activations().flatMap((activation) => activation.tools))
       publishDynamic?.()
     },
     // **THE CO-EFFECT FACTS AT THE RAISE** (`D-331`): the app's three stores answered in one thunk — the ACTIVE modules and

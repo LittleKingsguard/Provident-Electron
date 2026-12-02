@@ -152,8 +152,11 @@ export function createBrokerRouter(options: BrokerRouterOptions): BrokerRouter {
     dispatch(event) {
       if (mirror(event)) return
       const subscriber = deliver(event)
+      // **ONE RECORD PER EVENT ON ITS ORIGIN SIDE**: a local subscriber names itself, a forward names the peer, and an
+      // event with neither is `unrouted` and deferred. A forwarded event is NOT invisible to the journal (`D-371`).
       if (subscriber !== undefined) record(event, 'delivered', subscriber)
-      else if (!peer.has(event.name)) record(event, 'unrouted')
+      else if (peer.has(event.name)) record(event, 'delivered', 'peer')
+      else record(event, 'unrouted')
       if (peer.has(event.name)) forward(event)
       else if (subscriber === undefined) defer(event)
     },

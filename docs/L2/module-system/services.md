@@ -39,7 +39,7 @@
 
 - **Not a sandbox.** A module's source is trusted-equivalent to `code` (`module`+`code` gate the install), and an **undeclared** `fetch` remains possible. The manifest review is the control, exactly as it is for code; no token scan of network forms is attempted, because a token scan is not a sandbox.
 - **No seventh gate group** in this landing: the capability is reachable only from an entry, which `module`+`code` already gate, so a dedicated `service` group is a **policy refinement deferred with its reason** — the six group ids are the roster's shape, and a seventh row is a UI/group-domain pass of its own.
-- **No client door**: `ClientHalfCtx` keeps its five keys. The wire route (a channel-executed service request) is the next slice if a realm half needs one.
+- **No client service door**: `ClientHalfCtx` has no service member (its sixth key is the call, `D-371`). The wire route (a channel-executed service request) is the next slice if a realm half needs one.
 
 ## 6. The battery — `tests/integration/module-system/services.test.ts`
 
@@ -53,5 +53,5 @@
 - **`ASM-MS-S4` — one aborter per activation, aborted first at withdraw.** Rejected: per-request controllers only, which would leave nothing for the module's inverse to stop.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/services.md","d":"D-350","why":"rev 2 - the guide and the README point here"},{"path":"docs/guides/modules.md","d":"D-350","why":"NEW - the module implementer's guide: the manifest, the two ctxs, the declared service with a worked call, and the refusals"},{"path":"README.md","d":"D-350","why":"a Modules section: the manifest, the declared services and where the guide and design live"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/services.md","d":"D-371","why":"the client ctx has no service door; its sixth key is the call (D-371)"}]}
 ```

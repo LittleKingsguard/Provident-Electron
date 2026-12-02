@@ -75,6 +75,15 @@ export interface ConstraintDeclaration {
   readonly onFailure?: 'block' | 'fire'
 }
 
+/** **THE CALLER'S TERMS** (`D-367`, Stage 3's grammar): the timeout, the retries and their interval. **Stage 2 accepts
+ *  none of them yet** — the call is a request/answer with no policy; the fields land at Stage 3, and a member present but
+ *  inert is unspellable (`ASM-MS-1`). */
+export interface CallPolicy {
+  readonly timeoutMs?: number
+  readonly retries?: number
+  readonly retryIntervalMs?: number
+}
+
 /** A tool the page may call through the broker (`D-367`). `retryable` is false unless its author says otherwise. */
 export interface RequestDeclaration {
   readonly tool: string
@@ -181,6 +190,19 @@ export function readRequestDeclaration(value: unknown): RequestDeclaration | und
   if (tool === '') return undefined
   if ('retryable' in value && typeof value.retryable !== 'boolean') return undefined
   return value.retryable === true ? { tool, retryable: true } : { tool }
+}
+
+/** **THE PORTABILITY RULE, STATED ONCE** (`C-2`): a value the wire can carry. The writer's encoder and the call's answer
+ *  both read THIS function — a function, symbol, bigint or cycle cannot cross, and a structured clone would throw. */
+export function isPortable(value: unknown, seen = new WeakSet<object>()): boolean {
+  if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') return false
+  if (value === null || typeof value !== 'object') return true
+  if (seen.has(value)) return false
+  seen.add(value)
+  for (const key of Object.keys(value)) {
+    if (!isPortable((value as Record<string, unknown>)[key], seen)) return false
+  }
+  return true
 }
 
 /** The owner a fully-spelled handle names, or `null` when it names no module (`module:<owner>#<key>` / `<owner>.<tool>`). */

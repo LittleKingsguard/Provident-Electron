@@ -38,10 +38,10 @@ function capture(): { router: CapabilityRouter; ctx: () => ClientHalfCtx; lines:
 }
 
 describe('U7 — the async-queue data-hook: RETIRED, no replacement (M-r12, L2 §3, D-305)', () => {
-  it('1. `uploadQueue` is ABSENT from the five-member ctx — the key set is exactly §3’s, so no queue door and no stub behind one (old row 1: ctx.uploadQueue() returned {enqueue, drain})', () => {
+  it('1. `uploadQueue` is ABSENT from the six-member ctx — the key set is exactly §3’s, so no queue door and no stub behind one (old row 1: ctx.uploadQueue() returned {enqueue, drain})', () => {
     const { ctx } = capture()
     const handed = ctx()
-    expect(Object.keys(handed).sort()).toEqual(['action', 'graph', 'log', 'onDelivery', 'store'])
+    expect(Object.keys(handed).sort()).toEqual(['action', 'call', 'graph', 'log', 'onDelivery', 'store'])
     for (const gone of ['uploadQueue', 'queue', 'enqueue', 'drain']) expect(gone in handed).toBe(false)
   })
 

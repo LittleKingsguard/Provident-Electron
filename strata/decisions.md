@@ -7258,6 +7258,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **NEXT: STAGE 2** — `capabilities.requests`, `ctx.call`, the tool subscriptions and the answer correlation, which closes `D-1`. **No ruling is owed.**
 
+## D-371 — STAGE 2 LANDS: THE CALL, AND `D-1` CLOSES FOR THE OWN-MODULE READS
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Continue"* on `D-370`'s Stage 1 report.
+
+**THE CLIENT HALF'S SIXTH KEY IS `call(tool, args?)`.** `capabilities.requests` (`D-367`, admitted at Stage 0) is the allow-list: a bare tool of the caller's OWN module, composed by the host as `module:<caller>.<tool>`. An undeclared name is `call-undeclared` at the client proxy AND at main's door; a `module:` spelling or another module's tool is `call-foreign`. **The answer is `{status:'answered', value}` or the `Refusal` arm by name** — never a throw; a value the wire cannot carry is `not-transport-safe`, read from the ONE `isPortable` (`C-2`'s rule, now stated once in `module-broker.ts` and shared with the writer). **A call is not a write**: the main ctx's store still refuses every verb (`D-311`). **No policy yet**: the optional timeout/retries land at Stage 3, and the signature grows then rather than carrying an inert parameter.
+
+**MAIN SUBSCRIBES ONE EVENT PER PUBLISHED TOOL.** `syncTools(tools)` diffs the activation set — a new `module:<n>.<t>` subscribes, a gone one withdraws — and `main.ts` calls it from `onActivationChanged`, so a deactivated tool loses its route at the same instant its record leaves the executor. The body is the executor's ONE `invoke`, injected; the channel constructs no second door. **The answer is correlated by `replyTo`**, not by a kind: the caller subscribes to `span:reply`, both sides' journal records share the ONE span, and the router now journals a forwarded event once as `delivered` to the peer (it was silent before this stage — a real defect the call's own row found).
+
+**`D-1` CLOSES FOR THE REPLICA'S CLIENT→MAIN READS; `D-14` STAYS CLOSED.** A module reaches its own declared tools and nothing else; the constraint graph (Stage 4) remains the one cross-module edge, and no `ctx.modules`/`call-other` exists.
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,252 passed / 2 skipped of 3,254 over 199 files** (`+6` call rows, `+1` file; the three retirement batteries are re-grained from five ctx keys to six); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT` at **90 inputs**; **source files 87** (no new `src/**` file this stage). `docs/L2/module-channel` rev 8, `module-channel`'s L3 design rev 9 and signatures rev 4, the `module-system` L2/L3 pages re-grained from five keys to six. **`L1` still owes `S-27`…`S-32`** (`OWED-15`).
+
+**NEXT: STAGE 3** — the policy (`timeoutMs`/`retries`/`retryIntervalMs`), `retryable`-gated call retries and `settledLate`. **No ruling is owed.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-370","why":"D-370 records Stage 1 landed: one event shape, the subscription router, the one-shape journal and the re-grain of C-15/ASM-CH-4"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-371","why":"D-371 records Stage 2 landed: the call, the tool subscriptions and D-1 closed"}]}
 ```

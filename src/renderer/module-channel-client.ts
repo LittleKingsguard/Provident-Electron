@@ -2,9 +2,9 @@
 // **STAGE 1 (`D-370`) PUTS IT ON THE BROKER**: one router, the two core subscriptions (`provident.turn` and
 // `provident.registration`), the store act as an event awaiting its `replyTo`, and the per-module proxies that attribute
 // every request and log line. It constructs no store and invokes no graph write of its own.
-import type { ClientStoreSurface, Refusal, RegistrationFrame, StoreSurface } from '../shared/module-contract.js'
+import type { CallAnswer, ClientStoreSurface, Refusal, RegistrationFrame, StoreSurface } from '../shared/module-contract.js'
 import type { BrokerEvent } from '../shared/module-broker.js'
-import { BROKER_EVENTS } from '../shared/module-broker.js'
+import { BROKER_EVENTS, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
 import type { ChannelEntry, ChannelTransport, ClientStoreVerb, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
@@ -27,6 +27,8 @@ export interface ModuleChannelClient {
   storeFor(module: string): ClientStoreSurface
   /** The client ctx's `log`, carried to the journal with the module named. */
   logFor(module: string): (line: string, detail?: unknown) => void
+  /** **THE CALL ROUTE** (`D-371`): the caller's own declared tool, answered on `replyTo`. */
+  callFor(module: string): (tool: string, args?: unknown) => Promise<CallAnswer>
   /** The declarations a module's registration frame carried; read by the tests and the later stages. */
   declarationsFor(module: string): RegistrationFrame | undefined
   /** Registers the transport and both core subscriptions; the returned function withdraws them. Idempotent. */
@@ -90,7 +92,11 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   const router = createBrokerRouter({ side: 'realm', send: (event) => options.transport.send(event) })
   const declarations = new Map<string, RegistrationFrame>()
   let logSeq = 0
+  let callSeq = 0
   let stopMessages: (() => void) | null = null
+
+  const refusal = (reason: Refusal['reason'], subject: string, message: string): Refusal =>
+    ({ status: 'refused', reason, subject, message })
 
   const storeFor = (module: string): ClientStoreSurface =>
     options.store === undefined ? eventStore(router, module) : directStore(options.store)
@@ -110,6 +116,35 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     },
     declarationsFor(module) {
       return declarations.get(module)
+    },
+    callFor(module) {
+      return (tool, args) => new Promise<CallAnswer>((resolve) => {
+        // **THE DECLARATION IS THE ALLOW-LIST** (`D-367`): a name the module did not declare is refused HERE and again at
+        // main's door. A `module:` spelling is never the caller's own name, so it is `call-foreign` and not a second route.
+        const declared = declarations.get(module)?.requests ?? []
+        if (tool.startsWith('module:')) {
+          resolve(refusal('call-foreign', tool, `a call names a bare tool of its own module (${tool})`))
+          return
+        }
+        if (!declared.some((request) => request.tool === tool)) {
+          resolve(refusal('call-undeclared', tool, `${module} does not declare a request for ${tool}`))
+          return
+        }
+        const span = `call-${(callSeq += 1)}`
+        const replyTo = `${span}:reply`
+        const off = router.subscribe(replyTo, (event) => {
+          off()
+          const answer = event.data as CallAnswer | undefined
+          resolve(answer ?? refusal('call-unavailable', tool, `no answer stood on ${replyTo}`))
+        }, 'call')
+        router.dispatch({
+          name: toolEvent(module, tool),
+          span,
+          from: 'realm',
+          data: { module, ...(args === undefined ? {} : { args }) },
+          replyTo,
+        })
+      })
     },
     start() {
       if (stopMessages !== null) return stopMessages

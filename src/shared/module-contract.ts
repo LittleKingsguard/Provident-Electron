@@ -117,6 +117,12 @@ export type RefusalName =
   | 'no-store-host'
   /** THE CLIENT PROXY's one (`ASM-MC-1`): the six registration verbs are the foundation's, not a client half's. */
   | 'client-registration-refused'
+  /** **THE CALL'S** (Stage 2, `D-371`): the name is not in the caller's `requests`, is not the caller's own module, the
+   *  route is not standing, or the answer cannot cross. Each is a VALUE naming its subject. */
+  | 'call-undeclared'
+  | 'call-foreign'
+  | 'call-unavailable'
+  | 'not-transport-safe'
 
 /** THE DOOR's TWO answers, each a VALUE naming its subject (`L2` §11, `ASM-MS-4`): `tool-unknown` for a
  *  name that does not stand — its `subject` the requested `module:<name>.<tool>` — and `handler-threw`
@@ -169,7 +175,7 @@ export interface MainHalfCtx {
   log(line: string, detail?: unknown): void
 }
 
-/** EXACTLY five keys (`L2` §3, `ASM-MS-1`). */
+/** **EXACTLY SIX KEYS** (`L2` §3, `ASM-MS-1`; the sixth is Stage 2's call, `D-371`). */
 export interface ClientHalfCtx {
   /** A verb is an e2e REQUEST the channel executes, so its answer is a Promise and the channel owns the turn (`D-311`). */
   readonly store: ClientStoreSurface
@@ -177,7 +183,16 @@ export interface ClientHalfCtx {
   action(name: string, fn: (ctx: never, ...args: unknown[]) => unknown): void
   graph(contribution: GraphContribution): ContributionHandle
   log(line: string, detail?: unknown): void
+  /** **THE CLIENT-MAIN REQUEST FORM** (`D-1` closed, `D-367`): the caller's OWN declared tool, answered by the executor's
+   *  one door. The name is a bare tool; the route is its published `module:<caller>.<tool>`, and another module's name is
+   *  `call-foreign`. **A call is not a write** and it cannot be cancelled on timeout. */
+  call(tool: string, args?: unknown): Promise<CallAnswer>
 }
+
+/** **ONE CALL'S ANSWER** (`D-367`): a value, or the `Refusal` arm by name — never a throw and never an `undefined`. */
+export type CallAnswer =
+  | { readonly status: 'answered'; readonly value: unknown }
+  | Refusal
 
 export interface GraphContribution {
   readonly parent: string

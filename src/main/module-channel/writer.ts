@@ -6,7 +6,7 @@ import type { WriteRecord } from 'provident-storeroom'
 
 import type { Activation, StoreSurface } from '../../shared/module-contract.js'
 import type { ChannelEntry, TurnData } from '../../shared/module-channels.js'
-import { BROKER_EVENTS, type BrokerEvent } from '../../shared/module-broker.js'
+import { BROKER_EVENTS, isPortable, type BrokerEvent } from '../../shared/module-broker.js'
 
 /** What one firing of a bound declaration recorded: the store's address, and whether the body threw. */
 interface Firing {
@@ -31,18 +31,6 @@ export interface ChannelWriterOptions {
   readonly emit: (event: BrokerEvent) => void
   /** The executor's PUBLIC `activations()`, attached after both objects stand (`design.md` §3). */
   readonly bindings: () => readonly Activation[]
-}
-
-/** A value the channel's encoder can carry; a function, a symbol, a bigint or a cycle cannot cross (`C-2`). */
-function portable(value: unknown, seen = new WeakSet<object>()): boolean {
-  if (typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') return false
-  if (value === null || typeof value !== 'object') return true
-  if (seen.has(value)) return false
-  seen.add(value)
-  for (const key of Object.keys(value)) {
-    if (!portable((value as Record<string, unknown>)[key], seen)) return false
-  }
-  return true
 }
 
 /** **THE TWO SETTLED MAPS ARE THE PACKAGE'S TYPED MEMBERS SINCE `2.2.0`** (`D-349`, `AN-49` answered): `returnedValues`
@@ -109,7 +97,7 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
       }
       const returned = readMap(receipt, 'returnedValues', firing.handle)
       if (returned.found) {
-        entries.push(portable(returned.value)
+        entries.push(isPortable(returned.value)
           ? { ...base, outcome: 'return', data: returned.value }
           : { ...base, outcome: 'refused', refusal: 'not-transport-safe' })
         continue
