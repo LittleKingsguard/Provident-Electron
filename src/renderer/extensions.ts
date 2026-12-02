@@ -28,7 +28,12 @@ export type { ClientHalfCtx, GraphContribution, DeliveryHandle, ContributionHand
 export interface ClientHalfDeps {
   /** At `U3` the channel hands its own ASYNC surface here and owns the turn (`D-311`). */
   readonly store?: ClientStoreSurface
+  /** **THE PER-MODULE PROXY** (Stage 1, `D-370`): the same nine verbs with the caller named on every request. Absent
+   *  falls back to `store`, so the ambient surface stays lawful where the broker does not stand. */
+  readonly storeFor?: (module: string) => ClientStoreSurface
   readonly log?: (line: string, detail?: unknown) => void
+  /** The broker's log route: the module named, the line carried to the journal. Absent falls back to `log`. */
+  readonly logFor?: (module: string) => (line: string, detail?: unknown) => void
 }
 
 /** What ONE registration frame did (`S-23`'s realm inverse): whether it EVALUATED a source (a repeated delivery of the same
@@ -102,7 +107,7 @@ export class CapabilityRouter {
     this.sources.set(module, source)
     this.registered = [...this.registered, module]
     const ctx: ClientHalfCtx = {
-      store: this.storeSurface(),
+      store: this.storeFor(module),
       onDelivery: (listener, fn) => {
         const handle = moduleHandle(module, listener)
         this.listenerRecords = [...this.listenerRecords, { module, listener, handle }]
@@ -117,7 +122,7 @@ export class CapabilityRouter {
         this.contributionRecords = [...this.contributionRecords, { module, contribution }]
         return moduleHandle(module, `graph:${contribution.parent}`)
       },
-      log: (line, detail) => this.log(line, detail),
+      log: this.logFor(module),
     }
     if (typeof entry === 'string') {
       let run: (passed: ClientHalfCtx) => void
@@ -209,6 +214,16 @@ export class CapabilityRouter {
   }
 
   /** The GIVEN writer, by identity — never a copy (`L2` §10, `D-311`). */
+  /** The module's own proxy where the broker stands, else the ambient surface (`D-370`). */
+  private storeFor(module: string): ClientStoreSurface {
+    return this.deps.storeFor === undefined ? this.storeSurface() : this.deps.storeFor(module)
+  }
+
+  /** The module's own log route where the broker stands, else the ambient sink. */
+  private logFor(module: string): (line: string, detail?: unknown) => void {
+    return this.deps.logFor === undefined ? (line, detail) => this.log(line, detail) : this.deps.logFor(module)
+  }
+
   private storeSurface(): ClientStoreSurface {
     if (this.deps.store !== undefined) return this.deps.store
     this.noHost ??= noStoreHost()

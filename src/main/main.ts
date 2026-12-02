@@ -34,7 +34,8 @@ import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // composition hands the resolver instead of spelling a number (`docs/L2/module-system/execution.md` §8, `interface.md` §11; L1 §4 `C-11`).
 import {appVersion, type Activation, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
-import {IPC_CHANNEL_MESSAGE, IPC_CHANNEL_REQUEST, type ChannelMessage, type ChannelTransportMain, type StoreRequest} from '../shared/module-channels.js'
+import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
+import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
 import {SecurityGate, composedGroupRule, foundationGroupRule, type GroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
@@ -404,20 +405,25 @@ async function main(): Promise<void> {
    *  held registration is evaluated first and a held delivery finds the body it names. After the flush every push is the
    *  bare send it always was. */
   let channelArmed = false
-  const channelPending: ChannelMessage[] = []
-  const moduleTransport: ChannelTransportMain = {
-    push: (message): void => {
+  const channelPending: BrokerEvent[] = []
+  /** The realm's events arrive here; the channel's `onEvent` registers the router's receiver (`D-370`). */
+  let channelIncoming: ((envelope: BrokerEvent) => void) | null = null
+  const moduleTransport: ChannelTransport = {
+    send: (envelope): void => {
       if (!channelArmed) {
-        channelPending.push(message)
+        channelPending.push(envelope)
         return
       }
-      channelWindow?.webContents.send(IPC_CHANNEL_MESSAGE, message)
+      channelWindow?.webContents.send(IPC_CHANNEL_EVENT, envelope)
     },
-    onRequest: (handler): void => {
-      ipcMain.handle(IPC_CHANNEL_REQUEST, async (_event, request: StoreRequest) => handler(request))
+    onEvent: (handler): (() => void) => {
+      channelIncoming = handler
+      return () => { if (channelIncoming === handler) channelIncoming = null }
     },
   }
+  ipcMain.on(IPC_CHANNEL_EVENT, (_event, envelope: BrokerEvent) => { channelIncoming?.(envelope) })
   const moduleChannel: ModuleChannel = createModuleChannel({ store: centralStore, transport: moduleTransport, bindings: () => moduleBindings() })
+  ipcMain.handle(IPC_CHANNEL_JOURNAL, (_event, query: JournalQuery | undefined) => moduleChannel.journal(query))
   const appStore = moduleChannel.surface
   storeHolder.current = appStore
   const persisted = settingsSurface.read()
@@ -1230,7 +1236,7 @@ async function main(): Promise<void> {
     // paint's turn finds a held tabs reading rather than `null`.
     // `S-26` — THE MODULE CHANNEL'S HELD MESSAGES, IN MAIN'S OWN ORDER, BEFORE THE CENSUS RE-SEND BELOW.
     channelArmed = true
-    for (const message of channelPending.splice(0)) channelWindow?.webContents.send(IPC_CHANNEL_MESSAGE, message)
+    for (const envelope of channelPending.splice(0)) channelWindow?.webContents.send(IPC_CHANNEL_EVENT, envelope)
     // `A-6` — the secure crossing's two pending sets, beside the two arms and after `markReady()` (rationale outside the body).
     moduleChanged.flush()
     securityChanged.flush()

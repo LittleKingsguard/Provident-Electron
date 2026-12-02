@@ -2573,7 +2573,14 @@ async function main(): Promise<void> {
     })
     moduleRouter = new CapabilityRouter({
       store: moduleChannel.store,
+      // **EVERY REQUEST AND LOG LINE NAMES ITS MODULE** (Stage 1, `D-370`): the broker's per-module proxies sit under the
+      // ambient surface, so a journal record can be filtered by the caller and a call's span joins its request.
+      storeFor: (module) => moduleChannel.storeFor(module),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
+      logFor: (module) => (line, detail) => {
+        console.log(`[provident-module] ${line}`, detail)
+        moduleChannel.logFor(module)(line, detail)
+      },
     })
     moduleChannel.start()
     // **THE ROSTER'S INVERSE** (`AN-41`; `D-330`'s renderer half): a module the CENSUS stops loading — the operator's

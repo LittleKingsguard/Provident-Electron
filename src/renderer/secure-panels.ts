@@ -27,7 +27,7 @@ import {
 } from 'provident-ssr'
 import { createIsolatedScope, type GraphScope } from 'provident-ssr/core/registry.js'
 import type { SecuritySettings, RpcRequest, RpcReply } from '../shared/types.js'
-import type { ChannelMessage, StoreRequest, StoreAnswer } from '../shared/module-channels.js'
+import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 // G3 §1.3 item 4 — the NEW `SecurityWriteReceipt` type lives in
 // `src/main/settings-surface/index.ts` and reaches the pane's bridge DECLARATION by
 // IMPORT (type-only — erased at build; no runtime coupling to the main side).
@@ -183,8 +183,11 @@ declare global {
       /** **THE CHANNEL'S ONE MEMBER — THE ELEVENTH, LOCKSTEP WITH `preload.ts`** (`S-12`, `D-307`): the realm's receipt of
        *  the channel's two kinds and the client act's request/answer. A half-declaration FAILS. */
       channel: {
-        onMessage(handler: (message: ChannelMessage) => void): () => void
-        request(request: StoreRequest): Promise<StoreAnswer>
+        send(event: BrokerEvent): void
+        onEvent(handler: (event: BrokerEvent) => void): () => void
+        journal(query?: JournalQuery): Promise<JournalPage>
+        observe(query: JournalQuery | undefined, handler: (record: BrokerRecord) => void,
+          opts?: { intervalMs?: number; once?: boolean }): () => void
       }
     }
   }

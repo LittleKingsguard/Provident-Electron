@@ -10,7 +10,8 @@ import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, I
 // from `D-181`'s menus route, the role route's one beside them — THREE specifiers off a file that carries three
 // constants, and this file carries exactly those three.
 import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../main/store-channels.js'
-import { IPC_CHANNEL_MESSAGE, IPC_CHANNEL_REQUEST, type ChannelMessage, type StoreRequest, type StoreAnswer } from '../shared/module-channels.js'
+import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
+import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import type { TabsRecordRow } from '../shared/types.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
 import {IPC_VIEW_READ, IPC_VIEW_PANE_COMMIT, IPC_VIEW_ZONES_COMMIT, IPC_VIEW_THEME_COMMIT, IPC_VIEW_DRAG_COMMIT, IPC_VIEW_DRAG_CLEAR, IPC_VIEW_CHANGED} from '../shared/view-channels.js'
@@ -209,8 +210,11 @@ export interface ProvidentBridge {
   // **AND THE ELEVENTH IS `channel`** (`S-12`, `D-307`): one member with TWO directions — the channel's message kinds and
   // the client act's request/answer. `src/renderer/secure-panels.ts`'s `declare global` half declares it in LOCKSTEP.
   channel: {
-    onMessage(handler: (message: ChannelMessage) => void): () => void
-    request(request: StoreRequest): Promise<StoreAnswer>
+    send(event: BrokerEvent): void
+    onEvent(handler: (event: BrokerEvent) => void): () => void
+    journal(query?: JournalQuery): Promise<JournalPage>
+    observe(query: JournalQuery | undefined, handler: (record: BrokerRecord) => void,
+      opts?: { intervalMs?: number; once?: boolean }): () => void
   }
 }
 
@@ -554,13 +558,44 @@ const bridge: ProvidentBridge = {
   // **THE CHANNEL'S ONE MEMBER — `S-12`'s ELEVENTH** (`D-307`, `C-15`): two directions and no third. The message arrives
   // on ONE internal channel and the client act's request/answer on the other; neither is an `RpcMethod`.
   channel: {
-    onMessage(handler: (message: ChannelMessage) => void): () => void {
-      const listener = (_event: unknown, message: ChannelMessage): void => { handler(message) }
-      ipcRenderer.on(IPC_CHANNEL_MESSAGE, listener)
-      return () => { ipcRenderer.removeListener(IPC_CHANNEL_MESSAGE, listener) }
+    send(event: BrokerEvent): void {
+      ipcRenderer.send(IPC_CHANNEL_EVENT, event)
     },
-    request(request: StoreRequest): Promise<StoreAnswer> {
-      return ipcRenderer.invoke(IPC_CHANNEL_REQUEST, request)
+    onEvent(handler: (event: BrokerEvent) => void): () => void {
+      const listener = (_event: unknown, event: BrokerEvent): void => { handler(event) }
+      ipcRenderer.on(IPC_CHANNEL_EVENT, listener)
+      return () => { ipcRenderer.removeListener(IPC_CHANNEL_EVENT, listener) }
+    },
+    journal(query?: JournalQuery): Promise<JournalPage> {
+      return ipcRenderer.invoke(IPC_CHANNEL_JOURNAL, query)
+    },
+    /** **A POLL, NOT A THIRD ROUTE** (`D-368`): one read in flight, the cursor carried, `once` stops after one record. */
+    observe(query, handler, opts): () => void {
+      let cursor = query?.since ?? 0
+      let live = true
+      const tick = async (): Promise<void> => {
+        if (!live) return
+        try {
+          const page = await ipcRenderer.invoke(IPC_CHANNEL_JOURNAL, { ...(query ?? {}), since: cursor }) as JournalPage
+          cursor = page.cursor
+          for (const record of page.records) {
+            if (!live) return
+            handler(record)
+            if (opts?.once === true) {
+              live = false
+              return
+            }
+          }
+        } catch {
+          // A failed poll is the poller's own; the next tick retries and the page is not told a lie.
+        }
+      }
+      const timer = setInterval(() => { void tick() }, opts?.intervalMs ?? 100)
+      void tick()
+      return () => {
+        live = false
+        clearInterval(timer)
+      }
     },
   },
   // ⟶ **THE `store` MEMBER'S IMPLEMENTATION IS DELETED** (`D-93`): the three members above are gone with the frozen graph

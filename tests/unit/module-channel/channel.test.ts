@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest'
 import { createModuleChannel } from '../../../src/main/module-channel/index.js'
 import type { Activation, StoreSurface } from '../../../src/shared/module-contract.js'
-import type { ChannelMessage, StoreAnswer, StoreRequest } from '../../../src/shared/module-channels.js'
+import type { ChannelTransport, StoreAnswer, StoreRequest, TurnData } from '../../../src/shared/module-channels.js'
+import { BROKER_EVENTS, type BrokerEvent } from '../../../src/shared/module-broker.js'
+import { ROUTER_EVENTS } from '../../../src/shared/broker-router.js'
 
 type Body = (address: readonly string[]) => unknown
 
@@ -59,24 +61,48 @@ function storeDouble(): Double {
 }
 
 interface Transport {
-  readonly main: { push(message: ChannelMessage): void; onRequest(handler: (request: StoreRequest) => Promise<StoreAnswer>): void }
-  readonly messages: ChannelMessage[]
+  readonly main: ChannelTransport
+  readonly messages: BrokerEvent[]
   ask(request: StoreRequest): Promise<StoreAnswer>
+  /** Advertise the realm's subscription, as the peer's control event does. */
+  declare(names: readonly string[]): void
 }
 
+/** **THE EVENT TRANSPORT, RECORDED** (`D-370`): every event main sends is kept; the answer to an `ask` resolves on the
+ *  name its `replyTo` named. An incoming event is handed to the channel's router exactly as the preload would. */
 function recordingTransport(): Transport {
-  const messages: ChannelMessage[] = []
-  let handler: ((request: StoreRequest) => Promise<StoreAnswer>) | null = null
+  const messages: BrokerEvent[] = []
+  const waiting = new Map<string, (answer: StoreAnswer) => void>()
+  let incoming: ((event: BrokerEvent) => void) | null = null
+  let seq = 0
   return {
     main: {
-      push: (message) => { messages.push(message) },
-      onRequest: (registered) => { handler = registered },
+      send: (event) => {
+        messages.push(event)
+        const resolve = waiting.get(event.name)
+        if (resolve !== undefined) {
+          waiting.delete(event.name)
+          resolve(event.data as StoreAnswer)
+        }
+      },
+      onEvent: (handler) => {
+        incoming = handler
+        return () => { incoming = null }
+      },
     },
     messages,
-    ask: (request) => {
-      if (handler === null) throw new Error('no request handler stood')
-      return handler(request)
+    declare: (names) => {
+      if (incoming === null) throw new Error('no event handler stood')
+      incoming({ name: ROUTER_EVENTS.subscribe, span: 'decl', from: 'realm', data: { names } })
     },
+    ask: (request) => new Promise((resolve) => {
+      const span = `ask-${(seq += 1)}`
+      const replyTo = `${span}:reply`
+      waiting.set(replyTo, resolve)
+      if (incoming === null) throw new Error('no event handler stood')
+      incoming({ name: ROUTER_EVENTS.subscribe, span: 'decl', from: 'realm', data: { names: [replyTo] } })
+      incoming({ name: BROKER_EVENTS.store, span, from: 'realm', data: request, replyTo })
+    }),
   }
 }
 
@@ -101,23 +127,25 @@ function subject(main: Body | undefined, body?: Body): Subject {
   const double = storeDouble()
   const transport = recordingTransport()
   const channel = createModuleChannel({ store: double.surface, transport: transport.main, bindings: () => binding(main) })
+  transport.declare([BROKER_EVENTS.turn, BROKER_EVENTS.registration])
   channel.surface.listen(HANDLE, [['m']])
   channel.surface.register(HANDLE, (body ?? main ?? ((address: readonly string[]) => address)) as unknown as StoreListener)
   double.fire.handle = HANDLE
   return { surface: channel.surface, transport, double }
 }
 
-const lastMessage = (transport: Transport): Extract<ChannelMessage, { kind: 'write-turn' }> => {
-  const message = transport.messages.at(-1)
-  if (message === undefined || message.kind !== 'write-turn') throw new Error('no write-turn message stood')
-  return message
+/** The last TURN event's payload; the turn is a NAME, not a kind (`D-368`). */
+const lastTurn = (transport: Transport): TurnData => {
+  const event = [...transport.messages].reverse().find((held) => held.name === BROKER_EVENTS.turn)
+  if (event === undefined) throw new Error('no turn event stood')
+  return event.data as TurnData
 }
 
 describe('module-channel — unit grain: the facade, the writer and the five arms (§3–§5)', () => {
   it('MC-1 — the binding holds ONE entry under the declaration\'s handle, and the return arm carries the SETTLED value', () => {
     const { surface, transport, double } = subject(() => ({ v: 1 }))
     surface.write(['m'], 'mem', 1)
-    const message = lastMessage(transport)
+    const message = lastTurn(transport)
     expect(message.turn, 'the turn is the writer\'s first').toBe(1)
     expect(message.entries, 'ONE entry per listener that spoke').toEqual([
       { turn: 1, module: 'ms', listener: HANDLE, address: ['m'], outcome: 'return', data: { v: 1 } },
@@ -128,7 +156,7 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
   it('MC-2 — a main half that THROWS is CONTAINED by the binding: `threw` names it and the writer\'s call still answers', () => {
     const { surface, transport } = subject(() => { throw new Error('ms-boom') })
     expect(() => surface.write(['m'], 'mem', 1), 'the throw never crosses the writer\'s call').not.toThrow()
-    expect(lastMessage(transport).entries[0], 'the arm is `threw` and the refusal is the channel\'s own').toMatchObject({
+    expect(lastTurn(transport).entries[0], 'the arm is `threw` and the refusal is the channel\'s own').toMatchObject({
       outcome: 'threw',
       refusal: 'main-half-threw',
     })
@@ -137,7 +165,7 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
   it('MC-3 — a declaration with NO main half is the PASSTHROUGH arm, and its data is the address the store handed it', () => {
     const { surface, transport } = subject(undefined)
     surface.write(['m'], 'mem', 1)
-    expect(lastMessage(transport).entries[0], 'the passthrough is a registered entry, not an absence (D-307)').toMatchObject({
+    expect(lastTurn(transport).entries[0], 'the passthrough is a registered entry, not an absence (D-307)').toMatchObject({
       outcome: 'passthrough',
       data: ['m'],
     })
@@ -146,7 +174,7 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
   it('MC-4 — a declared main half that answers NOTHING is `empty`, and the entry carries no data', () => {
     const { surface, transport } = subject(() => undefined)
     surface.write(['m'], 'mem', 1)
-    const entry = lastMessage(transport).entries[0]
+    const entry = lastTurn(transport).entries[0]
     expect(entry.outcome, 'the undefined-returner is the declared silence').toBe('empty')
     expect(entry.data, 'and its data is absent, not `undefined`-shaped').toBeUndefined()
   })
@@ -154,7 +182,7 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
   it('MC-5 — an answer that cannot cross is `refused` BY NAME, after settlement, and it is not a sixth arm', () => {
     const { surface, transport } = subject(() => () => 1)
     surface.write(['m'], 'mem', 1)
-    expect(lastMessage(transport).entries[0], 'a function cannot cross the channel\'s encoder').toMatchObject({
+    expect(lastTurn(transport).entries[0], 'a function cannot cross the channel\'s encoder').toMatchObject({
       outcome: 'refused',
       refusal: 'not-transport-safe',
     })
@@ -164,18 +192,23 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
     const double = storeDouble()
     const transport = recordingTransport()
     const channel = createModuleChannel({ store: double.surface, transport: transport.main, bindings: () => binding(() => 1) })
+    transport.declare([BROKER_EVENTS.turn, BROKER_EVENTS.registration])
     channel.surface.listen(HANDLE, [['m']])
     channel.surface.register(HANDLE, () => 1)
     double.fire.handle = HANDLE
     channel.surface.write(['m'], 'mem', 1)
     channel.surface.write(['m'], 'mem', 2)
-    const turns = transport.messages.filter((message) => message.kind === 'write-turn').map((message) => message.turn)
-    expect(turns, 'two writes, two messages, the counter moving by one each time').toEqual([1, 2])
+    const turns = transport.messages
+      .filter((event) => event.name === BROKER_EVENTS.turn)
+      .map((event) => (event.data as TurnData).turn)
+    expect(turns, 'two writes, two turn events, the counter moving by one each time').toEqual([1, 2])
     channel.pushRegistration({ module: 'ms', client: 'function (ctx) {}' })
-    expect(transport.messages.at(-1), 'the registration frame is a KIND of the same message and answers nothing').toEqual({
-      kind: 'registration',
-      module: 'ms',
-      client: 'function (ctx) {}',
+    // The forwarded event carries the sender's side in `path` (the loop guard); the payload is the frame and nothing more.
+    expect(transport.messages.at(-1), 'the registration is a NAME of the same event shape and answers nothing').toMatchObject({
+      name: BROKER_EVENTS.registration,
+      span: 'registration-1',
+      from: 'main',
+      data: { module: 'ms', client: 'function (ctx) {}' },
     })
   })
 
@@ -183,14 +216,14 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
     const { surface, transport, double } = subject(() => undefined)
     double.fire.fail = true
     surface.write(['m'], 'mem', 1)
-    expect(lastMessage(transport).entries[0].outcome, 'the entry stays `empty`').toBe('empty')
+    expect(lastTurn(transport).entries[0].outcome, 'the entry stays `empty`').toBe('empty')
     expect(double.receipt().bodyFailures.has(HANDLE), 'and the failure is the RECEIPT\'s datum, read under the handle').toBe(true)
   })
 
   it('MC-8 — a DELETE is a delivering act, and its maps are read through `record.commit`', () => {
     const { surface, transport } = subject(() => 'gone')
     surface.delete(['m'])
-    expect(lastMessage(transport).entries[0], 'the delete\'s receipt carries the pair under `record.commit`').toMatchObject({
+    expect(lastTurn(transport).entries[0], 'the delete\'s receipt carries the pair under `record.commit`').toMatchObject({
       outcome: 'return',
       data: 'gone',
     })

@@ -23,7 +23,8 @@ import { createModuleExecutor } from '../../../src/main/modules/index.js'
 import { createStoreFacade } from '../../../src/main/module-channel/facade.js'
 import { createChannelWriter } from '../../../src/main/module-channel/writer.js'
 import { createProfileStore } from '../../../src/main/storeroom.js'
-import type { ChannelMessage } from '../../../src/shared/module-channels.js'
+import type { TurnData } from '../../../src/shared/module-channels.js'
+import type { BrokerEvent } from '../../../src/shared/module-broker.js'
 import type { ModuleExecutor, StoreSurface } from '../../../src/shared/module-contract.js'
 import { createRealmStore } from '../../../src/shared/store-realm.js'
 
@@ -80,14 +81,11 @@ try {
     store = oneStore(() => createProfileStore({ journalLength: 4096, filePath: join(scratch, 'provident-profile.json') }))
   }
 
-  const pushed: ChannelMessage[] = []
+  const pushed: BrokerEvent[] = []
   let executor: ModuleExecutor
   const writer = createChannelWriter({
     store,
-    transport: {
-      push: (message: ChannelMessage) => { pushed.push(message) },
-      onRequest: () => undefined,
-    },
+    emit: (event: BrokerEvent) => { pushed.push(event) },
     bindings: () => executor.activations(),
   })
   const facade = createStoreFacade(store, writer, new Map())
@@ -104,7 +102,8 @@ try {
     ? await (answer as Promise<unknown>)
     : answer
   const message = pushed[pushed.length - 1]
-  const entries = message !== undefined && message.kind === 'write-turn' ? message.entries : []
+  const batch = message === undefined ? undefined : message.data as TurnData
+  const entries = batch?.entries ?? []
   const entryOf = (suffix: string): unknown => entries.find((entry) => entry.listener.endsWith(suffix)) ?? null
   const readMap = (name: 'returnedValues' | 'bodyFailures'): unknown => {
     const held = (settled as Record<string, unknown> | null)?.[name]
@@ -117,7 +116,7 @@ try {
     constructed,
     installed: Array.isArray(verdict) ? verdict[0]?.status ?? null : null,
     members: Object.getOwnPropertyNames(store),
-    turn: message !== undefined && message.kind === 'write-turn' ? message.turn : null,
+    turn: batch?.turn ?? null,
     entrySync: entryOf('#sync'),
     entryAsync: entryOf('#async'),
     entryReject: entryOf('#reject'),

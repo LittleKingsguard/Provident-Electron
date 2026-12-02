@@ -1,23 +1,35 @@
-// src/renderer/module-channel-client.ts — THE REALM END of `module-channel` (`docs/L3/module-channel/design.md`
-// §7–§8): the two kinds' receipt, the fan-out that fires each client half with its ENTRY, the registration frame's
-// evaluation, and the ASYNC client store proxy. It constructs no store and invokes no graph write of its own.
-import type { ClientStoreSurface, Refusal, StoreSurface } from '../shared/module-contract.js'
-import type { ChannelEntry, ChannelTransportRealm, ClientStoreVerb } from '../shared/module-channels.js'
+// src/renderer/module-channel-client.ts — THE REALM END of `module-channel` (`docs/L3/module-channel/design.md` §7–§8).
+// **STAGE 1 (`D-370`) PUTS IT ON THE BROKER**: one router, the two core subscriptions (`provident.turn` and
+// `provident.registration`), the store act as an event awaiting its `replyTo`, and the per-module proxies that attribute
+// every request and log line. It constructs no store and invokes no graph write of its own.
+import type { ClientStoreSurface, Refusal, RegistrationFrame, StoreSurface } from '../shared/module-contract.js'
+import type { BrokerEvent } from '../shared/module-broker.js'
+import { BROKER_EVENTS } from '../shared/module-broker.js'
+import { createBrokerRouter } from '../shared/broker-router.js'
+import type { ChannelEntry, ChannelTransport, ClientStoreVerb, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
-  readonly transport: ChannelTransportRealm
+  readonly transport: ChannelTransport
   /** `module-system`'s client-source evaluation: `CapabilityRouter.registerModule(module, client)` (`L3` §6). */
   readonly evaluate: (frame: { readonly module: string; readonly client: string }) => void
-  /** `module-system`'s ONE delivery entry, contained per handle; `ASM-MC-6` fires it with the ENTRY. */
-  readonly fire: (handle: string, entry: ChannelEntry) => void
+  /** `module-system`'s ONE delivery entry, contained per handle; it answers whether the body settled (`ASM-MC-6`). */
+  readonly fire: (handle: string, entry: ChannelEntry) => unknown
   /** Under ONE realm the store is realm-side; the proxy still answers Promises and still refuses registration. */
   readonly store?: StoreSurface
+  /** A clock for the delivery record; absent is `Date.now` (tests inject one). */
+  readonly now?: () => number
 }
 
 export interface ModuleChannelClient {
   /** The client ctx's `store` member: the nine data verbs, each answer a Promise (ASM-MC-1). */
   readonly store: ClientStoreSurface
-  /** Registers both kinds on the transport; the returned function withdraws it. Idempotent. */
+  /** The SAME nine verbs, with the caller named on every request (`D-370`). */
+  storeFor(module: string): ClientStoreSurface
+  /** The client ctx's `log`, carried to the journal with the module named. */
+  logFor(module: string): (line: string, detail?: unknown) => void
+  /** The declarations a module's registration frame carried; read by the tests and the later stages. */
+  declarationsFor(module: string): RegistrationFrame | undefined
+  /** Registers the transport and both core subscriptions; the returned function withdraws them. Idempotent. */
   start(): () => void
 }
 
@@ -29,79 +41,124 @@ const registration = (verb: string): Refusal => ({
   message: `the six registration verbs are the foundation's, not a client half's (${verb})`,
 })
 
-/** The client store's ONE proxy: a `StoreRequest` over the transport, or the realm store's answers resolved. */
-export function createClientStore(source: { readonly transport: ChannelTransportRealm } | { readonly store: StoreSurface }): ClientStoreSurface {
+const registrationVerbs = ['listen', 'unlisten', 'addConstraint', 'removeConstraint', 'register', 'removeListener'] as const
+const dataVerbs = ['read', 'readLiteral', 'readTiered', 'write', 'delete', 'rollback', 'constraints', 'constraintOn', 'constraintOff'] as const
+
+const settled = (value: unknown): { status: 'delivered' | 'refused'; reason?: string } => {
+  if (value !== null && typeof value === 'object' && (value as { readonly status?: unknown }).status === 'refused') {
+    const reason = (value as { readonly reason?: unknown }).reason
+    return { status: 'refused', ...(typeof reason === 'string' ? { reason } : {}) }
+  }
+  return { status: 'delivered' }
+}
+
+/** The client store's ONE event proxy: a `provident.store` event per act, resolved on its `replyTo` name. */
+function eventStore(router: ReturnType<typeof createBrokerRouter>, module: string | undefined): ClientStoreSurface {
   let id = 0
-  const refuse = (verb: ClientStoreVerb | string): Promise<Refusal> => Promise.resolve(registration(verb))
-  if ('store' in source) {
-    const store = source.store
-    const surface = {
-      read: (...args: Parameters<StoreSurface['read']>) => Promise.resolve(store.read(...args)),
-      readLiteral: (...args: Parameters<StoreSurface['readLiteral']>) => Promise.resolve(store.readLiteral(...args)),
-      readTiered: (...args: Parameters<StoreSurface['readTiered']>) => Promise.resolve(store.readTiered(...args)),
-      rollback: (...args: Parameters<StoreSurface['rollback']>) => Promise.resolve(store.rollback(...args)),
-      write: (...args: Parameters<StoreSurface['write']>) => Promise.resolve(store.write(...args)),
-      delete: (...args: Parameters<StoreSurface['delete']>) => Promise.resolve(store.delete(...args)),
-      constraints: () => Promise.resolve(store.constraints()),
-      constraintOn: (...args: Parameters<StoreSurface['constraintOn']>) => Promise.resolve(store.constraintOn(...args)),
-      constraintOff: (...args: Parameters<StoreSurface['constraintOff']>) => Promise.resolve(store.constraintOff(...args)),
-      listen: () => refuse('listen'),
-      unlisten: () => refuse('unlisten'),
-      addConstraint: () => refuse('addConstraint'),
-      removeConstraint: () => refuse('removeConstraint'),
-      register: () => refuse('register'),
-      removeListener: () => refuse('removeListener'),
-    }
-    return surface as unknown as ClientStoreSurface
-  }
-  const ask = (verb: ClientStoreVerb) => (...args: readonly unknown[]): Promise<unknown> =>
-    source.transport.request({ id: (id += 1), verb, args }).then((answer) => answer.answer)
-  const surface = {
-    read: ask('read'),
-    readLiteral: ask('readLiteral'),
-    readTiered: ask('readTiered'),
-    rollback: ask('rollback'),
-    write: ask('write'),
-    delete: ask('delete'),
-    constraints: ask('constraints'),
-    constraintOn: ask('constraintOn'),
-    constraintOff: ask('constraintOff'),
-    listen: () => refuse('listen'),
-    unlisten: () => refuse('unlisten'),
-    addConstraint: () => refuse('addConstraint'),
-    removeConstraint: () => refuse('removeConstraint'),
-    register: () => refuse('register'),
-    removeListener: () => refuse('removeListener'),
-  }
+  const ask = (verb: ClientStoreVerb) => (...args: readonly unknown[]): Promise<unknown> => new Promise((resolve) => {
+    const span = `store-${(id += 1)}`
+    const reply = `${span}:reply`
+    const off = router.subscribe(reply, (event: BrokerEvent) => {
+      off()
+      const answer = event.data as StoreAnswer | undefined
+      resolve(answer?.answer)
+    }, 'reply')
+    router.dispatch({
+      name: BROKER_EVENTS.store,
+      span,
+      from: 'realm',
+      data: { ...(module === undefined ? {} : { module }), verb, args },
+      replyTo: reply,
+    })
+  })
+  const surface: Record<string, unknown> = {}
+  for (const verb of dataVerbs) surface[verb] = ask(verb)
+  for (const verb of registrationVerbs) surface[verb] = () => Promise.resolve(registration(verb))
+  return surface as unknown as ClientStoreSurface
+}
+
+/** The under-one-realm arm: the SAME proxy shape over a realm-side store, with the six registration verbs refused. */
+function directStore(store: StoreSurface): ClientStoreSurface {
+  const surface: Record<string, unknown> = {}
+  for (const verb of dataVerbs) surface[verb] = (...args: readonly unknown[]) => Promise.resolve((store[verb] as (...a: readonly unknown[]) => unknown)(...args))
+  for (const verb of registrationVerbs) surface[verb] = () => Promise.resolve(registration(verb))
   return surface as unknown as ClientStoreSurface
 }
 
 export function createModuleChannelClient(options: ModuleChannelClientOptions): ModuleChannelClient {
-  const store = createClientStore(options.store === undefined ? { transport: options.transport } : { store: options.store })
+  const now = options.now ?? (() => Date.now())
+  const router = createBrokerRouter({ side: 'realm', send: (event) => options.transport.send(event) })
+  const declarations = new Map<string, RegistrationFrame>()
+  let logSeq = 0
   let stopMessages: (() => void) | null = null
+
+  const storeFor = (module: string): ClientStoreSurface =>
+    options.store === undefined ? eventStore(router, module) : directStore(options.store)
+
   return {
-    store,
+    store: options.store === undefined ? eventStore(router, undefined) : directStore(options.store),
+    storeFor,
+    logFor(module) {
+      return (line, detail) => {
+        router.dispatch({
+          name: BROKER_EVENTS.log,
+          span: `log-${(logSeq += 1)}`,
+          from: 'realm',
+          data: { module, line, ...(detail === undefined ? {} : { detail }) },
+        })
+      }
+    },
+    declarationsFor(module) {
+      return declarations.get(module)
+    },
     start() {
       if (stopMessages !== null) return stopMessages
-      stopMessages = options.transport.onMessage((message) => {
-        if (message.kind === 'registration') {
-          options.evaluate({ module: message.module, client: message.client })
-          return
+      const offTransport = options.transport.onEvent((event) => router.receive(event))
+      const offRegistration = router.subscribe(BROKER_EVENTS.registration, (event) => {
+        const frame = event.data as RegistrationFrame | undefined
+        if (frame === undefined || typeof frame?.module !== 'string' || frame.module === '') return
+        declarations.set(frame.module, frame)
+        if (typeof frame.client === 'string' && frame.client !== '') {
+          options.evaluate({ module: frame.module, client: frame.client })
         }
-        // THE BATCH IS THE MESSAGE; THE FIRING IS PER ENTRY, IN THE MESSAGE'S ORDER (`D-320`, `S-13`). The grouping below
-        // is an ORDERING DEVICE and no call boundary: an entry names exactly ONE handle (`ChannelEntry.listener`), so a
-        // per-module call could only be an envelope around per-entry firings. Each entry's client half is fired with the
-        // ENTRY (`ASM-MC-4`/`ASM-MC-6`); a module with no registered client half contributes nothing, never a fault.
+      }, 'registration')
+      const offTurn = router.subscribe(BROKER_EVENTS.turn, (event) => {
+        const data = event.data as TurnData | undefined
+        if (data === undefined || !Array.isArray(data.entries)) return
+        // THE BATCH IS THE EVENT; THE FIRING IS PER ENTRY, IN THE EVENT'S ORDER (`D-320`, `S-13`). The grouping below is
+        // an ORDERING DEVICE and no call boundary: an entry names exactly ONE handle (`ChannelEntry.listener`).
         const byModule = new Map<string, ChannelEntry[]>()
-        for (const entry of message.entries) {
+        for (const entry of data.entries) {
           const held = byModule.get(entry.module)
           if (held === undefined) byModule.set(entry.module, [entry])
           else held.push(entry)
         }
         for (const entries of byModule.values()) {
-          for (const entry of entries) options.fire(entry.listener, entry)
+          for (const entry of entries) {
+            const at = now()
+            const outcome = settled(options.fire(entry.listener, entry))
+            router.dispatch({
+              name: BROKER_EVENTS.delivery,
+              span: `${event.span}:${entry.listener}`,
+              from: 'realm',
+              data: {
+                turn: data.turn,
+                module: entry.module,
+                listener: entry.listener,
+                outcome: outcome.status,
+                durationMs: now() - at,
+                ...(outcome.reason === undefined ? {} : { reason: outcome.reason }),
+              },
+            })
+          }
         }
-      })
+      }, 'turn')
+      router.hello()
+      stopMessages = () => {
+        offTurn()
+        offRegistration()
+        offTransport()
+      }
       return stopMessages
     },
   }

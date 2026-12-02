@@ -1,54 +1,22 @@
 # L3 — `module-channel`: the signature stubs L4 implements against
 
-- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
+- **Layer:** L3 · **Module:** `module-channel` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 3 — **STAGE 1 REPLACES §1 WITH THE EVENT WIRE AND ADDS §1c** (`D-370`): the two kinds and the two transport interfaces are retired; one `ChannelTransport`, the `TurnData`/`StoreRequest`/`StoreAnswer` payloads, the router and the journal. **REV 2** — **STAGE 0 ADDS THE BROKER'S GRAMMAR AS §1b** (`D-369`): the shapes, the bounds and the pure readers the executor carries; nothing in §2–§4 moves. **REV 1** — **NEW**: `docs/L2/module-channel/interface.md` rev 1 and `docs/L3/module-channel/design.md` rev 1 fix the I/O surface and the structure; this page fixes the declarations under them (`D-1`, `D-306`, brief §3)
 - **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§10; `L2` §0–§9; `docs/L2/module-system/interface.md` §4, `execution.md` §9; `docs/L3/module-system/executor.md` §4, `design.md` §6; `src/shared/module-contract.ts` (`StoreSurface`, `ListenerBinding`, `RegistrationFrame`, `Refusal`, `RefusalName`); `D-307`, `D-310`, `D-311`, `D-312`, `D-105` · **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (D-3)
 - **Read order:** §1 the message file → §2 the main side → §3 the realm side → §4 the invariants a stub reader must not lose
 
-## 1. `src/shared/module-channels.ts` — the data, and the seam's two ends
+## 1. `src/shared/module-channels.ts` — the payloads and the one symmetric seam (Stage 1)
 
 ```ts
-/** The five arms C-2 fixes, and no sixth (L3 design §5). */
 export type ChannelOutcome = 'return' | 'passthrough' | 'empty' | 'threw' | 'refused'
-/** Only the two CHANNEL-side refusals ride an entry; a client-registration refusal is the proxy's, not an entry's. */
 export type ChannelRefusal = 'main-half-threw' | 'not-transport-safe'
-
-/** ONE entry per listener that spoke (`ASM-MC-5`: `address` is the WRITE's, for the prefix relation). */
-export interface ChannelEntry {
-  readonly turn: number
-  readonly module: string
-  readonly listener: string // the declaration's ONE handle, client-keyed when it names a client half (`C-3`)
-  readonly outcome: ChannelOutcome
-  readonly address?: readonly string[]
-  readonly data?: unknown
-  readonly refusal?: ChannelRefusal
-}
-
-/** The message's TWO kinds and no third (C-15). */
-export type ChannelMessage =
-  | { readonly kind: 'write-turn'; readonly turn: number; readonly entries: readonly ChannelEntry[] }
-  | { readonly kind: 'registration'; readonly module: string; readonly client: string }
-
-/** The data half of the store surface the client proxy exposes (`ASM-MC-1`, L3 design §8). */
-export type ClientStoreVerb =
-  | 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback'
-  | 'constraints' | 'constraintOn' | 'constraintOff'
-
-/** The client act's own envelope, NOT a ChannelMessage kind and NOT the shared RpcRequest (C-15). */
-export interface StoreRequest { readonly id: number; readonly verb: ClientStoreVerb; readonly args: readonly unknown[] }
-export interface StoreAnswer { readonly id: number; readonly answer: unknown }
-
-/** ONE bridge member, two directions (`S-12`; L3 design §2). The wire implements both ends. */
-export interface ChannelTransportMain {
-  push(message: ChannelMessage): void
-  onRequest(handler: (request: StoreRequest) => Promise<StoreAnswer>): void
-}
-export interface ChannelTransportRealm {
-  onMessage(handler: (message: ChannelMessage) => void): () => void
-  request(request: StoreRequest): Promise<StoreAnswer>
-}
-
-export const isWriteTurn = (m: ChannelMessage): m is Extract<ChannelMessage, { kind: 'write-turn' }> => m.kind === 'write-turn'
-export const isRegistration = (m: ChannelMessage): m is Extract<ChannelMessage, { kind: 'registration' }> => m.kind === 'registration'
+export interface ChannelEntry { turn: number; module: string; listener: string; outcome: ChannelOutcome; address?: readonly string[]; data?: unknown; refusal?: ChannelRefusal }
+export interface TurnData { turn: number; entries: readonly ChannelEntry[] }
+export type ClientStoreVerb = 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback' | 'constraints' | 'constraintOn' | 'constraintOff'
+export interface StoreRequest { module?: string; verb: ClientStoreVerb; args: readonly unknown[] }
+export interface StoreAnswer { answer: unknown }
+export interface ChannelTransport { send(event: BrokerEvent): void; onEvent(handler: (event: BrokerEvent) => void): () => void }
+export const IPC_CHANNEL_EVENT = 'provident:channel:event'
+export const IPC_CHANNEL_JOURNAL = 'provident:channel:journal'
 ```
 
 ## 1b. `src/shared/module-broker.ts` — the grammar (Stage 0, `D-369`)
@@ -64,6 +32,16 @@ export function readDeliveryPolicy(value: unknown): DeliveryPolicy | undefined
 export function readConstraintDeclaration(value: unknown): ConstraintDeclaration | undefined
 export function readRequestDeclaration(value: unknown): RequestDeclaration | undefined
 export function findConstraintCycle(rows: readonly ConstraintRow[]): readonly ConstraintRow[] | null
+```
+
+## 1c. `src/shared/broker-router.ts` and `src/main/module-channel/journal.ts` (Stage 1)
+
+```ts
+export function createBrokerRouter(options: { side: 'main' | 'realm'; send: (event: BrokerEvent) => void; onRecord?: (record: RouterRecord) => void; limit?: number }): BrokerRouter
+export interface BrokerRouter { subscribe(name: string, handler: (event: BrokerEvent) => void, label?: string): () => void; dispatch(event: BrokerEvent): void; receive(event: BrokerEvent): void; hello(): void; peerNames(): readonly string[] }
+export const ROUTER_EVENTS = { hello: 'provident.hello', subscribe: 'provident.subscribe', unsubscribe: 'provident.unsubscribe' }
+export function createBrokerJournal(limit?: number): BrokerJournal
+export interface BrokerJournal { append(record: Omit<BrokerRecord, 'seq'>): BrokerRecord; read(query?: JournalQuery): JournalPage; size(): number }
 ```
 
 ## 2. `src/main/module-channel/` — the facade, the writer, and the one composition
@@ -146,5 +124,5 @@ export function createClientStore(source: { readonly transport: ChannelTransport
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-369","why":"rev 2 - Stage 0 adds the broker's grammar as section 1b; sections 2-4 unmoved"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-370","why":"rev 3 - Stage 1 replaces section 1 with the event wire and adds 1c for the router and journal"}]}
 ```

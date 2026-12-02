@@ -6870,9 +6870,7 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **WHAT IT COSTS:** the version pins, the lock and the demo bundle. **WHAT IT DOES NOT TOUCH:** the surface's shape (`initSync` + `storeCreate`), the raw `InitOutput` refusal, the renderer's second store, the app-layout rows, and `D-340`'s rule.
 
-```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-369","why":"D-369 records Stage 0 landed: the broker grammar, the declarations carried on the registration frame, admission and the cycle gate; nothing routes"}]}
-```
+
 
 ## D-329 — THE HARNESS CAP IS A GUIDELINE, NOT A HARD STOP
 
@@ -7243,3 +7241,23 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 **THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,246 passed / 2 skipped of 3,248 over 198 files** (`+21` tests, `+2` files: `G-1`…`G-12` and `B-1`…`B-9`); `typecheck`, `typecheck:tests` and `build` **0**; the demo bundle `CURRENT` at **89 inputs**; **source files 85**. `docs/L2/module-channel` is rev 6, `docs/L3/module-channel/design.md` rev 7, `signatures.md` rev 2, and the map's `module-channel` row names the new file. **`L1` still owes the rows `S-27`…`S-32`** (`OWED-15`) — they land with the stages whose behaviour they describe, not with the grammar alone.
 
 **NEXT: STAGE 1** — the symmetric `send`/`onEvent` bus, the two registries and the propagation rule, the one record shape, and the `C-15`/`ASM-CH-4` re-grain. **No ruling is owed.**
+
+## D-370 — STAGE 1 LANDS: ONE EVENT SHAPE, THE SUBSCRIPTION ROUTER, AND THE ONE-SHAPE JOURNAL
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Continue"* on `D-369`'s Stage 0 report.
+
+**THE WIRE IS ONE EVENT, AND THE KINDS ARE RETIRED.** `ChannelMessage`'s two kinds (`write-turn`, `registration`) and the `ChannelTransportMain`/`ChannelTransportRealm` pair are gone. The transport is symmetric — `{send(event: BrokerEvent), onEvent(handler)}` — and the payloads are names: `provident.turn` (the `TurnData` batch), `provident.registration` (the frame), `provident.store` (the act, answered on its `replyTo`), `provident.delivery`/`provident.log` (the realm's reports). **`C-15`'s "two kinds and no third" is re-grained to "one event shape and open names"** (L1 rev 37); **`ASM-CH-4` is re-grained** (the registration is a NAME); **`C-2`'s five arms are untouched** — they are the delivery payload's vocabulary, not event kinds. `StoreRequest`/`StoreAnswer` survive as PAYLOADS (`{module?, verb, args}` / `{answer}`), not envelopes.
+
+**THE ROUTER IS THE RULE.** `src/shared/broker-router.ts` holds `createBrokerRouter({side, send, onRecord, limit})`: `subscribe` registers locally and advertises the name; `dispatch` delivers locally and forwards **iff the peer's registry holds the name**, else records `unrouted` and defers (bounded) for a later advertisement; `receive` delivers locally only. **The control events `provident.hello`/`subscribe`/`unsubscribe` are the peer mirror**; the `path` guard stops an echo; the deferred queue is the boot race's answer and it is bounded with `dropped`. **Main's** subscriptions are `provident.store`, `provident.delivery` and `provident.log`; **the realm's** are `provident.turn`, `provident.registration` and one `provident.store:reply` per awaiting act.
+
+**THE JOURNAL IS ONE RECORD SHAPE.** `src/main/module-channel/journal.ts`: `seq` on append, a ring on the one `maxJournalLength` budget, `project` for the bounded portable projection, and `read({since, name, module, outcome, limit})`. `turn`/`request`/`log`/`delivery` are **filters on `name`**, never branches; the `request` record gains `module` and the store's outcome. **`channel.journal` is the read and `channel.observe` the preload's one-in-flight poll** — no push kind, no third route.
+
+**ATTRIBUTION AND THE SAME STORE.** Every client half gets its own proxy: `storeFor(module)` names the caller on every `provident.store`, `logFor(module)` on every `provident.log`, and the realm reports one `provident.delivery` per firing with its outcome and duration. **In the app the client half's store is still the renderer's store** (`D-343`), so the store act does not cross there; the event route stands for the realm without a local store and for the battery. **Nothing else moves**: the facade, the writer's turn, the fan-out, containment and the door are behaviourally unchanged.
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,246 passed / 2 skipped of 3,248 over 198 files**; `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT` at **90 inputs**; **source files 87** (`+2`: `broker-router.ts`, `journal.ts`). The re-grained rows are `MC-1`…`MC-13`, `CH-1`…`CH-6`, the parity host, `BR-10`'s no-bare-`event` guard (the new handlers spell `envelope`) and `F-9(b)`'s sibling list. **`docs/L2/module-channel` is rev 7, `docs/L3/module-channel/design.md` rev 8 and `signatures.md` rev 3, `docs/L1/modularity.md` rev 37.** `L1` still owes `S-27`…`S-32` (`OWED-15`).
+
+**NEXT: STAGE 2** — `capabilities.requests`, `ctx.call`, the tool subscriptions and the answer correlation, which closes `D-1`. **No ruling is owed.**
+
+```boundary-declared
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-370","why":"D-370 records Stage 1 landed: one event shape, the subscription router, the one-shape journal and the re-grain of C-15/ASM-CH-4"}]}
+```

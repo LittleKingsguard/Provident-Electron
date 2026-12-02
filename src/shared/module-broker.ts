@@ -38,6 +38,8 @@ export interface BrokerRecord {
   readonly span: string
   readonly from: 'main' | 'realm'
   readonly subscriber?: string
+  /** The caller a store/log event names, where one does; a turn carries several and states none (`D-370`). */
+  readonly module?: string
   readonly outcome: BrokerOutcome
   readonly attempt?: number
   readonly durationMs?: number
@@ -83,6 +85,20 @@ export interface RequestDeclaration {
 export interface PolicyBinding {
   readonly handle: string
   readonly policy: DeliveryPolicy
+}
+
+/** A journal read: the cursor is a `seq`, and every filter is optional. `cursor` answers `since` for the next poll. */
+export interface JournalQuery {
+  readonly since?: number
+  readonly name?: string
+  readonly module?: string
+  readonly outcome?: BrokerOutcome
+  readonly limit?: number
+}
+
+export interface JournalPage {
+  readonly records: readonly BrokerRecord[]
+  readonly cursor: number
 }
 
 /** **THE CONTROL EVENTS, SPELLED ONCE** (`D-368`). A module's own names are `module:<name>.<tool>` / `module:<name>#<key>`;

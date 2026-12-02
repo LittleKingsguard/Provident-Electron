@@ -5,7 +5,8 @@
 import type { WriteRecord } from 'provident-storeroom'
 
 import type { Activation, StoreSurface } from '../../shared/module-contract.js'
-import type { ChannelEntry, ChannelMessage, ChannelTransportMain } from '../../shared/module-channels.js'
+import type { ChannelEntry, TurnData } from '../../shared/module-channels.js'
+import { BROKER_EVENTS, type BrokerEvent } from '../../shared/module-broker.js'
 
 /** What one firing of a bound declaration recorded: the store's address, and whether the body threw. */
 interface Firing {
@@ -26,7 +27,8 @@ export interface ChannelWriter {
 
 export interface ChannelWriterOptions {
   readonly store: StoreSurface
-  readonly transport: ChannelTransportMain
+  /** The ONE sink: the channel's router, which decides local delivery and the forward (`D-370`). */
+  readonly emit: (event: BrokerEvent) => void
   /** The executor's PUBLIC `activations()`, attached after both objects stand (`design.md` §3). */
   readonly bindings: () => readonly Activation[]
 }
@@ -71,6 +73,13 @@ function readMap(receipt: unknown, name: SettledMember, handle: string): { found
   return { found: false }
 }
 
+const turnEvent = (turn: number, data: TurnData): BrokerEvent => ({
+  name: BROKER_EVENTS.turn,
+  span: `turn-${turn}`,
+  from: 'main',
+  data,
+})
+
 export function createChannelWriter(options: ChannelWriterOptions): ChannelWriter {
   let turn = 0
   const firings = new Map<string, Firing>()
@@ -83,7 +92,7 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
     return null
   }
 
-  const compose = (current: number, receipt: unknown): ChannelMessage => {
+  const compose = (current: number, receipt: unknown): TurnData => {
     const entries: ChannelEntry[] = []
     for (const firing of firings.values()) {
       const bound = bindingFor(firing.handle)
@@ -109,7 +118,7 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
       entries.push({ ...base, outcome: 'empty' })
     }
     firings.clear()
-    return { kind: 'write-turn', turn: current, entries }
+    return { turn: current, entries }
   }
 
   const thenable = (value: unknown): value is PromiseLike<unknown> =>
@@ -123,12 +132,12 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
     if (thenable(answer)) {
       return Promise.resolve(answer).then((settled) => {
         turn += 1
-        options.transport.push(compose(turn, settled))
+        options.emit(turnEvent(turn, compose(turn, settled)))
         return settled
       })
     }
     turn += 1
-    options.transport.push(compose(turn, answer))
+    options.emit(turnEvent(turn, compose(turn, answer)))
     return answer
   }
 

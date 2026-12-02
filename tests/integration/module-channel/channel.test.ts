@@ -12,7 +12,8 @@ import { createModuleChannel } from '../../../src/main/module-channel/index.js'
 import { createModuleChannelClient } from '../../../src/renderer/module-channel-client.js'
 import { CapabilityRouter } from '../../../src/renderer/extensions.js'
 import { moduleHandle, type Activation, type StoreSurface } from '../../../src/shared/module-contract.js'
-import type { ChannelEntry, ChannelMessage, ChannelTransportMain, ChannelTransportRealm, StoreAnswer, StoreRequest } from '../../../src/shared/module-channels.js'
+import type { ChannelEntry, ChannelTransport } from '../../../src/shared/module-channels.js'
+import { BROKER_EVENTS, type BrokerEvent } from '../../../src/shared/module-broker.js'
 
 const HANDLE = moduleHandle('m', 'note')
 const ROOT = moduleHandle('m', 'root')
@@ -26,33 +27,36 @@ function realStore(): StoreSurface {
 }
 
 interface Wire {
-  readonly main: ChannelTransportMain
-  readonly realm: ChannelTransportRealm
-  readonly messages: ChannelMessage[]
-  readonly requests: StoreRequest[]
+  readonly main: ChannelTransport
+  readonly realm: ChannelTransport
+  readonly messages: BrokerEvent[]
+  readonly requests: BrokerEvent[]
 }
 
+/** **ONE CONNECTED PAIR OF EVENT TRANSPORTS** (`D-370`): each side's `send` records the event and hands it to the other
+ *  side's `onEvent` handler. The two control events (`hello`/`subscribe`) ride the same pair, so the peer mirrors stand. */
 function wire(): Wire {
-  let realmHandler: ((message: ChannelMessage) => void) | null = null
-  let mainHandler: ((request: StoreRequest) => Promise<StoreAnswer>) | null = null
-  const messages: ChannelMessage[] = []
-  const requests: StoreRequest[] = []
-  return {
-    messages,
-    requests,
-    main: {
-      push: (message) => { messages.push(message); realmHandler?.(message) },
-      onRequest: (handler) => { mainHandler = handler },
+  let realmHandler: ((event: BrokerEvent) => void) | null = null
+  let mainHandler: ((event: BrokerEvent) => void) | null = null
+  const messages: BrokerEvent[] = []
+  const requests: BrokerEvent[] = []
+  const main: ChannelTransport = {
+    send: (event) => {
+      messages.push(event)
+      if (event.name === BROKER_EVENTS.store) requests.push(event)
+      realmHandler?.(event)
     },
-    realm: {
-      onMessage: (handler) => { realmHandler = handler; return () => { realmHandler = null } },
-      request: async (request) => {
-        requests.push(request)
-        if (mainHandler === null) throw new Error('the main request handler does not stand')
-        return mainHandler(request)
-      },
-    },
+    onEvent: (handler) => { mainHandler = handler; return () => { mainHandler = null } },
   }
+  const realm: ChannelTransport = {
+    send: (event) => {
+      messages.push(event)
+      if (event.name === BROKER_EVENTS.store) requests.push(event)
+      mainHandler?.(event)
+    },
+    onEvent: (handler) => { realmHandler = handler; return () => { realmHandler = null } },
+  }
+  return { main, realm, messages, requests }
 }
 
 interface Subject {
@@ -103,7 +107,9 @@ describe('module-channel — integration grain: the facade, the writer and the r
     expect(s.fired[0], 'the settled value is read off the receipt and crosses as the entry\'s data').toMatchObject({
       module: 'm', listener: HANDLE, outcome: 'return', data: { v: 1 }, address: ['m'], turn: 1,
     })
-    expect(s.wire.messages[0], 'ONE message for the turn').toMatchObject({ kind: 'write-turn', turn: 1 })
+    const turns = s.wire.messages.filter((event) => event.name === BROKER_EVENTS.turn)
+    expect(turns.length, 'ONE event for the turn').toBe(1)
+    expect(turns[0]?.data, 'and its payload is the batch').toMatchObject({ turn: 1 })
   })
 
   it('CH-2 — the arms over the real receipt: a settled return, a contained throw, silence, and a refused value', async () => {
@@ -128,11 +134,14 @@ describe('module-channel — integration grain: the facade, the writer and the r
     ])
   })
 
-  it('CH-3 — the registration frame is a KIND of the one message and calls the realm\'s evaluator', () => {
+  it('CH-3 — the registration is a NAME of the one event shape and calls the realm\'s evaluator', () => {
     const s = subject()
     s.channel.pushRegistration({ module: 'm', client: 'function (ctx) { void ctx }' })
     expect(s.evaluated, 'the realm evaluates the frame\'s client STRING').toEqual([{ module: 'm', client: 'function (ctx) { void ctx }' }])
-    expect(s.wire.messages.at(-1), 'and the frame answers nothing — it is not a write turn').toEqual({ kind: 'registration', module: 'm', client: 'function (ctx) { void ctx }' })
+    expect(s.wire.messages.at(-1), 'and the frame answers nothing — it is not a turn').toMatchObject({
+      name: BROKER_EVENTS.registration,
+      data: { module: 'm', client: 'function (ctx) { void ctx }' },
+    })
   })
 
   it('CH-4 — one turn, one message, and the store\'s PREFIX relation fires the root subscriber and the leaf half together', async () => {
@@ -155,7 +164,7 @@ describe('module-channel — integration grain: the facade, the writer and the r
       [ROOT, 'root'],
     ].sort())
     expect(new Set(s.fired.map((entry) => entry.turn)).size, 'and both entries share ONE turn').toBe(1)
-    expect(s.wire.messages.filter((message) => message.kind === 'write-turn').length, 'the writer flushed ONE message').toBe(1)
+    expect(s.wire.messages.filter((event) => event.name === BROKER_EVENTS.turn).length, 'the writer flushed ONE turn event').toBe(1)
   })
 
   it('CH-5 — containment is PER MODULE: a client half that throws stops neither its batch nor the next module', async () => {
@@ -171,7 +180,10 @@ describe('module-channel — integration grain: the facade, the writer and the r
     const s = subject()
     declare(s, 'm', ['m'], HANDLE, async () => 'value')
     const answer = await s.client.store.write(['m'], 'mem', 9)
-    expect(s.wire.requests, 'ONE StoreRequest, the nine data verbs\' own envelope').toMatchObject([{ verb: 'write', args: [['m'], 'mem', 9] }])
+    expect(s.wire.requests, 'ONE store event, the nine data verbs\' own payload').toMatchObject([{
+      name: BROKER_EVENTS.store,
+      data: { verb: 'write', args: [['m'], 'mem', 9] },
+    }])
     expect(answer, 'the answer is the store\'s own settled receipt').toBeTruthy()
     expect(s.fired.length, 'and the delivering act still flushed its turn to the realm').toBe(1)
   })
