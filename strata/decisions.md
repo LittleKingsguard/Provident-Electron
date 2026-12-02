@@ -7322,6 +7322,20 @@ and **the OBJECT spelling puts it back to `top.height=396px`** with `applied` an
 
 **THE STAGES THIS OPENS (6.0–6.4), each green on its own commit:** 0 the grammar (`BrokerEvent.emitter?`, the events types and the name rules); 1 the client half (`eventsFor`, per-module subscriptions, withdrawal); 2 the main half (`ModuleHost.events`, the main ctx's sixth key, the lifecycle); 3 the router's broadcast (no peer gate, no control mirror, no deferred queue, the `path` guard); 4 the battery (A emits → B's client and main listeners, on both sides; no echo; the foundation names reserved; withdrawal; the journal) and the docs. **Nothing is implemented by this row**; the five-stage plan stays closed and this is a **new unit** (`Stage 6`).
 
+## D-376 — THE DEBTS ARE CLOSED BEFORE STAGE 6: `OWED-15` PAID, THE BUDGET WIRED, THE AMBIGUITY REFUSED, THE BATTERIES WRITTEN
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Close debts first then proceed on stage 6."*
+
+**THE SIX `L1` STEP ROWS ARE WRITTEN** (`OWED-15` paid): `S-27` grammar, `S-28` the one event shape + router + journal, `S-29` the policy, `S-30` the constraint graph, `S-31` the call (`D-1` closed), `S-32` the agent's read, each judged by its own battery. **The `secure-panels` inherited tool figure is re-taken at 28** (`D-374`'s move), and the map's `module-channel` paths name `broker-router.ts` and `journal-observer.ts`.
+
+**THE JOURNAL'S ONE BUDGET IS REAL.** `createBrokerJournal` gained `resize`; `createModuleChannel` exposes `setJournalLimit`; `main.ts` passes `settingsSurface.read().maxJournalLength` at construction and re-sizes the ring when `IPC_SECURITY_SET` names the member. **The broker journal and the secure-panels journal are now one debug budget**, as the plan said.
+
+**`constraint-ambiguous` IS REFUSED.** `admitConstraints` checks every pair of transformers on one target: if neither reaches the other through the manifest's `after` edges (or they are the same handle), the module is refused with `constraint-ambiguous` by name; an `after` path between them admits the pair. The union carries the new name.
+
+**THE ROUTER AND THE POLL HAVE THEIR OWN BATTERIES.** `RT-1`…`RT-8` drive `broker-router.ts` directly — local delivery, `unrouted`, the peer mirror, the deferred flush, the loop guard, `dropped`, the control events, containment, and `unsubscribe`. `OB-1`…`OB-4` drive `observeJournal`, the extracted loop `channel.observe` now delegates to, over Vitest's clock. **These rows test the CURRENT rule; Stage 6.3 will re-grain them with the broadcast it replaces.** `once`'s wording in `L2` is corrected from "removed" to "marked consumed; never invoked again, the body stays registered until withdrawal".
+
+**THE READINGS AT THIS COMMIT** (clean tree): `npm test` **3,281 passed / 2 skipped of 3,283 over 203 files** (`+13` rows: `RT-1`…`RT-8`, `OB-1`…`OB-4`, `B-10`; `+2` files); `typecheck`, `typecheck:tests` and `build` **0**; boundary **10/10**; demo bundle `CURRENT`; **source files 88**. **No behaviour changed beyond the two named refusals (the budget and the ambiguity); Stage 6 starts next.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-375","why":"D-375 rules the broker the module-to-module bus: events broadcast to all listeners on both sides; the call stays own-module; Stage 6 opens"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-376","why":"D-376 closes the debts: OWED-15 paid, the journal budget wired, constraint-ambiguous refused, the router/observe batteries written"}]}
 ```

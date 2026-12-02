@@ -12,6 +12,7 @@ import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, I
 import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../main/store-channels.js'
 import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
+import { observeJournal } from '../shared/journal-observer.js'
 import type { TabsRecordRow } from '../shared/types.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
 import {IPC_VIEW_READ, IPC_VIEW_PANE_COMMIT, IPC_VIEW_ZONES_COMMIT, IPC_VIEW_THEME_COMMIT, IPC_VIEW_DRAG_COMMIT, IPC_VIEW_DRAG_CLEAR, IPC_VIEW_CHANGED} from '../shared/view-channels.js'
@@ -569,33 +570,15 @@ const bridge: ProvidentBridge = {
     journal(query?: JournalQuery): Promise<JournalPage> {
       return ipcRenderer.invoke(IPC_CHANNEL_JOURNAL, query)
     },
-    /** **A POLL, NOT A THIRD ROUTE** (`D-368`): one read in flight, the cursor carried, `once` stops after one record. */
+    /** **A POLL, NOT A THIRD ROUTE** (`D-368`/`D-376`): the loop is `observeJournal`'s, so the battery drives it without
+     *  Electron; the reader is this one IPC invoke. */
     observe(query, handler, opts): () => void {
-      let cursor = query?.since ?? 0
-      let live = true
-      const tick = async (): Promise<void> => {
-        if (!live) return
-        try {
-          const page = await ipcRenderer.invoke(IPC_CHANNEL_JOURNAL, { ...(query ?? {}), since: cursor }) as JournalPage
-          cursor = page.cursor
-          for (const record of page.records) {
-            if (!live) return
-            handler(record)
-            if (opts?.once === true) {
-              live = false
-              return
-            }
-          }
-        } catch {
-          // A failed poll is the poller's own; the next tick retries and the page is not told a lie.
-        }
-      }
-      const timer = setInterval(() => { void tick() }, opts?.intervalMs ?? 100)
-      void tick()
-      return () => {
-        live = false
-        clearInterval(timer)
-      }
+      return observeJournal(
+        (asked) => ipcRenderer.invoke(IPC_CHANNEL_JOURNAL, asked) as Promise<JournalPage>,
+        query,
+        handler,
+        opts,
+      )
     },
   },
   // ⟶ **THE `store` MEMBER'S IMPLEMENTATION IS DELETED** (`D-93`): the three members above are gone with the frozen graph

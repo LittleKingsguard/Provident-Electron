@@ -32,6 +32,9 @@ export interface ModuleChannel {
   journal(query?: JournalQuery): JournalPage
   /** Announce main's subscriptions to the realm (the realm's `hello` also asks for them). */
   hello(): void
+  /** **THE ONE JOURNAL BUDGET** (`D-376`): the ring follows the operator's `maxJournalLength`, like the secure-panels
+   *  journal; `undefined` restores the default. */
+  setJournalLimit(limit?: number): void
   /** **THE TOOL SUBSCRIPTIONS FOLLOW THE ACTIVATION SET** (`D-371`): one subscription per published tool, and no stale one. */
   syncTools(tools: readonly string[]): void
 }
@@ -156,6 +159,7 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
     },
     journal: (query) => journal.read(query),
     hello: () => router.hello(),
+    setJournalLimit: (limit) => journal.resize(limit),
     syncTools: (tools) => {
       const wanted = new Set(tools)
       for (const [name, off] of toolSubscriptions) {

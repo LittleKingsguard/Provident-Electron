@@ -176,6 +176,8 @@
       "paths": [
         "src/shared/module-channels.ts",
         "src/shared/module-broker.ts",
+        "src/shared/broker-router.ts",
+        "src/shared/journal-observer.ts",
         "src/main/module-channel/",
         "src/renderer/module-channel-client.ts",
         "tests/unit/module-channel/",

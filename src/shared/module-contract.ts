@@ -109,6 +109,7 @@ export type RefusalName =
   | 'constraint-unknown'
   | 'constraint-unrequired'
   | 'constraint-cycle'
+  | 'constraint-ambiguous'
   | 'entry-threw'
   | 'dependency-cycle'
   | 'dependency-unsatisfied'

@@ -1587,6 +1587,7 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // **ADDED 2026-12-02 (`D-370`)**: the subscription router and the main-side journal — Stage 1's two new files. The
   // `module-channel` unit's declared artifacts, excluded BY NAME as its siblings above.
   'src/shared/broker-router.ts', // `D-370` — the subscription-routed core
+  'src/shared/journal-observer.ts', // `D-376` — the one poll `channel.observe` delegates to
   'src/main/module-channel/journal.ts', // `D-370` — the one record shape's ring
   'src/main/module-channel/writer.ts', // `D-370` — the writer emits the turn event
   'src/renderer/extensions.ts', // `D-370` — the per-module `storeFor`/`logFor` in `ClientHalfDeps` (the `modularity` unit's, `S-2b`)

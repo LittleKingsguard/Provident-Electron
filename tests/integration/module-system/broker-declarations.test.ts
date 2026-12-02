@@ -109,6 +109,44 @@ describe('constraints — one row is one edge, and a foreign edge needs `require
   })
 })
 
+describe('constraints — two transformers on one target need an order', () => {
+  it('B-10 — an unordered pair of transformers is `constraint-ambiguous`; an `after` path between them is admitted', () => {
+    const ambiguous = loaded(manifestOf({
+      capabilities: {
+        listeners: [
+          { address: ['slot'], client: 'd' },
+          { address: ['slot'], client: 'e' },
+          { address: ['slot'], client: 'f' },
+        ],
+        constraints: [
+          { id: 'by-e', target: 'module:probe#d', transform: 'module:probe#e' },
+          { id: 'by-f', target: 'module:probe#d', transform: 'module:probe#f' },
+        ],
+      },
+    }))
+    expect(admitConstraints(ambiguous)).toEqual({
+      ok: false,
+      reason: 'constraint-ambiguous',
+      subject: 'module:probe#d:by-e:by-f',
+    })
+    const ordered = loaded(manifestOf({
+      capabilities: {
+        listeners: [
+          { address: ['slot'], client: 'd' },
+          { address: ['slot'], client: 'e' },
+          { address: ['slot'], client: 'f' },
+        ],
+        constraints: [
+          { id: 'by-e', target: 'module:probe#d', transform: 'module:probe#e' },
+          { id: 'f-after-e', target: 'module:probe#f', after: 'module:probe#e' },
+          { id: 'by-f', target: 'module:probe#d', transform: 'module:probe#f' },
+        ],
+      },
+    }))
+    expect(admitConstraints(ordered), 'e before f makes the pair lawful').toEqual({ ok: true })
+  })
+})
+
 describe('the registration frame carries the three declaration sets', () => {
   it('B-8 · one install sends ONE frame: the policies under their own handles, and both admitted sets verbatim', () => {
     const received: unknown[] = []

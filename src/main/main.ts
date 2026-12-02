@@ -430,6 +430,9 @@ async function main(): Promise<void> {
     // admitted `requests` are the names a page may reach. Both are read at the call, never captured from a listing.
     invoke: (toolName, args) => modulePort.invoke(toolName, args),
     requests: (name) => (moduleSurface.get(name)?.capabilities?.requests ?? []).map((request) => request.tool),
+    // **THE BROKER JOURNAL FOLLOWS THE ONE `maxJournalLength` BUDGET** (`D-376`): the same setting the renderer's
+    // secure-panels journal reads; a later set re-sizes it at the setter below.
+    journalLimit: settingsSurface.read().maxJournalLength,
   })
   ipcMain.handle(IPC_CHANNEL_JOURNAL, (_event, query: JournalQuery | undefined) => moduleChannel.journal(query))
   const appStore = moduleChannel.surface

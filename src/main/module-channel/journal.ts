@@ -10,6 +10,8 @@ export interface BrokerJournal {
   append(record: Omit<BrokerRecord, 'seq'>): BrokerRecord
   read(query?: JournalQuery): JournalPage
   size(): number
+  /** **THE ONE BUDGET** (`D-376`): the ring follows `maxJournalLength`; `undefined` restores the default. */
+  resize(limit?: number): void
 }
 
 /** **A BOUNDED PORTABLE PROJECTION** (`C-2`'s rule, reused): a function/symbol/bigint/cycle never reaches the ring, and a
@@ -45,7 +47,7 @@ export function moduleOf(value: unknown): string | undefined {
 }
 
 export function createBrokerJournal(limit = 500): BrokerJournal {
-  const capacity = limit > 0 ? limit : 500
+  let capacity = limit !== undefined && limit > 0 ? limit : 500
   const ring: BrokerRecord[] = []
   let seq = 0
 
@@ -70,6 +72,10 @@ export function createBrokerJournal(limit = 500): BrokerJournal {
     },
     size() {
       return ring.length
+    },
+    resize(next) {
+      capacity = next !== undefined && next > 0 ? next : 500
+      while (ring.length > capacity) ring.shift()
     },
   }
 }

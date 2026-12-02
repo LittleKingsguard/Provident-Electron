@@ -159,6 +159,49 @@ export function admitConstraints(module: LoadedModule): Admission {
       }
     }
   }
+
+  // **TWO TRANSFORMERS ON ONE TARGET NEED AN ORDER** (`D-366`'s `constraint-ambiguous`, closed at `D-376`): if neither
+  // transformer reaches the other through this manifest's `after` edges, the target has two data steps with no lawful
+  // order — refused by name, not silently ordered by the declaration.
+  const transformsFor = new Map<string, { readonly id: string; readonly transform: string }[]>()
+  for (const row of capabilities.constraints ?? []) {
+    if (row.transform === undefined) continue
+    const held = transformsFor.get(row.target)
+    if (held === undefined) transformsFor.set(row.target, [{ id: row.id, transform: row.transform }])
+    else held.push({ id: row.id, transform: row.transform })
+  }
+  const afterEdges = new Map<string, Set<string>>()
+  for (const row of capabilities.constraints ?? []) {
+    if (row.after === undefined) continue
+    const held = afterEdges.get(row.after)
+    if (held === undefined) afterEdges.set(row.after, new Set([row.target]))
+    else held.add(row.target)
+  }
+  const ordered = (from: string, to: string): boolean => {
+    const seen = new Set<string>([from])
+    const queue = [from]
+    while (queue.length > 0) {
+      const at = queue.shift() as string
+      if (at === to) return true
+      for (const next of afterEdges.get(at) ?? []) {
+        if (seen.has(next)) continue
+        seen.add(next)
+        queue.push(next)
+      }
+    }
+    return false
+  }
+  for (const [target, rows] of transformsFor) {
+    for (let i = 0; i < rows.length; i += 1) {
+      for (let j = i + 1; j < rows.length; j += 1) {
+        const left = rows[i] as { readonly id: string; readonly transform: string }
+        const right = rows[j] as { readonly id: string; readonly transform: string }
+        if (left.transform === right.transform || (!ordered(left.transform, right.transform) && !ordered(right.transform, left.transform))) {
+          return { ok: false, reason: 'constraint-ambiguous', subject: `${target}:${left.id}:${right.id}` }
+        }
+      }
+    }
+  }
   return { ok: true }
 }
 
