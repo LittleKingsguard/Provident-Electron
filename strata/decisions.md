@@ -7412,6 +7412,18 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,286 passed / 2 skipped of 3,288 over 204 files** (the arm lives inside `AL-17`; no new row or file), `typecheck`/`typecheck:tests`/`build` **0**, boundary **10/10**, demo `CURRENT`, source **88**. `docs/L3/renderer-wiring/design-pane-relocation.md` rev 3. **Next: the template's strip (Stage B), the post-boot A0/A0b, and the focus arm.**
 
+## D-382 — THE PANE TEMPLATE IS THE HOST'S COMPOSITION: STAGE B IS REDESIGNED, NOT A STRIP UNDER THE MODULE'S CHROME
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's clarification recorded at `D-379`, applied to the composition by the *"Proceed"* on Stage B.
+
+**THE FINDING, MEASURED IN THE TREE.** The ruling says the pane template — container, head row, body slot, drag grip, resize strip, collapse, status — is the HOST's and always present, and a module supplies the title and the inner contents. **The tree is the opposite**: a module's contribution is its **whole pane forest** (the container, head, body, collapse and grip, and the menus module's own `menus-vertical` strip, `src/modules/menus/index.ts:132`), and `composePaneCensus` resolves the chrome out of that forest. A module can therefore omit the strip — the `M-18` fixture's `paneForest` has no `gutter-handle` — and the census is happy. **Adding a strip under that architecture would leave TWO authorities for one template and a module that still shapes the rest of the chrome.**
+
+**THE TEMPLATE.** The host composes, per declared pane, the container and the chrome with **derived ids** (`pane-<paneId>`, `move-<paneId>`, `resize-<paneId>`, `collapse-<paneId>`, `status-<paneId>`) and places the module's **head/title** and **body/content** into two slots. `PaneDeclaration`'s `head`/`body` name content, not chrome. **The authored strips retire from the address table**: `PANE_DRAG_HANDLES` becomes a DERIVATION over the composed panes, and `gutter-handle`'s sheet rule styles the template's strips. A module cannot omit a chrome member because it does not author one.
+
+**STAGE B IS NOW THE TEMPLATE UNIT, B1–B4** (the plan's §3b/§4): **B1** the host composition and the two content slots (the census/registry read the template; `M-18` re-grained); **B2** the derived `move-<id>`/`resize-<id>` addresses, attached at boot and after recomposition, detached on withdraw (`AL-17`/`AL-18`); **B3** the menus/inspector/demo forests narrow to head/body and the authored strips retire (`M-26`/`M-27`/`M-28`); **B4** the pages, census rows and L1 step. **The post-boot pane is A0/A0b's** (`D-380`): the template's declaration set is boot-composed, so a `module.install` pane waits on the live recomposition; boot panes (the replica's shape) come first.
+
+**NOTHING IS IMPLEMENTED BY THIS ROW; STAGE A STANDS.** `D-381`'s composed placement loop is landed and green. The old "B — resize" row is replaced because it assumed the module's authored chrome. The suite is unchanged at **3,286 / 2 / 3,288 over 204**, source **88**, boundary **10/10**.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-381","why":"D-381 records Stage A landed: the arranged loop is the composed set, proven by a boot module pane's re-parent arm and its control"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-382","why":"D-382 applies D-379 to the composition: the host composes the pane template; Stage B is the B1-B4 template unit"}]}
 ```
