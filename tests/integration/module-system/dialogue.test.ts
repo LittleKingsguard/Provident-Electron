@@ -1,0 +1,108 @@
+// tests/integration/module-system/dialogue.test.ts — **THE DECLARED DIALOGUE DOOR** (`C-23`, `D-413`): a module names the
+// file/directory I/O it may ask the operator for; the host shows the picker, holds the grant and reads what was picked.
+// UNMARKED and GATING (`D-40`).
+//
+// WHAT IS DRIVEN: the REAL `dialogueTable` and `admitDialogues`, and REAL temporary files. The PICKER is a fake (the host's
+// `open` is an argument by design, `D-413`), so the row measures the door's policy and its reads, never Electron's dialog.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterAll, describe, expect, it } from 'vitest'
+
+import { admitDialogues } from '../../../src/main/modules/admission.js'
+import { dialogueTable } from '../../../src/main/modules/dialogue.js'
+import { unavailableDialogueTable, DIALOGUE_TEXT_LIMIT } from '../../../src/shared/dialogue-door.js'
+import type { LoadedModule } from '../../../src/main/modules/loader.js'
+
+const scratch: string[] = []
+afterAll(() => {
+  for (const dir of scratch) rmSync(dir, { recursive: true, force: true })
+})
+const dirOf = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'provident-dialogue-'))
+  scratch.push(dir)
+  return dir
+}
+const capabilitiesOf = (dialogues: unknown): LoadedModule['manifest']['capabilities'] => ({ dialogues } as never)
+const moduleOf = (dialogues: unknown): LoadedModule => ({
+  manifest: { name: 'dlg', version: '1.0.0', capabilities: capabilitiesOf(dialogues), entry: 'function (ctx) { void ctx }' },
+  origin: 'source',
+  text: 'function (ctx) { void ctx }',
+})
+const reasonOf = (answer: unknown): string => {
+  const held = answer as { status?: unknown; reason?: unknown; subject?: unknown }
+  return `${String(held.status)}:${String(held.reason)}:${String(held.subject)}`
+}
+const one = (name = 'import', kind: 'file' | 'directory' = 'file') => [{ name, kind }]
+
+describe('module-system · the declared dialogue door (`C-23`, `D-413`)', () => {
+  it('DL-1 · THE OPERATOR’S PICK IS THE GRANT — `open` answers the host’s paths, `read` reads only those, and a second pick replaces the grant', async () => {
+    const dir = dirOf()
+    const first = join(dir, 'first.txt')
+    const second = join(dir, 'second.txt')
+    writeFileSync(first, 'one', 'utf8')
+    writeFileSync(second, 'two', 'utf8')
+    let picks: string[] = [first]
+    const table = dialogueTable(capabilitiesOf(one()), { open: async () => picks })
+    const handle = table.handle('import')
+    expect(table.names, 'the table resolves the manifest and nothing else').toEqual(['import'])
+    expect(await handle.open(), 'the pick is the answer').toEqual({ status: 'answered', paths: [first] })
+    expect(await handle.read(first), 'and the picked file is readable').toEqual({ status: 'answered', text: 'one' })
+    picks = [second]
+    expect(await handle.open(), 'a second pick answers its own paths').toEqual({ status: 'answered', paths: [second] })
+    expect(reasonOf(await handle.read(first)), 'and REPLACES the grant: the first file is no longer the operator’s pick').toBe(`refused:dialogue-path-refused:import:${first}`)
+    expect(await handle.read(second), 'while the new pick reads').toEqual({ status: 'answered', text: 'two' })
+    expect(reasonOf(await handle.read(join(dir, 'first.txt'))), 'and a path nobody picked is refused before any fs call').toContain('dialogue-path-refused')
+  })
+
+  it('DL-2 · NO PICK, NO GRANT — a read before any `open` is refused, and an undeclared name is `dialogue-unknown` on both verbs', async () => {
+    const table = dialogueTable(capabilitiesOf(one()), { open: async () => [] })
+    expect(reasonOf(await table.handle('import').read('/etc/hostname')), 'a handle that never opened has no grant').toContain('dialogue-path-refused')
+    expect(reasonOf(await table.handle('other').open()), 'an undeclared name refuses at the call').toBe('refused:dialogue-unknown:other')
+    expect(reasonOf(await table.handle('other').read('/x')), 'on both verbs').toBe('refused:dialogue-unknown:other')
+  })
+
+  it('DL-3 · THE READ IS BOUNDED, AND A PICKED DIRECTORY IS NOT A FILE — the pick grants the path, not the bytes', async () => {
+    const dir = dirOf()
+    const big = join(dir, 'big.txt')
+    writeFileSync(big, 'x'.repeat(DIALOGUE_TEXT_LIMIT + 1), 'utf8')
+    const picked = join(dir, 'folder')
+    const table = dialogueTable(capabilitiesOf([{ name: 'import', kind: 'file' }, { name: 'pick-dir', kind: 'directory' }]), { open: async (kind) => (kind === 'directory' ? [picked] : [big]) })
+    const files = table.handle('import')
+    await files.open()
+    expect(reasonOf(await files.read(big)), 'a file past the bound is refused by name').toBe(`refused:dialogue-body-refused:import:${big}`)
+    const folders = table.handle('pick-dir')
+    expect(await folders.open(), 'a directory pick answers its path').toEqual({ status: 'answered', paths: [picked] })
+    expect(reasonOf(await folders.read(picked)), 'and reading a directory is a failure the host contains, never a throw').toContain('dialogue-failed')
+  })
+
+  it('DL-4 · THE INVERSE ENDS THE GRANT — after `close` both verbs are `dialogue-withdrawn`, and the picked file is untouched', async () => {
+    const dir = dirOf()
+    const file = join(dir, 'kept.txt')
+    writeFileSync(file, 'kept', 'utf8')
+    const table = dialogueTable(capabilitiesOf(one()), { open: async () => [file] })
+    const handle = table.handle('import')
+    await handle.open()
+    table.close()
+    expect(reasonOf(await handle.open()), 'a closed table shows no picker').toBe('refused:dialogue-withdrawn:import')
+    expect(reasonOf(await handle.read(file)), 'and reads nothing, granted or not').toBe('refused:dialogue-withdrawn:import')
+    expect(await import('node:fs/promises').then((fs) => fs.readFile(file, 'utf8')), 'the operator’s file is untouched: the inverse ends the ACCESS').toBe('kept')
+  })
+
+  it('DL-5 · ADMISSION NAMES ITS FOUR FAULTS, AND A HOST WITHOUT A PICKER IS A NAMED ABSENCE', async () => {
+    const reason = (dialogues: unknown): string => {
+      const answer = admitDialogues(moduleOf(dialogues))
+      return answer.ok ? '(admitted)' : `${answer.reason}:${answer.subject}`
+    }
+    expect(reason(one()), 'a sound declaration is admitted').toBe('(admitted)')
+    expect(reason([{}]), 'a name is required').toBe('dialogue-malformed:(no name)')
+    expect(reason([{ name: 'Bad.Name', kind: 'file' }]), 'the name is the module’s own namespace').toBe('dialogue-malformed:Bad.Name')
+    expect(reason([...one(), ...one()]), 'a duplicate name is ONE refusal naming it').toBe('dialogue-malformed:import:duplicate')
+    expect(reason([{ name: 'import', kind: 'folder' }]), 'the kind is one of the two').toBe('dialogue-malformed:import:kind')
+    // **THE ABSENT TABLE** (`D-129`): a fixture realm with no picker still resolves the names and refuses every verb.
+    const homeless = unavailableDialogueTable(capabilitiesOf(one()))
+    expect(homeless.names, 'the name still resolves').toEqual(['import'])
+    expect(reasonOf(await homeless.handle('import').open()), 'and the verb names the host, never the module').toBe(`refused:dialogue-unavailable:open`)
+  })
+})

@@ -124,9 +124,9 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     expect(Object.keys(loose(alpha)).sort(), `§2 — ONE activation shape: ${JSON.stringify(alpha)} vs ${JSON.stringify(beta)}`).toEqual(Object.keys(loose(beta)).sort())
   })
 
-  it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY seven members (the fifth is C-17’s service door, the seventh C-18’s storage door), activation RUNS the entry, and the tool NAME is published', async () => {
+  it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY nine members (the fifth is C-17’s service door, the seventh C-18’s storage door, the ninth C-23’s dialogue door), activation RUNS the entry, and the tool NAME is published', async () => {
     const { executor, logs } = await harness(); install(executor, 'MS-2', 'ms-ctx', '1.0.0', CTX_ENTRY, declares('answer'))
-    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, declare, tool, service, storage, events, log}, off the entry\'s own log line').toEqual(['declare', 'events', 'log', 'service', 'storage', 'store', 'tool'])
+    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, declare, tool, service, storage, events, log}, off the entry\'s own log line').toEqual(['declare', 'dialogue', 'events', 'log', 'service', 'storage', 'store', 'tool'])
     const handle = str(detailFor(logs, 'tool-handle'))
     expect(handle, '§11 — `tool()` answers the name the composition publishes: `module:<name>.<tool>`').toBe('module:ms-ctx.answer')
     expect(toolsOf(activationNamed(executor, 'ms-ctx')), '§6 — the tool is there because the ENTRY registered it, and that is the name `activations()` carries').toEqual([handle])

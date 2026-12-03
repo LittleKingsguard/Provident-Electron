@@ -240,7 +240,7 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     const { executor, logs } = await harness()
     verdictsOf('I-3 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('ctx-probe', '1.0.0', CTX_ENTRY, declares('answer')) }))
     expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, declare, tool, log}, read off the entry\'s own log line')
-      .toEqual(['declare', 'events', 'log', 'service', 'storage', 'store', 'tool'])
+      .toEqual(['declare', 'dialogue', 'events', 'log', 'service', 'storage', 'store', 'tool'])
     expect(toolNamesOf(activationNamed(executor, 'ctx-probe')), '§6 — the tool exists because the ENTRY registered it, not because the manifest declared it')
       .toEqual(['module:ctx-probe.answer'])
   })

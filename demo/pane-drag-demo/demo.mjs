@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 95
-// @body-sha256 22155046b27c371b690ae06659ced1d5d659af521c1f4b97f41973463981f1f5
+// @source-count 96
+// @body-sha256 56568ef04a622ce56f555ffc667164038d4151ea5b78774d69284de356bb8688
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -60,8 +60,8 @@
 // @source 9696d3c56973881a348b8b114a813fc2e8392e46db9313898a0f2b880b312dc2 src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source e0f09e87fefb5fe74c2b609b73a67ca406ed4e0174e4f1e7375518351a63a5bf src/main/data/surface.ts
-// @source 2ee37fa606e8bd445aa4cede981f248fcbc450cded40d1abfb84446f4bfcea72 src/main/modules/activation.ts
-// @source 6cf54216953703b0106e5466bae6609d2711fe864e5153f3ebf14d6ac1a23a96 src/main/modules/admission.ts
+// @source 9f13beca9dc00d665fb264c5ce4c139b61ac09cc6e2674b806ddfc6c2de3ab0a src/main/modules/activation.ts
+// @source 1c3ad853a3b6f723404393bfffd941eb94c32f592789977aa08916db688a0dcc src/main/modules/admission.ts
 // @source bdbf2fe18d11e5e9cf3f2ce11ddd8950271fc95dab34f17e02072fca480b9029 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
@@ -84,12 +84,13 @@
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
 // @source 55b2d6d6bbfa3b8578b9b2cc0d34ed728038cb3ea5fe3ad7943f1e66cb23e502 src/shared/demo-envelope.ts
+// @source 9ff47d8fca98aad86c778be9bad13fb0e3e02098409331c85aeb9ea3bfc95cae src/shared/dialogue-door.ts
 // @source 426d9c6fc856690a81d09c8e524ba310b7eb74f6ff07877003367a47d3d444c1 src/shared/family-door.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b93232bafc29213b57aa44a0b3754a80659cadeb85eb20558420534fd8b6f685 src/shared/module-broker.ts
-// @source 9176b64b487b1e02f330d7ace1f4086861641d48a436fcc4c75b89950fba785e src/shared/module-contract.ts
+// @source b9f0590e5567d7185b5457e7fc7147cab688c1a80d72df007acd37b96897d863 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source e9b036d8cc643a8953e22c01856fcacdf35ff7e74c6e0198c42097318ba96693 src/shared/registry/index.ts
@@ -101,7 +102,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 8c2f83aedfee0ac0e7fc6b6567202aaffd7b41ee6ffe4a98c82e4cb65ac3f78e src/shared/types.ts
+// @source 83ed44f3204d3d0ad557cb6e08b51bd1572fc944e8c70d67b5e39bba979610fd src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
@@ -4508,6 +4509,9 @@ var VIEW_FAMILIES = [
 
 // src/shared/style-door.ts
 var STYLE_TEXT_LIMIT = 256 * 1024;
+
+// src/shared/dialogue-door.ts
+var DIALOGUE_TEXT_LIMIT = 1024 * 1024;
 
 // src/shared/types.ts
 var FOUNDATION_GROUPS = [

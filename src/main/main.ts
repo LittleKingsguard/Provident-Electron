@@ -2,7 +2,7 @@
 // (the renderer owns the provident-ssr graph + DOM), starts the MCP server
 // (stdio or Streamable HTTP), and bridges MCP tool calls to the renderer via
 // IPC.
-import {app, BrowserWindow, ipcMain, Menu} from 'electron'
+import {app, BrowserWindow, dialog, ipcMain, Menu} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
@@ -28,6 +28,7 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 // re-syncs a router: no import of `src/renderer/**` stands in this file at all (D-3, D-5; L1 §3 `S-5`).
 import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
+import {dialogueTable} from './modules/dialogue.js'
 import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
@@ -629,6 +630,16 @@ async function main(): Promise<void> {
     // `<root>/modules/<module>/<name>`. The module never names a path; it names a root the operator reviewed. **THE FACTORY
     // IS HERE, NOT IN `activation.ts`**, so the activation graph (which the renderer's bundle reaches) imports no fs.
     storageFor: (manifest) => storageTable(manifest.capabilities, { root: app.getPath('userData'), module: manifest.name }),
+    // **THE HOST'S ONE PICKER** (`C-23`, `D-413`): Electron's own dialog, shown over the app — the module names the dialogue, the
+    // operator picks, and the table holds the grant. A cancel answers an empty list, which is a CANCEL and not an error.
+    dialogueFor: (manifest) => dialogueTable(manifest.capabilities, {
+      open: async (kind) => {
+        const answer = await dialog.showOpenDialog({
+          properties: kind === 'directory' ? ['openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'],
+        })
+        return answer.canceled ? [] : answer.filePaths
+      },
+    }),
     sendRegistration,
     log: (line: string, detail?: unknown): void => {
       console.error(`[provident-main] module: ${line}`, detail)

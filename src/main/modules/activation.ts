@@ -16,6 +16,7 @@ import {
   type Refusal,
   type RefusalName,
   type StorageTable,
+  type DialogueTable,
   type StoreSurface,
 } from '../../shared/module-contract.js'
 import type { Address, Listener } from 'provident-storeroom'
@@ -23,6 +24,7 @@ import { FOUNDATION, compare, declaredListeners, isFoundationTool, type Registra
 import { listenerHandle, registrationFrame } from './handles.js'
 import { serviceTable, type ServiceTable } from './services.js'
 import { unavailableStorageTable } from '../../shared/storage-door.js'
+import { unavailableDialogueTable } from '../../shared/dialogue-door.js'
 import type { LoadedModule } from './loader.js'
 
 export interface ActiveRecord {
@@ -41,6 +43,9 @@ export interface ActiveRecord {
   /** **THE ACTIVATION'S STORAGE TABLE** (`C-18`, `D-403`): the declared roots the host placed, closed by `withdraw` — the
    *  files persist, the ACCESS does not (`S-23`'s rule at this door). */
   readonly storage: StorageTable
+  /** **THE ACTIVATION'S DIALOGUE TABLE** (`C-23`, `D-413`): the declared pickers the host can show, closed by `withdraw` —
+   *  the grants die with the activation and no capability survives it. */
+  readonly dialogues: DialogueTable
 }
 
 export type ActivationOutcome =
@@ -66,11 +71,15 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
   // module's own body. **THE HOST BUILDS IT** (`storageFor`) — this graph reaches the renderer's bundle, so it imports no
   // filesystem — and its ABSENT arm resolves the names and refuses every verb `storage-unavailable`.
   const storage = host.storageFor?.(manifest) ?? unavailableStorageTable(manifest.capabilities)
+  // **AND THE DIALOGUE TABLE, BUILT BESIDE IT** (`C-23`, `D-413`): the HOST shows the picker and holds the grant, so this
+  // graph imports no Electron and no fs; absent answers the pure arm, which resolves the names and refuses every verb.
+  const dialogues = host.dialogueFor?.(manifest) ?? unavailableDialogueTable(manifest.capabilities)
 
   const ctx: MainHalfCtx = {
     store: refusingStore(),
     service: (name) => services.handle(name),
     storage: (name) => storage.handle(name),
+    dialogue: (name) => dialogues.handle(name),
     declare: (declaration) => {
       // THE DECLARATION'S HANDLE, AND NOT ITS ADDRESS (`AN-23`): two declarations at ONE address with distinct `client`
       // names are two declarations (`C-3`, `ASM-MC-7`), so keying this map by the address collapsed the second main over
@@ -166,6 +175,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
       handlers: state.handlers,
       services,
       storage,
+      dialogues,
     },
   }
 }
@@ -181,6 +191,9 @@ export function withdraw(record: ActiveRecord, store: StoreSurface): readonly st
   // **AND THE STORAGE DOOR CLOSES** (`C-18`, `D-403`): the files stay — durability is the capability — and every handle the
   // module still holds answers `storage-withdrawn`, so nothing can write after the activation is gone.
   record.storage.close()
+  // **AND THE DIALOGUE DOOR CLOSES** (`C-23`): a handle the module still holds answers `dialogue-withdrawn`, and the grant the
+  // operator's last pick created does not outlive the activation.
+  record.dialogues.close()
   for (const binding of [...record.listeners].reverse()) {
     for (const verb of ['removeListener', 'unlisten'] as const) {
       try {

@@ -12,6 +12,7 @@ import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/mod
 import { FOUNDATION_FAMILY_ROOTS } from '../../shared/view-shape.js'
 import { STYLE_ID, styleRefusal } from '../../shared/style-door.js'
 import { SETTINGS_ID } from '../../shared/settings-door.js'
+import { DIALOGUE_KINDS, DIALOGUE_NAME } from '../../shared/dialogue-door.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'
@@ -111,6 +112,22 @@ export function admitServices(module: LoadedModule): Admission {
     for (const method of service.methods ?? []) {
       if (!SERVICE_METHODS.has(method)) return { ok: false, reason: 'service-malformed', subject: `${name}:${String(method)}` }
     }
+  }
+  return { ok: true }
+}
+
+/** **`C-23`'s ADMISSION RULES** (`D-413`): every declared dialogue names itself in the module's own namespace, states one of
+ *  the two kinds, and is not declared twice. **THE MODULE NAMES A DIALOGUE AND NEVER A PATH**, so there is no path, no glob
+ *  and no default directory to judge — the picker's shape is the host's. Each answer is a VALUE naming its subject. */
+export function admitDialogues(module: LoadedModule): Admission {
+  const seen = new Set<string>()
+  for (const dialogue of module.manifest.capabilities?.dialogues ?? []) {
+    const name = typeof dialogue?.name === 'string' ? dialogue.name : ''
+    if (name === '') return { ok: false, reason: 'dialogue-malformed', subject: '(no name)' }
+    if (!DIALOGUE_NAME.test(name)) return { ok: false, reason: 'dialogue-malformed', subject: name }
+    if (seen.has(name)) return { ok: false, reason: 'dialogue-malformed', subject: `${name}:duplicate` }
+    if (!DIALOGUE_KINDS.includes(dialogue.kind)) return { ok: false, reason: 'dialogue-malformed', subject: `${name}:kind` }
+    seen.add(name)
   }
   return { ok: true }
 }

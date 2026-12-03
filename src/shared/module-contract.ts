@@ -125,6 +125,15 @@ export type RefusalName =
    *  the host with no root, and the fs error the host contained. */
   /** **A DELIVERY CARRIED TWO MANIFESTS UNDER ONE NAME** (`D-414`): the gate refuses the name, never the last entry. */
   | 'module-duplicate'
+  /** **THE DIALOGUE DOOR's** (`C-23`, `D-413`): admission's one, and the runtime's five — the name, the host, a path outside
+   *  the operator's pick, a file past its bound, and the handle after a deactivate. */
+  | 'dialogue-malformed'
+  | 'dialogue-unknown'
+  | 'dialogue-unavailable'
+  | 'dialogue-path-refused'
+  | 'dialogue-body-refused'
+  | 'dialogue-withdrawn'
+  | 'dialogue-failed'
   | 'tabs-unavailable'
   | 'tabs-foreign'
   | 'tabs-unknown'
@@ -236,9 +245,31 @@ export interface TabsDoor {
   close(key: string): Promise<TabsActAnswer>
 }
 
-/** **EXACTLY eight keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
- *  `D-375`, the seventh `C-18`'s storage door, `D-403`, the eighth `C-22`'s tab door, `D-409`): a member present-but-inert
- *  is unspellable. */
+/** **THE DIALOGUE DOOR'S ANSWERS** (`C-23`, `D-413`): `open` answers the operator's chosen PATHS (an empty list is a
+ *  CANCEL and not an error); `read` answers the picked file's text, bounded, or the `Refusal` arm by name. */
+export interface DialogueOpenAnswer {
+  readonly status: 'answered'
+  readonly paths: readonly string[]
+}
+export type DialogueReadAnswer = { readonly status: 'answered'; readonly text: string } | Refusal
+
+/** **THE DOOR'S HANDLE FOR ONE DECLARED DIALOGUE** (`C-23`): `open` shows the host's picker; `read` reads a path the MOST
+ *  RECENT `open()` returned and nothing else — the operator's pick is the grant, and it dies with the activation. */
+export interface DialogueHandle {
+  open(): Promise<DialogueOpenAnswer | Refusal>
+  read(path: string): Promise<DialogueReadAnswer>
+}
+
+/** **ONE ACTIVATION'S DIALOGUE TABLE** (`C-23`): the declared names, a handle per name, and the inverse `withdraw` runs. */
+export interface DialogueTable {
+  readonly names: readonly string[]
+  handle(name: string): DialogueHandle
+  close(): void
+}
+
+/** **EXACTLY nine keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
+ *  `D-375`, the seventh `C-18`'s storage door, `D-403`, the eighth `C-22`'s tab door, `D-409`, the ninth `C-23`'s dialogue
+ *  door, `D-413`): a member present-but-inert is unspellable. */
 export interface MainHalfCtx {
   /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
   readonly store: StoreSurface
@@ -250,6 +281,9 @@ export interface MainHalfCtx {
   /** **THE STORAGE DOOR** (`C-18`, `D-403`): `storage(name)` answers a handle for a DECLARED storage root, and a name the
    *  manifest did not declare answers `storage-unknown` AT THE CALL — the module never composes a path outside its root. */
   storage(name: string): StorageHandle
+  /** **THE DIALOGUE DOOR** (`C-23`, `D-413`): `dialogue(name)` answers a handle for a DECLARED picker; `open` shows the
+   *  host's own dialog and `read` reads only a path that pick returned — the operator's consent is the grant. */
+  dialogue(name: string): DialogueHandle
   /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
    *  any module's event. The foundation's `provident.*` names are not a module surface. */
   events: ModuleEvents
@@ -361,6 +395,9 @@ export interface ModuleHost {
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
   readonly events?: ModuleEventHost
+  /** **THE HOST'S DIALOGUE TABLE FACTORY** (`C-23`, `D-413`): the host shows the picker and holds the grant; absent, the
+   *  activation hands the pure `unavailableDialogueTable`, which resolves the names and refuses every verb. */
+  readonly dialogueFor?: (manifest: ModuleManifest) => DialogueTable
   /** **THE HOST'S STORAGE TABLE FACTORY** (`C-18`, `D-403`): the host places the roots and builds the table, so the
    *  activation graph imports no filesystem. **OPTIONAL**, so a node fixture stays lawful — absent, the activation hands the
    *  pure `unavailableStorageTable`, which resolves the declared names and refuses every verb (`D-129`). */
