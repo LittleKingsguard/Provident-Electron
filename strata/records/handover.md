@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 138): under its 60-line ceiling; **`C-23`'s dialogue door landed (`D-418`) — a module asks the operator for a file and reads only the pick; the focus route (`D-417`) is the last open unit**
+# handover — 2026-12-03 (rev 139): under its 60-line ceiling; **`C-24` was attempted (`D-419`): the act and `AL-19` were green, the census cascade measured at 17 rows in 13 files, and the tree reverted — the act lands WITH its sweep**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the five rulings are recorded (`D-412`–`D-417`), **D-10a is enforced**, **D-80 keeps the fail-safe**, **D-20 is a build product**, and **`D-413`'s dialogue door has LANDED** (`D-418`, `C-23`); the last open unit is **`D-417` (an MCP focus route: one act, a `cssId` payload, the renderer's `focus()`, and the census rows in the same edit)** with `AL-19` then claimable — after which only `AN-52` (upstream-owned) stands.
+**Next, in order:** **`D-417`'s focus act, with its sweep, in ONE commit** — author `provident.focus_node`/`focusNode` exactly as `D-419` measured (tool, group, registration, route, `AL-19`) and re-grain the 17 rows in 13 files in the same pass: secure-exclusion's S1, theme-control's I-1/R-3, gesture-session's F-9(b)/R-6, gutter/zones/slot-host/layout-projection's no-new-surface rows, central-data's registration, the two isolation batteries and settings-carrier-retirement's census. Everything else the register and the residues named is closed; **`AN-52` is upstream-owned** and no upstream ask is outstanding.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-418","why":"rev 138: the dialogue door landed; the focus route is the last unit"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-419","why":"rev 139: the attempt and the measured cascade; the act lands with its sweep"}]}
 ```

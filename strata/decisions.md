@@ -7886,6 +7886,18 @@ declared orientation) plus a class decision, and a local patch would be a second
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,335 passed / 2 skipped of 3,337 over 212 files** (five new `it()`s: `DL-1`–`DL-5`; one new file); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (96 inputs); source **96**. **Next: `D-417` (the focus route), then `AL-19`'s claimed row.**
 
+## D-419 — `C-24` WAS ATTEMPTED, THE CASCADE MEASURED, AND THE TREE REVERTED: THE ACT LANDS WITH ITS SWEEP
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** `D-417`'s ruling (*"Add a route"*), attempted and measured in this pass.
+
+**THE ATTEMPT.** `provident.focus_node` was authored whole — the tool in `ALL_TOOLS` and the `dispatch` group, its registration, the `focusNode` `RpcMethod` and the renderer's route (`{cssId}` → `{status, cssId, active}`), and `AL-19` claimed on a live boot (the authored `inc` control answered `{status:'focused', cssId:'inc', active:true}`, an unknown id `absent`). **THE ACT AND ITS ROW WERE GREEN.**
+
+**THE CASCADE, MEASURED IN ONE FULL RUN: 17 ROWS IN 13 FILES RED.** Every one is a pinned census or a source-scan admission that the new name/method legitimately moves: `secure-exclusion`'s S1 (`ALL_TOOLS 28 · RpcMethod 27`), `theme-control`'s I-1/R-3 (the tool census by name-set), `gesture-session`'s F-9(b)/R-6 (the six registration sites and the export census), `gutter`/`zones`/`slot-host`/`layout-projection` (the no-new-surface rows), `central-data`'s `registration` (the group membership), the two `isolation`/`retirement`/`scenarios` batteries (ISO-3/ISO-7's "every `RpcMethod` member is answered"), and `settings-carrier-retirement`'s census. **THE COST IS THE REGISTER, NOT THE ACT**: a tool/method addition is a census move across every battery that pins the set (`D-11`'s rule), and this pass had not swept them.
+
+**THE REVERT, AND WHY IT IS THE CORPUS'S FLOOR AND NOT A FAILURE.** The tree is green at every reported commit; a red commit is not a measurement, it is a broken floor. `b52d3a9` is reverted (`24d56fb`), the 13-file cohort re-read green (512 tests), and **the attempt's shape is the map** for the next pass: author the act exactly as this pass did, then sweep the 17 rows in the same commit — each pinned set gains `provident.focus_node`/`focusNode`, each source-scan admission names the registration site, and `AL-19` is claimed as it was. **`D-417`'s ruling stands; only its unit is un-landed.**
+
+**THE READINGS AT THIS COMMIT:** the reverted tree reads as `ea64742`'s: `npm test` **3,335 passed / 2 skipped of 3,337 over 212 files**; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (96 inputs). **Next: `D-417`'s unit with its sweep, in one commit.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-418","why":"the readings line is corrected to the run's own figures (3,335 passed of 3,337)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-419","why":"D-419 records the attempt, the measured cascade and the revert, and keeps D-417s ruling"}]}
 ```
