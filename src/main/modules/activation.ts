@@ -43,7 +43,7 @@ export interface ActiveRecord {
   /** **THE ACTIVATION'S STORAGE TABLE** (`C-18`, `D-403`): the declared roots the host placed, closed by `withdraw` — the
    *  files persist, the ACCESS does not (`S-23`'s rule at this door). */
   readonly storage: StorageTable
-  /** **THE ACTIVATION'S DIALOGUE TABLE** (`C-23`, `D-413`): the declared pickers the host can show, closed by `withdraw` —
+  /** **THE ACTIVATION'S DIALOGUE TABLE** (`C-23`, `D-413`): the declared dialogs the host can show, closed by `withdraw` —
    *  the grants die with the activation and no capability survives it. */
   readonly dialogues: DialogueTable
 }
@@ -71,7 +71,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
   // module's own body. **THE HOST BUILDS IT** (`storageFor`) — this graph reaches the renderer's bundle, so it imports no
   // filesystem — and its ABSENT arm resolves the names and refuses every verb `storage-unavailable`.
   const storage = host.storageFor?.(manifest) ?? unavailableStorageTable(manifest.capabilities)
-  // **AND THE DIALOGUE TABLE, BUILT BESIDE IT** (`C-23`, `D-413`): the HOST shows the picker and holds the grant, so this
+  // **AND THE DIALOGUE TABLE, BUILT BESIDE IT** (`C-23`, `D-413`): the HOST shows the dialog and holds the grant, so this
   // graph imports no Electron and no fs; absent answers the pure arm, which resolves the names and refuses every verb.
   const dialogues = host.dialogueFor?.(manifest) ?? unavailableDialogueTable(manifest.capabilities)
 

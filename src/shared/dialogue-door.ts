@@ -1,5 +1,5 @@
 // src/shared/dialogue-door.ts — **THE DECLARED DIALOGUE DOOR** (`C-23`, `D-413`): a module names the file/directory I/O it may
-// ask the operator for, and the host opens the picker, holds the grant and reads what the operator chose.
+// ask the operator for, and the host opens the dialog, holds the grant and reads what the operator chose.
 //
 // **THE MODULE NEVER RENDERS A PICKER AND NEVER NAMES A PATH**: it names a DECLARED dialogue; the host shows the operator's own
 // dialog and answers the chosen paths. **THE CONSENT IS THE GRANT**: a `file` handle may `read(path)` only a path its most
@@ -36,7 +36,7 @@ export function unavailableDialogueTable(capabilities: ModuleCapabilities | unde
     status: 'refused',
     reason: names.includes(name) ? 'dialogue-unavailable' : 'dialogue-unknown',
     subject: names.includes(name) ? verb : name,
-    message: names.includes(name) ? 'the host carries no dialogue picker' : `the manifest declares no dialogue '${name}'`,
+    message: names.includes(name) ? 'the host carries no dialogue surface' : `the manifest declares no dialogue '${name}'`,
   })
   const handle = (name: string) => ({
     open: async (): Promise<Refusal> => refuse(name, 'open'),

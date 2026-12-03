@@ -253,7 +253,7 @@ export interface DialogueOpenAnswer {
 }
 export type DialogueReadAnswer = { readonly status: 'answered'; readonly text: string } | Refusal
 
-/** **THE DOOR'S HANDLE FOR ONE DECLARED DIALOGUE** (`C-23`): `open` shows the host's picker; `read` reads a path the MOST
+/** **THE DOOR'S HANDLE FOR ONE DECLARED DIALOGUE** (`C-23`): `open` shows the host's dialog; `read` reads a path the MOST
  *  RECENT `open()` returned and nothing else — the operator's pick is the grant, and it dies with the activation. */
 export interface DialogueHandle {
   open(): Promise<DialogueOpenAnswer | Refusal>
@@ -281,7 +281,7 @@ export interface MainHalfCtx {
   /** **THE STORAGE DOOR** (`C-18`, `D-403`): `storage(name)` answers a handle for a DECLARED storage root, and a name the
    *  manifest did not declare answers `storage-unknown` AT THE CALL — the module never composes a path outside its root. */
   storage(name: string): StorageHandle
-  /** **THE DIALOGUE DOOR** (`C-23`, `D-413`): `dialogue(name)` answers a handle for a DECLARED picker; `open` shows the
+  /** **THE DIALOGUE DOOR** (`C-23`, `D-413`): `dialogue(name)` answers a handle for a DECLARED dialog; `open` shows the
    *  host's own dialog and `read` reads only a path that pick returned — the operator's consent is the grant. */
   dialogue(name: string): DialogueHandle
   /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
@@ -395,7 +395,7 @@ export interface ModuleHost {
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
   readonly events?: ModuleEventHost
-  /** **THE HOST'S DIALOGUE TABLE FACTORY** (`C-23`, `D-413`): the host shows the picker and holds the grant; absent, the
+  /** **THE HOST'S DIALOGUE TABLE FACTORY** (`C-23`, `D-413`): the host shows the dialog and holds the grant; absent, the
    *  activation hands the pure `unavailableDialogueTable`, which resolves the names and refuses every verb. */
   readonly dialogueFor?: (manifest: ModuleManifest) => DialogueTable
   /** **THE HOST'S STORAGE TABLE FACTORY** (`C-18`, `D-403`): the host places the roots and builds the table, so the

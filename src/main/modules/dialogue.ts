@@ -1,4 +1,4 @@
-// src/main/modules/dialogue.ts — **THE DECLARED DIALOGUE DOOR** (`C-23`, `D-413`): the host's picker behind a module's declared
+// src/main/modules/dialogue.ts — **THE DECLARED DIALOGUE DOOR** (`C-23`, `D-413`): the host's dialog behind a module's declared
 // dialogue, and the grant the operator's pick creates.
 //
 // **THE GRANT IS THE PICK**: a handle may read only a path its most recent `open()` returned, so the module's reach is exactly
@@ -53,7 +53,7 @@ export function dialogueTable(capabilities: ModuleCapabilities | undefined, host
           grants.set(name, new Set(paths))
           return { status: 'answered', paths }
         } catch (error) {
-          return refuse('dialogue-failed', name, `the host could not open the picker (${String((error as { code?: string }).code ?? 'error')})`)
+          return refuse('dialogue-failed', name, `the host could not open the dialog (${String((error as { code?: string }).code ?? 'error')})`)
         }
       },
       async read(path: string): Promise<DialogueReadAnswer> {

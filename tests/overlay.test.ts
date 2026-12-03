@@ -1216,17 +1216,43 @@ describe('§3.5 X-1 / X-2 / X-3 / X-4 / X-5 / X-6 + §3.4 R-13 / R-3(config) / R
     '/src/shared/demo-envelope.ts', // the AUTHORED nodes: the scrim, the dialog card, the opener, the close control
     '/src/renderer/renderer.ts', // the CONSUMER: `overlayWiringRole` + `startOverlayApplication`
   ]
+  // ⟶ **X-5 RE-GRAINED AT `D-418` — THE `dialog` TOKEN ADMITS THE DIALOGUE DOOR'S PATHS, AND ONLY THE `dialog` TOKEN.** `D-413`'s
+  // ruling makes the app AUTHOR a host-owned picker: the module names a dialogue and `main.ts` is the only Electron site (the
+  // NATIVE dialog, no DOM). The overlay vocabulary (`overlayFrame`, `modal`, `popover`, `portal`) stays banned everywhere but
+  // the two overlay paths, and the `inert` half is unmoved; only `dialog` is admitted on these files, each measured.
+  const ADMITTED_DIALOGUE_PATHS: readonly string[] = [
+    '/src/main/main.ts',
+    '/src/main/modules/activation.ts',
+    '/src/main/modules/admission.ts',
+    '/src/main/modules/dialogue.ts',
+    '/src/shared/dialogue-door.ts',
+    '/src/shared/module-contract.ts',
+    '/src/shared/types.ts',
+  ]
   it('X-5 (§3.5) — `src/**` carries the overlay surface in EXACTLY the two paths `D-113` names, and NO DOM inert attribute anywhere', () => {
     const surfaceTokens = [t0('overlayFrame'), t0('dialog'), t0('modal'), t0('popover'), t0('portal')]
     const hits: string[] = []
     const inertFiles: string[] = []
     const carriers = new Set<string>()
+    const dialogueCarriers = new Set<string>()
+    const dialogueCarrierPaths = new Set<string>()
     const attributeWrites: string[] = []
     for (const p of srcTsFiles()) {
       const src = readFileSync(p, 'utf8')
       const rel = p.replace(ROOT, '.')
       const admitted = ADMITTED_OVERLAY_SURFACE.some((suffix) => p.endsWith(suffix))
-      for (const v of surfaceTokens) if (scanForToken(src, v, false)) (admitted ? carriers.add(rel) : hits.push(`${rel}: ${v}`))
+      const admittedDialogue = ADMITTED_DIALOGUE_PATHS.some((suffix) => p.endsWith(suffix))
+      for (const v of surfaceTokens) {
+        if (!scanForToken(src, v, false)) continue
+        // **THE `dialog` TOKEN IS THE DOOR'S, EVERY OTHER TOKEN THE OVERLAY'S** (`D-418`): a dialogue path is admitted for
+        // `dialog` alone, so a `modal`/`popover`/`portal`/`overlayFrame` spelling there still reds.
+        if (admitted) carriers.add(rel)
+        else if (v === t0('dialog') && admittedDialogue) {
+          dialogueCarriers.add(rel)
+          dialogueCarrierPaths.add(p)
+        }
+        else hits.push(`${rel}: ${v}`)
+      }
       if (scanForToken(src, t0('inert'), false)) (admitted ? carriers.add(rel) : inertFiles.push(rel))
       for (const m of src.matchAll(new RegExp(`${t0('setAttribute')}|${t0('removeAttribute')}`, 'g'))) { // CORPUS-EXEMPT
         const around = src.slice(Math.max(0, (m.index ?? 0) - 40), (m.index ?? 0) + 80)
@@ -1242,6 +1268,10 @@ describe('§3.5 X-1 / X-2 / X-3 / X-4 / X-5 / X-6 + §3.4 R-13 / R-3(config) / R
     // X-5 carries that measurement from the gate-1 record without re-pinning it): the word appears in several modules as
     // DEGRADATION PROSE ("the inert module", "an inert controller"), which is not a surface.
     void inertFiles
+    expect(
+      dialogueCarrierPaths.size > 0 && [...dialogueCarrierPaths].every((file) => ADMITTED_DIALOGUE_PATHS.some((suffix) => file.endsWith(suffix))),
+      'X-5 POSITIVITY — the `dialog` admission is BOUNDED and MEASURED: every dialogue carrier is one of the admitted paths, and at least one carries the token',
+    ).toBe(true)
     expect(
       [...carriers].sort(),
       'X-5 POSITIVITY — the admission is BOUNDED and MEASURED: exactly the two named paths carry the surface, so an admission that admitted nothing (or a third carrier) reddens here rather than passing quietly',

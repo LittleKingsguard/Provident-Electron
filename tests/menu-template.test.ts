@@ -877,7 +877,23 @@ describe('§3.5 X-1/X-2/X-4/X-5 — existence rows and the red premise', () => {
   // ARIA role word `dialog` — the ONE token this row bans that a modal legitimately needs. So the `dialog` SPEC admits that ONE
   // PATH BY NAME; the other five specs (`Menu`, `MenuItem`, `setApplicationMenu`, `picker`, `'darwin'`) still sweep the same
   // file in FULL, the whole rest of `src/**` is unchanged, and the controls below prove both halves.
-  const DIALOG_ADMITTED_PATH = 'src/shared/demo-envelope.ts'
+  // ⟶ **X-5 RE-GRAINED AT `D-418` — THE `dialog` SPEC ADMITS THE DIALOGUE DOOR'S PATHS, AND THE OTHER FIVE STILL SWEEP THEM.**
+  // `D-413`'s ruling makes the app AUTHOR a host-owned picker: a module names a dialogue, `main.ts` is the only Electron site
+  // (the native dialog, no DOM), and the table, its types and its admission carry the door's own vocabulary. **THE ROW'S
+  // SUBJECT IS A HAND-AUTHORED SURFACE**, and a native picker named through a declaration is not one — so the `dialog` SPEC
+  // admits these paths BY NAME; `Menu`, `MenuItem`, `setApplicationMenu`, `picker` and `'darwin'` still sweep every one of
+  // them in FULL, and the admission is MEASURED (it reports which admitted files carry the token).
+  const DIALOG_ADMITTED_PATHS: readonly string[] = [
+    'src/shared/demo-envelope.ts', // the authored overlay's ARIA role (`D-113`)
+    'src/main/main.ts', // the ONE Electron picker site (`C-23`, `D-418`)
+    'src/main/modules/activation.ts',
+    'src/main/modules/admission.ts',
+    'src/main/modules/dialogue.ts',
+    'src/shared/dialogue-door.ts',
+    'src/shared/module-contract.ts',
+    'src/shared/types.ts',
+  ]
+  const dialogAdmittedPath = (file: string): boolean => DIALOG_ADMITTED_PATHS.some((suffix) => file.endsWith(suffix))
   // ⟶ **X-5 RE-GRAINED AGAIN 2026-11-09 (`D-195`) — A SECOND NAMED EXEMPTION, AND IT IS THE NULL FORM.** `D-181` removes the
   // native menubar because a pane now CONTAINS the menus, so the design's one act is `Menu.setApplicationMenu(null)` in
   // `src/main/main.ts` — which reds this row on TWO specs at once, `Menu` and `setApplicationMenu`. **THE ROW'S SUBJECT IS A
@@ -971,7 +987,7 @@ describe('§3.5 X-1/X-2/X-4/X-5 — existence rows and the red premise', () => {
       }
       for (const spec of banned) {
         if (!spec.re.test(sweptView)) continue
-        if (spec.id === 'a dialog token' && file.endsWith(DIALOG_ADMITTED_PATH)) {
+        if (spec.id === 'a dialog token' && dialogAdmittedPath(file)) {
           dialogAdmitted.push(`${file} — ${spec.id}`)
           continue
         }
@@ -991,15 +1007,20 @@ describe('§3.5 X-1/X-2/X-4/X-5 — existence rows and the red premise', () => {
     // THE EXEMPTION IS ONE SPEC × ONE PATH, AND IT IS MEASURED RATHER THAN ASSUMED: the admitted path really does carry the
     // token (so an exemption that exempted nothing is caught), and it carries NO OTHER banned spelling (so the admission
     // cannot become a licence for the file).
-    const admittedFile = swept.find((f) => f.endsWith(DIALOG_ADMITTED_PATH)) ?? ''
+    const admittedFiles = swept.filter((f) => dialogAdmittedPath(f))
+    // **THE ADMISSION IS BOUNDED AND MEASURED** (`D-113`'s shape, kept): every entry names an admitted file, and at least one
+    // admitted file really carries the token — an exemption that exempted nothing is caught here.
+    expect(dialogAdmitted.length, 'X-5 (`D-113`/`D-418`) — the `dialog` exemption is a MEASURED member: the admitted files carry the token, and an empty reading reds').toBeGreaterThan(0)
     expect(
-      dialogAdmitted,
-      'X-5 (`D-113`) — the ONE exemption this re-grain makes is a MEASURED member: the authored overlay node tree carries the `dialog` token because it authors the modal ARIA role, and no other file does',
-    ).toEqual(admittedFile === '' ? [] : [`${admittedFile} — a dialog token`])
-    expect(
-      offenders.filter((entry) => entry.startsWith(admittedFile) && admittedFile !== ''),
-      'X-5 (`D-113`) — the admission is the `dialog` SPEC ONLY: the same file is still swept by the other five specs, so a `Menu`/`picker`/`darwin` spelling placed there still FAILS',
+      dialogAdmitted.filter((entry) => !admittedFiles.some((file) => entry.startsWith(file))),
+      'X-5 (`D-113`/`D-418`) — every admitted `dialog` reading names one of the admitted paths, and nothing outside them',
     ).toEqual([])
+    for (const admittedFile of admittedFiles) {
+      expect(
+        offenders.filter((entry) => entry.startsWith(admittedFile)),
+        'X-5 (`D-113`/`D-418`) — the admission is the `dialog` SPEC ONLY: every admitted file is still swept by the other five specs, so a `Menu`/`picker`/`darwin` spelling placed there still FAILS',
+      ).toEqual([])
+    }
     // ⟶ **THE SECOND ADMISSION, MEASURED THE SAME WAY (`D-195`): ONE SPEC PAIR × ONE PATH × ONE FORM, AND THE OTHER FOUR
     // SPECS SWEEP THAT FILE IN FULL.** `${MENU_REMOVAL_ADMITTED_PATH}` is NOT a licence: a non-null call, a second call, a
     // `MenuItem`, a `picker` spelling or the `'darwin'` literal placed there still reds, and the count below tracks the

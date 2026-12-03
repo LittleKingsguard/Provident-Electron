@@ -346,7 +346,7 @@ export interface ModuleSettingsDeclaration {
   readonly label: string
 }
 
-/** **THE DIALOGUE DECLARATION** (`C-23`, `D-413`): one host-owned file/directory picker per entry, NAMED by the module and
+/** **THE DIALOGUE DECLARATION** (`C-23`, `D-413`): one host-owned file/directory dialog per entry, NAMED by the module and
  *  shown by the host. **THE MODULE NAMES A DIALOGUE AND NEVER A PATH**: the operator picks, the host answers the chosen paths,
  *  and a `file` handle reads only what that pick returned — so *File → Import…* is expressible without a path position. */
 export interface ModuleDialogueDeclaration {
@@ -381,8 +381,8 @@ export interface ModuleCapabilities {
   /** **The durable storage roots this module declares** (`C-18`, `D-403`): one entry per named root the host places under
    *  its own modules directory. The declaration is the allow-list; a name it does not carry answers `storage-unknown`. */
   storage?: readonly ModuleStorageDeclaration[]
-  /** **The host-owned pickers this module declares** (`C-23`, `D-413`): one entry per dialogue, each a file or a directory
-   *  picker the HOST shows. The declaration is the allow-list; the operator's pick is the grant. */
+  /** **The host-owned dialogs this module declares** (`C-23`, `D-413`): one entry per dialogue, each a file or a directory
+   *  dialog the HOST shows. The declaration is the allow-list; the operator's pick is the grant. */
   dialogues?: readonly ModuleDialogueDeclaration[]
   /** **The settings sections this module declares** (`C-21`, `D-408`): one entry per section the host frames in the settings
    *  pane, each with one pinned region the module fills with its own authored nodes. The declaration is the allow-list. */

@@ -118,7 +118,7 @@ export function admitServices(module: LoadedModule): Admission {
 
 /** **`C-23`'s ADMISSION RULES** (`D-413`): every declared dialogue names itself in the module's own namespace, states one of
  *  the two kinds, and is not declared twice. **THE MODULE NAMES A DIALOGUE AND NEVER A PATH**, so there is no path, no glob
- *  and no default directory to judge — the picker's shape is the host's. Each answer is a VALUE naming its subject. */
+ *  and no default directory to judge — the dialog's shape is the host's. Each answer is a VALUE naming its subject. */
 export function admitDialogues(module: LoadedModule): Admission {
   const seen = new Set<string>()
   for (const dialogue of module.manifest.capabilities?.dialogues ?? []) {
