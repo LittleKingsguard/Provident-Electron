@@ -266,6 +266,49 @@ describe('secure-panels · the arrangement and the route a click reaches', () =>
 
 
 
+  // ── M-10(iv) — THE SECOND INSTANT (`D-402`) ────────────────────────────────────────────────────────────────────────
+  // `ASM-SP-1` said the roster was built ONCE at construction, and a module installed after the boot proved that "once" was
+  // a boot assumption: its group's toggle did not exist until a restart (the downstream's D-11). The instant is the pane's
+  // own now — the same walk, the same guard, and a set that did not move costs NO rebuild.
+  it('M-10(iv) · THE ROSTER’S SECOND INSTANT — a group declared after construction is authored by id, a relabel repaints it, and a removal takes it back; an unchanged set costs no rebuild', () => {
+    installShim()
+    const boot = paneRegistry()
+    const panels = new SecurePanels(mountEl() as never, { registry: boot })
+    const atBoot = authoredToggleIds(panels)
+    expect(atBoot.includes('alpha'), 'the CONTROL: the late group is not a row the boot composed, so the arm below is not vacuous').toBe(false)
+    const carrier = { name: 'alpha-module', capabilities: { groups: [{ id: 'alpha', label: 'alpha (late module)' }] } }
+    const late = paneRegistry([{ module: 'alpha-module', domain: 'group', ids: ['alpha'] }])
+    const supervisorOf = (pane: SecurePanels): unknown => (pane as unknown as { supervisor: unknown }).supervisor
+    const bootSupervisor = supervisorOf(panels)
+    const added = panels.recomposeRoster(late, [carrier])
+    expect(added.added, 'the recomposition NAMES the row it added, by id').toEqual(['alpha'])
+    expect(added.removed, 'and names nothing removed: the six the boot composed are unmoved').toEqual([])
+    expect(authoredToggleIds(panels), 'and the AUTHORED graph carries it — read through the supervisor, as M-10(i) reads the rest').toContain('alpha')
+    expect(authoredToggleIds(panels).filter((id) => atBoot.includes(id)), 'the boot\'s rows survive the rebuild by id, in order').toEqual(atBoot)
+    const label = authoredNodesOf(panels).find((node) => node.props?.id === 'toggle:alpha')?.content
+    expect(label, 'labelled by the module that declared it (`C-9`), never by the pane').toBe('alpha (late module)')
+    expect(supervisorOf(panels), 'a moved set DOES rebuild the document — the supervisor is replaced, and its journal with it').not.toBe(bootSupervisor)
+    // **THE GUARD IS THE READING**: the SAME pair again changes nothing, and the supervisor is the witness — a rebuild would
+    // replace it. This is what makes the call safe on every frame, a re-sent census and a module with no groups.
+    const steady = supervisorOf(panels)
+    const again = panels.recomposeRoster(late, [carrier])
+    expect(again, 'an unchanged set reports no change').toEqual({ added: [], removed: [], refused: [] })
+    expect(supervisorOf(panels), 'and costs NO rebuild: the supervisor is the same object').toBe(steady)
+    // **A LABEL IS THE ROW'S MEANING, SO A RELABEL IS AN ADDITION** (`D-402`): a carrier's new text repaints the row, and a
+    // stale paint would be a second authority beside the declaration.
+    const relabelled = panels.recomposeRoster(late, [{ name: 'alpha-module', capabilities: { groups: [{ id: 'alpha', label: 'alpha (renamed)' }] } }])
+    expect(relabelled.added, 'a relabelled row is named as changed').toEqual(['alpha'])
+    expect(authoredNodesOf(panels).find((node) => node.props?.id === 'toggle:alpha')?.content, 'and the authored row carries the new text').toBe('alpha (renamed)')
+    // **AND THE INVERSE**: a census that stops declaring the group takes its row with it.
+    const removed = panels.recomposeRoster(boot, [])
+    expect(removed.removed, 'the removal names the id it took back').toEqual(['alpha'])
+    expect(authoredToggleIds(panels), 'and no authored row outlives its declaration').toEqual(atBoot)
+    // **A REFUSAL IS NAMED AND NEVER PAINTED** (`D-105`): an unlabelled group has no row, and its id comes back as refused.
+    const refused = panels.recomposeRoster(paneRegistry([{ module: 'alpha-module', domain: 'group', ids: ['beta'] }]), [{ name: 'alpha-module', capabilities: { groups: [{ id: 'beta', label: '' }] } }])
+    expect(refused.refused, 'an unlabelled declaration is refused by id').toEqual(['beta'])
+    expect(authoredToggleIds(panels).includes('beta'), 'and authors no row for it').toBe(false)
+  })
+
   it('a click composes ONE patch naming ONE name in ONE direction, taken off the row’s own props — and a click with no bridge composes nothing at all (behaviour.md §3 steps 1-2)', async () => {
     // THE CONTROL comes first: a LANDED row, so a red below cannot be this instrument's failure.
     const off = await clickRow('code', { token: null, enabled: ['read', 'dispatch'] })

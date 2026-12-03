@@ -530,11 +530,13 @@ const PREVIEW_MAX = 120
  *  not include this graph. */
 export class SecurePanels {
   private scope: GraphScope
-  private supervisor: Supervisor
+  /** Assigned by `standDocument`, which every instant (constructor, fill, roster) calls before rendering — never by a
+   *  second copy of the composition. */
+  private supervisor!: Supervisor
   private adapter: DomAdapter
   private readonly mount: HTMLElement
-  private root: unknown
-  private nodes: unknown[]
+  private root!: unknown
+  private nodes!: unknown[]
   private prevMap: Map<string, unknown> | null = null
   // PAR-13 — the pane's own snapshot holder follows the WIDENED declared return of the
   // manual-UI read (the `SecuritySettings & { exclusion }` superset, `§2.4` item 8's additive
@@ -601,7 +603,9 @@ export class SecurePanels {
    *  a row the envelope never authored refreshes nothing. **EMPTY IS A STATE AND NOT A DEFAULT**: an absent registry authors
    *  no toggle row at all, exactly as `cfg.enabled === null` paints none (`D-129`) — the pane says NOTHING about a group set
    *  it has not been handed (`ASM-1`'s posture). */
-  private readonly roster: readonly GroupRow[]
+  /** **THE ROSTER'S SECOND INSTANT OWNS THIS FIELD** (`D-402`): a module installed after the boot declares groups the
+   *  constructor never saw, so the set is RE-READ by `recomposeRoster` rather than frozen at construction. */
+  private roster: readonly GroupRow[]
 
   /** **THE CONTRIBUTION SET THIS PANE HAS MERGED** (`S-21` §3): the boot set plus every post-boot fill, so a second fill
    *  re-merges the whole set rather than a delta (`D-129`: one authority over the document). */
@@ -638,29 +642,16 @@ export class SecurePanels {
       console.warn(`[provident-renderer] group roster: '${refusal.subject}' refused — ${refusal.reason}`)
     }
     this.scope = createIsolatedScope()
-    const hub = createLinkHub()
     // **THE PLACEHOLDER FILL, BEFORE THE TRANSLATION** (`S-21` §2, `ASM-PC-1`): a contribution lands under a PINNED id and
     // nowhere else; one that names another parent — a pane id, an id no authored node carries — adds nothing and is NAMED
     // (`D-105`). **A FILL ADDS CHILDREN AND REDEFINES NOTHING** (`ASM-PC-3`): the id's own `content`/`props`/`css` stay the
     // pane's paint's, and the walker appends only under `children`.
     this.contributions = opts?.contributions ?? []
-    const envelope = paneEnvelope(this.roster)
-    const merged = mergeIntoEnvelope(envelope, this.contributions)
+    const merged = this.standDocument()
     for (const parent of merged.skipped) {
       console.warn(`[provident-renderer] placeholder: '${parent}' is not a pinned placeholder, or names no authored node — the fill was skipped`)
     }
-    const t = translateLegacy(envelope, { hub, graphScope: this.scope })
-    // RH-3 half (a) (G3 §2.5 items 1/2 — the pane-cap IDENTITY): the pane
-    // Supervisor is built WITH `maxJournalLength` — the tier-4 operator's
-    // setting, read ONCE at boot and passed in from the SAME snapshot the app
-    // Runtime consumed (never re-read after boot; `undefined` = never condense).
-    // There is NO independent pane-cap constant — a second knob would be a
-    // second journal authority with no owner.
-    this.supervisor = new Supervisor({ events: new EventBridge(), graphScope: this.scope, maxJournalLength: opts?.maxJournalLength })
-    for (const n of t.nodes as unknown[]) this.supervisor.registerNode(n as never)
     this.adapter = new DomAdapter(mount, { onEvent: this.handleDomEvent })
-    this.root = t.root
-    this.nodes = t.nodes as unknown[]
   }
 
   /** THE DECLARED TEST SEAM (G3 §2.5 item 4 — the plan's `D-8` carry: "the seam
@@ -691,6 +682,58 @@ export class SecurePanels {
     })
   }
 
+  /** **ONE COMPOSITION OF THE PANE'S DOCUMENT, FOR THREE INSTANTS** — the constructor's boot set, `fillPlaceholders`' second
+   *  instant and `recomposeRoster`'s (`D-402`). Before this it stood twice (constructor and fill), and the roster's instant
+   *  would have been a third copy of the same eight lines; one composition is what makes "the same walk at every instant"
+   *  a property rather than a promise (`D-129`: one authority over the document). **THE SUPERVISOR IS REPLACED**, so the
+   *  journal resets — the cost `fillPlaceholders` has always stated and this one inherits. */
+  private standDocument(): { readonly seated: readonly string[]; readonly skipped: readonly string[] } {
+    const envelope = paneEnvelope(this.roster)
+    const merged = mergeIntoEnvelope(envelope, this.contributions)
+    const hub = createLinkHub()
+    const t = translateLegacy(envelope, { hub, graphScope: this.scope })
+    // RH-3 half (a) (G3 §2.5 items 1/2 — the pane-cap IDENTITY): the pane
+    // Supervisor is built WITH `maxJournalLength` — the tier-4 operator's
+    // setting, read ONCE at boot and passed in from the SAME snapshot the app
+    // Runtime consumed (never re-read after boot; `undefined` = never condense).
+    // There is NO independent pane-cap constant — a second knob would be a
+    // second journal authority with no owner.
+    this.supervisor = new Supervisor({ events: new EventBridge(), graphScope: this.scope, maxJournalLength: this.maxJournalLength })
+    for (const n of t.nodes as unknown[]) this.supervisor.registerNode(n as never)
+    this.root = t.root
+    this.nodes = t.nodes as unknown[]
+    return merged
+  }
+
+  /** **THE ROSTER'S SECOND INSTANT** (`D-402`; the downstream's D-11's second half): a module installed AFTER this pane was
+   *  constructed declares groups the constructor never read, so the set is RE-READ from the registry the caller just
+   *  composed and the envelope is rebuilt over the WHOLE accumulated contribution set. **THE GUARD IS THE READING, NOT A
+   *  COUNT**: the rebuilt rows are compared by `id|label` against the held ones and a set that did not move costs NO
+   *  rebuild — so a re-sent census, a module with no groups, or a frame that changed nothing leaves the journal (and the
+   *  pane's painted state) exactly where they stood. **A LABEL MOVE IS AN ADDITION** (the row is repainted, `added` names
+   *  it), because a carrier's label is the row's meaning and a stale paint would be the second authority `D-129` refuses.
+   *  **A REFUSAL IS NAMED AND NEVER PAINTED**, exactly as in the constructor (`D-105`). */
+  recomposeRoster(
+    registry: DeclarationRegistry,
+    carriers: readonly DeclarationCarrier[],
+  ): { readonly added: readonly string[]; readonly removed: readonly string[]; readonly refused: readonly string[] } {
+    const next = groupRoster(registry, carriers)
+    for (const refusal of next.refused) {
+      console.warn(`[provident-renderer] group roster: '${refusal.subject}' refused — ${refusal.reason}`)
+    }
+    const before = new Map(this.roster.map((row) => [row.id, row.label]))
+    const after = new Map(next.rows.map((row) => [row.id, row.label]))
+    const added = next.rows.filter((row) => before.get(row.id) !== row.label).map((row) => row.id)
+    const removed = this.roster.filter((row) => !after.has(row.id)).map((row) => row.id)
+    const refused = next.refused.map((refusal) => refusal.subject)
+    if (added.length === 0 && removed.length === 0) return { added, removed, refused }
+    this.roster = next.rows
+    this.standDocument()
+    this.render()
+    this.refresh()
+    return { added, removed, refused }
+  }
+
   /** **THE OVERLAY'S SECOND INSTANT** (`S-21` §3's owed half, `CH-48`): a module frame's contributions arrive AFTER this pane
    *  is constructed, so the fill re-composes the isolated graph's document with the WHOLE set — the boot's plus this call's —
    *  and re-builds the graph over it. **THE COST IS STATED AND MEASURED**: the pane's Supervisor is replaced, so its JOURNAL
@@ -699,16 +742,8 @@ export class SecurePanels {
    *  merged by the same walk the constructor uses, so a contribution is seated by one rule at both instants. */
   fillPlaceholders(contributions: readonly GraphContribution[]): { readonly seated: readonly string[]; readonly skipped: readonly string[] } {
     if (contributions.length === 0) return { seated: [], skipped: [] }
-    const next = [...this.contributions, ...contributions]
-    const envelope = paneEnvelope(this.roster)
-    const merged = mergeIntoEnvelope(envelope, next)
-    const hub = createLinkHub()
-    const t = translateLegacy(envelope, { hub, graphScope: this.scope })
-    this.contributions = next
-    this.supervisor = new Supervisor({ events: new EventBridge(), graphScope: this.scope, maxJournalLength: this.maxJournalLength })
-    for (const n of t.nodes as unknown[]) this.supervisor.registerNode(n as never)
-    this.root = t.root
-    this.nodes = t.nodes as unknown[]
+    this.contributions = [...this.contributions, ...contributions]
+    const merged = this.standDocument()
     this.render()
     this.refresh()
     return merged

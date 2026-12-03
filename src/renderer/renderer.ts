@@ -20,11 +20,11 @@ import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
-import { createRegistry, declarationsOf } from '../shared/registry/index.js'
+import { createRegistry, declarationsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
-import type { PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
+import type { ModuleListEntry, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
@@ -2374,10 +2374,18 @@ async function main(): Promise<void> {
   if (moduleReading.status !== 'committed') {
     console.warn(`[provident-renderer] module census: ${moduleReading.status} (${moduleReading.reason}) — the roster is the foundation's`)
   }
-  const rendererComposition = createRegistry(
-    { pane: [], zone: [], group: TOOL_GROUP_IDS, tool: [], placeholder: PLACEHOLDER_IDS },
-    censusRows.flatMap((row) => declarationsOf({ name: row.name, capabilities: row.capabilities ?? {} })),
-  )
+  /** **THE CARRIERS THE CENSUS ROWS ARE, READ ONE WAY AT EVERY INSTANT** (`D-402`): the boot's composition and the roster's
+   *  second instant must hand the registry the SAME pair, or a post-boot group is judged against a set the boot did not use
+   *  (`D-129`'s one authority, at the registry's own seam). */
+  const censusCarriersOf = (rows: readonly ModuleListEntry[]): readonly DeclarationCarrier[] =>
+    rows.map((row) => ({ name: row.name, capabilities: row.capabilities ?? {} }))
+  /** The realm's registry, composed from loaded census rows — the boot's call and every recomposition's. */
+  const composeRendererRegistry = (rows: readonly ModuleListEntry[]): ReturnType<typeof createRegistry> =>
+    createRegistry(
+      { pane: [], zone: [], group: TOOL_GROUP_IDS, tool: [], placeholder: PLACEHOLDER_IDS },
+      rows.flatMap((row) => declarationsOf({ name: row.name, capabilities: row.capabilities ?? {} })),
+    )
+  const rendererComposition = composeRendererRegistry(censusRows)
   for (const refusal of rendererComposition.refused) {
     console.warn(`[provident-renderer] declaration: '${refusal.subject}' refused — ${refusal.reason}`)
   }
@@ -2591,6 +2599,20 @@ async function main(): Promise<void> {
           rebindBootListeners()
           console.info('[provident-renderer] boot listeners re-bound after a module composition')
         }
+        // **AND THE ROSTER'S SECOND INSTANT** (`D-402`; the downstream's D-11 second half): a module installed AFTER this boot
+        // declares groups the settings pane's constructor never read, so its toggle row did not exist until a restart. The
+        // registry is recomposed from the SAME reading the frame just used and handed to the pane, whose own guard compares
+        // the rows by `id|label` — an unchanged set costs NO rebuild and leaves the pane's journal where it stood.
+        if (panels !== null) {
+          const shape = getModuleClient().shape()
+          if (shape.filled && !shape.corrupt) {
+            const rows = shape.modules.filter((row) => shape.loaded.includes(row.name))
+            const recomposed = panels.recomposeRoster(composeRendererRegistry(rows).registry, censusCarriersOf(rows))
+            if (recomposed.added.length + recomposed.removed.length > 0) {
+              console.info(`[provident-renderer] roster: added ${recomposed.added.join(', ') || '—'}; removed ${recomposed.removed.join(', ') || '—'}`)
+            }
+          }
+        }
         // **AND THE OVERLAY'S SECOND INSTANT** (`S-21` §3, `CH-48`): a frame's contributions under a PINNED placeholder id are
         // handed to the isolated graph, which re-composes its document over the whole set. `PLACEHOLDER_IDS` is the set's own
         // rule, read here and never re-spelt.
@@ -2671,6 +2693,13 @@ async function main(): Promise<void> {
       if (composedPaneCensus().size > composedBefore) {
         realmViewSurface?.standMissingFamilies()
         changed = true
+      }
+      // **AND THE ROSTER'S INVERSE, AT THE SAME INSTANT** (`D-402`): a module the census stops loading takes its group's
+      // toggle row with it — the pane's guard makes an unchanged set cost nothing, so a census that moved nothing else pays
+      // no rebuild here either.
+      if (panels !== null) {
+        const rows = reading.modules.filter((row) => live.has(row.name))
+        panels.recomposeRoster(composeRendererRegistry(rows).registry, censusCarriersOf(rows))
       }
       if (changed) rebindBootListeners()
     }

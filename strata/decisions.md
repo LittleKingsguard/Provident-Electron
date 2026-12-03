@@ -7678,6 +7678,22 @@ here, because the fix is a GRAMMAR decision (a `zoneAxis` member on `ZoneDeclara
 declared orientation) plus a class decision, and a local patch would be a second authority beside the zone declaration
 (`D-129`, `D-174`).
 
+## D-402 — THE ROSTER'S SECOND INSTANT: A GROUP DECLARED AFTER THE BOOT GETS ITS TOGGLE, AND AN UNCHANGED SET COSTS NOTHING
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"proceed on the remaining work"*, on the handover's next-act list (the downstream's D-11, its roster half).
+
+**THE GAP, IN THE DOWNSTREAM'S WORDS.** A module installed after boot declares groups the settings pane's constructor never read, so its toggle row did not exist until a restart — `ASM-SP-1`'s *"built once at construction"* was a boot assumption, not a property (`modularity-downstream-open-review-2026-12-01.md` §2, D-11). **THE PANE ALREADY HAD A SECOND INSTANT FOR CONTRIBUTIONS** (`fillPlaceholders`, `S-21` §3) and none for the roster, which is the one thing that is a projection of a registry whose set can grow.
+
+**THE FIX, AND ITS ONE-WALK RULE.** One private `standDocument()` composes the envelope over `this.roster` and the accumulated contributions, translates it and replaces the supervisor — the constructor, `fillPlaceholders` and the new `recomposeRoster` all call it, so the three instants cannot describe the document differently (`D-129`). `recomposeRoster(registry, carriers)` re-derives the rows with the same `groupRoster`, compares them by `id|label`, **returns `{added, removed, refused}` and does nothing when the set did not move** — the guard is the reading, so the call is safe on every frame and the pane's journal (which any rebuild resets) survives an unchanged census. A relabel is an addition (the row is repainted); a refusal is named and never painted (`D-105`).
+
+**THE CALLER'S TWO SIDES, ONE FUNCTION.** `renderer.ts` composes the realm's registry through one `composeRendererRegistry(rows)` — the boot's call and every recomposition's — and calls the pane on every registered frame (`getModuleClient().shape()`, the loaded rows) and in the census reconcile, where a module the census stops loading takes its group's row with it. **THE BOOT'S READ IS UNCHANGED**: the same `fill()` still composes the first set.
+
+**THE BATTERY — `M-10(iv)`**, in `tests/integration/secure-panels/roster.test.ts`: a pane built with the foundation's set authors no `alpha` row; a recomposition that declares it authors one by id and names it in `added`; the boot's rows survive; the same pair again reports nothing AND leaves the supervisor object identical (the witness that nothing was rebuilt); a relabel repaints; a registry without it takes the row back; an unlabelled declaration is refused by id and paints nothing.
+
+**THE DESIGN PAGES.** `docs/L3/secure-panels/roster-and-placeholders.md` rev 5 states the instant, the guard and the inverse, supersedes `ASM-SP-1`'s "once" clause, and adds the arm. **No L2 rev is owed**: no authored member and no bridge member moved, so the interface page's §4 still states the whole surface.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,298 passed / 2 skipped of 3,300 over 205 files** (one new `it()`: `M-10(iv)`); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: the capability-register proposals (the downstream's D-2 storage, D-3 families), then D-4/D-5.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-401","why":"D-401 records the module-declared zone's unstated axis (AN-53) and defers its fix to the residual pass, with D-399/D-400's landing already committed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-402","why":"the demo bundle is a build product of the renderer change; rebuilt and CURRENT"},{"path":"src/renderer/renderer.ts","d":"D-402","why":"D-402: composeRendererRegistry/censusCarriersOf, the registered frame's recomposition and the census reconcile's inverse"},{"path":"src/renderer/secure-panels.ts","d":"D-402","why":"D-402: standDocument (one composition for three instants) and recomposeRoster (the guard, the relabel arm, the refusal)"},{"path":"strata/decisions.md","d":"D-402","why":"D-402 records the landing and the readings"},{"path":"tests/integration/secure-panels/roster.test.ts","d":"D-402","why":"D-402: M-10(iv) drives add, relabel, remove, refuse and the unchanged-set guard"}]}
 ```
