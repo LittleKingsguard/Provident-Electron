@@ -9,7 +9,7 @@
 // This file is PURE (the table and the fs live in `src/main/modules/dialogue.ts`, imported by `main.ts` alone): the activation
 // graph reaches the renderer's bundle, so a node builtin here would break the browser build (`D-403`/`D-409`'s lesson).
 import type { ModuleCapabilities, ModuleDialogueDeclaration } from './types.js'
-import type { DialogueReadAnswer, DialogueTable, DialogueWriteAnswer, Refusal } from './module-contract.js'
+import type { DialogueListAnswer, DialogueReadAnswer, DialogueTable, DialogueWriteAnswer, Refusal } from './module-contract.js'
 
 /** The declaration's name — the module's own namespace, like every other door's (`C-17`'s rule). */
 export const DIALOGUE_NAME = /^[a-z][a-z0-9-]*$/
@@ -42,6 +42,7 @@ export function unavailableDialogueTable(capabilities: ModuleCapabilities | unde
     open: async (): Promise<Refusal> => refuse(name, 'open'),
     read: async (): Promise<DialogueReadAnswer> => refuse(name, 'read'),
     write: async (): Promise<DialogueWriteAnswer> => refuse(name, 'write'),
+    list: async (): Promise<DialogueListAnswer> => refuse(name, 'list'),
   })
   return { names, handle, close: (): void => undefined }
 }

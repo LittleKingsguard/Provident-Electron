@@ -641,7 +641,9 @@ async function main(): Promise<void> {
           return answer.canceled || answer.filePath === undefined || answer.filePath === '' ? [] : [answer.filePath]
         }
         const answer = await dialog.showOpenDialog({
-          properties: kind === 'directory' ? ['openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'],
+          // **A `directory` PICK IS ONE ROOT** (`D-421`): the dialogue's grant is the picked root and the handle's paths are
+          // relative to it, so the dialog offers one directory; a `file` pick may still choose several.
+          properties: kind === 'directory' ? ['openDirectory'] : ['openFile', 'multiSelections'],
         })
         return answer.canceled ? [] : answer.filePaths
       },

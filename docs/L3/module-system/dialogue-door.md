@@ -1,6 +1,6 @@
 # L3 — `module-system` (dialogues): the pure reader, the node table, and the grant that replaces itself
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE WRITE ARM** (`D-420`): the `save` kind and `write(path, text)`, with the kind gate before the grant and the same bound as the read. **Rev 1 — the structure `C-23` orders** (`D-418`; the design is `docs/L2/module-system/dialogue-door.md` rev 1)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 3 — **THE DIRECTORY HALF LANDS** (`D-421`): a `directory` grant is a ROOT — `read`/`write`/`list` over relative paths, jailed by `src/main/path-jail.ts` (the storage door's one grammar and containment); and the agent's read of a module family is measured as already open, so the narrowed deferral is the WRITE policy. **THE WRITE ARM** (`D-420`): the `save` kind and `write(path, text)`, with the kind gate before the grant and the same bound as the read. **Rev 1 — the structure `C-23` orders** (`D-418`; the design is `docs/L2/module-system/dialogue-door.md` rev 1)
 - **Inputs:** `docs/L1/modularity-rows.md` §4 `C-23`, `docs/L2/module-system/dialogue-door.md` §1–§6, and `src/main/modules/services.ts`/`storage.ts` (the doors this one is a sibling of)
 - **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** LANDED — the pure arm, the node table, the host seam, the activation wiring and the battery.
 
@@ -34,5 +34,5 @@
 - **`ASM-MS-D6` — the failure names the path.** Rejected: the storage door's digest subject, because here the path is the module's own (it answered `open`), so naming it leaks nothing the module does not hold.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/dialogue-door.md","d":"D-420","why":"rev 2: the write arm and the kind gate"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/dialogue-door.md","d":"D-421","why":"rev 3: the directory verbs and the jail"}]}
 ```

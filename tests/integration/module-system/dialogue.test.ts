@@ -63,7 +63,7 @@ describe('module-system · the declared dialogue door (`C-23`, `D-413`)', () => 
     expect(reasonOf(await table.handle('other').read('/x')), 'on both verbs').toBe('refused:dialogue-unknown:other')
   })
 
-  it('DL-3 · THE READ IS BOUNDED, AND A PICKED DIRECTORY IS NOT A FILE — the pick grants the path, not the bytes', async () => {
+  it('DL-3 · THE READ IS BOUNDED, AND A PICKED DIRECTORY’S GRANT IS RELATIVE — the pick grants the root, not an absolute path', async () => {
     const dir = dirOf()
     const big = join(dir, 'big.txt')
     writeFileSync(big, 'x'.repeat(DIALOGUE_TEXT_LIMIT + 1), 'utf8')
@@ -74,7 +74,7 @@ describe('module-system · the declared dialogue door (`C-23`, `D-413`)', () => 
     expect(reasonOf(await files.read(big)), 'a file past the bound is refused by name').toBe(`refused:dialogue-body-refused:import:${big}`)
     const folders = table.handle('pick-dir')
     expect(await folders.open(), 'a directory pick answers its path').toEqual({ status: 'answered', paths: [picked] })
-    expect(reasonOf(await folders.read(picked)), 'and a directory dialogue does not read at all: the KIND refuses the verb').toBe('refused:dialogue-kind-refused:pick-dir:read')
+    expect(reasonOf(await folders.read(picked)), 'a directory grant reads RELATIVE paths: an absolute one is not in the grammar').toBe(`refused:dialogue-path-refused:pick-dir:${picked}`)
   })
 
   it('DL-4 · THE INVERSE ENDS THE GRANT — after `close` both verbs are `dialogue-withdrawn`, and the picked file is untouched', async () => {
@@ -128,6 +128,30 @@ describe('module-system · the declared dialogue door (`C-23`, `D-413`)', () => 
     expect(reasonOf(await save.write(second, 'x'.repeat(DIALOGUE_TEXT_LIMIT + 1))), 'the write is bounded').toBe(`refused:dialogue-body-refused:export:${second}`)
     table.close()
     expect(reasonOf(await save.write(second, 'late')), 'and the inverse closes the write with the activation').toBe('refused:dialogue-withdrawn:export')
+  })
+
+  it('DL-7 · A `directory` GRANT IS A ROOT — relative read, write and list under the operator’s pick, and every escape refused', async () => {
+    const dir = dirOf()
+    writeFileSync(join(dir, 'note.txt'), 'picked', 'utf8')
+    const table = dialogueTable(capabilitiesOf([{ name: 'workspace', kind: 'directory' }]), { open: async () => [dir] })
+    const root = table.handle('workspace')
+    expect(await root.open(), 'the pick answers the root').toEqual({ status: 'answered', paths: [dir] })
+    expect(await root.read('note.txt'), 'a relative read resolves under the root').toEqual({ status: 'answered', text: 'picked' })
+    expect(await root.read('absent.txt'), 'and an absent file is an ANSWER of null').toEqual({ status: 'answered', text: null })
+    expect(await root.write('nested/deep.txt', 'made'), 'a relative write creates its parent inside the root').toEqual({ status: 'answered', bytes: 4 })
+    expect(await import('node:fs/promises').then((fs) => fs.readFile(join(dir, 'nested', 'deep.txt'), 'utf8')), 'and lands where the relative path names').toBe('made')
+    const listed = await root.list('')
+    if (!('status' in listed) || listed.status !== 'answered') throw new Error('list refused')
+    expect([...listed.names].sort(), 'the root lists its own entries').toEqual(['nested', 'note.txt'])
+    // **EVERY ESCAPE IS THE JAIL'S** (`C-18`'s grammar, shared): the operator's pick is never a weaker boundary.
+    for (const escape of ['../outside.txt', '/etc/passwd', 'a/../b', 'a//b', 'x'.repeat(65)]) {
+      expect(reasonOf(await root.read(escape)), `the path ${JSON.stringify(escape)} is refused`).toContain('dialogue-path-refused')
+      expect(reasonOf(await root.write(escape, 'x')), `and a write at ${JSON.stringify(escape)} too`).toContain('dialogue-path-refused')
+    }
+    expect(reasonOf(await root.list('../')), 'and a listing outside the root is refused').toContain('dialogue-path-refused')
+    // **A FILE/SAVE DIALOGUE HAS NO ROOT TO LIST**, and a directory dialogue is the only lister.
+    const files = dialogueTable(capabilitiesOf([{ name: 'import', kind: 'file' }]), { open: async () => [join(dir, 'note.txt')] })
+    expect(reasonOf(await files.handle('import').list()), 'a file dialogue does not list').toBe('refused:dialogue-kind-refused:import:list')
   })
 
 })

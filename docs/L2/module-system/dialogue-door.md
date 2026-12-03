@@ -1,6 +1,6 @@
 # L2 — `module-system` (dialogues): a declared picker, and the operator's pick is the grant
 
-- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE WRITE HALF LANDS** (`D-420`): a `save` dialogue shows the operator's save dialog and its handle WRITES the chosen path, so the ruling's *file/directory I/O* is read whole; a verb the kind does not carry is `dialogue-kind-refused`. **Rev 1 — `C-23` LANDS** (`D-413`'s ruling, `D-418`'s unit): the downstream's `D-9` answered for file/directory I/O
+- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 3 — **THE DIRECTORY HALF LANDS** (`D-421`): a `directory` grant is a ROOT — `read`/`write`/`list` over relative paths, jailed by `src/main/path-jail.ts` (the storage door's one grammar and containment); and the agent's read of a module family is measured as already open, so the narrowed deferral is the WRITE policy. **THE WRITE HALF LANDS** (`D-420`): a `save` dialogue shows the operator's save dialog and its handle WRITES the chosen path, so the ruling's *file/directory I/O* is read whole; a verb the kind does not carry is `dialogue-kind-refused`. **Rev 1 — `C-23` LANDS** (`D-413`'s ruling, `D-418`'s unit): the downstream's `D-9` answered for file/directory I/O
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
 - **Status:** LANDED — the declaration, the admission, the host seam, the grant and the battery are on the tree; a native menu and any other host act are out of scope.
@@ -56,5 +56,5 @@
 - **`ASM-MS-D3` — no menu contribution in this slice.** Rejected: widening `D-9`'s ruling into a menu surface without a second ruling.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/dialogue-door.md","d":"D-420","why":"rev 2: the save kind and the write verb"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/dialogue-door.md","d":"D-421","why":"rev 3: the directory root and the shared jail"}]}
 ```

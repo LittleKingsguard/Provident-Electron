@@ -12,7 +12,8 @@
 // durability is the capability, so the inverse ends the ACCESS and never the data.
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
-import { dirname, join, sep } from 'node:path'
+import { dirname, join } from 'node:path'
+import { containedIn, jail, JAIL_DEPTH_LIMIT, JAIL_LIST_LIMIT, JAIL_SEGMENT_LIMIT } from '../path-jail.js'
 
 import type {
   Refusal,
@@ -30,9 +31,11 @@ import { STORAGE_NAME, storageNames } from '../../shared/storage-door.js'
  *  REFUSAL by name when passed, never a silent truncation. **NO FIGURE IS THE DECLARATION'S**: a per-root quota would be a
  *  second authority beside these constants with no reader (`D-129`, `D-174`). */
 export const STORAGE_FILE_LIMIT = 1024 * 1024
-export const STORAGE_SEGMENT_LIMIT = 64
-export const STORAGE_DEPTH_LIMIT = 8
-export const STORAGE_LIST_LIMIT = 10_000
+/** **THE GRAMMAR'S BOUNDS ARE THE JAIL'S, ONE SPELLING** (`src/main/path-jail.ts`): these three names stay for this
+ *  door's own readers and its battery, aliasing the shared constants rather than re-spelling them. */
+export const STORAGE_SEGMENT_LIMIT = JAIL_SEGMENT_LIMIT
+export const STORAGE_DEPTH_LIMIT = JAIL_DEPTH_LIMIT
+export const STORAGE_LIST_LIMIT = JAIL_LIST_LIMIT
 
 export type { StorageTable }
 
@@ -43,42 +46,10 @@ const refuse = (reason: Refusal['reason'], subject: string, message: string): Re
   message,
 })
 
-/** ONE PATH SEGMENT. **A LEADING DOT IS REFUSED ON PURPOSE**: `.` and `..` are then unspellable, and a hidden file is a
- *  spelling this door does not need — the jail is stated by a pattern rather than by a list of refused strings. */
-const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+/** **THE JAIL IS `src/main/path-jail.ts`'S** (`C-18`/`C-23` share it): re-exported here because this door's readers and
+ *  its battery name it at this site. */
+export { jail }
 
-/** **THE JAIL, AS A READING**: a relative path split into segments, or `null` when it would leave the root. `''` is the
- *  root itself and is a legal LISTING argument (and an illegal file argument — the callers say which). */
-export function jail(path: unknown): readonly string[] | null {
-  if (typeof path !== 'string') return null
-  if (path === '') return []
-  if (path.startsWith('/') || path.includes('\\') || path.includes('\0')) return null
-  const parts = path.split('/')
-  if (parts.length > STORAGE_DEPTH_LIMIT) return null
-  for (const part of parts) {
-    if (part.length === 0 || part.length > STORAGE_SEGMENT_LIMIT) return null
-    if (!SEGMENT.test(part)) return null
-  }
-  return parts
-}
-
-/** **IS THE TARGET STILL BENEATH THE ROOT?** — answered by REAL paths, so a symlink a module somehow planted (or a
- *  directory moved under it) cannot walk the write out of the jail. The deepest EXISTING ancestor is resolved (a target
- *  that does not exist yet is judged by its parent), and the comparison is segment-boundary-safe (`root + sep`), never a
- *  bare prefix (`/a/bc` is not under `/a/b`). */
-async function contained(rootReal: string, target: string): Promise<boolean> {
-  let probe = target
-  for (;;) {
-    try {
-      const real = await realpath(probe)
-      return real === rootReal || real.startsWith(rootReal + sep)
-    } catch {
-      const parent = dirname(probe)
-      if (parent === probe) return false
-      probe = parent
-    }
-  }
-}
 
 /** A STABLE SUBJECT FOR A FS ERROR, so a refusal names the operation and the path without leaking a host path. */
 const digest = (text: string): string => createHash('sha1').update(text).digest('hex').slice(0, 12)
@@ -134,7 +105,7 @@ export function storageTable(
       // a `realpath` that threw is its own error and the module must not read it as "no root declared".
       if (real === null) return refuse('storage-failed', name, 'the host could not place the declared root')
       const abs = join(real, ...parts)
-      if (!(await contained(real, abs))) {
+      if (!(await containedIn(real, abs))) {
         return refuse('storage-path-refused', `${name}:${parts.join('/')}`, 'the resolved path leaves the declared root')
       }
       return { real, abs }
@@ -168,7 +139,7 @@ export function storageTable(
           await mkdir(dirname(at.abs), { recursive: true })
           // **A SECOND CONTAINMENT READ, AFTER THE mkdir**: the parent that did not exist is now real, and a symlink
           // planted between the two reads must not be followed out of the jail.
-          if (!(await contained(at.real, at.abs))) {
+          if (!(await containedIn(at.real, at.abs))) {
             return refuse('storage-path-refused', `${name}:${String(path)}`, 'the resolved path leaves the declared root')
           }
           await writeFile(at.abs, text, 'utf8')

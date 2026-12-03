@@ -134,8 +134,10 @@ export type RefusalName =
   | 'dialogue-body-refused'
   | 'dialogue-withdrawn'
   | 'dialogue-failed'
-  /** **A VERB THE DECLARED KIND DOES NOT CARRY** (`D-420`): `write` on a `file` dialogue, `read` on a `save` one. */
+  /** **A VERB THE DECLARED KIND DOES NOT CARRY** (`D-420`/`D-421`): `write` on a `file` dialogue, `read` on a `save` one. */
   | 'dialogue-kind-refused'
+  /** **ONE LISTING'S BOUND** (`D-421`): a picked directory's entries past the door's cap are refused by name, never truncated. */
+  | 'dialogue-limit-refused'
   | 'tabs-unavailable'
   | 'tabs-foreign'
   | 'tabs-unknown'
@@ -253,7 +255,9 @@ export interface DialogueOpenAnswer {
   readonly status: 'answered'
   readonly paths: readonly string[]
 }
-export type DialogueReadAnswer = { readonly status: 'answered'; readonly text: string } | Refusal
+export type DialogueReadAnswer = { readonly status: 'answered'; readonly text: string | null } | Refusal
+/** **THE LISTING'S ANSWER** (`D-421`): a picked directory's entries, in the host's order, or the refusal by name. */
+export type DialogueListAnswer = { readonly status: 'answered'; readonly names: readonly string[] } | Refusal
 /** **THE WRITE'S ANSWER** (`D-420`): the bytes the host landed at the operator's chosen path, or the refusal by name. */
 export type DialogueWriteAnswer = { readonly status: 'answered'; readonly bytes: number } | Refusal
 
@@ -261,11 +265,15 @@ export type DialogueWriteAnswer = { readonly status: 'answered'; readonly bytes:
  *  RECENT `open()` returned and nothing else — the operator's pick is the grant, and it dies with the activation. */
 export interface DialogueHandle {
   open(): Promise<DialogueOpenAnswer | Refusal>
-  /** A `file` dialogue's verb: the picked file's text, bounded (`dialogue-kind-refused` on another kind). */
+  /** A `file` dialogue's verb, or a `directory` one's relative path: the text (`null` for an absent file), bounded
+   *  (`dialogue-kind-refused` on a `save` dialogue). */
   read(path: string): Promise<DialogueReadAnswer>
   /** A `save` dialogue's verb (`D-420`): write the given text at the operator's chosen path (`dialogue-kind-refused` on
    *  another kind), bounded like the read. */
   write(path: string, text: string): Promise<DialogueWriteAnswer>
+  /** A `directory` dialogue's verb (`D-421`): the entry names under a RELATIVE path inside the picked root (the root for
+   *  `''`), bounded by the jail's cap; the other kinds answer `dialogue-kind-refused`. */
+  list(path?: string): Promise<DialogueListAnswer>
 }
 
 /** **ONE ACTIVATION'S DIALOGUE TABLE** (`C-23`): the declared names, a handle per name, and the inverse `withdraw` runs. */
