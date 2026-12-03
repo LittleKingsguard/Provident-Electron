@@ -31,6 +31,7 @@ import {
   paneDeclarationsOf,
   templateDeclarationsOf,
   templateSetKey,
+  zoneAxisOf,
   startGutterAffordance,
   startModuleShape,
   startPaneMove,
@@ -360,6 +361,22 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(source.includes('let templateDeclarations = templateDeclarationsOf('), 'the set is a `let`, seeded by the one derivation').toBe(true)
     expect(source.includes('const templateDeclarations = censusRows.flatMap('), 'and the boot\'s one-shot literal is GONE, not shadowed').toBe(false)
     expect(source.split('templateDeclarations = templateDeclarationsOf(').length - 1, 'three reads: the boot seed, the frame path and the census reconcile').toBe(3)
+  })
+
+  it('M-18(xi) · A MODULE ZONE’S DECLARED AXIS REACHES THE STRIP’S FORM — `horizontal` (side by side) is the vertical strip, and an absent axis keeps the measured fallback (`D-410`)', () => {
+    const shape = {
+      modules: [
+        { name: 'zones-module', capabilities: { zones: [{ zoneId: 'row-zone', size: 100, axis: 'horizontal' }, { zoneId: 'column-zone', size: 100, axis: 'vertical' }, { zoneId: 'bare-zone', size: 100 }] } },
+        { name: 'other-module', capabilities: { zones: [{ zoneId: 'other-zone', size: 100, axis: 'vertical' }] } },
+      ],
+      loaded: ['zones-module', 'other-module'],
+    }
+    expect(zoneAxisOf(shape, 'row-zone'), 'a horizontal zone (panes side by side) drags a WIDTH').toBe('horizontal')
+    expect(zoneAxisOf(shape, 'column-zone'), 'a vertical zone (panes stacked) drags a HEIGHT').toBe('vertical')
+    expect(zoneAxisOf(shape, 'bare-zone'), 'a declaration that states no axis answers `null`, and the composition keeps the fallback').toBeNull()
+    expect(zoneAxisOf(shape, 'nobody-zone'), 'a zone nobody declares answers `null`').toBeNull()
+    expect(zoneAxisOf({ modules: shape.modules, loaded: ['other-module'] }, 'row-zone'), 'an UNLOADED row answers nothing (`AN-33`)').toBeNull()
+    expect(zoneAxisOf({}, 'row-zone'), 'and an absent shape is total').toBeNull()
   })
 
 })

@@ -191,7 +191,8 @@ const PANE_IDS = [PANE_SIDEBARLESS, PANE_MENUS, PANE_INSPECTOR] as const
  *  their PRESENCE and never their edge (§6 (vi): which edge a handle sits on is authored `css`, so no gating row of
  *  this battery reads it). */
 // **THE GUTTER PANE'S STRIP IS THE HOST TEMPLATE'S NOW** (`D-392`, D2b-2): `pane-a` stands in the demo module's `gutter-zone`,
-// so its chrome — and the strip — are `composePaneTemplates`' (`resize-pane-a`, axis `pane-a-horizontal`).
+// so its chrome — and the strip — are `composePaneTemplates`' (`resize-pane-a`, axis `pane-a-vertical` once its zone declares
+// `axis: 'horizontal'`, `D-410`).
 const GUTTER_HANDLE_ID = 'resize-pane-a'
 const MENUS_HANDLE_ID = 'resize-pane-menus'
 /** **THE STRIP'S AXIS TOKEN IS DERIVED TOO** (`D-386`): the sheet's `[axis$='-vertical']` rules read the suffix, so the host
@@ -1518,6 +1519,10 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     for (const strip of [
       { id: MENUS_HANDLE_ID, position: 'absolute', extent: ['height', '100%'] as const },
       { id: 'resize-pane-inspector', position: 'absolute', extent: ['height', '100%'] as const },
+      // **`pane-a` JOINS THE VERTICAL FORM** (`D-410`, `AN-53`'s fix): its zone declares `axis: 'horizontal'` — panes side
+      // by side — so the extent it adjusts is the pane's WIDTH and its strip is the right lane, exactly as the two `top`-
+      // resident panes'.
+      { id: GUTTER_HANDLE_ID, position: 'absolute', extent: ['height', '100%'] as const },
     ]) {
       const style = styleOf(html, strip.id)
       expect(
@@ -1533,13 +1538,14 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `AL-1 — and it must span its pane on the cross axis (\`${strip.extent[0]}: ${strip.extent[1]}\`): a 14×0 strip is a handle no press can land on.`,
       ).toBe(true)
     }
-    // THE HORIZONTAL FORM KEEPS ITS FLOW SLOT (a `14px` height) AND ITS POSITION IS THE SHEET'S — the two rules that make
-    // every composed strip a containing block for its own generated boxes, and the pane one too (the paint replaces the
-    // container's whole `css.style`, so an inline `position` there was measured to vanish on the first delivery).
+    // **AND THE AXIS TOKEN MOVES WITH THE FORM** (`D-410`): the sheet's `[axis$='-vertical']` arms read the suffix, so the
+    // gutter pane's strip now carries `pane-a-vertical` — the DERIVED token, never the module's spelling.
     expect(
-      styleDeclares(styleOf(html, 'resize-pane-a') ?? '', 'height', '14px'),
-      'AL-1 — the horizontal composed strip must keep its 14px flow slot; the sheet positions it `relative` (`D-400`).',
-    ).toBe(true)
+      attrOf(tagById(html, GUTTER_HANDLE_ID) ?? '', 'axis'),
+      'AL-1 — the gutter pane’s declared `axis: \'horizontal\'` makes its strip the vertical form, and the token ends in the axis.',
+    ).toBe('pane-a-vertical')
+    // THE SHEET STILL POSITIONS EVERY COMPOSED STRIP AND PANE (`D-400`): the vertical form's box is the host's inline, and
+    // the sheet's two rules keep the horizontal form and the container as their own containing blocks.
     // **AND THE SHEET IS READ FROM THE PRODUCT THIS BOOT IS RUNNING** (`dist/renderer/index.html`, the file its `ERR_FILE_NOT_FOUND`
     // arm names): the two rules are the position the HOST's inline `css` cannot carry — the paint replaces the pane's
     // `css.style` whole, so the containing-block role must stand on a subject no delivery writes.

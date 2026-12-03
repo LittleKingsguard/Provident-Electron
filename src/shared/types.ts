@@ -287,6 +287,12 @@ export interface ZoneDeclaration {
   readonly zoneId: string
   /** The zone's declared `size` — the figure the creation repair mints with. */
   readonly size: number
+  /** **THE ZONE'S OWN ORIENTATION** (`D-410`, `AN-53`'s fix): `horizontal` arranges panes SIDE BY SIDE, so the extent a
+   *  person drags is a pane's WIDTH and its strip stands in the right lane; `vertical` STACKS them, so the strip is the
+   *  bottom edge. **ABSENT IS THE MEASURED FALLBACK AND NOT A GUESS**: the closed four derive it from the zone's id, and a
+   *  module zone stating none keeps the horizontal-strip form it had before this member existed (the `AN-53` behaviour,
+   *  preserved until its declarer states one). */
+  readonly axis?: 'horizontal' | 'vertical'
 }
 
 /** **THE STORAGE DECLARATION** (`C-18`, `D-403`): one DURABLE ROOT per module, NAMED by the module and PLACED by the

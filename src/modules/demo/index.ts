@@ -393,7 +393,9 @@ const manifest: ModuleSourceManifest = {
       // **THE INSPECTOR IS THE DEMO'S TOO** (`D-398`, D1a): the second zone-resident pane, declared by its new author.
       { paneId: 'pane-inspector', zone: 'top', head: 'inspector-head', body: 'inspector-body' },
     ],
-    zones: [{ zoneId: 'gutter-zone', size: 100 }],
+    // **THE ZONE'S OWN ORIENTATION** (`D-410`, `AN-53`): the card lays its panes SIDE BY SIDE, so the extent a person drags
+    // is `pane-a`'s WIDTH and the host composes a vertical strip in the pane's right lane.
+    zones: [{ zoneId: 'gutter-zone', size: 100, axis: 'horizontal' }],
   },
   client,
 }

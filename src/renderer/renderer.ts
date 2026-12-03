@@ -6338,7 +6338,16 @@ export function composePaneTemplates(
       })
     }
     if (legacy) continue
-    const vertical = pane.zone === 'top' || pane.zone === 'bottom'
+    // **THE STRIP'S FORM FOLLOWS THE ZONE'S ORIENTATION** (`D-410`, `AN-53`): the closed four derive it from the id (a
+    // `top`/`bottom` pane adjusts WIDTH, so its strip is the vertical right lane; a `left`/`right` pane adjusts HEIGHT), and
+    // a MODULE zone states its own `axis` — `horizontal` means side by side, so the strip is vertical. **ABSENT KEEPS THE
+    // MEASURED FALLBACK** (the horizontal strip `AN-53` recorded): a zone that states no axis is not guessed at.
+    const zoneAxis = pane.zone === 'top' || pane.zone === 'bottom'
+      ? 'horizontal'
+      : pane.zone === 'left' || pane.zone === 'right'
+        ? 'vertical'
+        : zoneAxisOf(getModuleClient().shape(), pane.zone)
+    const vertical = zoneAxis === 'horizontal'
     // **THE STRIP IS ITS GENERATED BOXES' CONTAINING BLOCK** (`D-400`, the gray-bar defect): `.gutter-handle`'s `::before`
     // (the divider) and `::after` (the pill) are `position: absolute; inset: 0`, so they resolve against the nearest
     // POSITIONED ancestor. The sheet bounds the five AUTHORED strips by id and the sidebar's by `sticky`; a template strip
@@ -6457,6 +6466,29 @@ export function templateDeclarationsOf(shape: {
  *  reading — a re-sent census with the same templates costs nothing. */
 export function templateSetKey(templates: readonly TabTemplateDeclaration[]): string {
   return templates.map((template) => `${template.key}\u0000${template.label}\u0000${template.target}`).join('\u0001')
+}
+
+/** **A MODULE ZONE'S DECLARED ORIENTATION** (`D-410`, `AN-53`): the shape's LOADED rows and their `capabilities.zones`,
+ *  read at each call — `horizontal` (panes side by side, a width to drag) or `vertical` (stacked, a height), and `null` for
+ *  a zone nobody declared or an axis nobody stated. **PURE AND TOTAL**, and the ONE reader the composition's strip form and
+ *  any row can share. */
+export function zoneAxisOf(
+  shape: {
+    readonly modules?: readonly {
+      readonly name: string
+      readonly capabilities?: { readonly zones?: readonly { readonly zoneId: string; readonly axis?: 'horizontal' | 'vertical' }[] }
+    }[]
+    readonly loaded?: readonly string[]
+  },
+  zoneId: string,
+): 'horizontal' | 'vertical' | null {
+  const loaded = new Set(shape.loaded ?? [])
+  for (const row of shape.modules ?? []) {
+    if (!loaded.has(row.name)) continue
+    const zone = (row.capabilities?.zones ?? []).find((entry) => entry.zoneId === zoneId)
+    if (zone !== undefined) return zone.axis ?? null
+  }
+  return null
 }
 
 /** **THE COMPOSITION'S ONE TURN** (`S-18` §3, `ASM-CC-1`…`ASM-CC-5`): resolve each declared pane against ITS OWN module's
