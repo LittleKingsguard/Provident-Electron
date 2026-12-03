@@ -11,6 +11,7 @@
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
 import { FOUNDATION_FAMILY_ROOTS } from '../../shared/view-shape.js'
 import { STYLE_ID, styleRefusal } from '../../shared/style-door.js'
+import { SETTINGS_ID } from '../../shared/settings-door.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'
@@ -110,6 +111,24 @@ export function admitServices(module: LoadedModule): Admission {
     for (const method of service.methods ?? []) {
       if (!SERVICE_METHODS.has(method)) return { ok: false, reason: 'service-malformed', subject: `${name}:${String(method)}` }
     }
+  }
+  return { ok: true }
+}
+
+/** **`C-21`'s ADMISSION RULES** (`D-408`): every declared settings section names itself in the module's own namespace, is not
+ *  declared twice, and carries a NON-EMPTY heading — a section a person cannot name is a section the pane would paint blank.
+ *  The refusals are `settings-malformed`, each naming its subject; the region's one id is `settingsRegionIdOf`'s and never a
+ *  second spelling here. */
+export function admitSettings(module: LoadedModule): Admission {
+  const seen = new Set<string>()
+  for (const setting of module.manifest.capabilities?.settings ?? []) {
+    const id = typeof setting?.id === 'string' ? setting.id : ''
+    if (id === '') return { ok: false, reason: 'settings-malformed', subject: '(no id)' }
+    if (!SETTINGS_ID.test(id)) return { ok: false, reason: 'settings-malformed', subject: id }
+    if (seen.has(id)) return { ok: false, reason: 'settings-malformed', subject: `${id}:duplicate` }
+    const label = typeof setting?.label === 'string' ? setting.label.trim() : ''
+    if (label === '') return { ok: false, reason: 'settings-malformed', subject: `${id}:label` }
+    seen.add(id)
   }
   return { ok: true }
 }

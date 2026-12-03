@@ -245,6 +245,7 @@ function labelOf(carriers: readonly DeclarationCarrier[], origin: string | undef
 /** **THE FOUR IDS ARE `src/shared/placeholders.ts`'S FROM `D-363`** (`D-12b` closed): the foundation declares them once,
  *  `main`'s registry reads the same list, and this file re-exports it for the overlay's own surface. */
 import { FOUNDATION_PLACEHOLDER_IDS } from '../shared/placeholders.js'
+import { settingsRegionIdOf, settingsSectionIdOf, type SettingsSection } from '../shared/settings-door.js'
 export const PLACEHOLDER_IDS: readonly string[] = FOUNDATION_PLACEHOLDER_IDS
 
 /** U-ENGINE-PIN §2.4 (AMENDED — ruling 1 applied to the pane channel) — the
@@ -377,11 +378,12 @@ function envelopeRootsOf(envelope: LegacyInitialData): Record<string, unknown>[]
 function mergeIntoEnvelope(
   envelope: LegacyInitialData,
   contributions: readonly GraphContribution[],
+  pinned: readonly string[] = PLACEHOLDER_IDS,
 ): { readonly seated: readonly string[]; readonly skipped: readonly string[] } {
   const seated: string[] = []
   const skipped: string[] = []
   for (const contribution of contributions) {
-    if (!PLACEHOLDER_IDS.includes(contribution.parent)) {
+    if (!pinned.includes(contribution.parent)) {
       skipped.push(contribution.parent)
       continue
     }
@@ -392,7 +394,7 @@ function mergeIntoEnvelope(
   return { seated, skipped }
 }
 
-function paneEnvelope(roster: readonly GroupRow[], contributions: readonly GraphContribution[] = []): LegacyInitialData {
+function paneEnvelope(roster: readonly GroupRow[], sections: readonly SettingsSection[] = []): LegacyInitialData {
   const toggles = roster.map((row) => ({
     type: 'label',
     props: { id: `toggle:${row.id}`, 'data-group': row.id, 'data-on': 'false' },
@@ -432,6 +434,20 @@ function paneEnvelope(roster: readonly GroupRow[], contributions: readonly Graph
                 ],
               },
               { type: 'div', props: { id: 'group-toggles' }, children: toggles },
+              // **THE MODULE SECTIONS, FRAMED BY THE HOST AND FILLED BY THEIR OWNERS** (`C-21`, `D-408`): one group per
+              // declaration — a heading the module authored and ONE pinned region the module's own nodes fill through the
+              // placeholder path. **THE `group-row` CLASS IS THE EXISTING STYLING HOOK** (`journal-length`'s precedent): no
+              // new class, no new sheet rule and no new structural pattern, and the region's id is the declared section's
+              // one spelling (`settingsRegionIdOf`).
+              ...sections.map((section) => ({
+                type: 'div',
+                props: { id: settingsSectionIdOf(section.module, section.setting.id) },
+                css: { classes: ['group-row'] },
+                children: [
+                  { type: 'label', content: section.setting.label },
+                  { type: 'div', props: { id: settingsRegionIdOf(section.module, section.setting.id) } },
+                ],
+              })),
               // §2.4 item 2 — THE ONE NEW CONTROL, authored as provident data inside the landed
               // `settings-pane` section in EXACTLY the landed `journal-length` row's shape (the
               // same `group-row` class + `token-row` inner div + `<button>` + handler), so the
@@ -606,6 +622,12 @@ export class SecurePanels {
   /** **THE ROSTER'S SECOND INSTANT OWNS THIS FIELD** (`D-402`): a module installed after the boot declares groups the
    *  constructor never saw, so the set is RE-READ by `recomposeRoster` rather than frozen at construction. */
   private roster: readonly GroupRow[]
+  /** **THE SETTINGS SECTIONS THE PANE FRAMES** (`C-21`, `D-408`): the census's declarations at the same instants, re-read by
+   *  `recomposeSettings`; each contributes one frame and one PINNED region to the pane's document. */
+  private settings: readonly SettingsSection[] = []
+  /** **THE PINNED SET IS THE FOUNDATION'S FOUR PLUS THE DECLARED REGIONS** (`D-408`): a fill lands under one of these and
+   *  nowhere else, and the set is recomputed from the sections at every composition. */
+  private pinned: readonly string[] = PLACEHOLDER_IDS
 
   /** **THE CONTRIBUTION SET THIS PANE HAS MERGED** (`S-21` §3): the boot set plus every post-boot fill, so a second fill
    *  re-merges the whole set rather than a delta (`D-129`: one authority over the document). */
@@ -630,6 +652,9 @@ export class SecurePanels {
        *  the authored envelope BEFORE its translation. Absent composes the envelope alone — a realm that has heard of no
        *  fill paints none (`ASM-SP-1`'s posture, one member over). */
       contributions?: readonly GraphContribution[]
+      /** **THE SETTINGS SECTIONS THE CENSUS DECLARES** (`C-21`, `D-408`): the pane frames one per entry and pins its region;
+       *  absent authors none, and a realm that has heard of no declaration paints no module section. */
+      settings?: readonly SettingsSection[]
     },
   ) {
     this.mount = mount
@@ -641,6 +666,8 @@ export class SecurePanels {
     for (const refusal of roster.refused) {
       console.warn(`[provident-renderer] group roster: '${refusal.subject}' refused — ${refusal.reason}`)
     }
+    this.settings = opts?.settings ?? []
+    this.pinned = [...PLACEHOLDER_IDS, ...this.settings.map((section) => settingsRegionIdOf(section.module, section.setting.id))]
     this.scope = createIsolatedScope()
     // **THE PLACEHOLDER FILL, BEFORE THE TRANSLATION** (`S-21` §2, `ASM-PC-1`): a contribution lands under a PINNED id and
     // nowhere else; one that names another parent — a pane id, an id no authored node carries — adds nothing and is NAMED
@@ -688,8 +715,8 @@ export class SecurePanels {
    *  a property rather than a promise (`D-129`: one authority over the document). **THE SUPERVISOR IS REPLACED**, so the
    *  journal resets — the cost `fillPlaceholders` has always stated and this one inherits. */
   private standDocument(): { readonly seated: readonly string[]; readonly skipped: readonly string[] } {
-    const envelope = paneEnvelope(this.roster)
-    const merged = mergeIntoEnvelope(envelope, this.contributions)
+    const envelope = paneEnvelope(this.roster, this.settings)
+    const merged = mergeIntoEnvelope(envelope, this.contributions, this.pinned)
     const hub = createLinkHub()
     const t = translateLegacy(envelope, { hub, graphScope: this.scope })
     // RH-3 half (a) (G3 §2.5 items 1/2 — the pane-cap IDENTITY): the pane
@@ -732,6 +759,28 @@ export class SecurePanels {
     this.render()
     this.refresh()
     return { added, removed, refused }
+  }
+
+  /** **THE SETTINGS SECTIONS' SECOND INSTANT** (`C-21`, `D-408`): a module installed after the pane was constructed declares a
+   *  section the boot never read, so the set is RE-READ here and the document rebuilt over it — the roster's shape
+   *  (`D-402`), one surface over. **THE GUARD IS THE READING**: the sections are compared by `module|id|label`, so a re-sent
+   *  census with the same sections costs no rebuild and leaves the journal where it stood; a relabel rebuilds (the heading is
+   *  painted) and reports no id as added or removed. A section that left takes its region with it, and a fill still targeted
+   *  at it is skipped by name. */
+  recomposeSettings(sections: readonly SettingsSection[]): { readonly added: readonly string[]; readonly removed: readonly string[] } {
+    const key = (list: readonly SettingsSection[]): string =>
+      list.map((section) => `${section.module}\u0000${section.setting.id}\u0000${section.setting.label}`).join('\u0001')
+    if (key(this.settings) === key(sections)) return { added: [], removed: [] }
+    const before = new Set(this.settings.map((section) => settingsRegionIdOf(section.module, section.setting.id)))
+    const after = new Set(sections.map((section) => settingsRegionIdOf(section.module, section.setting.id)))
+    const added = [...after].filter((id) => !before.has(id))
+    const removed = [...before].filter((id) => !after.has(id))
+    this.settings = sections
+    this.pinned = [...PLACEHOLDER_IDS, ...after]
+    this.standDocument()
+    this.render()
+    this.refresh()
+    return { added, removed }
   }
 
   /** **THE OVERLAY'S SECOND INSTANT** (`S-21` §3's owed half, `CH-48`): a module frame's contributions arrive AFTER this pane

@@ -23,6 +23,7 @@ import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
+import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
@@ -2403,11 +2404,15 @@ async function main(): Promise<void> {
   /** **AND THE LIVE FAMILY SET** (`C-19`, `D-405`): the same derivation at the same instants — a module's declared family is
    *  minted by the host, so a module installed after boot must have its root standing in the same instant its records do. */
   let familyDeclarations = familyDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
+  /** **AND THE SETTINGS SECTIONS** (`C-21`, `D-408`): the pane frames one per declaration and pins its region; the same
+   *  derivation at the same instants, so a module installed after boot gets its section in the pane's next document. */
+  let settingsDeclarations = settingsDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
   const panels = panesMount
     ? new SecurePanels(panesMount, {
       maxJournalLength,
       registry: rendererComposition.registry,
       carriers: censusRows.map((row) => ({ name: row.name, capabilities: row.capabilities ?? {} })),
+      settings: settingsDeclarations,
     })
     : null
   if (panels) {
@@ -2666,6 +2671,15 @@ async function main(): Promise<void> {
           templateDeclarations = templateDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
           familyDeclarations = familyDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
           styleDeclarations = styleDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
+          settingsDeclarations = settingsDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
+        }
+        // **AND THE SETTINGS SECTIONS FOLLOW THE SAME FRAME** (`D-408`): a late module's section is framed now, and one whose
+        // module the census stops loading leaves with the reconcile.
+        if (panels !== null) {
+          const sections = panels.recomposeSettings(settingsDeclarations)
+          if (sections.added.length + sections.removed.length > 0) {
+            console.info(`[provident-renderer] settings: added ${sections.added.join(', ') || '—'}; removed ${sections.removed.join(', ') || '—'}`)
+          }
         }
         // **AND THE SHEETS MOVE WITH THE SAME FRAME** (`D-406`): a late module's sheet is composed now, and one whose module
         // the census stops loading is withdrawn by the reconcile.
@@ -2710,8 +2724,12 @@ async function main(): Promise<void> {
         // handed to the isolated graph, which re-composes its document over the whole set. `PLACEHOLDER_IDS` is the set's own
         // rule, read here and never re-spelt.
         if (panels !== null) {
+          // **A FILL LANDS UNDER A PINNED REGION AND NOWHERE ELSE** (`S-21` §2; `C-21`): the foundation's four PLUS the
+          // sections the census declares, read from the SAME derivation the pane framed — a parent outside that set is
+          // skipped by name, exactly as before.
+          const regions = new Set(settingsDeclarations.map((section) => settingsRegionIdOf(section.module, section.setting.id)))
           const fills = moduleRouter.contributions()
-            .filter((record) => PLACEHOLDER_IDS.includes(record.contribution.parent))
+            .filter((record) => PLACEHOLDER_IDS.includes(record.contribution.parent) || regions.has(record.contribution.parent))
             .map((record) => record.contribution)
           if (fills.length > 0) {
             const filled = panels.fillPlaceholders(fills)
@@ -2791,6 +2809,13 @@ async function main(): Promise<void> {
       // **AND THE SHEETS, AT THE SAME INSTANT** (`D-406`): a withdrawn module's style node leaves with its records.
       styleDeclarations = styleDeclarationsOf({ modules: reading.modules, loaded: reading.loaded })
       if (standStyles(styleDeclarations) > 0) changed = true
+      // **AND THE SETTINGS SECTIONS, AT THE SAME READING** (`D-408`): the pane's document is rebuilt over the new set, and a
+      // withdrawn module's section leaves with its controls.
+      settingsDeclarations = settingsDeclarationsOf({ modules: reading.modules, loaded: reading.loaded })
+      if (panels !== null) {
+        const sections = panels.recomposeSettings(settingsDeclarations)
+        if (sections.added.length + sections.removed.length > 0) changed = true
+      }
       const composedBefore = composedPaneCensus().size
       for (const name of moduleRouter.modules()) {
         if (!live.has(name)) continue

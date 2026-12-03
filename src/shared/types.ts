@@ -328,6 +328,18 @@ export interface ModuleStyleDeclaration {
   readonly text: string
 }
 
+/** **THE SETTINGS DECLARATION** (`C-21`, `D-408`): one SECTION of the settings surface per entry, NAMED and LABELLED by the
+ *  module and FRAMED by the host. **THE MODULE STATES THE NAME AND THE HEADING, AND NEVER A CONTROL**: the host authors the
+ *  section's frame and pins one region inside it (`settings-<module>-<id>`), and the module fills that region with its own
+ *  authored nodes through the SAME `ctx.graph` path a placeholder uses (`S-21`) — so the control, its handler and its writes
+ *  are the module's, and no new value store, bridge route or ctx member is minted for them. */
+export interface ModuleSettingsDeclaration {
+  /** The module-scoped name: lowercase, no `.` and no `:`, unique within the manifest and the pane. */
+  readonly id: string
+  /** The section's heading, AUTHORED by the module that owns it (`C-9`'s label rule one surface over). */
+  readonly label: string
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
@@ -353,6 +365,9 @@ export interface ModuleCapabilities {
   /** **The durable storage roots this module declares** (`C-18`, `D-403`): one entry per named root the host places under
    *  its own modules directory. The declaration is the allow-list; a name it does not carry answers `storage-unknown`. */
   storage?: readonly ModuleStorageDeclaration[]
+  /** **The settings sections this module declares** (`C-21`, `D-408`): one entry per section the host frames in the settings
+   *  pane, each with one pinned region the module fills with its own authored nodes. The declaration is the allow-list. */
+  settings?: readonly ModuleSettingsDeclaration[]
   /** **The CSS the host composes for this module** (`C-20`, `D-406`): one entry per sheet, each a `<style>` node the host
    *  owns and withdraws with the activation. The declaration is the allow-list; there is no stylesheet path and no link. */
   styles?: readonly ModuleStyleDeclaration[]
