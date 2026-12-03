@@ -9,6 +9,7 @@
 // `declaration-undeclared`, and a listener declaration with NO `main` half is the passthrough arm:
 // lawful, and still ONE registered store entry (`D-307`).
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
+import { FOUNDATION_FAMILY_ROOTS } from '../../shared/family-door.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'
@@ -107,6 +108,27 @@ export function admitServices(module: LoadedModule): Admission {
     }
     for (const method of service.methods ?? []) {
       if (!SERVICE_METHODS.has(method)) return { ok: false, reason: 'service-malformed', subject: `${name}:${String(method)}` }
+    }
+  }
+  return { ok: true }
+}
+
+/** **`C-19`'s FOUR ADMISSION RULES** (`D-405`): every declared family states a root in the module's own namespace, does
+ *  not name a foundation family, is not declared twice, and its initial record — when stated — is a RECORD. **ONE AUTHOR PER
+ *  ADDRESS** (`C-5`): the cross-module half of that rule is the install gate's (`index.ts`), because admission sees one
+ *  manifest and a collision is a fact about a SET. Each answer is a VALUE naming its subject. */
+export function admitFamilies(module: LoadedModule): Admission {
+  const seen = new Set<string>()
+  for (const family of module.manifest.capabilities?.families ?? []) {
+    const root = typeof family?.root === 'string' ? family.root : ''
+    if (root === '') return { ok: false, reason: 'family-malformed', subject: '(no root)' }
+    if (!/^[a-z][a-z0-9-]*$/.test(root)) return { ok: false, reason: 'family-malformed', subject: root }
+    if (FOUNDATION_FAMILY_ROOTS.includes(root)) return { ok: false, reason: 'family-malformed', subject: `${root}:foundation` }
+    if (seen.has(root)) return { ok: false, reason: 'family-malformed', subject: `${root}:duplicate` }
+    seen.add(root)
+    const record: unknown = family.record
+    if (record !== undefined && (typeof record !== 'object' || record === null || Array.isArray(record))) {
+      return { ok: false, reason: 'family-malformed', subject: `${root}:record` }
     }
   }
   return { ok: true }

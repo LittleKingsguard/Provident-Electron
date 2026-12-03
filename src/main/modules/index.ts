@@ -20,7 +20,7 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitConstraints, admitDeclaration, admitRequests, admitServices, admitSource, admitStorage } from './admission.js'
+import { FOUNDATION, admitConstraints, admitDeclaration, admitFamilies, admitRequests, admitServices, admitSource, admitStorage } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -207,6 +207,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
         admitSource,
         admitServices,
         admitStorage,
+        admitFamilies,
         (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION),
         admitRequests,
         admitConstraints,
@@ -219,6 +220,32 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     const incoming = new Map<string, LoadedModule>()
     for (const module of loaded) {
       if (!refused.has(module.manifest.name)) incoming.set(module.manifest.name, module)
+    }
+
+    // **ONE AUTHOR PER FAMILY ROOT, ACROSS THE SET** (`C-5`, `C-19`): a module names a root and the host mints it, so two
+    // modules naming one root would be two repairs at one address. The standing set is read first — a standing module's
+    // declaration was judged at its own install — then this delivery's, in order; the second claimant is refused by name
+    // and leaves `incoming` before the resolver sees it.
+    const familyOwners = new Map<string, string>()
+    for (const [name, module] of held) {
+      if (incoming.has(name) || !admittedOrder.includes(name)) continue
+      for (const family of module.manifest.capabilities?.families ?? []) {
+        const root = typeof family?.root === 'string' ? family.root : ''
+        if (root !== '') familyOwners.set(root, name)
+      }
+    }
+    for (const [name, module] of incoming) {
+      for (const family of module.manifest.capabilities?.families ?? []) {
+        const root = typeof family?.root === 'string' ? family.root : ''
+        if (root === '') continue
+        const owner = familyOwners.get(root)
+        if (owner !== undefined && owner !== name) {
+          refused.set(name, { reason: 'family-malformed', subject: `${root}:taken` })
+          incoming.delete(name)
+          break
+        }
+        familyOwners.set(root, name)
+      }
     }
 
     // **THE CONSTRAINT GRAPH IS GLOBAL AND CHECKED BEFORE THE PLAN** (`D-366`, Stage 0): a standing module's rows plus this

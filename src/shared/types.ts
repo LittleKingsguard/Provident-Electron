@@ -301,6 +301,20 @@ export interface ModuleStorageDeclaration {
   readonly name: string
 }
 
+/** **THE FAMILY DECLARATION** (`C-19`, `D-405`): one DURABLE RECORD FAMILY per module, NAMED by the module and MINTED by
+ *  the host. **THE MODULE STATES THE ROOT AND ITS INITIAL RECORD, AND NEVER A REPAIR**: the store's repair is a function,
+ *  and a function is not manifest data (`AN-36`) — so the host owns ONE generic repair, *"the declared record stands when
+ *  the root holds none"*, and the module cannot substitute a body of its own for it. **THE ROOT IS THE MODULE'S OWN
+ *  NAMESPACE** — lowercase, no `.` and no `:` — and it may not name a foundation family (`panes`/`zones`/`theme`/`drag`/
+ *  `tabs`), whose owners are elsewhere (`C-5`). **`record` IS THE INITIAL VALUE AND `{}` IS THE DECLARED ABSENCE**: a family
+ *  is a record, so a non-object initial value is refused at admission rather than minted and never read. */
+export interface ModuleFamilyDeclaration {
+  /** The family's root segment — `[root]` is the family's address, and the module writes under it. */
+  readonly root: string
+  /** The initial record the host's repair mints when `[root]` holds nothing; absent is `{}`. */
+  readonly record?: Readonly<Record<string, unknown>>
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
@@ -326,6 +340,9 @@ export interface ModuleCapabilities {
   /** **The durable storage roots this module declares** (`C-18`, `D-403`): one entry per named root the host places under
    *  its own modules directory. The declaration is the allow-list; a name it does not carry answers `storage-unknown`. */
   storage?: readonly ModuleStorageDeclaration[]
+  /** **The durable record families this module declares** (`C-19`, `D-405`): one entry per root the host mints in its own
+   *  store. The declaration is the allow-list; the module writes under the root it named, and no other. */
+  families?: readonly ModuleFamilyDeclaration[]
   /** **The overlay's placeholder ids** (`S-21`, `C-8`): the pinned regions this module FILLS — each one of
    *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`
    *  whose `parent` is one of these carries the nodes, and they are merged into the isolated graph BEFORE its translation. */

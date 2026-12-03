@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 91
+// @source-count 92
 // @body-sha256 646708e70149f98cd3cef243135e1942993a5e421de8788680e8f7d8a3c48af8
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -61,7 +61,7 @@
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source e0f09e87fefb5fe74c2b609b73a67ca406ed4e0174e4f1e7375518351a63a5bf src/main/data/surface.ts
 // @source 2ee37fa606e8bd445aa4cede981f248fcbc450cded40d1abfb84446f4bfcea72 src/main/modules/activation.ts
-// @source bd80a4e2b55f4ffbb4ed27cb85e19c795d914ea1d8f5eb93f512f563a9aafa7a src/main/modules/admission.ts
+// @source c8739d3d14309aa1d3616fe3a117106c9dc31a7e1402c2ca6e304e45969e0210 src/main/modules/admission.ts
 // @source bdbf2fe18d11e5e9cf3f2ce11ddd8950271fc95dab34f17e02072fca480b9029 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
@@ -73,7 +73,7 @@
 // @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
 // @source 4df182b97efda6c3e25bbba0f3e07dafbbba402a30b44796203717def1dd5439 src/renderer/realm-tabs.ts
 // @source d53f8691a54a641d43c65aeb569dd8cfc3cd0a6685db37a36e017548b223b200 src/renderer/realm-view.ts
-// @source 2eaa9c5be2fe7d36a3434e72c14c4955f1146bd532212c049531551d4a060aba src/renderer/renderer.ts
+// @source 70b899cdeed9f2174b4a2fbe7ab17d086185ec27f8f19ca64b2d564278b57043 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source 9fec4d29b0cb99cf0c949b0cea84b820833f6686d3c4e65edc55ebd41ef99243 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -83,11 +83,12 @@
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
 // @source 55b2d6d6bbfa3b8578b9b2cc0d34ed728038cb3ea5fe3ad7943f1e66cb23e502 src/shared/demo-envelope.ts
+// @source d74457fa46139569b519f3febbb6af926114ffbee463c63e9db26c8072d80af2 src/shared/family-door.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b93232bafc29213b57aa44a0b3754a80659cadeb85eb20558420534fd8b6f685 src/shared/module-broker.ts
-// @source a7232a8db6b7e24af4845a9ccc4e0eaaf9eea3c34525221addae2e3de07dbe58 src/shared/module-contract.ts
+// @source 55241ef46e59466f58c55aa4d7db107dd05911b149cd2bfde0d03397169a2a8b src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source e9b036d8cc643a8953e22c01856fcacdf35ff7e74c6e0198c42097318ba96693 src/shared/registry/index.ts
@@ -97,7 +98,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 4db2bd4b7bfb247a025377e9708b570910b40aa39a3fa45addf03e7efe7debc8 src/shared/types.ts
+// @source 9f2b14dcc9ea767c2edfeff219e4a0d104faa1e41108e1c9d522f69c89cc1a48 src/shared/types.ts
 // @source 2743cb706b14e1bb8f5b9ebc003b6acb94db46a02ee79a12e88f44cb8878513a src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

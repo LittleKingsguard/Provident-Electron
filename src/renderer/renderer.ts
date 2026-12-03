@@ -21,10 +21,11 @@ import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf, type DeclarationCarrier } from '../shared/registry/index.js'
+import { familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
-import type { ModuleListEntry, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
+import type { ModuleFamilyDeclaration, ModuleListEntry, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
@@ -2398,6 +2399,9 @@ async function main(): Promise<void> {
   /** **THE LIVE TEMPLATE SET** (`D-404`): a `let`, rebuilt by the frame path and the census reconcile — a module whose
    *  `module.install` arrives after boot must seat the templates it declares in the same instant its records arrive. */
   let templateDeclarations = templateDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
+  /** **AND THE LIVE FAMILY SET** (`C-19`, `D-405`): the same derivation at the same instants — a module's declared family is
+   *  minted by the host, so a module installed after boot must have its root standing in the same instant its records do. */
+  let familyDeclarations = familyDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
   const panels = panesMount
     ? new SecurePanels(panesMount, {
       maxJournalLength,
@@ -2516,6 +2520,34 @@ async function main(): Promise<void> {
     })
     // The record stands over the store and the delivery the store adopted; the composite takes its second subscription and
     // one stated boot read.
+    // **THE MODULE FAMILIES STAND OVER THE SAME STORE** (`C-19`, `D-405`): ONE path installs them at every instant — the
+    // boot's set and every later one — so a family is minted by the same call whether its module was in the boot census or
+    // arrived after it. **THE PAIR IS THE IDENTITY**: an installed family is tracked by its `family-<module>-<root>` id, and
+    // the census reconcile removes exactly the ones whose module left.
+    const installedFamilies = new Map<string, { readonly address: readonly string[]; readonly id: string }>()
+    const standFamilies = (
+      declarations: readonly { readonly module: string; readonly family: ModuleFamilyDeclaration }[],
+    ): number => {
+      let moved = 0
+      const next = new Set<string>()
+      for (const { module, family } of declarations) {
+        const pair = familyPairOf(module, family.root)
+        next.add(pair.id)
+        if (installedFamilies.has(pair.id)) continue
+        realmStore.addConstraint(pair, familyConstraintOf(family) as never)
+        installedFamilies.set(pair.id, pair)
+        moved += 1
+      }
+      for (const [id, pair] of installedFamilies) {
+        if (next.has(id)) continue
+        realmStore.removeConstraint(pair)
+        installedFamilies.delete(id)
+        moved += 1
+      }
+      return moved
+    }
+    const familiesAtBoot = standFamilies(familyDeclarations)
+    if (familiesAtBoot > 0) console.info(`[provident-renderer] families: ${String(familiesAtBoot)} constraint(s) adopted`)
     const realmView = realmViewPlan.attach(realmStore)
     setRealmView(realmView)
     // **THE TAB RECORD STANDS OVER THE SAME STORE, AND THE CENSUS'S TEMPLATES SEAT IN IT** (`D-361`): the creation repairs
@@ -2592,7 +2624,11 @@ async function main(): Promise<void> {
         const templatesBefore = templateSetKey(templateDeclarations)
         if (shapeNow.filled && !shapeNow.corrupt) {
           templateDeclarations = templateDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
+          familyDeclarations = familyDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
         }
+        // **AND THE FAMILY SET MOVES WITH IT** (`D-405`): a late module's root is minted now; a module the frame replaced
+        // leaves its root to the census reconcile, which runs on the same reading.
+        if (standFamilies(familyDeclarations) > 0) console.info('[provident-renderer] families: the set moved with the frame')
         const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarationsOf(getModuleClient().shape()), templateDeclarations)
         // **AND A TEMPLATE SET THAT MOVED RE-SEATS THE STAGE TABLE** (`D-404`): a late module's template is a tab nobody can
         // instantiate until the realm's tab record has it, and a module the census stops loading owes its template back.
@@ -2704,6 +2740,10 @@ async function main(): Promise<void> {
         realmTabs?.standTemplates(templateDeclarations)
         changed = true
       }
+      // **AND THE FAMILIES FOLLOW THE SAME READING** (`D-405`): the add half mints a root that arrived, the withdrawal half
+      // removes the constraint of one whose module left — the files the module wrote under it stay, as storage's do.
+      familyDeclarations = familyDeclarationsOf({ modules: reading.modules, loaded: reading.loaded })
+      if (standFamilies(familyDeclarations) > 0) changed = true
       const composedBefore = composedPaneCensus().size
       for (const name of moduleRouter.modules()) {
         if (!live.has(name)) continue
