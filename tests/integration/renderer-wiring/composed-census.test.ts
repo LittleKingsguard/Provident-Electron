@@ -201,8 +201,14 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     // THE COMPOSITION STANDS BEFORE THE PANE DOES — the `S-26` second instant this stage is about.
     const gutter = startGutterAffordance(runtime)
     const before = paneGestureAddresses()
-    expect(before.slice(0, 2).map((entry) => entry.handleId), 'the AUTHORED literals first, in their own order (`PS-1`; the menus strip is the HOST\'s since `D-386`)').toEqual(['gutter-horizontal', 'inspector-vertical'])
-    expect(before.map((entry) => entry.handleId), 'and no composed pane has a strip yet').not.toContain('resize-pane-gesture')
+    // **NO AUTHORED LITERAL STANDS** (`D-392`, D2b-2): every strip the app renders is the composed census's, so the list is
+    // the derivation's whole answer (`PANE_DRAG_HANDLES` is empty) and nothing here is a prefix.
+    // **THE ONE LITERAL IS THE INSPECTOR'S** (`D-392`: its pane is still the foundation's until D1a's sweep), and every entry
+    // after it is a COMPOSED strip (`resize-<paneId>`) — the stage pane's chrome is the template's. `D-392` emptied the list
+    // for `pane-a`; the inspector's stays until its pane moves.
+    expect(before[0]?.handleId, 'the foundation\'s one remaining literal, first (`PS-1`)').toBe('inspector-vertical')
+    expect(before.slice(1).every((entry) => entry.handleId.startsWith('resize-')), 'and every entry after it is a COMPOSED strip').toBe(true)
+    expect(before.map((entry) => entry.handleId), 'and no composed pane has this row\'s strip yet').not.toContain('resize-pane-gesture')
     // THE PANE ARRIVES: the host's template, then the module's two content records.
     const head = { type: 'div', css: { id: 'gesture-head' }, props: { id: 'gesture-head' } }
     const body = { type: 'div', css: { id: 'gesture-body' }, props: { id: 'gesture-body' } }
@@ -222,18 +228,21 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(rebound.at(-1), 'the composed strip is attached to its pane record').toEqual({ handleId: 'resize-pane-gesture', paneId: 'pane-gesture', subject: 'pane', attached: true })
   })
 
-  it('M-18(vii) · A LEGACY STRIP IS NOT ADDRESSED TWICE — the census`s `stripId` is the module`s `gutter-handle`, which the authored list already names (`D-384`)', () => {
-    // THE MENUS PANE'S SHAPE, MINUS ITS MODULE: a container carrying `props.pane` and a `gutter-handle` child, so the census
-    // takes the LEGACY arm and answers the authored strip's id.
+  it('M-18(vii) · NO STRIP IS ADDRESSED TWICE — the derivation answers one entry per composed pane and the list\'s ids are unique (`D-384`, the dedupe; `D-392` emptied the literals)', () => {
+    // **THE LITERALS ARE GONE** (`D-392`, D2b-2), so the dedupe's old subject (a legacy strip already in the authored list) has
+    // no instance. What remains is the invariant it protected: the derivation must answer ONE entry per strip id, whatever a
+    // legacy forest or a template contributes — a repeated id would hand one strip two closures.
     const forest = paneForest('pane-legacy', 'top') as Record<string, unknown>
-    const children = [...(forest['children'] as readonly Record<string, unknown>[]), { type: 'div', css: { id: 'inspector-vertical', classes: ['gutter-handle'] }, props: { id: 'inspector-vertical', axis: 'inspector-vertical' } }]
+    const children = [...(forest['children'] as readonly Record<string, unknown>[]), { type: 'div', css: { id: 'legacy-strip', classes: ['gutter-handle'] }, props: { id: 'legacy-strip', axis: 'legacy-strip' } }]
     const legacy = { ...forest, children }
-    const router = { contributions: () => [{ module: 'fixture-module', contribution: { parent: 'pane-inspector', nodes: [legacy] } }], actions: () => [], modules: () => ['fixture-module'] } as unknown as CapabilityRouter
-    const runtime = boot({ parent: 'pane-inspector', nodes: [legacy] })
+    const router = { contributions: () => [{ module: 'fixture-module', contribution: { parent: 'top', nodes: [legacy] } }], actions: () => [], modules: () => ['fixture-module'] } as unknown as CapabilityRouter
+    const runtime = boot({ parent: 'top', nodes: [legacy] })
     expect(composePaneTemplates(runtime, router, [{ module: 'fixture-module', pane: declaration('pane-legacy') }]), 'a legacy forest is never templated').toEqual([])
     composePaneCensus(router, [{ module: 'fixture-module', pane: declaration('pane-legacy') }])
-    expect(composedPaneCensus().get('pane-legacy')?.stripId, 'the census answers the authored strip').toBe('inspector-vertical')
-    expect(paneGestureAddresses().filter((entry) => entry.handleId === 'inspector-vertical'), 'and the gesture list names it ONCE — the authored entry, never the fixture\'s copy').toEqual([{ handleId: 'inspector-vertical', paneId: 'pane-inspector', sign: 1 }])
+    expect(composedPaneCensus().get('pane-legacy')?.stripId, 'the census answers the authored strip').toBe('legacy-strip')
+    const addresses = paneGestureAddresses()
+    expect(addresses.filter((entry) => entry.handleId === 'legacy-strip'), 'the legacy strip is named ONCE').toEqual([{ handleId: 'legacy-strip', paneId: 'pane-legacy', sign: 1 }])
+    expect(new Set(addresses.map((entry) => entry.handleId)).size, 'and NO id is carried twice across the whole list').toBe(addresses.length)
   })
 
   it('M-18(viii) · THE HOST`S TEMPLATE LEAVES WITH ITS PANE — the router answers only the module`s authored ids, so the withdrawal names the chrome and its slots` content (`D-384`)', () => {

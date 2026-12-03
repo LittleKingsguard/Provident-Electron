@@ -33,10 +33,22 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
     expect(demo, 'and the error page').toContain('"id": "tabs-error-page"')
     expect(envelope.includes('css: { id: TABS_LANDING_PAGE_ID'), 'the envelope no longer authors the page\'s NODE (it keeps the exported ADDRESS)').toBe(false)
     expect(envelope.includes('css: { id: TABS_ERROR_PAGE_ID'), 'nor the error page\'s').toBe(false)
-    // THE PANE'S NODE IS THE MODULE'S TOO (`AN-40`): `gutter-pane` and its head/body are authored there.
-    for (const id of ['gutter-pane', 'gutter-head', 'gutter-body', 'gutter-collapse', 'gutter-grab']) {
-      expect(demo, `the demo module authors \`${id}\``).toContain(`"${id}"`)
+    // **THE PANE'S PLACE AND CONTENT ARE THE MODULE'S; ITS CHROME IS THE HOST TEMPLATE'S** (`D-392`, D2b-2): the module
+    // authors the ZONE inside the card and the pane's title/body/target — `gutter-pane`, the head row, the collapse control,
+    // the grip and the strip are `composePaneTemplates`', so neither file authors them.
+    // **THE ZONE IS IN THE JSON FOREST; THE TITLE, BODY AND TARGET ARE TS BUILDERS** — one file, two spellings, each its own.
+    expect(demo, 'the demo module authors the zone (`gutter-zone`)').toContain('"gutter-zone"')
+    expect(envelope, 'and the envelope does not').not.toContain("'gutter-zone'")
+    for (const id of ['gutter-head', 'gutter-body', 'gutter-target']) {
+      // THE MODULE'S IDS ARE TS OBJECTS IN ITS BUILDERS (`css: { id: '…' }`), and the envelope's are JSON literals — the two
+      // spellings are each file's own, so the check is per-spelling and the equality is the ROW.
+      expect(demo, `the demo module authors \`${id}\``).toContain(`id: '${id}'`)
       expect(envelope, `and the envelope authors no node under it`).not.toContain(`id: '${id}'`)
+      expect(envelope, `nor as JSON`).not.toContain(`"${id}"`)
+    }
+    for (const id of ['gutter-pane', 'gutter-grab', 'gutter-collapse', 'gutter-horizontal']) {
+      expect(demo, `the retired chrome \`${id}\` is authored by NEITHER file`).not.toContain(`id: '${id}'`)
+      expect(demo, `nor as JSON`).not.toContain(`"${id}"`)
     }
   })
 
@@ -44,7 +56,7 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
     // **THE FIGURE IS `theme-control`'S AND IS READ FROM ITS OWN LITERAL** (`D-26`, `D-43`): a copy here would be a second
     // authority. `76` = the 75 objects the previous head counted (32 of them the demo module\'s now) + the placeholder.
     const census = read('tests/theme-control.test.ts')
-    expect(/const POST_CENSUS = 76\b/.test(census), 'the authored-object census is the re-read `76`').toBe(true)
+    expect(/const POST_CENSUS = 66\b/.test(census), 'the authored-object census is the re-read `66` (the gutter chrome retired, `D-392`)').toBe(true)
     expect(/const DEMO_PLACEHOLDER_AUTHORED_DELTA = 1\b/.test(census), 'and the placeholder is its own named term').toBe(true)
     // AND THE FOUNDATION'S PANE TABLES ARE TOTAL OVER ITS ONE PANE, WITH THE COMPOSED FALLBACK ONE LINE AWAY (`S-18`).
     const renderer = read('src/renderer/renderer.ts')

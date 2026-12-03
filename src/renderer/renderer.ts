@@ -647,28 +647,16 @@ export interface PaneGestureAddress {
   readonly sign: 1 | -1
 }
 
-/** **THE LIST — A THIRD HANDLE COSTS ONE LINE HERE AND NO SECOND COPY OF THE GESTURE.** Its FIRST entry is the stage's, and
- *  it is the `GESTURE_KEY` constant this wiring used to spell (`D-138`'s one key becoming one key PER HANDLE, unchanged in
- *  value for the handle that had one); the second entry is the menus pane's, and it is the whole of the menus handle's
- *  wiring. The composition is constructed ONCE (`S-9`'s call-site count is unmoved), the affordance mechanism is the
- *  module's, and nothing about the two entries is duplicated: each costs one closure set and one `attach()` reading.
- *  **AND THE MENUS ENTRY'S `sign` IS `+1` BECAUSE ITS HANDLE STANDS ON THE PANE'S RIGHT EDGE** — the edge away from the
- *  pane's left anchor, the edge the width can move and the point a press can therefore travel with. What the entry
- *  states is unchanged and only its FIGURE moved: `-1` was correct for a handle on the left edge of a box that grew
- *  leftward, and this box grows rightward (`PANE_NODE`'s own left-anchoring, `demo-envelope.ts`'s authored pane). */
+/** **THE PANE HANDLES ARE THE COMPOSED CENSUS'S AND THE LIST IS EMPTY** (`D-392`, D2b-2): the stage pane's strip is the
+ *  TEMPLATE's now that `pane-a` stands in the module's own zone (`resize-pane-a`), the menus' is the host's (`D-386`) and the
+ *  inspector's is the demo module's — so `paneGestureAddresses()` answers every entry from `composedPanes`' `stripId`, one per
+ *  composed pane, deduped by id. **THE LIST KEEPS ITS PLACE** because the derivation is a PREFIX plus this list (`D-384`): a
+ *  foundation-authored strip would cost one line here and no second gesture, and the day one returns the order is unchanged.
+ */
 const PANE_DRAG_HANDLES: readonly PaneGestureAddress[] = [
-  { handleId: GUTTER_AFFORDANCE_ID, paneId: DEFAULT_PANE_ID, sign: 1 },
-  // **THE MENUS STRIP IS NO LONGER A LITERAL** (`D-386`): the host composes that pane's chrome, so its strip is the derived
-  // `resize-pane-menus` and `paneGestureAddresses()` appends it. What the list keeps is the STAGE's strip and the
-  // FOUNDATION's, and the derived entries stand after them (`PS-1`'s order, one entry shorter).
-  // **THE THIRD PANE'S STRIP IS ONE LINE HERE AND NO SECOND GESTURE, WHICH IS WHAT THE LIST EXISTS FOR** (`D-251`'s own
-  // sentence: *"a third pane handle costs one list entry and writes its own node"* — the write is
-  // `panePreviewOf(address, value)` on `nodeIdForPane(address.subject.id)`, and the composition's single declared target is
-  // skipped for it BY ADDRESS). **ITS ID IS A LITERAL ON BOTH SIDES AND NOT AN EXPORT**: `demo-envelope.ts`'s
-  // `INSPECTOR_AFFORDANCE_ID` is private, and the four zone strips' precedent (`ZONE_DRAG_HANDLES` below) is that the
-  // equality between the two spellings is `PS-1`'s census and never an export (`D-41`, `D-188` debt 2). **THE `sign` IS
-  // `+1` FOR THE MENUS ENTRY'S REASON**: the strip stands on the pane's RIGHT edge, the edge away from the pane's left
-  // anchor, so the figure grows as the pointer moves right.
+  // **THE INSPECTOR'S STRIP IS THE FOUNDATION'S UNTIL ITS PANE MOVES** (`D-392`: D1a's fixture sweep is not landed, so its forest
+  // is still `demo-envelope.ts`'s and the census cannot derive it). **THE STAGE PANE'S IS NOT HERE**: `pane-a` stands in the demo
+  // module's own zone and its strip is the template's (`resize-pane-a`), derived.
   { handleId: 'inspector-vertical', paneId: INSPECTOR_PANE_ID, sign: 1 },
 ]
 
@@ -2794,12 +2782,16 @@ export function startModuleShape(
   // that pass changed anything, so the second pass would skip it; every app payload carries ids, and a module that ships an
   // id-less forest needs `AN-6`'s bookkeeping widened (`D-392`).
   const first = composeModuleGraph(runtime, router)
-  composePaneTemplates(runtime, router, paneDeclarations)
+  // **THE TEMPLATE'S OWN CHANGE COUNTS AS A CHANGE** (`D-396`, found by `AL-13`): `composePaneTemplates` contributes through
+  // the runtime, which RE-LOADS the authored document and so drops every painted style — and its answer was not part of
+  // `composed.changed`, so a module whose content was already composed re-loaded the page and the re-drive never ran: the
+  // pane stood with no `style` at all while its record stated a figure.
+  const templatesAdded = composePaneTemplates(runtime, router, paneDeclarations)
   const second = composeModuleGraph(runtime, router)
   const composed = {
-    added: [...first.added, ...second.added],
+    added: [...first.added, ...templatesAdded, ...second.added],
     skipped: [...new Set([...first.skipped, ...second.skipped])],
-    changed: first.changed || second.changed,
+    changed: first.changed || second.changed || templatesAdded.length > 0,
   }
   // **EVERY MODULE'S ACTION, NOT ONLY THE ONE JUST COMPOSED** (`AN-48`; `D-343`'s second store surfaced it): the
   // composition RE-LOADS the authored document (`D-317`), so the previous modules' node handlers are re-created with
@@ -2831,7 +2823,11 @@ export function startModuleShape(
       console.error(`[provident-renderer] template stage: '${refusal.subject}' refused — ${refusal.reason}`)
     }
   }
-  if (composed.changed) reDriveModuleShapePaints(runtime)
+  // **THE PAINTS ARE RE-DRIVEN ON EVERY SHAPE TURN** (`D-396`): the composition's contributions RE-LOAD the authored document
+  // (`D-317`), which drops every painted style and every painted attribute — and `changed` cannot see a turn whose nodes were
+  // already live (a re-sent census, a template that stood). The turn is idempotent (a style already equal is not rewritten),
+  // so the cost is one read per frame and the guarantee is that no composition can leave a pane unpainted.
+  reDriveModuleShapePaints(runtime)
   return { standing: [...router.modules()], added: composed.added, skipped: composed.skipped, actions, withdrawn: [] }
 }
 
@@ -6362,6 +6358,10 @@ function paneAxisMembers(zone: unknown): readonly ('width' | 'height')[] {
   if (zone === undefined) return ['width', 'height']
   if (zone === 'top' || zone === 'bottom') return ['width']
   if (zone === 'left' || zone === 'right') return ['height']
+  // **A MODULE-DECLARED ZONE MAKES ONE MEMBER ADJUSTABLE AND FIXES NO FILL** (`D-392`, D2b-2): `LAYOUT_ZONE_AXES` names the
+  // four, so the FILL and the SCROLL stay absent for a zone it does not carry — but the RECORD's figure is still the pane's,
+  // and `adjustableMemberNameOf` is the drag's own selection, so the member painted and the member written are one answer.
+  if (typeof zone === 'string' && zone !== '') return [adjustableMemberNameOf(zone)]
   return []
 }
 

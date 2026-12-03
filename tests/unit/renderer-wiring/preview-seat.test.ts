@@ -75,7 +75,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createPaneDrag, startGutterAffordance } from '../../../src/renderer/renderer.js'
+import { composePaneCensus, composedPaneCensus, createPaneDrag, startGutterAffordance } from '../../../src/renderer/renderer.js'
 import type { PaneGestureReading } from '../../../src/renderer/renderer.js'
 import { createViewClient } from '../../../src/renderer/view-client.js'
 import type { Runtime } from '../../../src/renderer/runtime.js'
@@ -141,6 +141,33 @@ const ENVELOPE_NODES: readonly unknown[] = [...envelopeNodesOf(demoEnvelopeWithC
  *  an id here is an element a boot renders, an id it does not carry is an element no boot renders. Read once and shared by
  *  the census and the harness, so the two cannot disagree about what the envelope authored. */
 const AUTHORED_NODE_IDS: ReadonlySet<string> = new Set(authoredNodeIdsOf(ENVELOPE_NODES))
+
+/** **THE HANDLE THIS FILE DRIVES IS THE COMPOSED CENSUS'S NOW** (`D-392`, D2b-2): the stage pane's strip is the host template's,
+ *  so the wiring's list is the derivation's — one entry per composed pane's `stripId`. This fixture composes ONE pane whose
+ *  strip is the handle the rows press, on `DEFAULT_PANE_ID`, so the seats' subject (the preview and the read-out) is
+ *  unchanged and the declaration is the census's rather than a literal. */
+const PREVIEW_PANE = {
+  type: 'div',
+  css: { id: 'preview-pane' },
+  props: { id: 'preview-pane', pane: 'pane-a' },
+  children: [
+    {
+      type: 'div',
+      css: { id: 'preview-head', classes: ['pane-head'] },
+      props: { id: 'preview-head' },
+      children: [
+        { type: 'div', css: { id: 'preview-grip', classes: ['pane-grab'] }, props: { id: 'preview-grip', tabindex: '0' } },
+        { type: 'div', css: { id: 'preview-collapse', classes: ['pane-collapse'] }, props: { id: 'preview-collapse', tabindex: '0', pane: 'pane-a' } },
+      ],
+    },
+    { type: 'div', css: { id: 'preview-body' }, props: { id: 'preview-body' } },
+    { type: 'div', css: { id: 'gutter-horizontal', classes: ['gutter-handle'] }, props: { id: 'gutter-horizontal', axis: 'gutter-horizontal' } },
+  ],
+} as const
+composePaneCensus(
+  { contributions: () => [{ module: 'preview-fixture', contribution: { parent: 'preview-root', nodes: [PREVIEW_PANE] } }], actions: () => [], modules: () => ['preview-fixture'] } as never,
+  [{ module: 'preview-fixture', pane: { paneId: 'pane-a', zone: 'gutter-zone', head: 'preview-head', body: 'preview-body' } }],
+)
 
 /** **EVERY OBJECT THE ENVELOPE'S DATA REACHES, IN DOCUMENT ORDER AND EACH ONE ONCE** — the walk both readings below make. It
  *  descends `children`, a prototype's `component.value` and anything else the literal carries, because a handle authored
@@ -423,7 +450,9 @@ function seat(options: SeatOptions = {}): Seat {
     elementForNodeId(id: string): unknown {
       resolved.push(id)
       // the ANSWER is recorded with the read: `null` here is a resolution that produced nothing, not an unasked id.
-      const held = AUTHORED_NODE_IDS.has(id) ? elementOf(id) : null
+      // **AND THE COMPOSED STRIP** (`D-392`): the fixture pane's `gutter-horizontal` is not an ENVELOPE node, so the set the
+      // runtime answers for is the envelope's plus that one id.
+      const held = AUTHORED_NODE_IDS.has(id) || id === GUTTER_AFFORDANCE_ID || id === GUTTER_TARGET_ID || id === GUTTER_STATUS_ID ? elementOf(id) : null
       answered.set(id, held)
       return held
     },
@@ -550,9 +579,15 @@ describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven 
       authored.handles.length,
       'PS-1 — the envelope authors at least one handle, so the census has two sides',
     ).toBeGreaterThan(0)
+    // **THE COMPOSED CENSUS'S STRIPS JOIN THE AUTHORED SIDE** (`D-392`, D2b-2): the app's pane strips are the host template's,
+    // so the declaration's pane entries name `stripId`s the envelope does not author — and every one of them must still be a
+    // composed pane's own. The zone strips remain the envelope's four.
+    const composedStrips = [...composedPaneCensus().values()]
+      .map((pane) => pane.stripId)
+      .filter((id): id is string => typeof id === 'string' && id !== '')
     expect(
-      handleCensusDivergences(declared, authored.handles),
-      `PS-1 — **the declared list IS the envelope's authored handles**: each authored handle carries an entry (no authored strip is left without a gesture) and each entry names an authored handle (no declared handle's element is missing), compared as a sum of NAMED parts — ${JSON.stringify(declared.map((handle) => handle.handleId))} against ${JSON.stringify(authored.handles)}`,
+      handleCensusDivergences(declared, [...authored.handles, ...composedStrips]),
+      `PS-1 — **the declared list IS the authored handles PLUS the composed panes' strips**: each authored handle carries an entry (no authored strip is left without a gesture) and each entry names an authored handle (no declared handle's element is missing), compared as a sum of NAMED parts — ${JSON.stringify(declared.map((handle) => handle.handleId))} against ${JSON.stringify(authored.handles)}`,
     ).toEqual([])
     // AND THE KEY'S DOMAIN IS THE RECORD'S, NOT THIS FILE'S, AND IT IS THE KIND THAT SAYS WHICH RECORD: a `pane` entry
     // naming a pane `view-shape.ts` does not declare would address a pane no family answers (which the composition would

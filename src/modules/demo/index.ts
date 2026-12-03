@@ -142,9 +142,9 @@ const contribution = {
             {
               "type": "div",
               "css": {
-                "id": "gutter-pane",
+                "id": "gutter-zone",
                 "classes": [
-                  "gutter-pane"
+                  "gutter-zone"
                 ],
                 "style": {
                   "display": "flex",
@@ -152,239 +152,15 @@ const contribution = {
                 }
               },
               "props": {
-                "id": "gutter-pane",
-                "resizable": "true",
-                "pane": "pane-a"
+                "id": "gutter-zone",
+                "zone": "gutter-zone"
               },
               "component": {
                 "reference": "zone-format",
-                "target": "css.classes"
-              },
-              "children": [
-                {
-                  "type": "div",
-                  "css": {
-                    "id": "gutter-head",
-                    "classes": [
-                      "pane-head"
-                    ]
-                  },
-                  "props": {
-                    "id": "gutter-head"
-                  },
-                  "children": [
-                    {
-                      "type": "div",
-                      "css": {
-                        "id": "gutter-grab",
-                        "classes": [
-                          "pane-grab"
-                        ],
-                        "style": {
-                          "cursor": "grab",
-                          "width": "14px",
-                          "height": "14px"
-                        }
-                      },
-                      "props": {
-                        "id": "gutter-grab",
-                        "tabindex": "0",
-                        "name": "Stage"
-                      },
-                      "content": "\u283f",
-                      "children": [
-                        {
-                          "type": "div",
-                          "css": {
-                            "id": "gutter-grab-top",
-                            "classes": [
-                              "pane-drop"
-                            ],
-                            "style": {
-                              "position": "fixed",
-                              "cursor": "pointer",
-                              "opacity": "0"
-                            }
-                          },
-                          "props": {
-                            "id": "gutter-grab-top",
-                            "pane": "pane-a",
-                            "zone": "top"
-                          },
-                          "content": "top",
-                          "handlers": [
-                            {
-                              "name": "pane-move",
-                              "event": "click",
-                              "body": "function (ctx) {\n  void ctx;\n}"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "div",
-                          "css": {
-                            "id": "gutter-grab-bottom",
-                            "classes": [
-                              "pane-drop"
-                            ],
-                            "style": {
-                              "position": "fixed",
-                              "cursor": "pointer",
-                              "opacity": "0"
-                            }
-                          },
-                          "props": {
-                            "id": "gutter-grab-bottom",
-                            "pane": "pane-a",
-                            "zone": "bottom"
-                          },
-                          "content": "bottom",
-                          "handlers": [
-                            {
-                              "name": "pane-move",
-                              "event": "click",
-                              "body": "function (ctx) {\n  void ctx;\n}"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "div",
-                          "css": {
-                            "id": "gutter-grab-left",
-                            "classes": [
-                              "pane-drop"
-                            ],
-                            "style": {
-                              "position": "fixed",
-                              "cursor": "pointer",
-                              "opacity": "0"
-                            }
-                          },
-                          "props": {
-                            "id": "gutter-grab-left",
-                            "pane": "pane-a",
-                            "zone": "left"
-                          },
-                          "content": "left",
-                          "handlers": [
-                            {
-                              "name": "pane-move",
-                              "event": "click",
-                              "body": "function (ctx) {\n  void ctx;\n}"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "div",
-                          "css": {
-                            "id": "gutter-grab-right",
-                            "classes": [
-                              "pane-drop"
-                            ],
-                            "style": {
-                              "position": "fixed",
-                              "cursor": "pointer",
-                              "opacity": "0"
-                            }
-                          },
-                          "props": {
-                            "id": "gutter-grab-right",
-                            "pane": "pane-a",
-                            "zone": "right"
-                          },
-                          "content": "right",
-                          "handlers": [
-                            {
-                              "name": "pane-move",
-                              "event": "click",
-                              "body": "function (ctx) {\n  void ctx;\n}"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "div",
-                      "css": {
-                        "id": "gutter-collapse",
-                        "classes": [
-                          "pane-collapse"
-                        ]
-                      },
-                      "props": {
-                        "id": "gutter-collapse",
-                        "tabindex": "0",
-                        "pane": "pane-a"
-                      },
-                      "handlers": [
-                        {
-                          "name": "pane-collapse",
-                          "event": "click",
-                          "body": "function (ctx) {\n  void ctx;\n}"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "type": "div",
-                  "css": {
-                    "id": "gutter-body",
-                    "classes": [
-                      "pane-body"
-                    ]
-                  },
-                  "props": {
-                    "id": "gutter-body"
-                  },
-                  "children": [
-                    {
-                      "type": "div",
-                      "css": {
-                        "id": "gutter-horizontal",
-                        "classes": [
-                          "gutter-handle"
-                        ],
-                        "style": {
-                          "cursor": "row-resize",
-                          "height": "14px",
-                          "align-self": "flex-start",
-                          "margin-left": "auto"
-                        }
-                      },
-                      "props": {
-                        "id": "gutter-horizontal",
-                        "axis": "gutter-horizontal"
-                      },
-                      "content": "",
-                      "handlers": [
-                        {
-                          "name": "gutter-drag",
-                          "event": "pointerdown",
-                          "body": "function (ctx) {\n  void ctx;\n}"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "div",
-                      "css": {
-                        "id": "gutter-target",
-                        "classes": [
-                          "gutter-target"
-                        ],
-                        "style": {
-                          "width": "100px",
-                          "min-height": "28px"
-                        }
-                      },
-                      "props": {
-                        "id": "gutter-target"
-                      },
-                      "content": "resizable pane"
-                    }
-                  ]
-                }
-              ]
+                "value": [
+                  "pane-in-stage"
+                ]
+              }
             },
             {
               "type": "div",
@@ -542,8 +318,38 @@ const contribution = {
   ]
 }
 
+/** **THE GUTTER PANE'S CONTENT — TWO PIECES, THE CHROME THE HOST'S** (`D-392`, D2b-2; `D-386`'s shape): a title and the body
+ *  content (the resizable target). The head row, grip and drops, collapse control and resize strip are
+ *  `composePaneTemplates`'; the pane's place is `#gutter-zone`, a ZONE this module declares — a position INSIDE the stage, whose
+ *  form is the stage's own class (`pane-in-stage`), so the card's box and the sheet's stage rules keep applying. */
+const gutterTitle = (): Record<string, unknown> => ({
+  type: 'div',
+  css: { id: 'gutter-head' },
+  props: { id: 'gutter-head' },
+  content: 'Gutter',
+})
+
+const gutterBody = (): Record<string, unknown> => ({
+  type: 'div',
+  css: { id: 'gutter-body' },
+  props: { id: 'gutter-body' },
+  children: [
+    {
+      type: 'div',
+      css: { id: 'gutter-target', classes: ['gutter-target'], style: { width: '100px', 'min-height': '28px' } },
+      props: { id: 'gutter-target' },
+      content: 'resizable pane',
+    },
+  ],
+})
+
+const gutterTitleContribution = { parent: 'title-slot-pane-a', nodes: [gutterTitle()] }
+const gutterBodyContribution = { parent: 'body-slot-pane-a', nodes: [gutterBody()] }
+
 const client = `function (ctx) {
   ctx.graph(${JSON.stringify(contribution)});
+  ctx.graph(${JSON.stringify(gutterTitleContribution)});
+  ctx.graph(${JSON.stringify(gutterBodyContribution)});
 }`
 
 // **THE WIRE SHAPE CARRIES `client` AND `ModuleManifest` DOES NOT SPELL IT** (measured at `S-26`: `activation.ts` reads
@@ -554,7 +360,12 @@ const manifest: ModuleSourceManifest = {
   name: 'demo',
   version: '1.0.0',
   capabilities: {
-    panes: [{ paneId: 'pane-a', head: 'gutter-head', body: 'gutter-body' }],
+    panes: [
+      // **`pane-a` STANDS IN A ZONE THE MODULE DECLARES** (`D-392`, D2b-2): the gutter card's own zone, inside the stage —
+      // the structured form of a pane inside content, with the host's template as its chrome.
+      { paneId: 'pane-a', zone: 'gutter-zone', head: 'gutter-head', body: 'gutter-body' },
+    ],
+    zones: [{ zoneId: 'gutter-zone', size: 100 }],
   },
   client,
 }

@@ -11,21 +11,24 @@ import { createRegistry, declarationsOf } from '../../../src/shared/registry/ind
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID } from '../../../src/shared/view-shape.js'
 import { TOOL_GROUP_IDS, type PaneDeclaration } from '../../../src/shared/types.js'
 import { CapabilityRouter } from '../../../src/renderer/extensions.js'
-import { composePaneCensus, composedPaneCensus, nodeIdForPane, headIdForPane, bodyIdForPane } from '../../../src/renderer/renderer.js'
+import { composePaneCensus, composePaneTemplates, composedPaneCensus, nodeIdForPane, headIdForPane, bodyIdForPane } from '../../../src/renderer/renderer.js'
+import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
+import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
+import { Runtime } from '../../../src/renderer/runtime.js'
 import manifest from '../../../src/modules/demo/index.js'
-import { demoContribution } from '../../demo-contents-fixture.js'
+import { demoContribution, demoContributions } from '../../demo-contents-fixture.js'
 
 const PRE_MOVE_IDS = [
   'tabs-landing-page', 'counter-card', 'counter', 'inc', 'dec', 'reset',
-  'gutter-card', 'gutter-pane', 'gutter-head', 'gutter-grab',
-  'gutter-grab-top', 'gutter-grab-bottom', 'gutter-grab-left', 'gutter-grab-right',
-  'gutter-collapse', 'gutter-body', 'gutter-horizontal', 'gutter-target', 'gutter-status',
+  // **THE GUTTER PANE'S FOREST IS THE HOST'S NOW** (`D-392`, D2b-2): the card keeps its ZONE, the pane's title and body content
+  // and the read-out — the container, head row, grip and drops, collapse and strip are `composePaneTemplates`'.
+  'gutter-card', 'gutter-zone', 'gutter-head', 'gutter-body', 'gutter-target', 'gutter-status',
   'echo-card', 'echo-input', 'echo-out', 'theme-card', 'theme-dark', 'theme-light', 'theme-setting',
   'tabs-error-page',
 ] as const
 const PRE_MOVE_HANDLERS = [
-  'tabs-landing-page-open', 'inc', 'dec', 'reset', 'pane-move', 'pane-collapse',
-  'gutter-drag', 'echo', 'theme-set', 'tabs-error-page-open',
+  // `pane-move`, `pane-collapse` and `gutter-drag` left with the forest (`D-392`): the installed acts are the wiring's now.
+  'tabs-landing-page-open', 'inc', 'dec', 'reset', 'echo', 'theme-set', 'tabs-error-page-open',
 ] as const
 
 interface Shape {
@@ -42,25 +45,39 @@ const walk = (node: Shape, visit: (node: Shape) => void): void => {
 const paneDeclaration = (): PaneDeclaration => (manifest.capabilities.panes ?? [])[0] as PaneDeclaration
 
 describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
-  it('M-27(i) · THE STAGE PANE\'S FIVE IDS RESOLVE FROM THE MODULE', () => {
+  it('M-27(i) · THE STAGE PANE\'S ANSWERS ARE THE HOST\'S DERIVED IDS — the module declares it in its own zone and the template composes the chrome (`D-392`, D2b-2)', () => {
+    installShim()
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+    runtime.bootstrap()
     const router = new CapabilityRouter()
     expect(router.registerModule('demo', manifest.client).registered).toBe(true)
-    const census = composePaneCensus(router, [{ module: 'demo', pane: paneDeclaration() }])
-    expect(census.refused, 'the forest carries every id the declaration names and the two control classes').toEqual([])
+    const declaration = paneDeclaration()
+    // **THE MODULE'S OWN NODES FIRST** (`D-393`'s order): the pane stands in the module's own zone, so the zone node must land
+    // before the chrome composes — and the template before the content can stand in its slots.
+    runtime.contribute(demoContributions)
+    expect(composePaneTemplates(runtime, router, [{ module: 'demo', pane: declaration }]), 'the host composes the pane\'s chrome').toEqual([DEFAULT_PANE_ID])
+    const census = composePaneCensus(router, [{ module: 'demo', pane: declaration }])
+    expect(census.refused, 'the module\'s content carries the declared head and body and the host\'s chrome stands').toEqual([])
     expect(census.added).toEqual([DEFAULT_PANE_ID])
     const entry = composedPaneCensus().get(DEFAULT_PANE_ID)
-    expect(entry?.nodeId, 'the CONTAINER is found by `props.pane`').toBe('gutter-pane')
-    expect(entry?.headId).toBe('gutter-head')
-    expect(entry?.bodyId).toBe('gutter-body')
-    expect(entry?.collapseId).toBe('gutter-collapse')
-    expect(entry?.gripId).toBe('gutter-grab')
-    expect(nodeIdForPane(DEFAULT_PANE_ID)).toBe('gutter-pane')
-    expect(headIdForPane(DEFAULT_PANE_ID)).toBe('gutter-head')
-    expect(bodyIdForPane(DEFAULT_PANE_ID)).toBe('gutter-body')
+    expect(entry).toEqual({
+      paneId: DEFAULT_PANE_ID,
+      nodeId: DEFAULT_PANE_ID,
+      headId: `pane-head-${DEFAULT_PANE_ID}`,
+      bodyId: `body-slot-${DEFAULT_PANE_ID}`,
+      collapseId: `collapse-${DEFAULT_PANE_ID}`,
+      gripId: `move-${DEFAULT_PANE_ID}`,
+      stripId: `resize-${DEFAULT_PANE_ID}`,
+    })
+    expect(nodeIdForPane(DEFAULT_PANE_ID), 'the container is the record\'s own id (`D-385`)').toBe(DEFAULT_PANE_ID)
+    expect(headIdForPane(DEFAULT_PANE_ID), 'the status write\'s head row is the host\'s').toBe(`pane-head-${DEFAULT_PANE_ID}`)
+    expect(bodyIdForPane(DEFAULT_PANE_ID), 'and the scroll paint\'s body is the host\'s slot').toBe(`body-slot-${DEFAULT_PANE_ID}`)
+    expect(declaration.zone, 'the declaration names the module\'s own zone').toBe('gutter-zone')
   })
 
-  it('M-27(ii) · THE CENSUS IS EQUAL BY NAME, IN BOTH DIRECTIONS — ids and the ten handler names', () => {
-    const nodes = demoContribution.nodes as readonly Shape[]
+  it('M-27(ii) · THE CENSUS IS EQUAL BY NAME, IN BOTH DIRECTIONS — ids and the authored handler names', () => {
+    // **EVERY PAYLOAD** (`D-392`): the pages under `demo-contents` and the pane's title/body under the host's slots.
+    const nodes = demoContributions.flatMap((payload) => payload.nodes) as readonly Shape[]
     const ids = new Set<string>()
     const handlers = new Set<string>()
     for (const node of nodes) walk(node, (n) => {
@@ -72,7 +89,7 @@ describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
     // THE PANE'S OWN OPERAND IS THE ONE AUTHORED ADDITION (`ASM-DC-3`).
     let carriers = 0
     for (const node of nodes) walk(node, (n) => { if (n.props?.['pane'] === DEFAULT_PANE_ID) carriers += 1 })
-    expect(carriers, 'the container, the four drops and the collapse control name the record').toBe(6)
+    expect(carriers, 'NO content node names the record (`D-392`): the census\'s operand is the host template\'s container').toBe(0)
   })
 
   it('M-27(iii) · THE BODIES MOVED AND THE ACTS DID NOT — the counter\'s writes are the module\'s strings, the names the wiring\'s', () => {
@@ -87,7 +104,7 @@ describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
     expect(inc?.body, 'the counter\'s increment is an authored FUNCTION STRING').toContain('function (ctx')
     expect(inc?.body.length ?? 0).toBeGreaterThan(0)
     // THE WIRING'S NO-OPS STAY NO-OPS: the pane's own pairs name the installs the wiring makes over them.
-    for (const name of ['pane-move', 'pane-collapse', 'gutter-drag', 'tabs-landing-page-open']) {
+    for (const name of ['tabs-landing-page-open', 'tabs-error-page-open']) {
       const entry = bodies.find((row) => row.name === name)
       expect(entry?.body, `'${name}' is the declared no-op the wiring installs over`).toContain('void ctx')
     }

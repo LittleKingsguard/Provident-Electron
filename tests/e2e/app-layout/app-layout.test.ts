@@ -176,6 +176,10 @@ const GROUP_SEEDS: Readonly<Record<string, readonly string[]>> = { late: LATE_GR
  *  `top`-zone pair is `pane-menus` and `pane-inspector`, two panes in ONE zone, because a zone holding one pane can
  *  exercise no arrangement (`src/shared/view-shape.ts`'s `INSPECTOR_PANE_ID` says so at its own site). */
 const ZONE_IDS = ['top', 'bottom', 'left', 'right'] as const
+/** **THE DEMO MODULE'S DECLARED ZONE** (`D-392`, D2b-2): `pane-a` stands in it, inside the gutter card, and the creation repair
+ *  mints its record from the module's typed declaration (`D-395`). **THE FOUR STAY THE PAINT'S** — this one is a POSITION
+ *  inside the stage and `LAYOUT_ZONE_AXES` does not carry it. */
+const MODULE_ZONE_ID = 'gutter-zone'
 const PANE_SIDEBARLESS = 'pane-a'
 const PANE_MENUS = 'pane-menus'
 const PANE_INSPECTOR = 'pane-inspector'
@@ -186,7 +190,9 @@ const PANE_IDS = [PANE_SIDEBARLESS, PANE_MENUS, PANE_INSPECTOR] as const
  *  left-edge strip — the nineteenth published name, the one `app-envelope`'s `endpoints` `19` counts. `AL-1` measures
  *  their PRESENCE and never their edge (§6 (vi): which edge a handle sits on is authored `css`, so no gating row of
  *  this battery reads it). */
-const GUTTER_HANDLE_ID = 'gutter-horizontal'
+// **THE GUTTER PANE'S STRIP IS THE HOST TEMPLATE'S NOW** (`D-392`, D2b-2): `pane-a` stands in the demo module's `gutter-zone`,
+// so its chrome — and the strip — are `composePaneTemplates`' (`resize-pane-a`, axis `pane-a-horizontal`).
+const GUTTER_HANDLE_ID = 'resize-pane-a'
 const MENUS_HANDLE_ID = 'resize-pane-menus'
 /** **THE STRIP'S AXIS TOKEN IS DERIVED TOO** (`D-386`): the sheet's `[axis$='-vertical']` rules read the suffix, so the host
  *  composes `<paneId>-vertical` — the menus pane's is this literal on the row's side, and the sheet's own block is the other
@@ -199,7 +205,9 @@ const MENUS_HANDLE_AXIS = 'pane-menus-vertical'
  *  ROW IS ITS ONLY INSTRUMENT AND IT MEASURES IT IN MARKUP**: the measured-figures carrier cannot catch a map entry naming
  *  another EXISTING node, because the write and the report consult the SAME map (`D-224` limit `(ii)`) — a wrong-but-
  *  existing node is invisible to the carrier and reds here. */
-const GUTTER_PANE_ID = 'gutter-pane'
+// **AND ITS NODE IS THE RECORD'S ID** (`D-385`'s container rule, D2b-2): the template's container for `pane-a` is `pane-a`, so
+// the node the paint addresses IS the record key (the envelope's `gutter-pane` is retired with the forest).
+const GUTTER_PANE_ID = 'pane-a'
 /** **THE TWO `<pane>-body` NODES THIS ROW READS, SPELLED AS LITERALS** (`D-270`; `src/shared/demo-envelope.ts`'s
  *  `MENUS_BODY_ID`/`GUTTER_BODY_ID`, private by design and never exported, so no row of this battery imports them — `D-27`).
  *  **THEY ARE THE NODES THE RECORD'S `overflow` LIVES ON NOW**: `D-243` wrote the pane's scroll, so the PANE was the scroll
@@ -2691,11 +2699,14 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     // ── the zone family: FOUR records at `mem`, written by the creation repair ──
     const zonesRead = await readAt(booted.client, [ZONES])
     const zones = recordOf(zonesRead.value)
+    // **THE DOMAIN IS THE FOUNDATION'S FOUR PLUS THE MODULE'S DECLARED ZONE** (`D-392`/`D-395`): `pane-a` stands in the demo
+    // module's `gutter-zone`, so the creation repair mints five records — the four the paint addresses and the module's own.
+    const DECLARED_ZONE_DOMAIN = [...ZONE_IDS, MODULE_ZONE_ID]
     expect(
       Object.keys(zones ?? {}).sort(),
-      `AL-8 — the creation repair must have written all FOUR zone ids (\`D-181\`'s widened domain, \`Z-9\`'s re-opened ` +
-        `tombstone): the family read ${trunc(zonesRead.text)}`,
-    ).toEqual([...ZONE_IDS].sort())
+      `AL-8 — the creation repair must have written every DECLARED zone id — the foundation's four and the module's ` +
+        `${MODULE_ZONE_ID} (\`D-181\`'s widened domain, \`D-392\`'s module zone): the family read ${trunc(zonesRead.text)}`,
+    ).toEqual([...DECLARED_ZONE_DOMAIN].sort())
     // ── a legal zone write, A FAMILY AND A LEAF ──────────────────────────────
     const familyWrite = await writeAt(booted.client, [ZONES, 'bottom'], 'mem', { size: 30, display: 'normal' })
     expect(
@@ -2786,13 +2797,13 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     // ── the ids' EQUALITY: what the record declares is what the nodes carry (`D-188` debt 2) ──
     expect(
       declaredZones,
-      `AL-10 PREREQUISITE — the zone family must declare the four ids, or the equality below measures nothing: ` +
-        `${trunc(zonesRead.text)}`,
-    ).toEqual([...ZONE_IDS].sort())
-    const renderedZones = ZONE_IDS.filter((id) => tagById(html, id) !== null).sort()
+      `AL-10 PREREQUISITE — the zone family must declare every DECLARED id (the four and the module's \`gutter-zone\`), or ` +
+        `the equality below measures nothing: ${trunc(zonesRead.text)}`,
+    ).toEqual([...ZONE_IDS, MODULE_ZONE_ID].sort())
+    const renderedZones = [...ZONE_IDS, MODULE_ZONE_ID].filter((id) => tagById(html, id) !== null).sort()
     expect(
       renderedZones,
-      `AL-10 — the four zone nodes' ids must EQUAL \`DECLARED_ZONE_IDS\`: the paint addresses a zone BY ID, so an id the ` +
+      `AL-10 — the zone nodes' ids must EQUAL the DECLARED domain (the four the paint addresses and the module's): the paint addresses a zone BY ID, so an id the ` +
         `record declares and the envelope does not author (or the reverse) writes into nothing — and nothing can derive ` +
         `one set from the other (\`D-188\` debt 2). Record: [${declaredZones.join(', ')}]; markup: ` +
         `[${renderedZones.join(', ')}].`,

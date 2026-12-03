@@ -461,7 +461,10 @@ describe('overlay · THE CONSUMER (`D-113`) — the mechanism applied as provide
     // bar it carries now spans the horizontal. The row's SUBJECT SURVIVES the rename intact: it is the SAME authored
     // handle node, still resolving under its own id while the overlay is closed — and its name now says which bar it is.
     const ids = runtime.listTargets().nodes.flatMap((n) => [n.cssId, n.propsId])
-    for (const id of ['tabs-landing-page', 'tabs-error-page', 'gutter-horizontal', 'gutter-target', 'gutter-status', 'counter', 'echo-input']) {
+    // **THE GUTTER'S NODES ARE UNDER THE HOST'S SLOTS NOW** (`D-392`, D2b-2), and this harness's static merge cannot reach a
+    // slot the template composes at runtime — so the row reads the envelope's own pages and the counter instead. The strip,
+    // the target and the read-out are the live leg's (`AL-1`/`AL-10`/`AL-13`), where the slots stand.
+    for (const id of ['tabs-landing-page', 'tabs-error-page', 'counter', 'echo-input']) {
       expect(ids, `the authored node \`${id}\` still resolves while the overlay is closed`).toContain(id)
     }
   })
