@@ -366,8 +366,8 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
   it('M-18(xi) · A MODULE ZONE’S DECLARED AXIS REACHES THE STRIP’S FORM — `horizontal` (side by side) is the vertical strip, and an absent axis keeps the measured fallback (`D-410`)', () => {
     const shape = {
       modules: [
-        { name: 'zones-module', capabilities: { zones: [{ zoneId: 'row-zone', size: 100, axis: 'horizontal' }, { zoneId: 'column-zone', size: 100, axis: 'vertical' }, { zoneId: 'bare-zone', size: 100 }] } },
-        { name: 'other-module', capabilities: { zones: [{ zoneId: 'other-zone', size: 100, axis: 'vertical' }] } },
+        { name: 'zones-module', capabilities: { zones: [{ zoneId: 'row-zone', size: 100, axis: 'horizontal' as const }, { zoneId: 'column-zone', size: 100, axis: 'vertical' as const }, { zoneId: 'bare-zone', size: 100 }] } },
+        { name: 'other-module', capabilities: { zones: [{ zoneId: 'other-zone', size: 100, axis: 'vertical' as const }] } },
       ],
       loaded: ['zones-module', 'other-module'],
     }
