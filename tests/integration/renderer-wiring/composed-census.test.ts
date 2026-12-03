@@ -10,6 +10,8 @@
 // the two lookups' `foundation ?? composed` order, the two refusals that keep the arm honest, and the two census acts
 // counting the module's control and grip. **It does not see a painted pane**: the paint writes through
 // `nodeIdForPane` into a rendered element, and that is the live leg's (`AL-10`/`AL-12`). No display, no Electron.
+import { readFileSync } from 'node:fs'
+
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
@@ -27,6 +29,8 @@ import {
   installPaneCollapse,
   nodeIdForPane,
   paneDeclarationsOf,
+  templateDeclarationsOf,
+  templateSetKey,
   startGutterAffordance,
   startModuleShape,
   startPaneMove,
@@ -320,6 +324,42 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     // THE DERIVATION IS TOTAL: an unloaded row and an absent shape are the empty list, never a throw.
     expect(paneDeclarationsOf({ modules: [{ name: 'late-module', capabilities: { panes: [{ paneId: 'pane-late', head: 'x', body: 'y' }] } }], loaded: [] })).toEqual([])
     expect(paneDeclarationsOf({})).toEqual([])
+  })
+
+  it('M-18(x) · THE TEMPLATE SET IS LIVE TOO — a module that installs after boot seats the templates it declares, and an unchanged set costs no re-seat (`D-404`)', () => {
+    // **THE DERIVATION** (`D-404`, the `D-389` rule one family over): the boot array was read once, so a late module's
+    // templates never reached the stage table. The reader below is the ONE both the frame path and the reconcile use.
+    const shape = {
+      modules: [
+        { name: 'late-module', capabilities: { templates: [{ label: 'Late', target: 'late-page', key: 'late', stage: 'late-stage' }] } },
+        { name: 'other-module', capabilities: { templates: [{ label: 'Other', target: 'other-page', key: 'other', stage: 'other-stage' }] } },
+      ],
+      loaded: ['late-module', 'other-module'],
+    }
+    expect(templateDeclarationsOf(shape), 'the loaded rows answer their templates, in row order').toEqual([
+      { label: 'Late', target: 'late-page', key: 'late', stage: 'late-stage' },
+      { label: 'Other', target: 'other-page', key: 'other', stage: 'other-stage' },
+    ])
+    // **AN UNLOADED ROW ANSWERS NOTHING** (`AN-33`): the list is the LOADED set's, exactly as the boot's was, or a disabled
+    // module's tab template would re-seat after its module left the census.
+    expect(templateDeclarationsOf({ modules: shape.modules, loaded: ['other-module'] }), 'a loaded filter is not decoration').toEqual([
+      { label: 'Other', target: 'other-page', key: 'other', stage: 'other-stage' },
+    ])
+    expect(templateDeclarationsOf({}), 'and an absent shape is the empty list, never a throw').toEqual([])
+    // **THE GUARD IS THE READING** (`D-404`): the derivation answers a fresh array every call, so the wiring compares a KEY.
+    // Same set → same key (no re-seat); a relabel, a retarget, a new key or a different order → a different key (re-seat).
+    const base = templateDeclarationsOf(shape)
+    expect(templateSetKey(templateDeclarationsOf(shape)), 'the same set reads the same key on a second read').toBe(templateSetKey(base))
+    const relabelled = templateDeclarationsOf({ modules: [{ name: 'late-module', capabilities: { templates: [{ label: 'Later', target: 'late-page', key: 'late', stage: 'late-stage' }] } }], loaded: ['late-module'] })
+    expect(templateSetKey(relabelled), 'a label move is a change: the realm record paints the label').not.toBe(templateSetKey(base))
+    const retargeted = templateDeclarationsOf({ modules: [{ name: 'late-module', capabilities: { templates: [{ label: 'Late', target: 'elsewhere', key: 'late', stage: 'late-stage' }] } }], loaded: ['late-module'] })
+    expect(templateSetKey(retargeted), 'and so is a target move').not.toBe(templateSetKey(base))
+    // **AND THE WIRING IS NOT THE BOOT'S ANY MORE** — read off the source the way `PM-1` reads a relation it cannot execute:
+    // the array is a `let`, both instants re-derive it, and the boot's one-shot literal is absent.
+    const source = readFileSync(new URL('../../../src/renderer/renderer.ts', import.meta.url), 'utf8')
+    expect(source.includes('let templateDeclarations = templateDeclarationsOf('), 'the set is a `let`, seeded by the one derivation').toBe(true)
+    expect(source.includes('const templateDeclarations = censusRows.flatMap('), 'and the boot\'s one-shot literal is GONE, not shadowed').toBe(false)
+    expect(source.split('templateDeclarations = templateDeclarationsOf(').length - 1, 'three reads: the boot seed, the frame path and the census reconcile').toBe(3)
   })
 
 })

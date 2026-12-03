@@ -2395,7 +2395,9 @@ async function main(): Promise<void> {
    *  pane whose module installs after boot reaches the census in the same instant its records do. */
   let paneDeclarations = paneDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
   /** The tab templates the stage table resolves (`S-20`): the census rows' own, carried beside the carriers. */
-  const templateDeclarations = censusRows.flatMap((row) => row.capabilities?.templates ?? [])
+  /** **THE LIVE TEMPLATE SET** (`D-404`): a `let`, rebuilt by the frame path and the census reconcile — a module whose
+   *  `module.install` arrives after boot must seat the templates it declares in the same instant its records arrive. */
+  let templateDeclarations = templateDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
   const panels = panesMount
     ? new SecurePanels(panesMount, {
       maxJournalLength,
@@ -2583,7 +2585,18 @@ async function main(): Promise<void> {
         // **THE REPLACEMENT'S ONE CALL** (`S-25`): withdraw-then-compose is this function's order, not this site's.
         // **THE DECLARATIONS ARE READ AT THE FRAME** (`D-389`): the boot's list is a snapshot, and a module whose install
         // arrives after it must be composed from ITS OWN row — `getModuleClient().shape()` is the last reading, synchronously.
+        // **THE TEMPLATES ARE RE-READ FROM THE SAME SHAPE THE FRAME JUST USED** (`D-404`): the boot array stood here and a
+        // module installed after it seated nothing. The list moves BEFORE `replaceModule`, so the module's own templates are
+        // in the array that turn resolves against.
+        const shapeNow = getModuleClient().shape()
+        const templatesBefore = templateSetKey(templateDeclarations)
+        if (shapeNow.filled && !shapeNow.corrupt) {
+          templateDeclarations = templateDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
+        }
         const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarationsOf(getModuleClient().shape()), templateDeclarations)
+        // **AND A TEMPLATE SET THAT MOVED RE-SEATS THE STAGE TABLE** (`D-404`): a late module's template is a tab nobody can
+        // instantiate until the realm's tab record has it, and a module the census stops loading owes its template back.
+        if (templateSetKey(templateDeclarations) !== templatesBefore) realmTabs?.standTemplates(templateDeclarations)
         // **AND A COMPOSED PANE'S RESIZE STRIP IS ATTACHED HERE** (`S-26`): the boot's composition ran before this pane
         // stood, so `startGutterAffordance` refused its entry; the census's pane declarations are exactly the set whose
         // handles may have been waiting. The `attachedHandles` guard inside the composition is what makes a second frame
@@ -2684,6 +2697,13 @@ async function main(): Promise<void> {
       // repair is asked once more (`A0b`) and the boot listeners follow the re-loaded document.
       const fresh = paneDeclarationsOf(reading)
       paneDeclarations = fresh
+      // **AND THE TEMPLATES FOLLOW THE SAME READING** (`D-404`): the reconcile's add and withdrawal halves both move the set.
+      const templatesBefore = templateSetKey(templateDeclarations)
+      templateDeclarations = templateDeclarationsOf({ modules: reading.modules, loaded: reading.loaded })
+      if (templateSetKey(templateDeclarations) !== templatesBefore) {
+        realmTabs?.standTemplates(templateDeclarations)
+        changed = true
+      }
       const composedBefore = composedPaneCensus().size
       for (const name of moduleRouter.modules()) {
         if (!live.has(name)) continue
@@ -6275,6 +6295,36 @@ export function paneDeclarationsOf(shape: {
     for (const pane of row.capabilities?.panes ?? []) out.push({ module: row.name, pane })
   }
   return out
+}
+
+/** **THE TAB TEMPLATES ONE MODULE SHAPE CARRIES** (`D-404`, the `D-389` rule one family over): `templateDeclarations` was
+ *  read ONCE at boot, so a module installed after boot declared templates the stage table never saw — its tab had no
+ *  template to instantiate, and the only repair was a restart. This is the ONE derivation both the frame path and the
+ *  census reconcile read: the shape's LOADED rows (`AN-33`) and their own `capabilities.templates`, exactly as the boot
+ *  composed them. **PURE AND TOTAL**: a shape with no `modules`, an unloaded row, or a row with no templates answers the
+ *  empty list, and nothing throws. */
+export function templateDeclarationsOf(shape: {
+  readonly modules?: readonly {
+    readonly name: string
+    readonly capabilities?: { readonly templates?: readonly TabTemplateDeclaration[] }
+  }[]
+  readonly loaded?: readonly string[]
+}): readonly TabTemplateDeclaration[] {
+  const loaded = new Set(shape.loaded ?? [])
+  const out: TabTemplateDeclaration[] = []
+  for (const row of shape.modules ?? []) {
+    if (!loaded.has(row.name)) continue
+    for (const template of row.capabilities?.templates ?? []) out.push(template)
+  }
+  return out
+}
+
+/** **THE SET'S OWN IDENTITY, SO A RE-SEAT IS A CHANGE AND NOT A CALL** (`D-404`): `templateDeclarationsOf` answers a fresh
+ *  array every read, so identity can never be the guard. A template's `key` is unique across a composition (admission
+ *  refuses a duplicate) and its `label`/`target` are the row the realm record paints, so the triple in order IS the set's
+ *  reading — a re-sent census with the same templates costs nothing. */
+export function templateSetKey(templates: readonly TabTemplateDeclaration[]): string {
+  return templates.map((template) => `${template.key}\u0000${template.label}\u0000${template.target}`).join('\u0001')
 }
 
 /** **THE COMPOSITION'S ONE TURN** (`S-18` §3, `ASM-CC-1`…`ASM-CC-5`): resolve each declared pane against ITS OWN module's
