@@ -258,7 +258,10 @@ export const DEFAULT_PANE_BOUNDS: { readonly min: number; readonly max: number }
  *  SECOND ID STILL IN THIS LIST NAMES ITS OWN READER THE SAME WAY**: `INSPECTOR_PANE_ID` is the second pane in the `top`
  *  zone, authored so a zone holds two and a rearrangement in a zone can be exercised at all — a widening that adds an id
  *  and no node, no gesture entry and no arrangement would be declared panes and nothing to look at. */
-export const DECLARED_PANE_IDS: readonly string[] = [INSPECTOR_PANE_ID]
+export const DECLARED_PANE_IDS: readonly string[] = []
+/* **EMPTY SINCE `D-398` (D1a)**: the foundation declares NO pane. The inspector — its last member — is the demo module's now,
+ *  beside `pane-a` and the menus pane, and every pane the app renders is a composed one (`S-18`'s census). The id constants
+ *  above stay: they name RECORDS the family mints and the gestures address, not authored nodes. */
 
 /** **THE ZONE FAMILY'S ID DOMAIN, CLOSED AT FOUR IDS — SPELLED, NOT DERIVED, AND THAT IS `D-192`'S SETTLEMENT** (D-151,
  *  D-139, **widened one → four at `D-181`**). `['zones', id]` must be GUARANTEED to stand for every id the route is handed,

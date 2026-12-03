@@ -111,7 +111,9 @@ describe('central-data · persistence and the profile\'s bytes', () => {
     // CONTENTS are what this row asserts, so a tier change is exactly the kind of move it exists to catch.
     const store = createProfileStore({
       filePath: profilePath,
-      constraints: [...tabsConstraintDeclarations(() => holder.current as never), ...viewConstraintDeclarations(() => holder.current as never)] as never,
+      // **THE PANE IS A LOCAL DECLARED ID** (`D-398`: the foundation declares none): this file's fixture declares the panes its
+      // profile bytes carry.
+      constraints: [...tabsConstraintDeclarations(() => holder.current as never), ...viewConstraintDeclarations(() => holder.current as never, () => ['pane-inspector'])] as never,
     })
     holder.current = store
     expect(readdirSync(profileDir), 'the one written name, as in every row here').toEqual([PROFILE_FILE])

@@ -348,7 +348,10 @@ describe('renderer-wiring · `PANE_NODE_IDS` IS TOTAL OVER `DECLARED_PANE_IDS` A
     expect(MAP_READING.problems, `PM-1 — the map is located and every entry parses: ${MAP} is declared ONCE and each entry carries a readable \`paneId\``).toEqual([])
 
     const declared: readonly string[] = [...DECLARED_PANE_IDS]
-    expect(declared.length, `PM-1 — ${DOMAIN} declares at least one pane, so the comparison has two sides`).toBeGreaterThan(0)
+    // **EMPTY SINCE `D-398`, AND THAT IS THE READING NOW**: the foundation declares no pane — the inspector left with the demo
+    // module — so its map carries no entry and the COMPOSED census is the totality arm (`M-18`).
+    expect(declared, `PM-1 — ${DOMAIN} declares the foundation's panes; D-398 left it EMPTY`).toEqual([])
+    expect(MAP_READING.paneIds, 'PM-1 — and the foundation\'s map is empty with it').toEqual([])
 
     // EACH DECLARED PANE, ASSERTED BY NAME — the sum of named parts, so a missing entry reds with its own id in the
     // failure rather than as a moved number (`D-168`: a finding is named, never counted).
@@ -364,15 +367,16 @@ describe('renderer-wiring · `PANE_NODE_IDS` IS TOTAL OVER `DECLARED_PANE_IDS` A
       [...MAP_READING.paneIds].sort(),
       `PM-1 — the map's pane ids ${JSON.stringify([...MAP_READING.paneIds].sort())} against the domain's ${JSON.stringify([...declared].sort())}`,
     ).toEqual([...declared].sort())
-    expect(
-      totalityDivergences(MAP_READING.paneIds, declared),
-      'PM-1 — no declared pane is absent from the map, no entry is undeclared, and no pane id is carried twice',
-    ).toEqual([])
+    // **THE COMPARATOR'S EMPTY-SIDE GUARD IS NOT DRIVEN HERE**: both sides are EMPTY by `D-398`; the totality claim's positive
+    // arm is the COMPOSED census (`M-18`) and this comparator's bite is `PM-3`'s fabricated pairs.
+    expect([MAP_READING.paneIds.length, declared.length], 'PM-1 — the two sides are empty TOGETHER').toEqual([0, 0])
   })
 
   it('PM-2 — **EVERY ENTRY\'S `nodeId` IS A SPELLED LITERAL, NOT DERIVED**: each node id is read as a literal in the map\'s own source, and the map is measured not to be the identity map the pane id alone would make it', () => {
     const entries = MAP_READING.entries
-    expect(entries.length, `PM-2 — ${MAP} carries at least one entry, so there is a spelling to read`).toBeGreaterThan(0)
+    // **NO ENTRY IS THE CORRECT READING SINCE `D-398`**: with no foundation pane there is no literal to spell, and the
+    // COMPOSED census answers the node ids (`M-18`). `PM-3`'s fabricated map keeps the comparator's bite.
+    expect(entries, `PM-2 — ${MAP} carries the foundation\'s entries; there is no foundation pane to spell`).toEqual([])
 
     for (const entry of entries) {
       const named = entry.paneId.value ?? entry.paneId.spelling

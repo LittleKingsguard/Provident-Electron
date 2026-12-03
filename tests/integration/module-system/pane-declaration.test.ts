@@ -95,19 +95,26 @@ describe('module-system · the pane declaration (`S-17`, `C-9`)', () => {
     expect(composed.registry.declaredPaneIds(), 'the foundation first, then the module\'s own declarations in their order').toEqual([...DECLARED_PANE_IDS, 'pane-fixture', 'pane-second'])
   })
 
-  it('M-17(iii) · A FOUNDATION PANE ID IS REFUSED BY NAME ONCE — the registry\'s `declaration-duplicate`, and no second net', () => {
+  it('M-17(iii) · A PANE ID CLAIMED TWICE IS REFUSED BY NAME ONCE — the registry\'s `declaration-duplicate`, and no second net (`D-398`: module against module)', () => {
+    // **THE FOUNDATION DECLARES NO PANE SINCE `D-398`**, so the duplicate is two MODULES claiming one id. The registry's one
+    // net is the same: the first carrier\'s entry stands, the second is refused as a VALUE.
     const store = storeFor()
+    handleModuleTool(store, 'module.install', {
+      name: 'first-author',
+      version: '1.0.0',
+      source: sourceWith([{ paneId: 'pane-shared', head: 'a-head', body: 'a-body' }]),
+    })
     handleModuleTool(store, 'module.install', {
       name: 'shadowing-module',
       version: '1.0.0',
-      source: sourceWith([{ paneId: DECLARED_PANE_IDS[0], head: 'x-head', body: 'x-body' }]),
+      source: sourceWith([{ paneId: 'pane-shared', head: 'x-head', body: 'x-body' }]),
     })
-    const row = store.get('shadowing-module')
-    const composed = registryOver([{ name: 'shadowing-module', capabilities: (row?.capabilities ?? {}) as Record<string, unknown> }])
+    const rows = ['first-author', 'shadowing-module'].map((name) => ({ name, capabilities: (store.get(name)?.capabilities ?? {}) as Record<string, unknown> }))
+    const composed = registryOver(rows)
     expect(composed.refused, 'the collision is a VALUE naming its subject, never a throw and never an override').toEqual([
-      { status: 'refused', reason: 'declaration-duplicate', subject: DECLARED_PANE_IDS[0] },
+      { status: 'refused', reason: 'declaration-duplicate', subject: 'pane-shared' },
     ])
-    expect(composed.registry.declaredPaneIds(), 'and the set keeps what it admitted — the foundation\'s own, in its own order').toEqual([...DECLARED_PANE_IDS])
+    expect(composed.registry.declaredPaneIds(), 'and the set keeps what it admitted — the first author\'s, once').toEqual([...DECLARED_PANE_IDS, 'pane-shared'])
   })
 
   it('M-17(iv) · THE TWO PLACED ARRAYS ARE CARRIED BY SHAPE AND RESTATED NOWHERE — a malformed element is no declaration', () => {

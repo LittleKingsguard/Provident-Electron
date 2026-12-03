@@ -191,7 +191,8 @@ describe('menus-module · the acceptance conversion (`S-26`, `D-326`; the conten
 
   it('M-26(iv) · ONE AUTHOR PER ADDRESS — the foundation stops declaring the id and a second declaration is refused by name', () => {
     expect(DECLARED_PANE_IDS, 'the foundation\'s pane set no longer names the menus pane (`ASM-MM-1`)').not.toContain(MENUS_PANE_ID)
-    expect(DECLARED_PANE_IDS, 'and the foundation\'s one pane is unmoved (the stage pane left at S-27)').toEqual(['pane-inspector'])
+    // **THE FOUNDATION'S PANE SET IS EMPTY SINCE `D-398`**: the last pane there — the inspector — left with the demo module.
+    expect(DECLARED_PANE_IDS, 'the foundation declares NO pane (`D-398`)').toEqual([])
     const carriers = [
       { name: 'menus', capabilities: { panes: [paneDeclaration()] } },
       { name: 'shadowing-menu', capabilities: { panes: [{ paneId: MENUS_PANE_ID, head: 'x-head', body: 'x-body' }] } },
@@ -203,8 +204,8 @@ describe('menus-module · the acceptance conversion (`S-26`, `D-326`; the conten
     expect(composed.refused, 'the second declaration of one address is a VALUE naming its subject, never an override').toEqual([
       { status: 'refused', reason: 'declaration-duplicate', subject: MENUS_PANE_ID },
     ])
-    expect(composed.registry.declaredPaneIds(), 'and the set keeps the first author\'s one entry for the id').toEqual([
-      'pane-inspector', MENUS_PANE_ID,
+    expect(composed.registry.declaredPaneIds(), 'and the set keeps the first author\'s one entry for the id (no foundation pane since `D-398`)').toEqual([
+      MENUS_PANE_ID,
     ])
   })
 })

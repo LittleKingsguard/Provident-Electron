@@ -35,13 +35,18 @@ describe('declaration-registry · the composed set over the crossing’s carrier
     expect(answer.registry.declaredTools(), 'and the tool domain composes the same way').toEqual(['tool-a', 'tool-b'])
   })
 
-  it('M-6b(ii) · A MODULE CLAIMING A FOUNDATION ID IS REFUSED BY NAME, and the set keeps what it admitted', () => {
-    const claimed = DECLARED_PANE_IDS[0]
-    const answer = composed(carrier('shadow', { panes: [{ paneId: claimed, head: 'x-head', body: 'x-body' }] }))
+  it('M-6b(ii) · A MODULE CLAIMING ANOTHER MODULE\'S ID IS REFUSED BY NAME, and the set keeps what it admitted (`D-398`: the foundation declares no pane)', () => {
+    // **THE FOUNDATION HAS NO PANE TO CLAIM SINCE `D-398`** — the inspector left with the demo module — so the collision the
+    // registry judges is MODULE against MODULE, and it is the same arm: the first author wins, the second is refused BY NAME.
+    const claimed = 'pane-shared'
+    const answer = composed(
+      carrier('first-author', { panes: [{ paneId: claimed, head: 'x-head', body: 'x-body' }] }),
+      carrier('shadow', { panes: [{ paneId: claimed, head: 'y-head', body: 'y-body' }] }),
+    )
     expect(answer.refused, 'the collision is a VALUE naming its subject, never a throw and never an override').toEqual([
       { status: 'refused', reason: 'declaration-duplicate', subject: claimed },
     ])
-    expect(answer.registry.declaredPaneIds(), 'and the foundation’s set stands alone').toEqual([...DECLARED_PANE_IDS])
+    expect(answer.registry.declaredPaneIds(), 'and the FIRST author\'s set stands').toEqual([...DECLARED_PANE_IDS, claimed])
   })
 
   it('M-6b(iii) · A CONSUMER READS THE REGISTRY, NOT ITS LITERAL — the module id is visible through the query', () => {

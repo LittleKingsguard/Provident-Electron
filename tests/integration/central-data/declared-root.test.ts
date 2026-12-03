@@ -68,7 +68,9 @@ function boot(dir: string, listeners: readonly unknown[] = []): ViewRecordStore 
     filePath: at(dir),
     constraints: [
       ...tabsConstraintDeclarations(() => holder.current),
-      ...viewConstraintDeclarations(() => holder.current),
+      // **THE PANE IS A LOCAL DECLARED ID** (`D-398`: the foundation declares none): this file's fixture declares the one pane its
+      // families and writes address.
+      ...viewConstraintDeclarations(() => holder.current, () => ['pane-inspector']),
     ].map((declaration) => ({ address: declaration.address, id: declaration.id, constraint: declaration.constraint })) as never,
     // **AND THE SAME CONSTRUCTION ADOPTS THE CROSSINGS' `cfg.listeners` ENTRIES** (`D-219`, `docs/L3/app-shell/delivery.md`
     // §5 `A-3`): the app's one call carries five of them, so a fixture that modelled the batch alone would measure a store
@@ -105,7 +107,7 @@ function stand(dir = mkdtempSync(join(tmpdir(), 'declared-root-'))): Standing {
     dir,
     store,
     surface: createDataSurface({ profileDir: dir, store: store as never, declaredRoots: [...tabsDeclaredRoots(), ...viewDeclaredRoots()] }),
-    view: createViewRecord({ store, delivery: viewDelivery }),
+    view: createViewRecord({ store, delivery: viewDelivery, paneIds: () => ['pane-inspector'] }),
     restart: () => stand(dir),
   }
 }

@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 90
-// @body-sha256 1cf402f0b02ebfa12d0d7954b7fe7b0c88644ba87da8baf24ba0884af0e49998
+// @body-sha256 646708e70149f98cd3cef243135e1942993a5e421de8788680e8f7d8a3c48af8
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -73,7 +73,7 @@
 // @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
 // @source 4df182b97efda6c3e25bbba0f3e07dafbbba402a30b44796203717def1dd5439 src/renderer/realm-tabs.ts
 // @source d53f8691a54a641d43c65aeb569dd8cfc3cd0a6685db37a36e017548b223b200 src/renderer/realm-view.ts
-// @source d0fd60b1f9ba98fe35be79543b9690e119a032dccdee4f3fd107e3f411dcd11f src/renderer/renderer.ts
+// @source 36913b393c5973b08c03bf415d8172b7bd3355bc97dcbf550fd3790df6ac6a96 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source 515f011ff68cd2128be5e698d0669818c24d06f815c36d317e98e513395cb96d src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -82,7 +82,7 @@
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
-// @source 8426d10c26f073779cc53b2f22ab9655d4ced736f75a7b74f25450c4d926e202 src/shared/demo-envelope.ts
+// @source 63d3b24b780a32b85f985ee4e9975eb936a48cf8d0d4b8187836bd36f77ba3fd src/shared/demo-envelope.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
@@ -97,7 +97,7 @@
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
 // @source c01248ba7d6bd7c519b450fb79f27e496d4aea21e325e85097587d9eb55568aa src/shared/types.ts
-// @source e8cef32c766a4c75d00349e2d204eb4a5e7b801eb717543cf6e94fae5341e0b3 src/shared/view-shape.ts
+// @source 2743cb706b14e1bb8f5b9ebc003b6acb94db46a02ee79a12e88f44cb8878513a src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
 var __export = (target2, all) => {
@@ -4045,10 +4045,9 @@ installClassInstrument((value) => {
 // src/shared/view-shape.ts
 var PANE_STATUS_WORDS = ["busy", "waiting", "done"];
 var DEFAULT_PANE_ID = "pane-a";
-var INSPECTOR_PANE_ID = "pane-inspector";
 var DEFAULT_PANE_SIZE = 100;
 var DEFAULT_PANE_BOUNDS = { min: 0, max: 200 };
-var DECLARED_PANE_IDS = [INSPECTOR_PANE_ID];
+var DECLARED_PANE_IDS = [];
 var DECLARED_ZONE_IDS = ["top", "bottom", "left", "right"];
 var MENUS_PANE_ZONE_ID = "top";
 var DEFAULT_ZONE_SIZES = [

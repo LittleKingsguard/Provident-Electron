@@ -164,9 +164,39 @@ const PREVIEW_PANE = {
     { type: 'div', css: { id: 'gutter-horizontal', classes: ['gutter-handle'] }, props: { id: 'gutter-horizontal', axis: 'gutter-horizontal' } },
   ],
 } as const
+const PREVIEW_INSPECTOR = {
+  type: 'div',
+  css: { id: 'preview-inspector' },
+  props: { id: 'preview-inspector', pane: 'pane-inspector' },
+  children: [
+    {
+      type: 'div',
+      css: { id: 'preview-inspector-head', classes: ['pane-head'] },
+      props: { id: 'preview-inspector-head' },
+      children: [
+        { type: 'div', css: { id: 'preview-inspector-grip', classes: ['pane-grab'] }, props: { id: 'preview-inspector-grip', tabindex: '0' } },
+        { type: 'div', css: { id: 'preview-inspector-collapse', classes: ['pane-collapse'] }, props: { id: 'preview-inspector-collapse', tabindex: '0', pane: 'pane-inspector' } },
+      ],
+    },
+    { type: 'div', css: { id: 'preview-inspector-body' }, props: { id: 'preview-inspector-body' } },
+    { type: 'div', css: { id: 'inspector-vertical', classes: ['gutter-handle'] }, props: { id: 'inspector-vertical', axis: 'inspector-vertical' } },
+  ],
+} as const
 composePaneCensus(
-  { contributions: () => [{ module: 'preview-fixture', contribution: { parent: 'preview-root', nodes: [PREVIEW_PANE] } }], actions: () => [], modules: () => ['preview-fixture'] } as never,
-  [{ module: 'preview-fixture', pane: { paneId: 'pane-a', zone: 'gutter-zone', head: 'preview-head', body: 'preview-body' } }],
+  {
+    contributions: () => [
+      { module: 'preview-fixture', contribution: { parent: 'preview-root', nodes: [PREVIEW_PANE] } },
+      // **AND THE INSPECTOR'S AUTHORED STRIP IS RESOLVABLE** (`D-398`): the envelope no longer authors it, the demo module does,
+      // and the app's census composes that pane — so this harness composes it too or its authored strip would have no gesture.
+      { module: 'preview-inspector', contribution: { parent: 'top', nodes: [PREVIEW_INSPECTOR] } },
+    ],
+    actions: () => [],
+    modules: () => ['preview-fixture', 'preview-inspector'],
+  } as never,
+  [
+    { module: 'preview-fixture', pane: { paneId: 'pane-a', zone: 'gutter-zone', head: 'preview-head', body: 'preview-body' } },
+    { module: 'preview-inspector', pane: { paneId: 'pane-inspector', zone: 'top', head: 'preview-inspector-head', body: 'preview-inspector-body' } },
+  ],
 )
 
 /** **EVERY OBJECT THE ENVELOPE'S DATA REACHES, IN DOCUMENT ORDER AND EACH ONE ONCE** — the walk both readings below make. It

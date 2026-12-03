@@ -1299,78 +1299,7 @@ export function demoEnvelope() {
                 // a class name and nothing else, resolved by position at every compile — so a pane moved in or out of this
                 // zone takes or sheds it with nothing written. The zone is still an ELEMENT: it renders with its children.
                 component: zoneFormatProviderOf('top'),
-                children: [
-                  // ── THE `top` ZONE'S SECOND PANE (`INSPECTOR_PANE_RECORD_ID`) ─────────────────────────
-                  // **THE USER'S SECOND CHANGE, AND THE WHOLE OF WHY IT EXISTS**: *"Add additional demo panes so that this
-                  // can be tested with pane rearrangement in a zone"* — a zone holding ONE pane can exercise no
-                  // arrangement, so this is a second pane in the SAME zone the menus pane declares.
-                  // **WHAT "REARRANGEMENT IN A ZONE" MEANS IS DEFINED BY THIS NODE'S PLACEMENT AND THE SHEET'S RULE, AND
-                  // IT IS PROVISIONAL** (the design has never stated it): the panes in one zone are laid out ALONG THE
-                  // PANE-ADJUSTABLE AXIS — a `top`/`bottom` zone is a `flex-direction: row`, a `left`/`right` zone a
-                  // `column` — each pane keeping its OWN figure as its flex basis while the zone's FIXED axis is SHARED
-                  // (every pane fills it, `100%`, `D-243`). So two panes cannot both be `width: 100%` of a `left` zone:
-                  // they are two heights in a column, exactly as they are two widths in a row here. Each keeps its own
-                  // stored member; the zone's fixed axis is the one relation they hold in common.
-                  // **ITS HEAD ROW IS ITS FIRST CHILD AND ITS STRIP ITS SECOND**, in the menus pane's own order, so
-                  // `AL-1`'s "the handle stands inside the pane, before the content" reading holds for it unchanged, and
-                  // **ITS BODY IS A NODE AND NO LONGER THIS PANE'S `content`** (`A-14`): a node's `content` stands AHEAD
-                  // of its children in its own flow, where no `[collapsed="true"] > :not(.pane-head)` rule can reach it —
-                  // so the placeholder moved into `inspector-body`, which is a child like every other.
-                  {
-                    type: 'div',
-                    css: { id: INSPECTOR_PANE_RECORD_ID, style: inspectorPaneStyle },
-                    props: { id: INSPECTOR_PANE_RECORD_ID },
-                    component: zoneFormatConsumerOf(),
-                    children: [
-                      // (a0) **THE SECOND PANE'S HEAD ROW** (`INSPECTOR_HEAD_ID`): the grip and the collapse control along
-                      // one row, exactly as the menus pane's head. The grip call is UNCHANGED — one factory, one reveal, one
-                      // glyph, one `props.tabindex`, four destinations — and the collapse control is its sibling so neither
-                      // the grip's drag listener nor its `:focus-within` can see it.
-                      {
-                        type: 'div',
-                        css: { id: INSPECTOR_HEAD_ID, classes: ['pane-head'] },
-                        props: { id: INSPECTOR_HEAD_ID },
-                        children: [
-                          // (a0-1) **THE SECOND PANE'S MOVE GRIP AND ITS FOUR ZONE DROPS** (`INSPECTOR_GRAB_ID`). Its
-                          // `props.pane` is the RECORD's key (`pane-inspector`), never this node's id — the act addresses the
-                          // store. Reader: `renderer.ts`'s `startPaneMove` census.
-                          paneMoveGripNodeOf(INSPECTOR_GRAB_ID, INSPECTOR_PANE_RECORD_ID, INSPECTOR_PANE_NAME, inspectorGrabStyle),
-                          // (a0-2) **THE SECOND PANE'S COLLAPSE CONTROL** (`INSPECTOR_COLLAPSE_ID`), carrying the record id
-                          // its act addresses; reader: `renderer.ts`'s `installPaneCollapse` and the sheet's glyph rule.
-                          paneCollapseNodeOf(INSPECTOR_COLLAPSE_ID, INSPECTOR_PANE_RECORD_ID),
-                        ],
-                      },
-                      // (b) **THE BODY, AS A CHILD** (`INSPECTOR_BODY_ID`, `A-14`): the `'No selection'` placeholder this
-                      // pane used to carry in its own `content`, now a node the collapse rule can reach. It authors no class
-                      // beyond `pane-body` and no figure: the box is the flow's, and the text is `D-259`'s chosen one.
-                      // **AND IT IS THE PANE'S SCROLLING BOX** (`D-270`): the pane is a flex column, the head is its fixed
-                      // first item, and this node takes `flex: 1 1 auto; min-height: 0; min-width: 0` with the record's
-                      // `overflow` written onto IT (`panePaintOf`), so the header neither travels with the content nor
-                      // contributes to `scrollHeight`. **ITS `content` STILL RENDERS AHEAD OF ITS CHILDREN** — which is why
-                      // the strip below is a CHILD and the placeholder is not: the text is the first thing a reader
-                      // meets and the strip is the pane's edge, exactly as the pane had it one box up.
-                      {
-                        type: 'div',
-                        css: { id: INSPECTOR_BODY_ID, classes: ['pane-body'] },
-                        props: { id: INSPECTOR_BODY_ID },
-                        content: 'No selection',
-                        children: [
-                          // (a) **THE SECOND PANE'S RESIZE AFFORDANCE** (`INSPECTOR_AFFORDANCE_ID`): the menus strip's shape
-                          // on the same edge, because this pane's adjustable axis in a `top`/`bottom` zone is its WIDTH —
-                          // `C-13`/`D-192`'s rule, unchanged. `props.axis` is what `PS-1` censuses a handle BY, so a strip
-                          // without it is a bar the wiring may declare and the census cannot see.
-                          {
-                            type: 'div',
-                            css: { id: INSPECTOR_AFFORDANCE_ID, classes: ['gutter-handle'], style: inspectorHandleStyle },
-                            props: { id: INSPECTOR_AFFORDANCE_ID, axis: INSPECTOR_AFFORDANCE_ID },
-                            content: '',
-                            handlers: [{ name: 'inspector-drag', event: 'pointerdown', body: GUTTER_DRAG_BODY }],
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                ],
+                children: [],
               },
               // ---- THE `top` ZONE'S STRIP — ITS **FOLLOWING SIBLING** IN THE ROOT COLUMN ---------------------
               // **THE ZONE'S SIBLING AND NEVER ITS CHILD, AND THAT IS MEASURED RATHER THAN PREFERRED**

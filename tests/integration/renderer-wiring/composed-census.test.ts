@@ -85,8 +85,10 @@ afterEach(() => {
 describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer-wiring/composed-census.md`)', () => {
   it('M-18(i) · A MODULE PANE RESOLVES ALL FIVE ANSWERS — the container by ancestry, the head and body by declaration, the collapse and grip under the head', () => {
     const forest = paneForest('pane-module', 'top')
-    const runtime = boot({ parent: 'pane-inspector', nodes: [forest] })
-    const census = composePaneCensus(routerOver({ parent: 'pane-inspector', nodes: [forest] }), [{ module: 'fixture-module', pane: declaration('pane-module') }])
+    // **THE `top` ZONE IS THE PARENT** (`D-398`: the inspector's node is the demo module's now, so `pane-inspector` is no
+    // longer a parent a boot authors).
+    const runtime = boot({ parent: 'top', nodes: [forest] })
+    const census = composePaneCensus(routerOver({ parent: 'top', nodes: [forest] }), [{ module: 'fixture-module', pane: declaration('pane-module') }])
     expect(census.refused, 'a pane whose five answers resolve is not refused by name').toEqual([])
     expect(census.added, 'and it is named as added, which is what the install re-run keys on').toEqual(['pane-module'])
     expect(composedPaneCensus().get('pane-module'), 'the five answers, and the container is the head\'s nearest `props.pane` ancestor').toEqual({
@@ -103,19 +105,25 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     expect(bodyIdForPane('pane-module')).toBe('pane-module-body')
     // THE TWO CENSUS ACTS COUNT IT: the collapse install walks the grown census, and the move census finds the grip and the
     // drop named `<grip>-<zone>` (the envelope's own convention, `paneMoveGripNodeOf`).
-    expect(installPaneCollapse(runtime).controls, 'the foundation\'s ONE control plus the module\'s one (`S-26`/`S-27` retired the menus and stage panes\' controls)').toBe(2)
-    expect(startPaneMove(runtime).grips, 'and the foundation\'s one grip plus the module\'s one').toBe(2)
+    // **THE FOUNDATION'S CENSUS IS EMPTY SINCE `D-398`**: every pane is a module's, so these counts are the COMPOSED set's —
+    // one pane, one control and one grip, with no foundation entry beside it.
+    expect(installPaneCollapse(runtime).controls, 'the composed pane\'s ONE collapse control, and no foundation entry').toBe(1)
+    expect(startPaneMove(runtime).grips, 'and its ONE grip').toBe(1)
   })
 
-  it('M-18(ii) · THE FOUNDATION\'S LITERALS ARE UNMOVED AND WIN — a contribution\'s node naming `pane-inspector` does not displace its literal', () => {
-    // **`pane-a` AND `pane-menus` LEFT THE FOUNDATION'S LITERALS WITH THEIR MODULES** (`S-26`/`S-27`); the arm's subject is
-    // the read ORDER (`foundation ?? composed`), and `pane-inspector` is the one pane that still holds a spelled literal.
+  it('M-18(ii) · THE COMPOSED READ IS THE ONLY ARM — the foundation declares no pane, so a contribution\'s node is what the lookups answer (`D-398`)', () => {
+    // **`D-398` RETIRED THE FOUNDATION'S LAST PANE** (the inspector, now the demo module's): the read order is still
+    // `foundation ?? composed`, but the foundation's arm is EMPTY. The row keeps its instrument — a contribution naming the
+    // inspector — and measures the arm that remains.
     const shadow = paneForest('pane-inspector', 'top')
-    boot({ parent: 'pane-inspector', nodes: [shadow] })
-    composePaneCensus(routerOver({ parent: 'pane-inspector', nodes: [shadow] }), [])
-    expect(nodeIdForPane('pane-inspector'), 'the foundation\'s spelled literal answers, not the contribution\'s node').toBe('pane-inspector')
-    expect(headIdForPane('pane-inspector')).toBe('inspector-head')
-    expect(bodyIdForPane('pane-inspector')).toBe('inspector-body')
+    boot({ parent: 'top', nodes: [shadow] })
+    const composition = composePaneCensus(routerOver({ parent: 'top', nodes: [shadow] }), [
+      { module: 'fixture-module', pane: { paneId: 'pane-inspector', zone: 'top', head: 'pane-inspector-head', body: 'pane-inspector-body' } },
+    ])
+    expect(composition.added, 'the contribution composes — there is no foundation literal to pre-empt it').toEqual(['pane-inspector'])
+    expect(nodeIdForPane('pane-inspector'), 'the CONTRIBUTION\'s container answers').toBe('pane-inspector-node')
+    expect(headIdForPane('pane-inspector'), 'and its head by the census').toBe('pane-inspector-head')
+    expect(bodyIdForPane('pane-inspector'), 'and its body').toBe('pane-inspector-body')
   })
 
   it('M-18(iii) · A PANE WITH NO CONTAINER REDS BY NAME AND NONE OF THE FIVE IS GUESSED — the arm every other arm rests on', () => {
@@ -203,11 +211,9 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
     const before = paneGestureAddresses()
     // **NO AUTHORED LITERAL STANDS** (`D-392`, D2b-2): every strip the app renders is the composed census's, so the list is
     // the derivation's whole answer (`PANE_DRAG_HANDLES` is empty) and nothing here is a prefix.
-    // **THE ONE LITERAL IS THE INSPECTOR'S** (`D-392`: its pane is still the foundation's until D1a's sweep), and every entry
-    // after it is a COMPOSED strip (`resize-<paneId>`) — the stage pane's chrome is the template's. `D-392` emptied the list
-    // for `pane-a`; the inspector's stays until its pane moves.
-    expect(before[0]?.handleId, 'the foundation\'s one remaining literal, first (`PS-1`)').toBe('inspector-vertical')
-    expect(before.slice(1).every((entry) => entry.handleId.startsWith('resize-')), 'and every entry after it is a COMPOSED strip').toBe(true)
+    // **NO AUTHORED LITERAL STANDS AT ALL SINCE `D-398`** (`PANE_DRAG_HANDLES` is empty): every strip the app renders is the
+    // composed census's, and earlier rows in this file have composed panes — so the list is the DERIVATION's whole answer.
+    expect(before.every((entry) => !entry.handleId.includes('vertical') || entry.handleId.startsWith('resize-')), 'no entry is an AUTHORED literal').toBe(true)
     expect(before.map((entry) => entry.handleId), 'and no composed pane has this row\'s strip yet').not.toContain('resize-pane-gesture')
     // THE PANE ARRIVES: the host's template, then the module's two content records.
     const head = { type: 'div', css: { id: 'gesture-head' }, props: { id: 'gesture-head' } }

@@ -47,7 +47,9 @@ function surfaceWithFamilies(): DataSurface {
   const store = createProfileStore({
     filePath: join(dir, PROFILE_FILE),
     constraints: [
-      ...viewConstraintDeclarations(() => holder.current as never),
+      // **THE PANE IS A LOCAL DECLARED ID** (`D-398`: the foundation declares none): this row's subject is the ANCESTRY, so its
+      // fixture declares the one pane its writes address.
+      ...viewConstraintDeclarations(() => holder.current as never, () => ['pane-inspector']),
       ...tabsConstraintDeclarations(() => holder.current as never),
     ].map((entry) => ({ address: entry.address, id: entry.id, constraint: entry.constraint })) as never,
     listeners: [],
@@ -103,7 +105,7 @@ describe('central-data · the ancestry is a constraint-repaired invariant (`D-34
     const holder: { current: ReturnType<typeof createProfileStore> | null } = { current: null }
     const store = createProfileStore({
       filePath: join(dir, PROFILE_FILE),
-      constraints: viewConstraintDeclarations(() => holder.current as never).map((entry) => ({
+      constraints: viewConstraintDeclarations(() => holder.current as never, () => ['pane-inspector']).map((entry) => ({
         address: entry.address,
         id: entry.id,
         constraint: entry.constraint,

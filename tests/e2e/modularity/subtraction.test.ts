@@ -12,15 +12,17 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const read = (path: string): string => readFileSync(`${ROOT}${path}`, 'utf8')
 
 describe('modularity · the foundation\'s first subtraction, with its census paid (`S-28`)', () => {
-  it('M-28(i) · THE PANE DOMAIN IS THE FOUNDATION\'S ONE — the two module panes left `DECLARED_PANE_IDS` and each is DECLARED BY ITS MODULE', () => {
+  it('M-28(i) · THE PANE DOMAIN IS EMPTY — every pane the app renders is DECLARED BY A MODULE (`D-398`)', () => {
     const viewShape = read('src/shared/view-shape.ts')
     const declared = /export const DECLARED_PANE_IDS[^=]*=\s*\[([^\]]*)\]/.exec(viewShape)?.[1] ?? ''
-    expect(declared, 'the foundation declares ONE pane: the inspector').toContain('INSPECTOR_PANE_ID')
+    expect(declared.trim(), 'the foundation declares NO pane').toBe('')
     expect(declared, 'the menus pane is not the foundation\'s').not.toContain('MENUS_PANE_ID')
     expect(declared, 'and neither is the stage pane').not.toContain('DEFAULT_PANE_ID')
     // AND EACH MODULE DECLARES THE ONE IT AUTHORS (`C-4`, `ASM-MM-1`).
     expect(read('src/modules/menus/index.ts'), 'the menus module declares `pane-menus`').toContain("paneId: PANE_ID")
-    expect(read('src/modules/demo/index.ts'), 'the demo module declares `pane-a`').toContain("paneId: 'pane-a'")
+    const demo = read('src/modules/demo/index.ts')
+    expect(demo, 'the demo module declares `pane-a`').toContain("paneId: 'pane-a'")
+    expect(demo, 'and the inspector (`D-398`)').toContain("paneId: 'pane-inspector'")
   })
 
   it('M-28(ii) · THE FOUNDATION AUTHORS THE PLACEHOLDER AND NOT THE CONTENT — `demo-contents` is the stage\'s one id; the pages are the module\'s', () => {

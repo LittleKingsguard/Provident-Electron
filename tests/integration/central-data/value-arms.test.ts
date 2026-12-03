@@ -91,7 +91,8 @@ const FOUR_STANDING = ZONE_DEFAULTS.map((entry) => ({ id: entry.id, size: entry.
 // creation, the two modules' panes after it — the same thunk the app hands the store and the record.
 const COMPOSED_PANE_IDS: readonly string[] = [...DECLARED_PANE_IDS, DEFAULT_PANE_ID, MENUS_PANE_ID]
 let declaredPanes: readonly string[] | null = null
-const paneIds = (): readonly string[] => declaredPanes ?? DECLARED_PANE_IDS
+// **THE APP'S PANES ARE THE MODULES'** (`D-398`: the foundation declares none), so the fixture's default is the composed pair.
+const paneIds = (): readonly string[] => declaredPanes ?? COMPOSED_PANE_IDS
 
 /** The same table as a VALUE, which is what a repair writes at the family's root. */
 const ZONE_PLACEHOLDER: Record<string, { size: number }> = Object.fromEntries(

@@ -7622,6 +7622,18 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,297 passed / 2 skipped of 3,299 over 205 files**; all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: D1a's fixture sweep (the inspector's pane and its literal), then the plan's close.**
 
+## D-398 — STAGE D1a LANDS: THE INSPECTOR IS THE DEMO MODULE'S, AND THE FOUNDATION DECLARES NO PANE
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-397`.
+
+**THE MOVE.** The inspector's WHOLE FOREST moves from `src/shared/demo-envelope.ts` into the `demo` module UNCHANGED — the same ids, classes, authored handlers, styles and the `'No selection'` body — under the `top` zone, with the module declaring it. **THE ONE DATA CHANGE IS THE CENSUS OPERAND**: the container carries `props.pane`, so the census's LEGACY arm resolves it exactly as it did for the menus at `S-26`; no template, sheet or forest row moves. **`DECLARED_PANE_IDS` IS EMPTY**, the five literal tables are empty, and `PANE_DRAG_HANDLES` is empty: every pane the app renders is a composed one, and every strip is the derivation's.
+
+**THE CASCADE, RE-GRAINED IN ITS FIVE CLASSES** (`D-392` §4b predicted it; this is the pass that cleared it). **The registry's "a module claims a FOUNDATION id"** (`M-6b(ii)`, `M-17(iii)`, `R-2`): with no foundation pane, the refusal is MODULE AGAINST MODULE — the same arm, the first author wins. **The creation repair and the cross-layer fixtures** (`ANC-1/3/4`, `declared-root`, `profile-file`, `value-arms`, `crossing`, `composed-domains`): each declares a LOCAL pane id (or the composed three) through the surface's own `paneIds`, because their subject is the mechanism and not the foundation's set. **The replacement fixtures** (`M-25(i)/(ii)/(iii)`): their parent is the `top` zone. **The two census instruments** (`ZC-5`, `PS-1`): each composes the inspector's pane in its harness, since the wiring's census is the derivation's. **Our own rows** (`PM-1`/`PM-2` empty, `M-18(i)/(ii)/(vi)`, `M-27(ii)`'s id set, `M-28(i)`): re-grained to the composed read. **AND `theme-control` PASSED UNCHANGED** — its census walks the fixture's tree, the fixture merges the module's payload, and the inspector's nodes are counted through the module: the D1a attempt's prediction, confirmed on the landed pass.
+
+**ONE DEBT NAMED.** The envelope's inspector factories and consts (`paneMoveGripNodeOf`, `paneCollapseNodeOf`, the `INSPECTOR_*` consts, `inspectorPaneStyle`…) are now DEAD: their shapes live in the demo module and the tests do not read them. **Their removal is D1b's**, with the content-only shape that retires the authored chrome — deleting them now would strip the measurements the sheet's own comments cite without replacing their reader.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,297 passed / 2 skipped of 3,299 over 205 files** (no new rows: the pass re-grains what stood); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: D1b (the inspector's content-only shape), then the plan's close — FR-07 closed.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-397","why":"D-397 records D3: the stage's own id, the placeholder's retirement, D-177's supersession and the census/row re-grains"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-398","why":"D-398 records D1a: the inspector's move, the empty foundation domain, the five cascade classes and the named dead-code debt"}]}
 ```

@@ -374,6 +374,35 @@ const PANE_CONTROL_PANES: Readonly<Record<string, string>> = {
   'gutter-collapse': DEFAULT_PANE_ID,
 }
 
+/** **THE INSPECTOR'S CONTROL IS THE CENSUS'S NOW** (`D-398`): its forest is the demo module's, so `installPaneCollapse`'s
+ *  census is the foundation's literals (empty) plus every COMPOSED pane's `collapseId`. This fixture composes one pane whose
+ *  control is `inspector-collapse`, so `ZC-5` presses the same node it did when the foundation authored it. */
+wiring.composePaneCensus(
+  {
+    contributions: () => [{
+      module: 'zc-fixture',
+      contribution: {
+        parent: 'top',
+        nodes: [{
+          type: 'div',
+          css: { id: 'zc-pane' },
+          props: { id: 'zc-pane', pane: 'pane-inspector' },
+          children: [
+            { type: 'div', css: { id: 'zc-head', classes: ['pane-head'] }, props: { id: 'zc-head' }, children: [
+              { type: 'div', css: { id: 'zc-grip', classes: ['pane-grab'] }, props: { id: 'zc-grip', tabindex: '0' } },
+              { type: 'div', css: { id: 'inspector-collapse', classes: ['pane-collapse'] }, props: { id: 'inspector-collapse', tabindex: '0', pane: 'pane-inspector' } },
+            ] },
+            { type: 'div', css: { id: 'zc-body' }, props: { id: 'zc-body' } },
+          ],
+        }],
+      },
+    }],
+    actions: () => [],
+    modules: () => ['zc-fixture'],
+  } as never,
+  [{ module: 'zc-fixture', pane: { paneId: 'pane-inspector', zone: 'top', head: 'zc-head', body: 'zc-body' } }],
+)
+
 /* ══════════════════════════════════════════════════════════════════════════════════════════
  * THE SOURCE READING — THE THREE ROWS THE DESIGN LEAVES NO DOOR TO (see the header)
  * ══════════════════════════════════════════════════════════════════════════════════════════ */

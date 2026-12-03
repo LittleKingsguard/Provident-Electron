@@ -653,12 +653,9 @@ export interface PaneGestureAddress {
  *  composed pane, deduped by id. **THE LIST KEEPS ITS PLACE** because the derivation is a PREFIX plus this list (`D-384`): a
  *  foundation-authored strip would cost one line here and no second gesture, and the day one returns the order is unchanged.
  */
-const PANE_DRAG_HANDLES: readonly PaneGestureAddress[] = [
-  // **THE INSPECTOR'S STRIP IS THE FOUNDATION'S UNTIL ITS PANE MOVES** (`D-392`: D1a's fixture sweep is not landed, so its forest
-  // is still `demo-envelope.ts`'s and the census cannot derive it). **THE STAGE PANE'S IS NOT HERE**: `pane-a` stands in the demo
-  // module's own zone and its strip is the template's (`resize-pane-a`), derived.
-  { handleId: 'inspector-vertical', paneId: INSPECTOR_PANE_ID, sign: 1 },
-]
+const PANE_DRAG_HANDLES: readonly PaneGestureAddress[] = []
+// **EMPTY SINCE `D-398`**: the last authored strip retired with the inspector's forest, so `paneGestureAddresses()` is the
+// derivation whole — one entry per composed pane's `stripId`, and nothing else.
 
 /** **THE LIST, DERIVED OVER THE COMPOSED CENSUS** (`D-384`, B2): the three authored literals above PLUS one entry per composed
  *  pane whose strip the HOST composed (`stripId`), which is how a content-only module's `resize-<paneId>` becomes a gesture
@@ -3574,7 +3571,7 @@ function startAddTab(runtime: Runtime): { readonly nodeId: string | null; readon
  *  module boundary. **THE PAIRING IS THE ENVELOPE'S OWN ID CONVENTION AND IS DERIVED INSIDE THIS FILE**: a drop is
  *  `${gripId}-${zone}` (`demo-envelope.ts`'s `paneMoveGripNodeOf`), and both ends of that spelling stand in this file as
  *  literals — so pairing a grip with its four drops by prefix derives nothing this file does not already state. */
-const PANE_MOVE_GRIP_IDS: readonly string[] = ['inspector-grab']
+const PANE_MOVE_GRIP_IDS: readonly string[] = [] // `D-398`: the inspector's grip is the demo module's; the census reads it composed
 
 /** **THE DISTANCE THE POINTER MUST TRAVEL BEFORE A PRESS IS A DRAG RATHER THAN A CLICK** (`D-245`'s instrument: a real
  *  pointer, one sample per move). **IT IS THE ONE THING THAT KEEPS A CLICK A CLICK**: pressing a grip reveals its four
@@ -3591,9 +3588,7 @@ const PANE_MOVE_ARM_DISTANCE = 4
  *  module boundary without becoming published names, which the design refuses (`D-41`, `D-188` debt 2, §7). The census
  *  resolves each of them to the NODE id the graph minted (a node id is not a `props.id`: `addTabNodeId`'s lesson), and
  *  a drop naming a pane or a zone the record does not declare is REFUSED BY THE STORE rather than dropped here (§3). */
-const PANE_MOVE_DROP_IDS: readonly string[] = [
-  'inspector-grab-top', 'inspector-grab-bottom', 'inspector-grab-left', 'inspector-grab-right',
-]
+const PANE_MOVE_DROP_IDS: readonly string[] = [] // `D-398`: the inspector's drops are the demo module's; the census reads them composed
 
 /** **THE ONE `(name, event)` PAIR EVERY DROP AUTHORS AND THIS FILE INSTALLS OVER** (`TABS_ADD_HANDLER`'s two-spelling
  *  rule, exactly): the envelope states it (`demo-envelope.ts`'s `PANE_MOVE_HANDLER_NAME`) and this copy names the body
@@ -5831,9 +5826,7 @@ function paneFillAxisOf(zone: unknown): { readonly fill: 'width' | 'height'; rea
  *  **THE LIST IS TOTAL OVER `DECLARED_PANE_IDS`** (`view-shape.ts:165`) — the FOUNDATION's set, which is two since `S-26`
  *  — and every MODULE pane answers from `composedPanes` below, one fallback and no third table (`S-18` §3). A declared
  *  foundation pane with no entry would write nothing and be reported `absent` (`PM-1`, gating, reds BY NAME). */
-const PANE_NODE_IDS: readonly { readonly paneId: string; readonly nodeId: string }[] = [
-  { paneId: INSPECTOR_PANE_ID, nodeId: 'pane-inspector' }, // the SECOND PANE IN A ZONE, and likewise measured-equal and declared
-]
+const PANE_NODE_IDS: readonly { readonly paneId: string; readonly nodeId: string }[] = [] // `D-398`: the foundation has no pane
 
 /** **THE MAP CONSULTED, AND ITS MISSING ARM IS `null` AND NEVER THE PANE ID** (§3; `D-174`'s standard applied to a lookup).
  *  **A DECLARED ABSENCE CANNOT BE WRONG, WHERE AN IDENTITY FALLBACK IS RIGHT ONCE AND WRONG AFTER**: `?? paneId` would
@@ -5854,9 +5847,7 @@ export function nodeIdForPane(paneId: string): string | null {
  *  never a derivation — `D-41`, `D-188` debt 2). **TOTAL OVER THE FOUNDATION'S `DECLARED_PANE_IDS`**, like the pane map, and
  *  a MODULE pane answers from `composedPanes`' own `headId` (the declaration's `head`, `S-17`): a declared pane with no
  *  head row would be a pane whose indicator has nowhere to stand. */
-const PANE_HEAD_IDS: readonly { readonly paneId: string; readonly headId: string }[] = [
-  { paneId: INSPECTOR_PANE_ID, headId: 'inspector-head' },
-]
+const PANE_HEAD_IDS: readonly { readonly paneId: string; readonly headId: string }[] = [] // `D-398`: the foundation has no pane
 
 /** **The head row for one pane, or the stated `null` — never the pane's own id (`nodeIdForPane`'s rule, one node over). */
 export function headIdForPane(paneId: string): string | null {
@@ -5877,9 +5868,7 @@ export function headIdForPane(paneId: string): string | null {
  *  own `bodyId`, the declaration's `body`), and for the same reason: a declared pane with no body would be a pane whose scroll has nowhere to stand — and a pane whose record names a zone would keep it on itself, with the head
  *  inside it again. The three ids are LITERALS on both sides (`app-envelope` spells them, this map spells them, the equality
  *  is a row's — `D-41`, `D-188` debt 2). */
-const PANE_BODY_IDS: readonly { readonly paneId: string; readonly bodyId: string }[] = [
-  { paneId: INSPECTOR_PANE_ID, bodyId: 'inspector-body' },
-]
+const PANE_BODY_IDS: readonly { readonly paneId: string; readonly bodyId: string }[] = [] // `D-398`: the foundation has no pane
 
 /** The body for one pane, or the stated `null` — never the pane's own id (`headIdForPane`'s rule, one node over). */
 export function bodyIdForPane(paneId: string): string | null {
@@ -5891,7 +5880,7 @@ export function bodyIdForPane(paneId: string): string | null {
 /** **THE THREE COLLAPSE CONTROLS' AUTHORED IDS — one per pane, LITERALS at both ends** (`app-envelope` rev 2 §2: `menus-collapse`,
  *  `inspector-collapse`, `gutter-collapse`). The wiring needs them as a census to install the act on each, and no entry
  *  carries a RECORD id: that operand is read OFF EACH NODE's `props.pane` at press time (`installPaneCollapse`, `C2`). */
-const PANE_COLLAPSE_IDS: readonly string[] = ['inspector-collapse']
+const PANE_COLLAPSE_IDS: readonly string[] = [] // `D-398`: the inspector's control is the demo module's; the census reads it composed
 
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE COMPOSED OVERLAY (`S-18`, `docs/L3/renderer-wiring/composed-census.md` §2) — NO SIXTH MAP

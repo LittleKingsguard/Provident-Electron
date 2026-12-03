@@ -22,7 +22,7 @@ import {
   type ViewDelivery,
   type ViewRecordStore,
 } from '../../../src/main/view-record'
-import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID, DEFAULT_PANE_SIZE, INSPECTOR_PANE_ID } from '../../../src/shared/view-shape'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID, DEFAULT_PANE_SIZE, INSPECTOR_PANE_ID, MENUS_PANE_ID } from '../../../src/shared/view-shape'
 
 const dirs: string[] = []
 const scratch = (): string => {
@@ -48,7 +48,9 @@ interface Boot {
 }
 
 function boot(path: string): Boot {
-  const domain: Domain = { panes: [...DECLARED_PANE_IDS], zones: [...DECLARED_ZONE_IDS] }
+  // **THE APP'S PANES ARE THE MODULES'** (`D-398`: the foundation declares none): the composed domain this fixture models is
+  // the three the app renders, and `DECLARED_PANE_IDS` is the (empty) foundation prefix of it.
+  const domain: Domain = { panes: [...DECLARED_PANE_IDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID], zones: [...DECLARED_ZONE_IDS] }
   const paneIds = (): readonly string[] => domain.panes
   const zoneIds = (): readonly string[] => domain.zones
   const bound: { current: ViewRecordStore | null } = { current: null }
@@ -71,7 +73,7 @@ function boot(path: string): Boot {
 describe('view-record · the composed pane and zone domains at two instants (`S-7`, `AN-31` fix (a))', () => {
   it('M-7(a) · THE CREATION WRITES THE FOUNDATION\'S RECORDS AND NOTHING ELSE — the registry does not exist at that instant', () => {
     const { record } = boot(scratch())
-    expect(record.read().panes.map((pane) => pane.id).sort(), 'the three declared panes stand at creation').toEqual([...DECLARED_PANE_IDS].sort())
+    expect(record.read().panes.map((pane) => pane.id).sort(), 'the three declared panes stand at creation').toEqual([DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID].sort())
     expect(record.read().zones.map((zone) => zone.id).sort(), 'and the four declared zones').toEqual([...DECLARED_ZONE_IDS].sort())
   })
 

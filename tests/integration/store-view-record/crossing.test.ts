@@ -130,7 +130,8 @@ const FOUR_STANDING = [...DEFAULT_ZONE_SIZES]
 // modules' (`pane-a` the stage's, `pane-menus` the menus pane's). These rows' subjects are the ROUTES, deliveries and
 // value arms; a store that holds only the foundation's creation set would refuse the very leaves they drive. The set is
 // the registry's answer, not the creation instant's (`S-7`, `AN-31`'s fix (a)).
-const COMPOSED_PANE_IDS: readonly string[] = [...DECLARED_PANE_IDS, DEFAULT_PANE_ID, MENUS_PANE_ID]
+// **THE APP'S THREE PANES ARE THE MODULES'** (`D-398`: the foundation declares none): the composed domain this file models.
+const COMPOSED_PANE_IDS: readonly string[] = [...DECLARED_PANE_IDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID]
 
 const PLACEHOLDER_PANES: ReadonlyArray<Record<string, unknown>> = COMPOSED_PANE_IDS.map((id) =>
   id === DEFAULT_PANE_ID
@@ -234,7 +235,7 @@ const open = (): void => {
   // answers the foundation's literals while no registry stands — the creation instant's write — and the composed set for
   // every act after the second instant, which is what the app's `paneIds()` thunk has.
   let declared: readonly string[] | null = null
-  const paneIds = (): readonly string[] => declared ?? DECLARED_PANE_IDS
+  const paneIds = (): readonly string[] => declared ?? COMPOSED_PANE_IDS
   const store = createProfileStore({
     filePath: join(dir, PROFILE_FILE),
     constraints: batchOf(() => holder, paneIds) as never,
@@ -264,7 +265,7 @@ const boot = (path: string): { store: ViewRecordStore; delivery: ViewDelivery; s
   // thunk answers the FOUNDATION's literals while no registry stands, which is what makes the creation instant's write
   // the one pane it is in the app.
   let declared: readonly string[] | null = null
-  const paneIds = (): readonly string[] => declared ?? DECLARED_PANE_IDS
+  const paneIds = (): readonly string[] => declared ?? COMPOSED_PANE_IDS
   const store = createProfileStore({
     filePath: path,
     constraints: batchOf(() => bound.current, paneIds) as never,

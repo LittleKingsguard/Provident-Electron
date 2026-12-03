@@ -64,14 +64,12 @@ describe('declaration-registry · the composition, its refusals and its queries'
     ])
   })
 
-  it('R-2 · A DUPLICATE IS A VALUE NAMING ITS ID, THE SET IS NOT HALVED, AND A MODULE CLAIMING A FOUNDATION ID IS THE SAME REFUSAL', () => {
-    const foundationId = DECLARED_PANE_IDS[0] as string
+  it('R-2 · A DUPLICATE IS A VALUE NAMING ITS ID AND THE SET IS NOT HALVED — MODULE AGAINST MODULE since `D-398` (the foundation declares no pane)', () => {
     const { registry, refused } = createRegistry(FOUNDATION, [
-      declaration('matrix-a', 'pane', ['pane-shared', foundationId]),
+      declaration('matrix-a', 'pane', ['pane-shared']),
       declaration('matrix-b', 'pane', ['pane-shared', 'pane-b']),
     ])
     expect(refused.map((refusal) => [refusal.reason, refusal.subject]), '`ASM-DR-3` — refusal is by name and by subject, never a throw and never an override').toEqual([
-      ['declaration-duplicate', foundationId],
       ['declaration-duplicate', 'pane-shared'],
     ])
     expect(registry.declaredPaneIds(), 'a refusal never halves the set: the first claimant holds, the rest stand').toEqual([
