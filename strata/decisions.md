@@ -7818,6 +7818,20 @@ declared orientation) plus a class decision, and a local patch would be a second
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,327 passed / 2 skipped of 3,329 over 210 files** (one new `it()`: `M-18(xi)`), taken serially (`AN-54`); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (95 inputs); source **94**. **Remaining: `AN-54` (the e2e lock grouping) and the policy items (`D-9`, `D-20`, `D-10a`).**
 
+## D-411 — `AN-54` IS CLOSED: THE E2E FILES ARE ONE PROJECT WHOSE FILES NEVER RUN CONCURRENTLY
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's *"Continue"* on `D-410`'s remaining list — the last instrument defect this tree created.
+
+**THE DEFECT, MEASURED.** Every live boot in `tests/e2e/**` takes the host-wide lock, and the suite started every file in its own worker: three consecutive runs on the same clean tree each red a DIFFERENT live-boot file (`F-3`'s 60 s bound, `T-1` and `module-executor` on the 120 s lock wait) at load average ~8, and every one of those files passed standalone. **A BOUND RAISED TO HIDE A QUEUE WOULD BE A SECOND READING OF THE SAME FACT**, so the fix is the scheduling.
+
+**THE FIX.** `vitest.config.ts` declares TWO projects: `suite` (`tests/**/*.test.ts`, `exclude: ['tests/e2e/**']`, the existing fork pool) and `e2e` (`tests/e2e/**/*.test.ts`, **`fileParallelism: false`**). **THE E2E FILES RUN ONE AT A TIME INSIDE THEIR PROJECT**, so a boot never waits for another boot's lock; the rest of the suite keeps its parallelism. **No test moves, no bound moves, no harness change**: the runner's own grouping is the instrument.
+
+**THE ROW — `VC-1`/`VC-2`** in `tests/unit/vitest-config.test.ts`: the config's TEXT is parsed for the split (two `test: {` blocks, the e2e pattern, `fileParallelism: false`, the suite's exclusion) and the falsifier drives the SAME comparator over a config that flips the e2e project to parallel and over one with no projects, each refused by name. **THE SUBJECT IS THE FILE AND THE ROW SAYS SO**: a row that drove 210 files to prove a scheduling property would be the battery measuring its own wall clock. **AND THE FIXTURE MOVES THE CODE, NOT THE COMMENT** (the header quotes the old fact) — measured on this pass's first attempt.
+
+**THE LEDGER'S `AN-54` IS CLOSED IN PLACE**, its three-run measurement kept.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,329 passed / 2 skipped of 3,331 over 211 files** (two new `it()`s: `VC-1`/`VC-2`; one new file) — **and it is the DEFAULT PARALLEL RUN, not `--maxWorkers=1`**: the project split is what makes that reading lawful again (`AN-54`); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (95 inputs); source **94**.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-410","why":"D-410 records the axis grammar, the fallback and the class decision"},{"path":"src/shared/types.ts","d":"D-410","why":"D-410 adds ZoneDeclaration.axis"},{"path":"src/renderer/renderer.ts","d":"D-410","why":"D-410: zoneAxisOf and the composition reading the closed four or the module declaration"},{"path":"src/modules/demo/index.ts","d":"D-410","why":"D-410: the demo zone declares axis horizontal"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-410","why":"D-410: AL-1 moves resize-pane-a to the vertical form and asserts its axis token"},{"path":"tests/integration/renderer-wiring/composed-census.test.ts","d":"D-410","why":"D-410: M-18(xi) drives zoneAxisOf; the fixture's axis literals are const so the member's union is checked"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-410","why":"the demo bundle is a build product of the src change; rebuilt and CURRENT (95 inputs)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-411","why":"D-411 records the grouping, the row and the default parallel reading"},{"path":"vitest.config.ts","d":"D-411","why":"D-411: two projects, the e2e one serial (fileParallelism false)"},{"path":"tests/unit/vitest-config.test.ts","d":"D-411","why":"D-411: VC-1/VC-2 read the grouping and drive the falsifier"}]}
 ```
