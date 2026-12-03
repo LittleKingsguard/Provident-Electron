@@ -21,9 +21,6 @@ const TOOL_GROUPS: Record<string, ToolGroup> = {
   // `data` (`docs/L1/central-data-census-exception.md` §2 E-1), and this tool mints
   // none of its own — it joins (docs/specs/focus-tool.md §2.1 item 2, §2.2 X-2).
   'provident.focus': 'dispatch',
-  // **`D-417`'s FOCUS ROUTE** (`C-24`): the same group as `dispatch` and the tab act — a synthetic-event-shaped act whose
-  // target is a node, so the default grant reaches it and no seventh group is minted.
-  'provident.focus_node': 'dispatch',
   'provident.load': 'graph',
   'provident.op': 'graph',
   'provident.export': 'graph',

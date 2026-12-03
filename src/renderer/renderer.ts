@@ -1797,11 +1797,6 @@ export function handleRequest(runtime: Runtime, req: RpcRequest, notify: (p: { u
         case 'focus':
           value = await focusActRoute(req.payload)
           break
-        // **THE DOM-FOCUS ACT** (`C-24`, `D-417`): one resolved node, one `focus()` call, and an answer that says what the
-        // act saw — no graph node moves, so the mutating predicate and its push are untouched.
-        case 'focusNode':
-          value = focusNodeRoute(runtime, req.payload)
-          break
         // ═══ THE FIVE `data.*` ARMS (`D-112`) ═══ Each hands off to the bridge and composes nothing (`dataRoute`'s own
         // docblock carries the four clauses). **NONE OF THEM JOINS `MUTATING_METHODS`**: that predicate's declared meaning is
         // "the MCP methods that mutate the APP GRAPH" and its consequence is ONE `mcp://provident/app` resource-updated push
@@ -2024,34 +2019,6 @@ function refusalOf(written: unknown): FocusRefusal | null {
  *      is owed MORE than before, because the act can predict neither the `'seat'` repair's append position nor the survivor
  *      `exactly-one-active` keeps (`D-158`, `D-159`);
  *  S10/S11  the store's judgement rides beside it as `refused`, carried verbatim and never converted into a success. */
-/** **THE DOM-FOCUS ROUTE** (`C-24`, `D-417`): resolve an authored node by `css.id`, call its OWN `focus`, and answer what
- *  the act could see. **THE ANSWER IS THE ACT'S, AND THE RENDERED TRUTH IS THE `ui` LEG'S**: `active` is the document's
- *  `activeElement` comparison where a document exists, and `null` where the realm has none (the layout-less shim) — a boolean
- *  fabricated there would be a claim no instrument made (`D-27`). **A MISSING NODE IS AN ANSWER, NOT A THROW** (`D-105`):
- *  `absent` names the id and changes nothing.
- *
- *  **NO GRAPH NODE MOVES**: focus is not data — the act reads the document and writes nothing, so it joins no mutating
- *  predicate and fires no resource push. */
-function focusNodeRoute(runtime: Runtime, payload: unknown): { readonly status: 'focused' | 'absent'; readonly cssId: string; readonly active: boolean | null } {
-  const cssId = payload !== null && typeof payload === 'object' && typeof (payload as { cssId?: unknown }).cssId === 'string'
-    ? (payload as { cssId: string }).cssId
-    : ''
-  if (cssId === '') throw new TypeError('focusNode: a cssId is required')
-  let element: unknown = null
-  try {
-    element = runtime.elementForNodeId(cssId)
-  } catch {
-    element = null
-  }
-  if (element === null || element === undefined) return { status: 'absent', cssId, active: null }
-  const focus = (element as { focus?: unknown }).focus
-  if (typeof focus !== 'function') return { status: 'absent', cssId, active: null }
-  ;(focus as () => void).call(element)
-  const doc = (globalThis as { document?: { activeElement?: unknown } }).document
-  const active = doc === undefined ? null : doc.activeElement === element
-  return { status: 'focused', cssId, active }
-}
-
 async function focusActRoute(payload: unknown): Promise<FocusActAnswer> {
   const caller = payload !== null && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
   const hasTarget = 'target' in caller

@@ -73,7 +73,7 @@
 // @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
 // @source 4df182b97efda6c3e25bbba0f3e07dafbbba402a30b44796203717def1dd5439 src/renderer/realm-tabs.ts
 // @source d53f8691a54a641d43c65aeb569dd8cfc3cd0a6685db37a36e017548b223b200 src/renderer/realm-view.ts
-// @source 65369398d91a20a1afb4a9d4147d5178998db3028dd5907a90fd4c0c4327de93 src/renderer/renderer.ts
+// @source ade2ea90478f00c5418542a624c31623814bff64baf55bd4b5e4d67248e559a6 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source 5302e8e5a7dd1f53c6ec7d902482024a053bc51e1263ada6234a9aeaf7dc3b00 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -102,7 +102,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 29c8f3daaf5f269bf46f64b35ab09786b6ba5412cd1134527620ac14f5f8cc81 src/shared/types.ts
+// @source 818d490b5250ef51d203e2640ce7387de7dbf2e658bbb7525ee6526d305f77dd src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

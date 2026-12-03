@@ -2931,11 +2931,11 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
     const siblingPinned = readArrayLiteral('tests/engine-pin-version.test.ts', /const\s+PINNED_TOOL_SET\s*=\s*\[/)
     expect(
       siblingPinned.length,
-      'R-7/§4.4 S-3 — the sibling name-complete row (`tests/engine-pin-version.test.ts` R-15) pins the 29 tool NAMES (`N-14`/`N-19`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
-    ).toBe(29)
+      'R-7/§4.4 S-3 — the sibling name-complete row (`tests/engine-pin-version.test.ts` R-15) pins the 28 tool NAMES (`N-14`/`N-19`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
+    ).toBe(28)
     expect(
       toolsLive.sort(),
-      `R-7/§2.2 P-5 — the LIVE \`ALL_TOOLS\` set equals the pinned 29-NAME set (a tool ADDED or REMOVED fails by name, not by count): ${JSON.stringify(
+      `R-7/§2.2 P-5 — the LIVE \`ALL_TOOLS\` set equals the pinned 27-NAME set (a tool ADDED or REMOVED fails by name, not by count): ${JSON.stringify(
         toolsLive,
       )}`,
     ).toEqual([...siblingPinned].sort())
@@ -2954,8 +2954,8 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
       'R-7/§2.2 P-5 — the LIVE `MUTATING_METHODS` keeps its SEVEN named entries (this unit adds no mutating IPC method)',
     ).toEqual(['code.load', 'code.loadBatch', 'dispatch', 'journal', 'load', 'op', 'teardown'])
     const rpcLive = readUnionMembers('src/shared/types.ts', /export\s+type\s+RpcMethod\s*=/)
-    expect(rpcLive.length, 'R-7/§2.2 P-5 / `N-14` — the LIVE `RpcMethod` union is name-complete in this census (28 members, `focus` included in the SAME COMMIT and the five `data.*` routes under the declared census exception)').toBe(28)
-    expect(new Set(rpcLive).size, 'R-7 / `N-14` — the RpcMethod census is a SET (distinct members), so the count above is not a bag').toBe(28)
+    expect(rpcLive.length, 'R-7/§2.2 P-5 / `N-14` — the LIVE `RpcMethod` union is name-complete in this census (27 members, `focus` included in the SAME COMMIT and the five `data.*` routes under the declared census exception)').toBe(27)
+    expect(new Set(rpcLive).size, 'R-7 / `N-14` — the RpcMethod census is a SET (distinct members), so the count above is not a bag').toBe(27)
   })
 
 

@@ -539,10 +539,6 @@ export interface ModuleListEntry {
 
 // ---- IPC request envelope ------------------------------------------------
 
-/** **`focusNode` IS THE DOM-FOCUS ACT** (D-417's ruling, `C-24`): the renderer resolves an authored node and moves real
- *  focus to it. Its comment stands HERE rather than inside the union because the union is read by a source parser for its
- *  member names, and a comment between two members is a token that parser must then strip (`D-41`: the declaration's own
- *  text is the reading). */
 export type RpcMethod =
   | 'dispatch'
   | 'renderedHtml'
@@ -566,7 +562,6 @@ export type RpcMethod =
   | 'module.update'
   | 'module.list'
   | 'focus'
-  | 'focusNode'
   | 'data.read'
   | 'data.write'
   | 'data.delete'
