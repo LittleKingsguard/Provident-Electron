@@ -1,6 +1,6 @@
 # L2 — `module-system` (dialogues): a declared picker, and the operator's pick is the grant
 
-- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **`C-23` LANDS** (`D-413`'s ruling, `D-418`'s unit): the downstream's `D-9` answered for file/directory I/O
+- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE WRITE HALF LANDS** (`D-420`): a `save` dialogue shows the operator's save dialog and its handle WRITES the chosen path, so the ruling's *file/directory I/O* is read whole; a verb the kind does not carry is `dialogue-kind-refused`. **Rev 1 — `C-23` LANDS** (`D-413`'s ruling, `D-418`'s unit): the downstream's `D-9` answered for file/directory I/O
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
 - **Status:** LANDED — the declaration, the admission, the host seam, the grant and the battery are on the tree; a native menu and any other host act are out of scope.
@@ -18,7 +18,7 @@
 | Member | Type | What admission does with it |
 |---|---|---|
 | `name` | `string` | lowercase, no `.` or `:` (the module's own namespace); **a duplicate is one refusal naming it** |
-| `kind` | `'file' \| 'directory'` | one of the two; anything else is `kind` |
+| `kind` | `'file' \| 'save' \| 'directory'` | one of the three; anything else is `kind` |
 
 - **THE FOUR ADMISSION REFUSALS** (`dialogue-malformed`): no name, a bad name, a duplicate (`name:duplicate`) and a kind outside the two (`name:kind`). **THERE IS NO PATH, NO GLOB AND NO DEFAULT DIRECTORY TO JUDGE**: the module names a dialogue, the picker's shape is the host's.
 
@@ -27,10 +27,12 @@
 | Member | Answer |
 |---|---|
 | `open()` | `{status:'answered', paths}` — the operator's pick, `[]` for a cancel |
-| `read(path)` | `{status:'answered', text}` — bounded, UTF-8 — or a `Refusal` by name |
+| `read(path)` | `{status:'answered', text}` — a `file` dialogue's verb, bounded, UTF-8 — or a `Refusal` by name |
+| `write(path, text)` | `{status:'answered', bytes}` — a `save` dialogue's verb (`D-420`), bounded, UTF-8 — or a `Refusal` by name |
 
 - **THE NAME IS JUDGED BEFORE THE PICKER**: `dialogue-unknown` for an undeclared name, `dialogue-withdrawn` after the inverse, and a path outside the most recent pick is `dialogue-path-refused` **before any fs call**.
-- **THE READ IS BOUNDED** (`1 MiB`, `dialogue-body-refused`) and a picked **directory** read as a file is `dialogue-failed` — a value, never a throw.
+- **EACH KIND CARRIES ITS VERBS** (`D-420`): `file` reads, `save` writes, `directory` picks a path whose contents this door does not open. A verb the kind does not carry is `dialogue-kind-refused`.
+- **THE READ AND THE WRITE ARE BOUNDED** (`1 MiB`, `dialogue-body-refused`) and a failure is a value, never a throw.
 - **A HOST WITH NO PICKER** answers `dialogue-unavailable` and still resolves the names (the `D-129` absence, as every door says).
 
 ## 4. What this does not buy, said plainly
@@ -54,5 +56,5 @@
 - **`ASM-MS-D3` — no menu contribution in this slice.** Rejected: widening `D-9`'s ruling into a menu surface without a second ruling.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/dialogue-door.md","d":"D-418","why":"NEW - C-23's dialogue door: the declaration, the grant, the bounds, the inverse and the battery"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/dialogue-door.md","d":"D-420","why":"rev 2: the save kind and the write verb"}]}
 ```

@@ -634,6 +634,12 @@ async function main(): Promise<void> {
     // operator picks, and the table holds the grant. A cancel answers an empty list, which is a CANCEL and not an error.
     dialogueFor: (manifest) => dialogueTable(manifest.capabilities, {
       open: async (kind) => {
+        // **THE THREE KINDS, AND THE SAVE FORM IS ELECTRON'S OWN** (`D-420`): a `save` dialogue shows the operator's save
+        // dialog and answers the ONE path chosen (an empty list is still a cancel); the other two keep the open dialog.
+        if (kind === 'save') {
+          const answer = await dialog.showSaveDialog({})
+          return answer.canceled || answer.filePath === undefined || answer.filePath === '' ? [] : [answer.filePath]
+        }
         const answer = await dialog.showOpenDialog({
           properties: kind === 'directory' ? ['openDirectory', 'multiSelections'] : ['openFile', 'multiSelections'],
         })

@@ -352,8 +352,10 @@ export interface ModuleSettingsDeclaration {
 export interface ModuleDialogueDeclaration {
   /** The module-scoped name: lowercase, no `.` and no `:`, unique within the manifest. */
   readonly name: string
-  /** `file` picks one or more files; `directory` picks one or more directories. */
-  readonly kind: 'file' | 'directory'
+  /** **THE PICKER'S KIND, AND THE VERBS IT CARRIES** (`D-420`): `file` picks files and the handle READS them; `save` picks
+   *  one path to write and the handle WRITES it (the operator's save dialog); `directory` picks directories, whose contents
+   *  this door does not open (a picked directory is a PATH, not a root — a directory-relative slice is a later door). */
+  readonly kind: 'file' | 'save' | 'directory'
 }
 
 export interface ModuleCapabilities {

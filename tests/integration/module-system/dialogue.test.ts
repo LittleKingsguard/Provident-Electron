@@ -74,7 +74,7 @@ describe('module-system · the declared dialogue door (`C-23`, `D-413`)', () => 
     expect(reasonOf(await files.read(big)), 'a file past the bound is refused by name').toBe(`refused:dialogue-body-refused:import:${big}`)
     const folders = table.handle('pick-dir')
     expect(await folders.open(), 'a directory pick answers its path').toEqual({ status: 'answered', paths: [picked] })
-    expect(reasonOf(await folders.read(picked)), 'and reading a directory is a failure the host contains, never a throw').toContain('dialogue-failed')
+    expect(reasonOf(await folders.read(picked)), 'and a directory dialogue does not read at all: the KIND refuses the verb').toBe('refused:dialogue-kind-refused:pick-dir:read')
   })
 
   it('DL-4 · THE INVERSE ENDS THE GRANT — after `close` both verbs are `dialogue-withdrawn`, and the picked file is untouched', async () => {
@@ -105,4 +105,29 @@ describe('module-system · the declared dialogue door (`C-23`, `D-413`)', () => 
     expect(homeless.names, 'the name still resolves').toEqual(['import'])
     expect(reasonOf(await homeless.handle('import').open()), 'and the verb names the host, never the module').toBe(`refused:dialogue-unavailable:open`)
   })
+  it('DL-6 · A `save` DIALOGUE WRITES THE OPERATOR’S CHOSEN PATH — and the other kinds refuse the verb, the body is bounded, and the inverse closes it', async () => {
+    const dir = dirOf()
+    const first = join(dir, 'export.txt')
+    const second = join(dir, 'export-two.txt')
+    let picks: string[] = [first]
+    const table = dialogueTable(capabilitiesOf([{ name: 'export', kind: 'save' }, { name: 'import', kind: 'file' }]), { open: async () => picks })
+    const save = table.handle('export')
+    expect(await save.open(), 'the save dialog answers the ONE chosen path').toEqual({ status: 'answered', paths: [first] })
+    expect(await save.write(first, 'exported'), 'and the write lands the text at that path').toEqual({ status: 'answered', bytes: 8 })
+    expect(await import('node:fs/promises').then((fs) => fs.readFile(first, 'utf8')), 'the operator’s file carries it').toBe('exported')
+    // **THE KIND CARRIES ITS VERBS** (`D-420`): a save dialogue does not read, and a file dialogue does not write.
+    expect(reasonOf(await save.read(first)), 'a save dialogue does not read').toBe(`refused:dialogue-kind-refused:export:read`)
+    expect(reasonOf(await table.handle('import').write(first, 'x')), 'a file dialogue does not write').toBe(`refused:dialogue-kind-refused:import:write`)
+    // **A PATH NOBODY PICKED IS REFUSED BEFORE ANY fs CALL**, and a second save pick replaces the grant.
+    expect(reasonOf(await save.write(second, 'x')), 'a path outside the most recent pick is refused').toBe(`refused:dialogue-path-refused:export:${second}`)
+    picks = [second]
+    await save.open()
+    expect(reasonOf(await save.write(first, 'x')), 'and the replacement grant refuses the first path').toBe(`refused:dialogue-path-refused:export:${first}`)
+    expect(await save.write(second, 'two'), 'while the new pick writes').toEqual({ status: 'answered', bytes: 3 })
+    // THE BODY IS BOUNDED IN BYTES, the read's bound one verb over.
+    expect(reasonOf(await save.write(second, 'x'.repeat(DIALOGUE_TEXT_LIMIT + 1))), 'the write is bounded').toBe(`refused:dialogue-body-refused:export:${second}`)
+    table.close()
+    expect(reasonOf(await save.write(second, 'late')), 'and the inverse closes the write with the activation').toBe('refused:dialogue-withdrawn:export')
+  })
+
 })

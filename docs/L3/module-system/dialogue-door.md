@@ -1,6 +1,6 @@
 # L3 — `module-system` (dialogues): the pure reader, the node table, and the grant that replaces itself
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE STRUCTURE `C-23` ORDERS** (`D-418`; the design is `docs/L2/module-system/dialogue-door.md` rev 1)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE WRITE ARM** (`D-420`): the `save` kind and `write(path, text)`, with the kind gate before the grant and the same bound as the read. **Rev 1 — the structure `C-23` orders** (`D-418`; the design is `docs/L2/module-system/dialogue-door.md` rev 1)
 - **Inputs:** `docs/L1/modularity-rows.md` §4 `C-23`, `docs/L2/module-system/dialogue-door.md` §1–§6, and `src/main/modules/services.ts`/`storage.ts` (the doors this one is a sibling of)
 - **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** LANDED — the pure arm, the node table, the host seam, the activation wiring and the battery.
 
@@ -14,7 +14,8 @@
 
 1. **GATE** — undeclared name (`dialogue-unknown`) or closed table (`dialogue-withdrawn`).
 2. **OPEN** — `host.open(kind)`, the paths stored as the grant, the answer `{status:'answered', paths}`; a host throw is `dialogue-failed`.
-3. **READ** — the path must be in the MOST RECENT grant (`dialogue-path-refused`, before any fs call); then `readFile` UTF-8, the byte bound (`dialogue-body-refused`), and any other error `dialogue-failed` naming the path (which the module already holds, from the pick).
+3. **READ** — a `file` dialogue only (`dialogue-kind-refused` otherwise); the path must be in the MOST RECENT grant (`dialogue-path-refused`, before any fs call); then `readFile` UTF-8, the byte bound (`dialogue-body-refused`), and any other error `dialogue-failed`.
+4. **WRITE** (`D-420`) — a `save` dialogue only (`dialogue-kind-refused` otherwise); the text's byte bound first (`dialogue-body-refused`), the grant second (`dialogue-path-refused`, before any fs call), then `writeFile` UTF-8 and the bytes it landed.
 
 ## 3. The wiring
 
@@ -33,5 +34,5 @@
 - **`ASM-MS-D6` — the failure names the path.** Rejected: the storage door's digest subject, because here the path is the module's own (it answered `open`), so naming it leaks nothing the module does not hold.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/dialogue-door.md","d":"D-418","why":"NEW - the dialogue door's structure: the pure/node split, the verb order, the wiring and the battery's grain"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/dialogue-door.md","d":"D-420","why":"rev 2: the write arm and the kind gate"}]}
 ```

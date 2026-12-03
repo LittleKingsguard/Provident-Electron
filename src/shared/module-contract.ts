@@ -134,6 +134,8 @@ export type RefusalName =
   | 'dialogue-body-refused'
   | 'dialogue-withdrawn'
   | 'dialogue-failed'
+  /** **A VERB THE DECLARED KIND DOES NOT CARRY** (`D-420`): `write` on a `file` dialogue, `read` on a `save` one. */
+  | 'dialogue-kind-refused'
   | 'tabs-unavailable'
   | 'tabs-foreign'
   | 'tabs-unknown'
@@ -252,12 +254,18 @@ export interface DialogueOpenAnswer {
   readonly paths: readonly string[]
 }
 export type DialogueReadAnswer = { readonly status: 'answered'; readonly text: string } | Refusal
+/** **THE WRITE'S ANSWER** (`D-420`): the bytes the host landed at the operator's chosen path, or the refusal by name. */
+export type DialogueWriteAnswer = { readonly status: 'answered'; readonly bytes: number } | Refusal
 
 /** **THE DOOR'S HANDLE FOR ONE DECLARED DIALOGUE** (`C-23`): `open` shows the host's dialog; `read` reads a path the MOST
  *  RECENT `open()` returned and nothing else — the operator's pick is the grant, and it dies with the activation. */
 export interface DialogueHandle {
   open(): Promise<DialogueOpenAnswer | Refusal>
+  /** A `file` dialogue's verb: the picked file's text, bounded (`dialogue-kind-refused` on another kind). */
   read(path: string): Promise<DialogueReadAnswer>
+  /** A `save` dialogue's verb (`D-420`): write the given text at the operator's chosen path (`dialogue-kind-refused` on
+   *  another kind), bounded like the read. */
+  write(path: string, text: string): Promise<DialogueWriteAnswer>
 }
 
 /** **ONE ACTIVATION'S DIALOGUE TABLE** (`C-23`): the declared names, a handle per name, and the inverse `withdraw` runs. */
