@@ -41,7 +41,7 @@ describe('U7 — the async-queue data-hook: RETIRED, no replacement (M-r12, L2 �
   it('1. `uploadQueue` is ABSENT from the six-member ctx — the key set is exactly §3’s, so no queue door and no stub behind one (old row 1: ctx.uploadQueue() returned {enqueue, drain})', () => {
     const { ctx } = capture()
     const handed = ctx()
-    expect(Object.keys(handed).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store'])
+    expect(Object.keys(handed).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store', 'tabs'])
     for (const gone of ['uploadQueue', 'queue', 'enqueue', 'drain']) expect(gone in handed).toBe(false)
   })
 
