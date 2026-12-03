@@ -123,6 +123,8 @@ export type RefusalName =
   /** **THE STORAGE DOOR's** (`C-18`, `D-403`): admission's one and the runtime's six, each naming its subject — the
    *  declaration, the name at the call, the path the jail refused, the body past its bound, the handle after a deactivate,
    *  the host with no root, and the fs error the host contained. */
+  /** **A DELIVERY CARRIED TWO MANIFESTS UNDER ONE NAME** (`D-414`): the gate refuses the name, never the last entry. */
+  | 'module-duplicate'
   | 'tabs-unavailable'
   | 'tabs-foreign'
   | 'tabs-unknown'

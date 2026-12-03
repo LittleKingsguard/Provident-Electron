@@ -7832,6 +7832,42 @@ declared orientation) plus a class decision, and a local patch would be a second
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,329 passed / 2 skipped of 3,331 over 211 files** (two new `it()`s: `VC-1`/`VC-2`; one new file) — **and it is the DEFAULT PARALLEL RUN, not `--maxWorkers=1`**: the project split is what makes that reading lawful again (`AN-54`); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (95 inputs); source **94**.
 
+## D-412 — THE FIVE POLICY RULINGS: DIALOGUES ADMITTED, NAMES UNIQUE, PRE-SEED BUILT, FAIL-SAFE KEPT, A FOCUS ROUTE
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's ruling, verbatim: *"D-9: Admit declaration for file/directory I/O; D-10a: Enforce unique module names, allow module namespacing; D-20: Production release will deploy as build product; D-80: Keep the fail-safe policy; AL-19: Add a route"*.
+
+**THIS ROW IS THE RULING; THE FIVE UNITS BELOW LAND SEPARATELY** (`D-413`–`D-417`), because each is a capability or a contract move with its own page and battery — and a ruling recorded is a ruling the later unit cannot quietly re-decide.
+
+## D-413 — `D-9`'s RULING: A MODULE MAY DECLARE FILE/DIRECTORY I/O, AND THE HOST OWNS THE DIALOGUE
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's ruling above (`D-412`).
+
+**THE RULING.** A module may declare a **host-owned dialogue** (`capabilities.dialogues[]`), and the host opens the operator's own picker: `kind: 'file'` or `kind: 'directory'`, a module-scoped name, and a main-half handle `ctx.dialogue(name).open()` answering the operator's chosen paths (an empty answer is a CANCEL and not an error). **THE SUBSTRATE IS THE HOST'S AND THE CONSENT IS THE OPERATOR'S**: the module never renders the picker, never names a path itself, and a `file` handle may `read(path)` ONLY a path the most recent `open()` returned — a bounded text read, so *File → Import…* is expressible end to end. **EVERY USE HAS AN INVERSE**: the picker is modal to the call and the grant dies with the activation; no handle survives a deactivate. **THE DESIGN AND THE LANDING ARE THE NEXT UNIT** (`D-9`'s own row, on the `C-17` pattern): admission (`dialogue-malformed`), the Electron `dialog.showOpenDialog` seam injected through `ModuleHost` (a node fixture supplies a fake, as `storageFor` does), the bounds, and the battery.
+
+## D-414 — `D-10a`'s RULING: MODULE NAMES ARE UNIQUE, AND THE NAMESPACE IS THE MODULE'S OWN
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's ruling above (`D-412`).
+
+**THE RULING, AND WHAT IT DOES NOT ADMIT.** A delivery carrying TWO manifests under ONE name is refused `module-duplicate` naming the name — the loader's silent coalescing (the last entry won) is the defect this closes. **AND THE NAMESPACE STAYS THE MODULE'S OWN**: `module:<name>.<tool>` is the public spelling, the name carries no `.` and no `:`, and **no public alias is minted** — "allow module namespacing" is the rule the contract already states, now enforced rather than assumed. A dotted or colon-bearing module name stays refused at registration, because a name that can be split is a name whose tools cannot be addressed unambiguously.
+
+## D-415 — `D-20`'s RULING: THE PRE-SEED IS THE PRODUCTION BUILD'S OWN MODULE SET
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's ruling above (`D-412`).
+
+**THE RULING.** **A PRODUCTION RELEASE DEPLOYS AS A BUILD PRODUCT**: the app's release ships the module set it wants (`dist/modules/*.json`, written by `scripts/build-modules.mjs`), and that set IS the pre-seed — there is no runtime profile artifact and no second seed mechanism. **THE OPERATOR'S TOGGLE REMAINS THE RUNTIME CONTROL** (`module.setDisabled`), and an app that wants different modules at first run builds a different set. **NO CODE MOVES FOR THIS RULING**: it removes a capability from the backlog rather than adding one, and the build script's own inventory is the artifact.
+
+## D-416 — `D-80`'s RULING: THE FAIL-SAFE POLICY IS KEPT
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's ruling above (`D-412`).
+
+**THE RULING.** When the profile store cannot be constructed, **THE APP DIES WITH THE LEGIBLE ERROR** — the fail-safe policy `D-80`'s catch already implements is KEPT, and the question that stood in `src/main/main.ts`'s comment (*"whether the app should instead degrade into a stated, window-visible state is OPEN AND NEEDS A RULING"*) is answered: **IT DOES NOT DEGRADE**. The comment changes from a question to the ruling's citation; nothing else moves. **THE MEASUREMENT THAT MADE IT A POSTURE QUESTION IS KEPT**: the store is boot act 2 and the window act 11, so a message at that instant reaches a log and never a user — which is exactly why a silent degraded app would be worse than a legible death.
+
+## D-417 — `AL-19`'s RULING: AN MCP ROUTE THAT MOVES DOM FOCUS IS ADMITTED, AND ITS DESIGN IS THE NEXT UNIT
+
+**Status:** ACTIVE · **Date:** 2026-12-03 · **Source:** the user's ruling above (`D-412`: *"Add a route"*).
+
+**THE RULING.** An agent MAY move DOM focus through an MCP act, so `AL-19` becomes claimable. **THE SHAPE IS THE NEXT UNIT'S AND IS NAMED HERE SO IT CANNOT BE INVENTED QUIETLY**: one foundation act (a name that does not collide with `provident.focus`, the TAB act), a payload that names an addressable node (`cssId`), the renderer's handler performing `element.focus()` and answering whether the element took it, and **the census moves in the same edit** — `ALL_TOOLS`, the group table, the `RpcMethod` union and every row that counts them (`D-11`'s rule: a count that moves without its row moving is a finding). **THE ROUTE IS GATED LIKE EVERY OTHER ACT** (the group it joins decides its default), and the row `AL-19` then measures the rendered focus, not a listener.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-411","why":"D-411 records the grouping, the row and the default parallel reading"},{"path":"vitest.config.ts","d":"D-411","why":"D-411: two projects, the e2e one serial (fileParallelism false)"},{"path":"tests/unit/vitest-config.test.ts","d":"D-411","why":"D-411: VC-1/VC-2 read the grouping and drive the falsifier"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-412","why":"D-412..D-417 record the five rulings and their units"},{"path":"src/shared/module-contract.ts","d":"D-412","why":"D-414 adds the module-duplicate refusal name"},{"path":"src/main/modules/index.ts","d":"D-412","why":"D-414: one name, one manifest \u2014 a duplicate in a delivery refuses both"},{"path":"src/main/main.ts","d":"D-412","why":"D-416: the fail-safe comment cites the ruling; nothing degrades"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-412","why":"D-414: I-13 drives the duplicate refusal and the dotted-name refusal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-412","why":"the demo bundle is a build product of the src change; rebuilt and CURRENT (95 inputs)"}]}
 ```

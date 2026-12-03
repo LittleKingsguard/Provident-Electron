@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 136): under its 60-line ceiling; **`AN-54` is closed (`D-411`) — the e2e files run in their own serial project and the default parallel suite is the reading again; only the policy items remain**
+# handover — 2026-12-03 (rev 137): under its 60-line ceiling; **the five policy rulings are recorded (`D-412`–`D-417`): D-10a enforced, D-80 kept, D-20 is a build product; the dialogue door (`D-413`) and the focus route (`D-417`) are the open units**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,329 passed / 2 skipped of 3,331 over 211 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,330 passed / 2 skipped of 3,332 over 211 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **every residue this tree created is closed** — `AN-53` (`D-410`) and `AN-54` (`D-411`), the register's capability half (`D-367`, `D-403`, `D-405`, `D-406`, `D-408`, `D-409`, FR-07), and the default parallel suite is the reading again; what is left is **policy**: `D-9` (native dialogs), `D-20` (an app-owned pre-seed) and `D-10a` (the namespace), each needing a ruling before a capability; **`AN-52` is upstream-owned** and no upstream ask is outstanding.
+**Next, in order:** the five rulings are recorded (`D-412`–`D-417`) — **D-10a is enforced** (`module-duplicate`, `I-13`), **D-80 keeps the fail-safe** (its comment cites the ruling), **D-20 is a build product** (no capability); the open units are **`D-413` (a declared file/directory dialogue: `capabilities.dialogues[]`, a host picker, a picked-path read, an injected Electron seam)** and **`D-417` (an MCP focus route: one act, its census rows, `AL-19` claimable)**; `AN-52` stays upstream-owned and no upstream ask is outstanding.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-411","why":"rev 136: AN-54 closed; only the policy items remain"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-412","why":"rev 137: the five rulings recorded; the dialogue door and the focus route are open"}]}
 ```

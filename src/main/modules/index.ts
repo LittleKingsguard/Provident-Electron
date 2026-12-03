@@ -202,6 +202,14 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     }
 
     const refused = new Map<string, Reasoned>()
+    // **ONE NAME, ONE MANIFEST** (`D-414`): a delivery carrying two under one name used to coalesce silently (the map kept the
+    // last), so a module could be replaced by a duplicate inside its own delivery. The name is refused, and both entries
+    // with it — a verdict naming the name is the only answer that does not pick a winner.
+    const nameCounts = new Map<string, number>()
+    for (const module of loaded) nameCounts.set(module.manifest.name, (nameCounts.get(module.manifest.name) ?? 0) + 1)
+    for (const [name, count] of nameCounts) {
+      if (count > 1) refused.set(name, { reason: 'module-duplicate', subject: name })
+    }
     for (const module of loaded) {
       for (const check of [
         admitSource,

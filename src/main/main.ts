@@ -368,8 +368,9 @@ async function main(): Promise<void> {
   // **WHAT THE CATCH BELOW IS, EXACTLY — AND WHAT IT IS NOT.** It is **FATALITY MADE LEGIBLE**: the app still
   // dies here, at the same instant, with the same exit code as before, and the failure now NAMES what failed,
   // the store's own `status`, the path involved and the consequence. It SWALLOWS NOTHING, substitutes no
-  // default, retries nothing and constructs no second instance to work around the first. **WHETHER THE APP
-  // SHOULD INSTEAD DEGRADE INTO A STATED, WINDOW-VISIBLE STATE IS OPEN AND NEEDS A RULING** (D-80) — and the
+  // default, retries nothing and constructs no second instance to work around the first. **THE QUESTION THIS COMMENT ONCE
+  // LEFT OPEN — WHETHER THE APP SHOULD DEGRADE INTO A STATED, WINDOW-VISIBLE STATE — IS ANSWERED: IT DOES NOT** (`D-416`'s
+  // ruling, `D-80`'s policy kept), and the
   // measurement that makes it a product call rather than a wording one is the ORDER, which `D-19`'s boot
   // sequence fixes and this file keeps: this construction is the boot's SECOND act, and `const win = new
   // BrowserWindow` is its ELEVENTH, so at the instant this throws **NO WINDOW EXISTS** and a stated message can

@@ -436,4 +436,23 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect([str(memberOf(gone, 'status')), str(memberOf(gone, 'reason'))], '§11 — the door re-reads the standing records AT THE TURN, so a deactivated name is refused rather than run').toEqual(['refused', 'tool-unknown'])
     expect(callOn(executor, 'invoke', 'module:matrix-keep.answer', {}), 'the POSITIVE CONTROL: the still-standing handler answers, so the refusal above is an absent record and not a dead door').toEqual({ from: 'delivery-alpha', value: 42 })
   })
+  it('I-13 — ONE NAME, ONE MANIFEST: a delivery carrying two manifests under one name refuses BOTH, by name (`D-414`)', async () => {
+    const { executor } = await harness()
+    const duplicate = verdictsOf('I-13 duplicate name', () =>
+      callOn(executor, 'install', {
+        kind: 'table',
+        entries: [
+          { name: 'dup-mod', source: manifestOf('dup-mod', '1.0.0', ALPHA_ENTRY, declares('answer')) },
+          { name: 'dup-mod', source: manifestOf('dup-mod', '1.0.1', BETA_ENTRY, declares('answer')) },
+        ],
+      }))
+    expect(duplicate.map((verdict) => statusOf(verdict)), 'neither entry wins: the name is refused, not the last entry').toEqual(['rejected', 'rejected'])
+    expect(duplicate.map((verdict) => reasonOf(verdict)).join(' '), 'and the refusal names the name and the fault').toContain('module-duplicate')
+    expect(namesOf(executor), 'and no activation stands for it').not.toContain('dup-mod')
+    // **THE NAMESPACE IS THE NAME'S OWN** (`D-414`): a dotted name is still refused at registration — the rule the ruling
+    // keeps, measured rather than assumed.
+    const router = new CapabilityRouter()
+    expect(router.registerModule('acme.docs', (ctx) => { void ctx }).registered, 'a dotted module name is not a namespace: it is refused').toBe(false)
+  })
+
 })
