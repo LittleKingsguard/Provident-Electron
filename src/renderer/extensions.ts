@@ -22,6 +22,9 @@ import type {
   DeliveryHandle,
   GraphContribution,
   Refusal,
+  TabsActAnswer,
+  TabsDoor,
+  TabsListAnswer,
 } from '../shared/module-contract.js'
 
 export type { ClientHalfCtx, GraphContribution, DeliveryHandle, ContributionHandle }
@@ -40,6 +43,20 @@ export interface ClientHalfDeps {
   readonly callFor?: (module: string) => (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
   /** **THE EVENT BUS** (`D-375`): `emit`/`on` for this module. Absent is a no-op surface (a node fixture, not a host). */
   readonly eventsFor?: (module: string) => ModuleEvents
+  /** **THE TAB DOOR** (`C-22`, `D-409`): the realm record and the caller's own template keys. Absent answers
+   *  `tabs-unavailable` on every member, which is an absence and never an inert door (`D-129`). */
+  readonly tabsFor?: (module: string) => TabsDoor
+}
+
+/** **THE ABSENT TAB DOOR** (`C-22`): a realm with no record still resolves the member and refuses every verb by name — a
+ *  fixture is lawful without a tab record, and the refusal says which door was missing. */
+const unavailableTabs = (): TabsDoor => {
+  const refuse = (verb: string): Refusal => ({ status: 'refused', reason: 'tabs-unavailable', subject: verb, message: 'the realm holds no tab record' })
+  return {
+    list: async (): Promise<TabsListAnswer | Refusal> => refuse('list'),
+    open: async (): Promise<TabsActAnswer> => refuse('open'),
+    close: async (): Promise<TabsActAnswer> => refuse('close'),
+  }
 }
 
 /** What ONE registration frame did (`S-23`'s realm inverse): whether it EVALUATED a source (a repeated delivery of the same
@@ -131,6 +148,7 @@ export class CapabilityRouter {
       log: this.logFor(module),
       call: this.callFor(module),
       events: this.eventsFor(module),
+      tabs: this.deps.tabsFor?.(module) ?? unavailableTabs(),
     }
     if (typeof entry === 'string') {
       let run: (passed: ClientHalfCtx) => void

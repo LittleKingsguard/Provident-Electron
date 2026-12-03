@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod } from './types.js'
+import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod, TabsRecordRow } from './types.js'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
@@ -123,6 +123,9 @@ export type RefusalName =
   /** **THE STORAGE DOOR's** (`C-18`, `D-403`): admission's one and the runtime's six, each naming its subject — the
    *  declaration, the name at the call, the path the jail refused, the body past its bound, the handle after a deactivate,
    *  the host with no root, and the fs error the host contained. */
+  | 'tabs-unavailable'
+  | 'tabs-foreign'
+  | 'tabs-unknown'
   | 'settings-malformed'
   | 'style-malformed'
   | 'family-malformed'
@@ -208,8 +211,32 @@ export interface StorageTable {
   close(): void
 }
 
-/** **EXACTLY seven keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
- *  `D-375`, the seventh `C-18`'s storage door, `D-403`): a member present-but-inert is unspellable. */
+/** **THE TABS DOOR'S ANSWERS** (`C-22`, `D-409`): `list` answers the record's own reading (`order`, `landing`, `rows`), and
+ *  `open`/`close` answer the act's value — the record's `committed`/`refused` plus the id — or the `Refusal` arm by name,
+ *  never a throw. */
+export interface TabsListAnswer {
+  readonly status: 'answered'
+  readonly order: readonly string[]
+  readonly landing: string
+  readonly rows: readonly TabsRecordRow[]
+}
+export type TabsActAnswer =
+  | { readonly status: 'committed' | 'refused'; readonly id: string; readonly reason?: string; readonly message?: string; readonly repaired?: boolean }
+  | Refusal
+
+/** **THE CLIENT HALF'S TAB DOOR** (`C-22`): a module may READ the tab record, OPEN a tab for a template IT declared, and
+ *  CLOSE a tab whose key it declared — never another module's, and never the order. **THE POLICY IS THE DOOR'S**: a
+ *  foreign key answers `tabs-foreign`, a key nobody declares `tabs-unknown`, and a realm with no record `tabs-unavailable`;
+ *  reordering is not a member. */
+export interface TabsDoor {
+  list(): Promise<TabsListAnswer | Refusal>
+  open(key: string): Promise<TabsActAnswer>
+  close(key: string): Promise<TabsActAnswer>
+}
+
+/** **EXACTLY eight keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
+ *  `D-375`, the seventh `C-18`'s storage door, `D-403`, the eighth `C-22`'s tab door, `D-409`): a member present-but-inert
+ *  is unspellable. */
 export interface MainHalfCtx {
   /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
   readonly store: StoreSurface
@@ -242,6 +269,9 @@ export interface ClientHalfCtx {
   /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
    *  any module's event, and the far side's listeners hear it too. */
   events: ModuleEvents
+  /** **THE TAB DOOR** (`C-22`, `D-409`): the realm's tab record, read by a module and composed only through the module's OWN
+   *  declared templates — a foreign key is `tabs-foreign`, and no reorder position exists. */
+  tabs: TabsDoor
 }
 
 /** **ONE CALL'S ANSWER** (`D-367`): a value, or the `Refusal` arm by name — never a throw and never an `undefined`. */

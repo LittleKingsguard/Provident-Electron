@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 133): under its 60-line ceiling; **`C-21`'s settings section landed (`D-408`) — a module frames its own section and fills it; what is left is `ctx.tabs` and the policy items**
+# handover — 2026-12-03 (rev 134): under its 60-line ceiling; **`C-22`'s tab door landed (`D-409`) — a module reads the tab record and composes only its own templates; the register's capability half is closed**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,321 passed / 2 skipped of 3,323 over 209 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,326 passed / 2 skipped of 3,328 over 210 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** the register is re-read at `D-407` and its **settings half is LANDED** (`D-408`); what is left is **`ctx.tabs`** (`D-6`'s last half: open/close/order on the realm's tab record, which needs a channel route and a policy on the verbs), then the policy items (`D-9` native dialogs, `D-20` an app-owned pre-seed, `D-10a`) and the residual pass (`AN-53` a module zone's axis, `AN-54` the e2e lock grouping); **`AN-52` is upstream-owned** and no upstream ask is outstanding.
+**Next, in order:** the downstream register's **capability half is CLOSED** — D-1..D-5, D-7, D-11, D-14 landed or answered (`D-367`, `D-403`, `D-405`, `D-406`, `D-408`, `D-409`, FR-07) and D-6 is now whole; what is left is policy and residue: `D-9` (native dialogs), `D-20` (an app-owned pre-seed), `D-10a` (the namespace), `D-8`'s module-zone axis (`AN-53`) and the e2e lock grouping (`AN-54`); **`AN-52` is upstream-owned** and no upstream ask is outstanding.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-408","why":"rev 133: C-21 settings landed; the next act is ctx.tabs"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-409","why":"rev 134: the tab door landed; the capability half is closed"}]}
 ```

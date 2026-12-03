@@ -28,6 +28,8 @@ import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
+import type { TabsDoor } from '../shared/module-contract.js'
+import { createTabsDoor } from './tabs-door.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
@@ -2612,6 +2614,22 @@ async function main(): Promise<void> {
         realmBridge.sendTabsReply({ id: request.id, answer })
       })
     }
+    /** **THE TAB DOOR** (`C-22`, `D-409`): the realm's own tab record, read by a module and composed ONLY through a template
+     *  the caller declared. **THE OWNERSHIP CHECK IS THE LOADED SHAPE AT EVERY CALL** (`getModuleClient().shape()`), so a key
+     *  cannot be opened by a module that did not declare it even if the census changed after the door was built; the door
+     *  itself is `src/renderer/tabs-door.ts`'s and carries the policy (`tabs-foreign`, `tabs-unknown`, `tabs-unavailable`).
+     *  **NO REORDER MEMBER**, and an opened tab is a BACKGROUND tab — showing one is the tab act's, never this door's. */
+    const templateOwnerOf = (key: string): { readonly owner: string; readonly template: TabTemplateDeclaration } | null => {
+      const shape = getModuleClient().shape()
+      const loaded = new Set(shape.loaded ?? [])
+      for (const row of shape.modules ?? []) {
+        if (!loaded.has(row.name)) continue
+        const template = (row.capabilities?.templates ?? []).find((entry) => entry.key === key)
+        if (template !== undefined) return { owner: row.name, template }
+      }
+      return null
+    }
+    const tabsFor = (module: string): TabsDoor => createTabsDoor(module, realmTabsRecord.record, templateOwnerOf)
     const tabSeat = realmTabsRecord.standTemplates(templateDeclarations)
     if (tabSeat.seated.length > 0) console.info(`[provident-renderer] tab template: seated ${tabSeat.seated.join(', ')}`)
     // **THE BRIDGE'S `view.commit*` ROUTES FORWARD HERE** (`D-359`): the preload's member is unchanged, main hands the
@@ -2751,6 +2769,8 @@ async function main(): Promise<void> {
       callFor: (module) => moduleChannel.callFor(module),
       // **THE EVENT BUS REACHES THE SEVENTH KEY** (`D-375`): `ctx.events` is the broker's, on the realm side.
       eventsFor: (module) => moduleChannel.eventsFor(module),
+      // **AND THE TAB DOOR REACHES THE EIGHTH** (`C-22`, `D-409`): the realm record itself, through the ownership check.
+      tabsFor,
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
       logFor: (module) => (line, detail) => {
         console.log(`[provident-module] ${line}`, detail)
