@@ -8,7 +8,7 @@
 
 - **`src/shared/family-door.ts`** — the pure half, imported by the renderer AND by admission, so the minted family and the judged one cannot be two readings:
   - `declaredFamilies(capabilities)` — the manifest's `capabilities.families`, read structurally.
-  - `familyDeclarationsOf(shape)` — the census's LOADED rows (`AN-33`) and their declarations, in row order; a malformed root or a foundation root is SKIPPED here exactly as admission refuses it (the reader and the judge agree by construction).
+  - `familyDeclarationsOf(shape)` — the census's LOADED rows (`AN-33`) and their declarations, in row order; a malformed root or a foundation root is SKIPPED here exactly as admission refuses it (the reader and the judge agree by construction), and the foundation's five roots are READ from `src/shared/view-shape.ts`'s `FOUNDATION_FAMILY_ROOTS` — the module that owns the record vocabulary, and an `X-5`-exempt path — never re-spelled at the door.
   - `familyPairOf(module, root)` — `{address: [root], id: 'family-<module>-<root>'}`, the one spelling of the pair.
   - `familyConstraintOf(family)` — the ONE host repair (below).
 - **`FAMILY_TIER = 'mem'`** — the measured constant (§2 of the L2 page); a `file` family would refuse construction on a realm whose register is `mem`.
@@ -41,5 +41,5 @@
 - **`ASM-MS-F7` — the repair's failure answer is `{ok: false, message}`, never a throw.** Rejected: throwing across the store's registration frame, which it converts into a refused construction with no named subject.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/families.md","d":"D-405","why":"NEW - the family door's structure: the pure reader, the one repair's three arms, the credited answer the store checks, the wiring and the battery's grain"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/families.md","d":"D-405","why":"the reader takes the foundation roots from view-shape.ts, never re-spelled at the door"}]}
 ```

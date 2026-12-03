@@ -305,8 +305,8 @@ export interface ModuleStorageDeclaration {
  *  the host. **THE MODULE STATES THE ROOT AND ITS INITIAL RECORD, AND NEVER A REPAIR**: the store's repair is a function,
  *  and a function is not manifest data (`AN-36`) — so the host owns ONE generic repair, *"the declared record stands when
  *  the root holds none"*, and the module cannot substitute a body of its own for it. **THE ROOT IS THE MODULE'S OWN
- *  NAMESPACE** — lowercase, no `.` and no `:` — and it may not name a foundation family (`panes`/`zones`/`theme`/`drag`/
- *  `tabs`), whose owners are elsewhere (`C-5`). **`record` IS THE INITIAL VALUE AND `{}` IS THE DECLARED ABSENCE**: a family
+ *  NAMESPACE** — lowercase, no `.` and no `:` — and it may not name a foundation family (`src/shared/view-shape.ts`'s
+ *  published list, beside `DECLARED_ZONE_IDS`), whose owners are elsewhere (`C-5`). **`record` IS THE INITIAL VALUE AND `{}` IS THE DECLARED ABSENCE**: a family
  *  is a record, so a non-object initial value is refused at admission rather than minted and never read. */
 export interface ModuleFamilyDeclaration {
   /** The family's root segment — `[root]` is the family's address, and the module writes under it. */
@@ -341,7 +341,8 @@ export interface ModuleCapabilities {
    *  its own modules directory. The declaration is the allow-list; a name it does not carry answers `storage-unknown`. */
   storage?: readonly ModuleStorageDeclaration[]
   /** **The durable record families this module declares** (`C-19`, `D-405`): one entry per root the host mints in its own
-   *  store. The declaration is the allow-list; the module writes under the root it named, and no other. */
+   *  store. The declaration is the allow-list; the module writes under the root it named, and no other, and a foundation
+   *  family's root is refused (`src/shared/view-shape.ts`'s list). */
   families?: readonly ModuleFamilyDeclaration[]
   /** **The overlay's placeholder ids** (`S-21`, `C-8`): the pinned regions this module FILLS — each one of
    *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`

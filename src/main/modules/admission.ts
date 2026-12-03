@@ -9,7 +9,7 @@
 // `declaration-undeclared`, and a listener declaration with NO `main` half is the passthrough arm:
 // lawful, and still ONE registered store entry (`D-307`).
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
-import { FOUNDATION_FAMILY_ROOTS } from '../../shared/family-door.js'
+import { FOUNDATION_FAMILY_ROOTS } from '../../shared/view-shape.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'

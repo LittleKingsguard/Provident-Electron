@@ -6,14 +6,10 @@
 // This file is PURE (no fs, no node builtin, no store import): the renderer's bundle constructs the constraint from it, and
 // `admitFamilies` reads the same declaration, so the minted family and the judged one cannot be two spellings.
 import type { ModuleCapabilities, ModuleFamilyDeclaration } from './types.js'
+import { FOUNDATION_FAMILY_ROOTS } from './view-shape.js'
 
 /** A ROOT IS THE MODULE'S OWN NAMESPACE — lowercase, no `.` and no `:` (`C-17`'s name rule at this door). */
 export const FAMILY_ROOT = /^[a-z][a-z0-9-]*$/
-
-/** **THE FOUNDATION'S OWN FAMILIES, CLOSED HERE**: a declaration naming one is refused at admission, because the root's
- *  owner is the record module that mints it (`C-5`'s one author per address). The five are spelled once, in the order the
- *  realm store declares them. */
-export const FOUNDATION_FAMILY_ROOTS: readonly string[] = ['panes', 'zones', 'theme', 'drag', 'tabs']
 
 /** **THE TIER IS `mem`, AND IT IS A MEASURED CHOICE RATHER THAN A PREFERENCE**: a `file` child under a `mem` register is
  *  refused by the store (*"'documents' outranks its parent anchor's tier"*), and the realm's register is `file` only when

@@ -277,6 +277,12 @@ export const DECLARED_PANE_IDS: readonly string[] = []
  *  a pane naming `top` forces `top` to be a declared id, so the widening is the pane's default's price (`D-181`) — and the
  *  two members that were dead surface since `D-169`, `size` and `display`, are the layout's own figures now (`D-185`,
  *  `D-187`). */
+/** **THE FOUNDATION'S FIVE RECORD FAMILY ROOTS** (`C-19`, `D-405`): the roots a module may not declare, because a record
+ *  module owns each of them (`C-5`'s one author per address). **THE LIST STANDS HERE BESIDE `DECLARED_ZONE_IDS`** because this
+ *  module is the foundation record vocabulary's one spelling — and because a second copy at the family door would be the
+ *  drift `D-41` forbids. The door reads it; it never re-spells it. */
+export const FOUNDATION_FAMILY_ROOTS: readonly string[] = ['panes', 'zones', 'theme', 'drag', 'tabs']
+
 export const DECLARED_ZONE_IDS: readonly string[] = ['top', 'bottom', 'left', 'right']
 /** **THE ZONE THE MENUS PANE DECLARES — THE MEMBER THAT MAKES ITS `width` THE ADJUSTABLE ONE** (`D-183`, `D-186`, `D-189`,
  *  `D-192`). **IT IS NOT A DEFAULT ZONE AND NOT A FALLBACK**: no route of this module writes a `zone` (`C-8`), so its only
