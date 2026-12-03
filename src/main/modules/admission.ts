@@ -112,6 +112,21 @@ export function admitServices(module: LoadedModule): Admission {
   return { ok: true }
 }
 
+/** **`C-18`'s ONE ADMISSION RULE** (`D-403`): every declared storage root names itself in the module's own namespace, and
+ *  **A DUPLICATE NAME IS ONE REFUSAL AND NOT TWO** (`D-129` applied here): the second sighting is the refusal's subject, so
+ *  a manifest cannot carry the same root twice and write one directory under two review rows. The host places the
+ *  directory; no path, endpoint or quota is the declaration's to state. */
+export function admitStorage(module: LoadedModule): Admission {
+  const seen = new Set<string>()
+  for (const storage of module.manifest.capabilities?.storage ?? []) {
+    const name = typeof storage?.name === 'string' ? storage.name : ''
+    if (name === '') return { ok: false, reason: 'storage-malformed', subject: '(no name)' }
+    if (!/^[a-z][a-z0-9-]*$/.test(name) || seen.has(name)) return { ok: false, reason: 'storage-malformed', subject: name }
+    seen.add(name)
+  }
+  return { ok: true }
+}
+
 /** **THE PAGE-CALLABLE TOOLS ARE A SUBSET OF THE DECLARED ONES** (Stage 0, `D-367`): a request that names a tool the
  *  module does not declare is `request-undeclared`; a duplicate name is ONE refusal, not two (`D-129`). The route the
  *  call will take is the tool's own published name, so a request mints no second identity. */

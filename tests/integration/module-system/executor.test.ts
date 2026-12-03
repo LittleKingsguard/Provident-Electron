@@ -236,11 +236,11 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     }
   })
 
-  it('I-3 — S-1/S-2: the MAIN half\'s ctx is exactly four members, and activation RUNS the entry it compiled (§3, §6)', async () => {
+  it('I-3 — S-1/S-2: the MAIN half\'s ctx is exactly seven members, and activation RUNS the entry it compiled (§3, §6)', async () => {
     const { executor, logs } = await harness()
     verdictsOf('I-3 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('ctx-probe', '1.0.0', CTX_ENTRY, declares('answer')) }))
     expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, declare, tool, log}, read off the entry\'s own log line')
-      .toEqual(['declare', 'events', 'log', 'service', 'store', 'tool'])
+      .toEqual(['declare', 'events', 'log', 'service', 'storage', 'store', 'tool'])
     expect(toolNamesOf(activationNamed(executor, 'ctx-probe')), '§6 — the tool exists because the ENTRY registered it, not because the manifest declared it')
       .toEqual(['module:ctx-probe.answer'])
   })

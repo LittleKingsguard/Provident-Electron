@@ -15,12 +15,14 @@ import {
   type ModuleManifest,
   type Refusal,
   type RefusalName,
+  type StorageTable,
   type StoreSurface,
 } from '../../shared/module-contract.js'
 import type { Address, Listener } from 'provident-storeroom'
 import { FOUNDATION, compare, declaredListeners, isFoundationTool, type Registrations } from './admission.js'
 import { listenerHandle, registrationFrame } from './handles.js'
 import { serviceTable, type ServiceTable } from './services.js'
+import { unavailableStorageTable } from '../../shared/storage-door.js'
 import type { LoadedModule } from './loader.js'
 
 export interface ActiveRecord {
@@ -36,6 +38,9 @@ export interface ActiveRecord {
   /** **THE ACTIVATION'S SERVICE TABLE** (`C-17`, `D-350`): one aborter per activation, so `withdraw` has ONE inverse to
    *  run and an in-flight request cannot outlive the module that raised it. */
   readonly services: ServiceTable
+  /** **THE ACTIVATION'S STORAGE TABLE** (`C-18`, `D-403`): the declared roots the host placed, closed by `withdraw` — the
+   *  files persist, the ACCESS does not (`S-23`'s rule at this door). */
+  readonly storage: StorageTable
 }
 
 export type ActivationOutcome =
@@ -57,10 +62,15 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
   // THE TABLE IS BUILT BEFORE THE ENTRY RUNS, so a `ctx.service` call from the entry's own body resolves; its `abort` is
   // the activation's inverse, and the table is dropped with the record.
   const services = serviceTable(manifest.capabilities)
+  // **AND THE STORAGE TABLE, BUILT BESIDE IT** (`C-18`, `D-403`): before the entry runs, so `ctx.storage` resolves from the
+  // module's own body. **THE HOST BUILDS IT** (`storageFor`) — this graph reaches the renderer's bundle, so it imports no
+  // filesystem — and its ABSENT arm resolves the names and refuses every verb `storage-unavailable`.
+  const storage = host.storageFor?.(manifest) ?? unavailableStorageTable(manifest.capabilities)
 
   const ctx: MainHalfCtx = {
     store: refusingStore(),
     service: (name) => services.handle(name),
+    storage: (name) => storage.handle(name),
     declare: (declaration) => {
       // THE DECLARATION'S HANDLE, AND NOT ITS ADDRESS (`AN-23`): two declarations at ONE address with distinct `client`
       // names are two declarations (`C-3`, `ASM-MC-7`), so keying this map by the address collapsed the second main over
@@ -155,6 +165,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
       listeners: bindings,
       handlers: state.handlers,
       services,
+      storage,
     },
   }
 }
@@ -167,6 +178,9 @@ export function withdraw(record: ActiveRecord, store: StoreSurface): readonly st
   // **THE SERVICE INVERSE RUNS FIRST** (`C-17`, `S-23`): a withdrawal stops the module's egress before its store entries
   // are torn down, so nothing a deactivate leaves in flight can land after the module is gone. Idempotent, and total.
   record.services.abort()
+  // **AND THE STORAGE DOOR CLOSES** (`C-18`, `D-403`): the files stay — durability is the capability — and every handle the
+  // module still holds answers `storage-withdrawn`, so nothing can write after the activation is gone.
+  record.storage.close()
   for (const binding of [...record.listeners].reverse()) {
     for (const verb of ['removeListener', 'unlisten'] as const) {
       try {

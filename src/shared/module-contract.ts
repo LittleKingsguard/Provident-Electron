@@ -120,6 +120,17 @@ export type RefusalName =
   | 'client-registration-refused'
   /** **THE CALL'S** (Stage 2, `D-371`): the name is not in the caller's `requests`, is not the caller's own module, the
    *  route is not standing, or the answer cannot cross. Each is a VALUE naming its subject. */
+  /** **THE STORAGE DOOR's** (`C-18`, `D-403`): admission's one and the runtime's six, each naming its subject — the
+   *  declaration, the name at the call, the path the jail refused, the body past its bound, the handle after a deactivate,
+   *  the host with no root, and the fs error the host contained. */
+  | 'storage-malformed'
+  | 'storage-unknown'
+  | 'storage-unavailable'
+  | 'storage-path-refused'
+  | 'storage-body-refused'
+  | 'storage-limit-refused'
+  | 'storage-withdrawn'
+  | 'storage-failed'
   | 'call-undeclared'
   | 'call-foreign'
   | 'call-unavailable'
@@ -166,8 +177,36 @@ export interface ServiceHandle {
   request(request: ServiceRequest): Promise<ServiceAnswer>
 }
 
-/** **EXACTLY six keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth is the module event surface,
- *  `D-375`): a member present-but-inert is unspellable. */
+/** **THE STORAGE DOOR'S FOUR ANSWERS** (`C-18`, `D-403`): each is the verb's own VALUE or the `Refusal` arm by name — never
+ *  a throw and never an `undefined`. **`read` ANSWERS `text: null` FOR AN ABSENT FILE** (an absence is not an error, exactly
+ *  as a 404 is the service door's answer arm), **`remove` ANSWERS `removed: false` FOR ONE THAT WAS NOT THERE**, `write`
+ *  answers the bytes it landed, and `list` the entry names in the host's order. */
+export type StorageRead = { readonly status: 'answered'; readonly text: string | null } | Refusal
+export type StorageWrite = { readonly status: 'answered'; readonly bytes: number } | Refusal
+export type StorageList = { readonly status: 'answered'; readonly names: readonly string[] } | Refusal
+export type StorageRemove = { readonly status: 'answered'; readonly removed: boolean } | Refusal
+
+/** **THE DOOR'S HANDLE FOR ONE DECLARED STORAGE ROOT** (`C-18`): a path is RELATIVE to the root the host chose, and the
+ *  host owns the jail — a segment outside it is `storage-path-refused` before any fs call. Text only, bounded, and the
+ *  handle answers `storage-withdrawn` once the module is deactivated. */
+export interface StorageHandle {
+  read(path: string): Promise<StorageRead>
+  write(path: string, text: string): Promise<StorageWrite>
+  list(path?: string): Promise<StorageList>
+  remove(path: string): Promise<StorageRemove>
+}
+
+/** **ONE ACTIVATION'S STORAGE TABLE** (`C-18`): the declared names, a handle per name, and the inverse `withdraw` runs. A
+ *  HOST builds it (`ModuleHost.storageFor`); the absent arm is `src/shared/storage-door.ts`'s, so the activation graph stays
+ *  free of a node builtin. */
+export interface StorageTable {
+  readonly names: readonly string[]
+  handle(name: string): StorageHandle
+  close(): void
+}
+
+/** **EXACTLY seven keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
+ *  `D-375`, the seventh `C-18`'s storage door, `D-403`): a member present-but-inert is unspellable. */
 export interface MainHalfCtx {
   /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
   readonly store: StoreSurface
@@ -176,6 +215,9 @@ export interface MainHalfCtx {
   /** **THE SERVICE DOOR** (`C-17`): `service(name)` answers a handle for a DECLARED service, and a name the manifest did
    *  not declare answers a `service-unknown` refusal AT THE CALL — the module never composes a URL. */
   service(name: string): ServiceHandle
+  /** **THE STORAGE DOOR** (`C-18`, `D-403`): `storage(name)` answers a handle for a DECLARED storage root, and a name the
+   *  manifest did not declare answers `storage-unknown` AT THE CALL — the module never composes a path outside its root. */
+  storage(name: string): StorageHandle
   /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
    *  any module's event. The foundation's `provident.*` names are not a module surface. */
   events: ModuleEvents
@@ -284,6 +326,10 @@ export interface ModuleHost {
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
   readonly events?: ModuleEventHost
+  /** **THE HOST'S STORAGE TABLE FACTORY** (`C-18`, `D-403`): the host places the roots and builds the table, so the
+   *  activation graph imports no filesystem. **OPTIONAL**, so a node fixture stays lawful — absent, the activation hands the
+   *  pure `unavailableStorageTable`, which resolves the declared names and refuses every verb (`D-129`). */
+  readonly storageFor?: (manifest: ModuleManifest) => StorageTable
   /** **THE ACTIVATION SINK** (`D-330`) — called after EVERY change to the activator set: an install's activations, a
    *  `deactivate`, a move. The composition wires it to the transport's ONE re-publication (`syncPublishedTools`), so the
    *  live surface follows the set **at its own instant** instead of an unrelated composition's. **OPTIONAL**, so a node

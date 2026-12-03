@@ -27,6 +27,7 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 // transport's dynamic half is the executor's PORT (`modulePort`). Nothing in this composition holds, constructs or
 // re-syncs a router: no import of `src/renderer/**` stands in this file at all (D-3, D-5; L1 §3 `S-5`).
 import {createModuleExecutor} from './modules/index.js'
+import {storageTable} from './modules/storage.js'
 import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
@@ -623,6 +624,10 @@ async function main(): Promise<void> {
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
+    // **THE HOST'S ONE STORAGE FACTORY** (`C-18`, `D-403`): the app's user-data directory, under which the door places
+    // `<root>/modules/<module>/<name>`. The module never names a path; it names a root the operator reviewed. **THE FACTORY
+    // IS HERE, NOT IN `activation.ts`**, so the activation graph (which the renderer's bundle reaches) imports no fs.
+    storageFor: (manifest) => storageTable(manifest.capabilities, { root: app.getPath('userData'), module: manifest.name }),
     sendRegistration,
     log: (line: string, detail?: unknown): void => {
       console.error(`[provident-main] module: ${line}`, detail)

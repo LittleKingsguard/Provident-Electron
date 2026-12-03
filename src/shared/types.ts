@@ -289,6 +289,18 @@ export interface ZoneDeclaration {
   readonly size: number
 }
 
+/** **THE STORAGE DECLARATION** (`C-18`, `D-403`): one DURABLE ROOT per module, NAMED by the module and PLACED by the
+ *  host. **THE MODULE NAMES A NAME AND NEVER A PATH**: the physical directory is
+ *  `<the host's storage root>/modules/<module>/<name>`, so the root a module can reach at run time is the one the operator
+ *  reviewed in the manifest, exactly as `C-17`'s endpoint is. **THE NAME IS THE MODULE'S OWN NAMESPACE** — lowercase, no
+ *  `.` and no `:` — so a declaration can collide with nothing but itself, and a duplicate is ONE refusal naming it
+ *  (`D-129`). **NO QUOTA MEMBER**: the host's bounds are constants of the door (`storage.ts`), and a per-declaration figure
+ *  would be a second authority beside them with no reader. */
+export interface ModuleStorageDeclaration {
+  /** The module-scoped root name the entry's `ctx.storage(name)` resolves. */
+  readonly name: string
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
@@ -311,6 +323,9 @@ export interface ModuleCapabilities {
    *  the entry's `ctx.service(name)` reaches. **THE DECLARATION IS THE ALLOW-LIST** — the call names a service, never a
    *  URL — and every use has an inverse at deactivate. Carried here as manifest data; the host's admission judges it. */
   services?: readonly ModuleServiceDeclaration[]
+  /** **The durable storage roots this module declares** (`C-18`, `D-403`): one entry per named root the host places under
+   *  its own modules directory. The declaration is the allow-list; a name it does not carry answers `storage-unknown`. */
+  storage?: readonly ModuleStorageDeclaration[]
   /** **The overlay's placeholder ids** (`S-21`, `C-8`): the pinned regions this module FILLS — each one of
    *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`
    *  whose `parent` is one of these carries the nodes, and they are merged into the isolated graph BEFORE its translation. */
