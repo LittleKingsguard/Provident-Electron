@@ -657,7 +657,11 @@ const arrangementStyle: Record<string, string> = { display: 'flex', 'flex-direct
 const stageStyle: Record<string, string> = { flex: '1 1 0', overflow: 'auto' }
 /** **THE DEMO CONTENTS' PLACEHOLDER ID** (`S-27`, `D-328`) — the one id in the stage, and it is the contributed pages'
  *  parent. Private: no reader resolves it, and the module spells the same string as its contribution's `parent`. */
-const DEMO_CONTENTS_ID = 'demo-contents'
+// **THE STAGE'S OWN ID, AND THE PLACEHOLDER`S RETIREMENT** (`D-397`, D3): the stage node is where a tab's template — and the
+// modules that interact with it — contributes its contents, so it needs an ADDRESS. `D-177` refused one because no reader could
+// be written for it; the modules' contributions ARE that reader now (`C-6`'s merge resolves a parent by id), and the foundation
+// no longer authors a `demo-contents` placeholder whose only purpose was to be the demo's parent.
+const STAGE_ID = 'stage'
 /** **THE MEASURED-FIGURES CARRIER'S AUTHORED STYLE — ONE DECLARATION, AND IT IS `display: 'none'`**
  *  (`docs/L3/app-envelope/design.md` rev 6 §2, `A-8`): the node exists to be READ, so it takes no ground from
  *  the region it reports. **AUTHORED `css` IS NOT A WRITE**, so `D-203` (a `css.style` *write* must carry CSS
@@ -1430,7 +1434,8 @@ export function demoEnvelope() {
                   // TERMINAL PAGES, and the landing page holds the `h1` and the four content cards.
                   {
                     type: 'div',
-                    css: { classes: ['stage'], style: stageStyle },
+                    css: { id: STAGE_ID, classes: ['stage'], style: stageStyle },
+                    props: { id: STAGE_ID },
                     children: [
                       // ---- THE DEMO CONTENTS' PLACEHOLDER (`S-27`, `D-328`) ----------------------
                       // **ONE STYLE-LESS WRAPPER, AND NO id ON THE STAGE**: the module `demo` contributes the two
@@ -1439,7 +1444,6 @@ export function demoEnvelope() {
                       // block with `overflow`, not a flex container, so the wrapper changes no flow, and the stage
                       // paint still writes each page's `display` by id. **THE STAGE'S ONE id HERE IS THIS PLACEHOLDER
                       // AND IT IS NOT THE STAGE'S OWN** (`D-328`).
-                      { type: 'div', css: { id: DEMO_CONTENTS_ID }, props: { id: DEMO_CONTENTS_ID } },
                       // ---- THE MEASURED-FIGURES CARRIER (`D-203`, `D-204`, `D-207`, `D-208`; `A-8`) ----
                       // **THE STAGE'S LAST CHILD, AND IT IS AN INSTRUMENT AND NOT A REGION**: a `span` carrying
                       // its two ids and an authored `display: 'none'`, so it takes no ground from the stage it

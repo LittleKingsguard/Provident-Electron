@@ -160,7 +160,7 @@ describe('Runtime code-CRUD (mcp-endpoint.md §4)', () => {
     //    the row cannot be re-grained to address by id. The honest shape is a path DERIVED from `demoEnvelopeWithContents()` by walking
     //    for the id (which would also let the row assert WHICH node it reached), and that is a re-shape of the battery
     //    rather than part of this re-grain: **the debt stands.**
-    const res = runtime.codeGet('template.root.children[0].children[4].children[3].children[0].children[0].children[1].children[2]')
+    const res = runtime.codeGet('template.root.children[0].children[4].children[3].children[1].children[1].children[2]')
     expect(res.value).toBeDefined()
   })
 

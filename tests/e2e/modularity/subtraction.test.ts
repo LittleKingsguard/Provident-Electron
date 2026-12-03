@@ -25,10 +25,14 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
 
   it('M-28(ii) · THE FOUNDATION AUTHORS THE PLACEHOLDER AND NOT THE CONTENT — `demo-contents` is the stage\'s one id; the pages are the module\'s', () => {
     const envelope = read('src/shared/demo-envelope.ts')
-    expect(envelope, 'the placeholder is authored by the foundation (`D-328`)').toContain("const DEMO_CONTENTS_ID = 'demo-contents'")
-    expect(envelope, 'and it carries no style, content or handler at its site').toContain("{ type: 'div', css: { id: DEMO_CONTENTS_ID }, props: { id: DEMO_CONTENTS_ID } }")
+    // **THE PLACEHOLDER RETIRED** (`D-397`, D3): the STAGE carries its own id now, so the tab's template and the modules that
+    // interact with it contribute straight into it — and the foundation authors no second id whose only job was a parent.
+    expect(envelope, 'the stage carries its own id').toContain("const STAGE_ID = 'stage'")
+    expect(envelope, 'and the stage node states it').toContain('css: { id: STAGE_ID, classes: [\'stage\'], style: stageStyle }')
+    expect(envelope, 'while the placeholder is GONE').not.toContain('DEMO_CONTENTS_ID')
     // THE TWO PAGES ARE THE MODULE'S NODES — the envelope keeps their EXPORTED ADDRESSES and nothing else of them.
     const demo = read('src/modules/demo/index.ts')
+    expect(demo, 'the pages are contributed under the STAGE\'s id').toContain('"parent": "stage"')
     expect(demo, 'the landing page is the module\'s').toContain('"id": "tabs-landing-page"')
     expect(demo, 'and the error page').toContain('"id": "tabs-error-page"')
     expect(envelope.includes('css: { id: TABS_LANDING_PAGE_ID'), 'the envelope no longer authors the page\'s NODE (it keeps the exported ADDRESS)').toBe(false)
@@ -56,8 +60,10 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
     // **THE FIGURE IS `theme-control`'S AND IS READ FROM ITS OWN LITERAL** (`D-26`, `D-43`): a copy here would be a second
     // authority. `76` = the 75 objects the previous head counted (32 of them the demo module\'s now) + the placeholder.
     const census = read('tests/theme-control.test.ts')
-    expect(/const POST_CENSUS = 66\b/.test(census), 'the authored-object census is the re-read `66` (the gutter chrome retired, `D-392`)').toBe(true)
-    expect(/const DEMO_PLACEHOLDER_AUTHORED_DELTA = 1\b/.test(census), 'and the placeholder is its own named term').toBe(true)
+    expect(/const POST_CENSUS = 65\b/.test(census), 'the authored-object census is the re-read `66` (the gutter chrome retired, `D-392`)').toBe(true)
+    // **THE PLACEHOLDER'S TERM IS RETIRED WITH THE PLACEHOLDER** (`D-397`, D3): the stage's own id replaces it, and the term
+    // stands at zero rather than being deleted, so the sum still names what it used to count.
+    expect(/const DEMO_PLACEHOLDER_AUTHORED_DELTA = 0\b/.test(census), 'the placeholder term is zero and still named').toBe(true)
     // AND THE FOUNDATION'S PANE TABLES ARE TOTAL OVER ITS ONE PANE, WITH THE COMPOSED FALLBACK ONE LINE AWAY (`S-18`).
     const renderer = read('src/renderer/renderer.ts')
     for (const table of ['PANE_NODE_IDS', 'PANE_HEAD_IDS', 'PANE_BODY_IDS']) {

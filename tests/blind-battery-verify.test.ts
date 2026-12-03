@@ -289,10 +289,10 @@ describe('C1 — code-CRUD (unit C, mcp-endpoint.md §4)', () => {
   //    row to adopt and the index is re-taken instead. The next sibling moves it again, and deriving the path from
   //    `demoEnvelopeWithContents()` by id is named as debt rather than taken here (this re-grain moves the indices and nothing else) —
   //    **the debt stands.**
-  it('21. codeGet("template.root.children[0].children[4].children[3].children[0].children[0].children[1].children[2]") → a defined value', () => {
+  it('21. codeGet("template.root.children[0].children[4].children[3].children[1].children[1].children[2]") → a defined value', () => {
     const r = withEnvelope()
     r.load({ kind: 'envelope', envelope: demoEnvelopeWithContents() })
-    const got = r.codeGet('template.root.children[0].children[4].children[3].children[0].children[0].children[1].children[2]')
+    const got = r.codeGet('template.root.children[0].children[4].children[3].children[1].children[1].children[2]')
     expect(got.value).toBeDefined()
   })
 

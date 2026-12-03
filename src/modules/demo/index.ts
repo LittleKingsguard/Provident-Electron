@@ -2,7 +2,7 @@
 //
 // WHAT THIS IS. The record's two terminal pages — `tabs-landing-page` (the `h1` and the four cards) and `tabs-error-page` —
 // are AUTHORED HERE and nowhere else. The stage keeps no id (`D-177`/`D-185`); the foundation authors ONE style-less
-// `demo-contents` placeholder in it and this module contributes the pages under that id (`D-328`).
+// STAGE node in it and this module contributes the pages under that id (`D-397`; the `demo-contents` placeholder of `D-328` retired).
 //
 // **AND THE STAGE PANE TRAVELS WITH THE GUTTER CARD** (`AN-40`): `gutter-pane` — `pane-a`'s node — is inside that card, so
 // this module also DECLARES the pane (`{paneId: 'pane-a', head: 'gutter-head', body: 'gutter-body'}`, no `zone`: `C-9`'s
@@ -16,7 +16,7 @@ import type { ModuleManifest } from '../../shared/types.js'
 /** The contribution the client registers: the two pages under the foundation's placeholder, the pane's operand on its
  *  container (`props.pane`), and the bodies the wiring installs over by NAME. */
 const contribution = {
-  "parent": "demo-contents",
+  "parent": "stage",
   "nodes": [
     {
       "type": "section",

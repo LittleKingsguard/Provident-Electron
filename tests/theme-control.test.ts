@@ -165,12 +165,12 @@ const GUTTER_CHROME_RETIRED = 2
  *  a reader does not read the headstone as a re-opening — so a count that moves for an
  *  UNDECLARED reason — an element authored into the envelope by nothing at all — reddens here as well as at the figure.
  *  THE AS-FILED FORM (`18 -> 23`, then `-> 25`) stays visible above and beside. */
-const POST_CENSUS = 66 // **THE GUTTER PANE'S CHROME RETIRED INTO THE HOST'S TEMPLATE** (`D-392`, D2b-2): the gutter forest's
+const POST_CENSUS = 65 // **THE GUTTER PANE'S CHROME RETIRED INTO THE HOST'S TEMPLATE** (`D-392`, D2b-2): the gutter forest's
 // authored objects left the tree (the pane container, head, grip and its four drops, collapse, body and strip — the zone and the
 // pane's two content pieces replace them), a measured `−10` from `S-27`'s 76. // **`S-27`'s one new node: THE `demo-contents` PLACEHOLDER** (`D-328`) — the demo contents' `32` objects are the module's now and are still counted (the composed authored surface), and the placeholder is the one authored addition. `75` was the previous head; **`S-26`'s subtraction: THE MENUS PANE'S 34 AUTHORED OBJECTS LEFT WITH THE PANE** (`S-26`, `D-326`) — the pane `1` + its handle `1` + the four menus `4` + the nineteen items `19` + the receipt carrier `1` (the inventory's `26`), the pane's grip `1` and four drops `4`, its head row `1`, its collapse control `1` and its body box `1` — and the SIX terms below are re-read to say so, term by term, so the sum still names every part. `109` was the previous head; as filed `23`; `25` at T2; `38` at D-113; `73` at the carrier's landing; `75` at the name node's; `79` once the four zone strips landed; `89` once the two move grips and their eight drops landed; `97` while the SECOND ZONE-RESIDENT PANE's subtree stood beside the relocation GHOST; `96` once the ghost was DELETED WHOLE with its ordinal term; `103` once the PANE CONTROL BAR landed its three head rows, three collapse controls and one body; `105` once TWO MORE PANE BODIES landed (`D-270`); measured `109` = 18 + 5 + 2 + 13 + 35 + 1 + 1 + 4 + 10 + 7 + 9 + 4 (the NINTH term's `7` = the SECOND ZONE-RESIDENT PANE `pane-inspector`'s subtree, the TENTH STANDING term's `9` = the PANE CONTROL BAR's three `pane-head` rows, three `pane-collapse` controls and **THREE `<pane>-body` nodes**, and the ELEVENTH STANDING term's `4` = the FOUR ZONE COLLAPSE CONTROLS `top-collapse`/`bottom-collapse`/`left-collapse`/`right-collapse`, each its zone's FOLLOWING sibling, so `105 + 4 = 109`) — **the ORDINAL tenth term's `1` is GONE WITH ITS NODE, because `#pane-ghost` was DELETED WHOLE when the drag preview became the real panes re-arranged through the engine's `move` op** (see the headstone below: the ghost drew a picture of what the panes themselves now stand in)
 /** **THE `S-27` TERM — ONE AUTHORED NODE, THE `demo-contents` PLACEHOLDER** (`D-328`): the stage's one id, the
  *  contributed pages' parent. Named here so the figure and the sum cannot describe two different trees. */
-const DEMO_PLACEHOLDER_AUTHORED_DELTA = 1
+const DEMO_PLACEHOLDER_AUTHORED_DELTA = 0 // **RETIRED** (`D-397`, D3): the stage carries its own id, so the `demo-contents` placeholder is gone
 const CENSUS_DELTA = 5 // the theme card's own FIVE authored nodes (UNMOVED by this re-grain)
 /** **THE OVERLAY'S DECLARED AUTHORED-OBJECT DELTA** (`D-113`) — the thirteen nodes named in the block above. */
 const OVERLAY_AUTHORED_DELTA = 13
@@ -721,7 +721,9 @@ const APP_SURFACE_CHILD_ORDER: ReadonlyArray<string | null> = [
   'bottom',
   'bottom-collapse',
 ]
-const ARRANGEMENT_CHILD_ORDER: ReadonlyArray<string | null> = ['left', 'left-collapse', 'zone-left-vertical', null, 'zone-right-vertical', 'right', 'right-collapse']
+// **THE STAGE'S SLOT READS ITS OWN ID NOW** (`D-397`, D3): the foundation gave the stage an address so the tab's template and its
+// modules contribute into it, and the `demo-contents` placeholder retired.
+const ARRANGEMENT_CHILD_ORDER: ReadonlyArray<string | null> = ['left', 'left-collapse', 'zone-left-vertical', 'stage', 'zone-right-vertical', 'right', 'right-collapse']
 const ZONE_COLLAPSE_HANDLER_NAME = 'zone-collapse'
 const ZONE_COLLAPSE_HANDLER_EVENT = 'click'
 /** THE `T2` PAGE-NODE DELTA (`docs/specs/store-tabs-record.md` `§5.1` item 2 / `§0A` item 5):

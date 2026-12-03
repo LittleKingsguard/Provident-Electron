@@ -7610,6 +7610,18 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,297 passed / 2 skipped of 3,299 over 205 files**; all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: D3 (the stage's contents), D1a's fixture sweep, and the plan's close.**
 
+## D-397 — STAGE D3 LANDS: THE STAGE CARRIES ITS OWN ID, AND THE `demo-contents` PLACEHOLDER RETIRES
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's *"Proceed"* after `D-396`.
+
+**THE STAGE'S CONTENTS ARE THE TAB'S.** The stage node is where the active tab's TEMPLATE — and the modules that interact with that template's data — contributes its contents; the tabs' `target`s and the stage paint decide which page shows. The foundation authored ONE placeholder (`demo-contents`) whose only purpose was to be the demo's parent, and a module's contribution was the sole reason it existed. **SO THE STAGE TAKES AN ADDRESS** (`css.id`/`props.id` = `stage`) and the placeholder retires whole: `DEMO_CONTENTS_ID` is gone, the demo module contributes its pages under `'stage'`, and no foundation id stands between the stage and what a tab puts in it.
+
+**`D-177`'S "NO ID" IS SUPERSEDED BY ITS OWN REASON, NOT OVERRIDDEN.** That row refused an id because *"no reader can be written for it by id"*; the modules' contributions ARE that reader now — `C-6`'s merge resolves a parent BY ID, which is the same rule `demo-contents` served and the stage now serves directly. The stage's class, its derived position and its paint are unchanged.
+
+**THE CENSUS AND THE ROWS.** `theme-control` `POST_CENSUS` 66 → **65**: the placeholder's object leaves, the stage's `props` object arrives, a measured net `−1`, and `DEMO_PLACEHOLDER_AUTHORED_DELTA` stands at **0** rather than being deleted (the sum still names what it counted). The arrangement's authored child order reads `'stage'` where it read `null`. `M-28(ii)` asserts the stage's id and the placeholder's ABSENCE; `M-28(iii)` the retired term; and the three deep `codeGet` rows (`blind-battery-verify` 21, `blind-runtime-host` 29, `runtime-battery`) re-grain one level: the pages are APPENDED to the stage after its authored carrier, so the counter's `inc` is `…children[3].children[1].children[1].children[2]`.
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,297 passed / 2 skipped of 3,299 over 205 files**; all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**. **Next: D1a's fixture sweep (the inspector's pane and its literal), then the plan's close.**
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-396","why":"D-396 records D2b-2: pane-a in the module's own zone, the retired chrome, the two defects found and fixed, and the census/row re-grains"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-397","why":"D-397 records D3: the stage's own id, the placeholder's retirement, D-177's supersession and the census/row re-grains"}]}
 ```
