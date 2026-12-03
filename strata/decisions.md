@@ -7660,6 +7660,24 @@ wrong and is corrected.**
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,297 passed / 2 skipped of 3,299 over 205 files** (no new rows); all 18 `AL` rows green on the built bundle; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT`; source **88**.
 
+## D-401 — THE MODULE ZONE'S AXIS IS UNSTATED, AND THE FIX WAITS WITH THE RESIDUALS
+
+**Status:** ACTIVE · **Date:** 2026-12-02 · **Source:** the user's reply to `D-400`'s named residual — *"Add to ledger and fix at the end with the others."*
+
+**THE FINDING, MEASURED.** A pane in a MODULE-declared zone takes the HORIZONTAL strip form, because `composePaneTemplates`
+decides it with `pane.zone === 'top' || pane.zone === 'bottom'`: `pane-a` in the demo module's `gutter-zone` serves
+`axis="pane-a-horizontal"`, `cursor: row-resize`, `height: 14px`. The zone is a ROW (side-by-side panes), so the extent a
+person drags is the pane's WIDTH and the strip belongs in the right lane. **THE GRAMMAR HAS NO AXIS TO READ**: `ZoneDeclaration`
+is `{zoneId, size}` (`D-395`), and `paneFillAxisOf`/`paneAxisMembers` read `LAYOUT_ZONE_AXES`, which names only the closed four —
+so the host falls back to the closed-four test. **And the class is a second half**: the demo module's zone publishes the
+literal `pane-in-stage` rather than `pane-in-gutter-zone` so the card's and the stage's sheet rules keep applying, which is
+also the class the strip forms key on.
+
+**THE DISPOSITION.** It is recorded as `AN-53` in the unit's ledger and **FIXED AT THE END, WITH THE OTHER RESIDUALS** — not
+here, because the fix is a GRAMMAR decision (a `zoneAxis` member on `ZoneDeclaration`, or an axis derived from the zone's
+declared orientation) plus a class decision, and a local patch would be a second authority beside the zone declaration
+(`D-129`, `D-174`).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-399","why":"D-399 lands D1b (the inspector content-only, the envelope's dead forest deleted, the census 65 to 55) and D-400 records the gray-bar RCA and its fix"},{"path":"src/renderer/index.html","d":"D-400","why":"D-400's fix: the pane and its composed strip are positioned by two sheet rules on subjects no paint writes ([pane]:has(> .gutter-handle), [pane] > .gutter-handle)"},{"path":"src/renderer/renderer.ts","d":"D-400","why":"D-400's fix: the template authors the strip's axis (absolute right lane / 14px flow slot) and no CSS position the replace-mode paint would wipe; D-399 empties the inspector's tables"},{"path":"src/shared/demo-envelope.ts","d":"D-399","why":"D-399 deletes the dead pane forest (29,261 characters) and leaves a headstone plus the kept ghost tombstone"},{"path":"src/modules/demo/index.ts","d":"D-399","why":"D-399 makes the inspector content-only: inspectorTitle and inspectorBody under the host's two slots"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-399","why":"the bundle is a build product of the renderer and module changes; rebuilt and CURRENT"},{"path":"tests/theme-control.test.ts","d":"D-399","why":"the census re-grains 65 to 55: the ninth term retired to 0, its addresses empty, the seventh/eighth deltas unchanged"},{"path":"tests/e2e/modularity/subtraction.test.ts","d":"D-399","why":"M-28(iii) reads POST_CENSUS 55 with both panes' chrome retired"},{"path":"tests/integration/demo-contents/conversion.test.ts","d":"D-399","why":"M-27(ii)'s id and handler sets re-grain to inspector-head/inspector-body"},{"path":"tests/unit/renderer-wiring/preview-seat.test.ts","d":"D-399","why":"the composed census fixture composes the inspector as the wiring does (PS-1 resolves inspector-vertical)"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-400","why":"AL-1 gains the composed strips' position, right lane and span, and reads the two sheet rules from the built product"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-401","why":"D-401 records the module-declared zone's unstated axis (AN-53) and defers its fix to the residual pass, with D-399/D-400's landing already committed"}]}
 ```
