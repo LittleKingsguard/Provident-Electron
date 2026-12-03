@@ -76,7 +76,8 @@ const RPC_METHODS = [
   'dispatch', 'renderedHtml', 'markdown', 'listTargets', 'nodeState', 'load', 'op', 'export',
   'validate', 'teardown', 'code.get', 'code.set', 'code.create', 'code.delete', 'code.validate',
   'code.load', 'code.loadBatch', 'journal', 'module.install', 'module.update', 'module.list',
-  'focus', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal',
+  'focus',
+  'focusNode', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal',
 ] as const
 
 /** The seven `MUTATING_METHODS` as filed (`src/renderer/renderer.ts:829`). */
@@ -369,14 +370,16 @@ describe('security-store-storeroom · the isolation absences (D-18, L1 §6)', ()
     const block = /export type RpcMethod =([\s\S]*?)\n\n/.exec(types)
     expect(block, 'src/shared/types.ts declares the RpcMethod union').not.toBeNull()
     const members = [...(block?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1])
-    expect(members, 'the union is 27 members and its order is the filed one').toEqual([...RPC_METHODS])
+    expect(members, 'the union is 28 members and its order is the filed one').toEqual([...RPC_METHODS])
 
     // LIMB ONE — LIVE. Every name the server can register is a member of the union or one of the
     // four read tools whose tool spelling differs from its method spelling. This is the limb that
     // makes an added member a finding: a spelling the union does not carry cannot be answered.
     const toolNames = ProvidentMcpServer.ALL_TOOLS.map((name) => name.replace(/^provident\./, ''))
     for (const name of toolNames) {
-      if (['get_rendered_html', 'get_markdown', 'list_targets', 'get_node_state'].includes(name)) continue
+      // **THE DOM-FOCUS ACT'S TOOL SPELLING DIFFERS FROM ITS METHOD SPELLING** (`D-417`: `focus_node` → `focusNode`), like
+      // the four read tools above — the union carries the camelCase member and the tool carries the snake_case name.
+      if (['get_rendered_html', 'get_markdown', 'list_targets', 'get_node_state', 'focus_node'].includes(name)) continue
       // **THE BROKER JOURNAL IS MAIN-SIDE AND HAS NO RENDERER `RpcMethod`** (`D-374`): it answers from the channel's
       // journal, so it is excluded by name like the four read tools above — a renderer route would be a second source
       // for one record shape.

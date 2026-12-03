@@ -76,7 +76,7 @@ const bytesOf = (name: string): Buffer => readFileSync(at(name))
 /** The default grant's eight names — `defaultSecurityConfig()`'s `['read','dispatch']` subset, the
  *  figure L1 §3 records as unmoved by the sixth group (`interface.md` §4). */
 const DEFAULT_EIGHT = ['provident.code.get', 'provident.code.validate', 'provident.dispatch', 'provident.focus',
-  'provident.get_markdown', 'provident.get_node_state', 'provident.get_rendered_html', 'provident.list_targets'].sort()
+  'provident.focus_node', 'provident.get_markdown', 'provident.get_node_state', 'provident.get_rendered_html', 'provident.list_targets'].sort()
 
 /** One declared call per tool, so `tools/list` membership is never confused with answerability. */
 const DECLARED_CALL: Record<string, Record<string, unknown>> = {
@@ -178,7 +178,7 @@ const SRC = join(process.cwd(), 'src')
 const rel = (file: string): string => file.slice(SRC.length + 1).split('\\').join('/')
 
 describe('central-data-management · the twelve L1 scenarios through their declared entry points', () => {
-  it('S-1 · a first-ever profile serves nothing: the boot’s store answers the empty register, its one name stands EMPTY, the eight default names and no data tool', async () => {
+  it('S-1 · a first-ever profile serves nothing: the boot’s store answers the empty register, its one name stands EMPTY, the nine default names and no data tool', async () => {
     const surface = surfaceAt()
     expect(surface.list({}), 'behaviour.md §1 — the open register answers with no path').toEqual({ status: 'read', prefix: null, paths: [], count: 0 })
     expect(surface.read({ path: ['anywhere'] }), 'absence is an answer, never an empty success (D-11)').toEqual({ status: 'absent', path: ['anywhere'] })
@@ -199,7 +199,7 @@ describe('central-data-management · the twelve L1 scenarios through their decla
 
     const { client, close } = await live(['read', 'dispatch'], surface)
     try {
-      expect(await listed(client), 'interface.md §4 — the default grant still lists exactly eight names').toEqual(DEFAULT_EIGHT)
+      expect(await listed(client), 'interface.md §4 — the default grant still lists exactly nine names').toEqual(DEFAULT_EIGHT)
       for (const name of DATA_TOOL_NAMES) expect((await listed(client)).includes(name), `an unregistered data tool cannot answer anything: ${name}`).toBe(false)
     } finally { await close() }
 
@@ -208,11 +208,11 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     // app-green and are NOT exercised here (`brief.md` §6).
     for (const transport of ['stdio', 'http'] as McpTransportKind[]) {
       const server = new ProvidentMcpServer({ backend, gate: new SecurityGate({ token: null, enabled: ['read', 'dispatch'] }), transport, dataSurface: surface })
-      expect([...server.allowedToolNames()].sort(), `${transport}: the same eight names and no data tool`).toEqual(DEFAULT_EIGHT)
+      expect([...server.allowedToolNames()].sort(), `${transport}: the same nine names and no data tool`).toEqual(DEFAULT_EIGHT)
     }
   })
 
-  it('S-2 · the group is a decision, not a default: off the five are absent rather than present-and-refusing; with data, thirteen names and all five answer', async () => {
+  it('S-2 · the group is a decision, not a default: off the five are absent rather than present-and-refusing; with data, fourteen names and all five answer', async () => {
     const off = await live(['read', 'dispatch'], surfaceAt())
     try {
       const attempt = await call(off.client, 'provident.data.list', {})
@@ -224,7 +224,7 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     const on = await live(['read', 'dispatch', 'data'], surfaceAt())
     try {
       const names = await listed(on.client)
-      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is thirteen').toBe(13)
+      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is fourteen').toBe(14)
       expect(names, 'the eight default names plus the five data tools, and nothing else').toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       for (const name of DATA_TOOL_NAMES) {
         const answered = await call(on.client, name, DECLARED_CALL[name])

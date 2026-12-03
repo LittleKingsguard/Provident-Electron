@@ -4466,12 +4466,12 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
       `R-6 §3.4 / \`N-16\` — the five-seam negative’s first limb: \`ALL_TOOLS\` is the pinned 28-NAME set (\`provident.focus\` joins it in the SAME COMMIT, the five \`provident.data.*\` names under the declared census exception), asserted BY SET EQUALITY AGAINST THE NAMES where a name-complete row exists and NEVER by a bare count (S-7). Read: ${JSON.stringify(
         tools,
       )}`,
-    ).toBe(28)
+    ).toBe(29)
     const rpc = readUnionMembers('src/shared/types.ts', /export type RpcMethod\s*=/)
     expect(
       rpc.length,
       `R-6 §3.4 / \`N-16\` — \`RpcMethod\` is 27 union members by NAME (\`focus\` joins it in the SAME COMMIT, the five \`data.*\` routes under the declared census exception) (S-7). Read: ${JSON.stringify(rpc)}`,
-    ).toBe(27)
+    ).toBe(28)
     const mutating = readNamesFromDeclaration('src/renderer/renderer.ts', /MUTATING_METHODS\s*=\s*new Set\(\[/, 7)
     expect(
       mutating,

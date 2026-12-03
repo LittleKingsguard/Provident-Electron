@@ -44,12 +44,14 @@ import { viewDeclaredRoots } from '../../../src/main/view-record'
 
 const PROFILE_FILE = 'provident-profile.json'
 
-/** The `read`+`dispatch` default set — the eight names a fresh profile lists (interface §4). */
+/** The `read`+`dispatch` default set — the NINE names a fresh profile lists (interface §4; `D-417` adds
+ *  `provident.focus_node` to the `dispatch` group). */
 const DEFAULT_EIGHT = [
   'provident.code.get',
   'provident.code.validate',
   'provident.dispatch',
   'provident.focus',
+  'provident.focus_node',
   'provident.get_markdown',
   'provident.get_node_state',
   'provident.get_rendered_html',
@@ -112,7 +114,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     try {
       const names = await listed(client)
       expect(names).toEqual(DEFAULT_EIGHT)
-      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 27 but the default gate still lists eight').toBe(8)
+      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 29 but the default gate still lists nine').toBe(9)
       for (const name of DATA_TOOL_NAMES) {
         expect(names.includes(name), `a disabled group's tools are ABSENT from tools/list, never present-and-refusing: ${name}`).toBe(false)
       }
@@ -126,7 +128,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     const { client, close } = await live(['read', 'dispatch', 'data'], dataSurface)
     try {
       const names = await listed(client)
-      expect(names.length, 'interface §4 — with `data` enabled the listed set is thirteen').toBe(13)
+      expect(names.length, 'interface §4 — with `data` enabled the listed set is fourteen').toBe(14)
       expect(names).toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       // interface §4 — the group is TOOLS ONLY: `ALL_RESOURCES` stays at its three (two fixed
       // URIs + one template), with no `mcp://provident/data/…` mirror, so the resource seam is
