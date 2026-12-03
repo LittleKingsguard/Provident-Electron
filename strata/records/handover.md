@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 131): under its 60-line ceiling; **`C-20`'s style door landed (`D-406`) — a module states CSS and the host composes one node per sheet; families (`D-405`), storage (`D-403`) and the live template set (`D-404`) stand behind it**
+# handover — 2026-12-03 (rev 132): under its 60-line ceiling; **the downstream register is re-read (`D-407`) — its four BLOCKERs are closed and D-5 is answered; what is left is `capabilities.settings`, `ctx.tabs` and the policy items**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **the register's capability half is nearly closed** — `D-1`/`D-2`/`D-3`/`D-4` are LANDED (`D-367`, `D-403`, `D-405`, `D-406`), with the roster (`D-402`), FR-07 (`D-399`/`D-400`) and the live template set (`D-404`) behind them; what remains is `D-5` (a module-owned stage), `D-11`'s `capabilities.settings`, `ctx.tabs`, then `D-8`/`D-9`/`D-14`; the named deferrals are the client service/storage routes, a token contract, a per-family durability member, the agent's view of a module family, and `AN-53`/`AN-54` with the residuals; **`AN-52` is upstream-owned**.
+**Next, in order:** the register is re-read at `D-407` (`strata/records/modularity-downstream-recheck-2026-12-03.md`): **D-1/D-2/D-3/D-4 CLOSED**, **D-5/D-7/D-14 ANSWERED**, **D-6/D-11 HALF**, **D-8 PARTLY**, **D-9/D-20/D-10a policy**; what is actually left, in order, is `capabilities.settings` (the last thing the settings surface cannot take), `ctx.tabs`, then the policy items, with `AN-53` (a module zone's axis) and `AN-54` (the e2e lock grouping) in the residual pass; **`AN-52` is upstream-owned** and no upstream ask is outstanding.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-406","why":"rev 131: C-20 styles landed; the next act is D-5 or D-11"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-407","why":"rev 132: the re-read and the remaining four items"}]}
 ```
