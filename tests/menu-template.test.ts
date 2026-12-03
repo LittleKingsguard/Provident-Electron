@@ -886,6 +886,7 @@ describe('§3.5 X-1/X-2/X-4/X-5 — existence rows and the red premise', () => {
   const DIALOG_ADMITTED_PATHS: readonly string[] = [
     'src/shared/demo-envelope.ts', // the authored overlay's ARIA role (`D-113`)
     'src/main/main.ts', // the ONE Electron picker site (`C-23`, `D-418`)
+    'src/main/path-jail.ts', // the shared jail the dialogue door's directory grant uses (`D-421`)
     'src/main/modules/activation.ts',
     'src/main/modules/admission.ts',
     'src/main/modules/dialogue.ts',

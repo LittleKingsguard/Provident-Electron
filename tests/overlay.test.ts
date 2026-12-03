@@ -1221,6 +1221,7 @@ describe('§3.5 X-1 / X-2 / X-3 / X-4 / X-5 / X-6 + §3.4 R-13 / R-3(config) / R
   // NATIVE dialog, no DOM). The overlay vocabulary (`overlayFrame`, `modal`, `popover`, `portal`) stays banned everywhere but
   // the two overlay paths, and the `inert` half is unmoved; only `dialog` is admitted on these files, each measured.
   const ADMITTED_DIALOGUE_PATHS: readonly string[] = [
+    '/src/main/path-jail.ts', // the shared jail the dialogue door's directory grant uses (`D-421`): its prose names the door
     '/src/main/main.ts',
     '/src/main/modules/activation.ts',
     '/src/main/modules/admission.ts',
