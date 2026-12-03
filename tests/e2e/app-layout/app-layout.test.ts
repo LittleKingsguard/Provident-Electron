@@ -1598,6 +1598,21 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     ).toBe('bottom-collapse')
   }, ROW_MS)
 
+  it('AL-19 — the DOM-FOCUS act moves real focus to an authored node, and a missing id is an ANSWER (C-24, D-417)', async () => {
+    const { booted } = await shared('skeleton')
+    // **THE ACT'S OWN READING IS THE ROW'S**, and the rendered truth is the `ui` leg's: the route answers the id, whether the
+    // element resolved, and whether it became the document's `activeElement` (`null` where there is no document — never here,
+    // this is a live renderer).
+    const focused = await call(booted.client, 'provident.focus_node', { cssId: 'inc' })
+    const answer = asObject(focused.value) ?? {}
+    expect(answer['status'], `AL-19 — an authored, focusable node takes the focus: ${JSON.stringify(answer)}`).toBe('focused')
+    expect(answer['cssId'], 'AL-19 — and the answer names the id it moved focus to').toBe('inc')
+    expect(answer['active'], 'AL-19 — and the element IS the document’s active element in a live realm (the rendered half is the `ui` leg’s)').toBe(true)
+    // **A MISSING NODE IS AN ANSWER, NOT A THROW** (`D-105`): the act names the id and changes nothing.
+    const absent = await call(booted.client, 'provident.focus_node', { cssId: 'no-such-node' })
+    expect(asObject(absent.value) ?? {}, 'AL-19 — an unknown id answers `absent` with its id').toMatchObject({ status: 'absent', cssId: 'no-such-node' })
+  })
+
   it('AL-2 — the row is N and reads the record: one row per `order` entry, each with its own label, one active marker', async () => {
     const { booted } = await shared('skeleton')
     const html = (await renderedHtml(booted.client)).html

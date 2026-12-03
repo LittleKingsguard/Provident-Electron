@@ -335,7 +335,7 @@ const TYPES_REL = 'src/shared/types.ts'
 const RENDERER_REL = 'src/renderer/renderer.ts'
 
 export const EXPECTED_ALL_TOOLS: string[] = [
-  'provident.dispatch', 'provident.focus', 'provident.get_rendered_html', 'provident.get_markdown',
+  'provident.dispatch', 'provident.focus', 'provident.focus_node', 'provident.get_rendered_html', 'provident.get_markdown',
   'provident.list_targets', 'provident.get_node_state', 'provident.code.get', 'provident.code.validate',
   'provident.load', 'provident.op', 'provident.export', 'provident.validate', 'provident.teardown',
   'provident.journal', 'provident.code.set', 'provident.code.create', 'provident.code.delete',
@@ -1685,9 +1685,9 @@ export const REGISTER: readonly RegisterRow[] = [
     controls: [{ label: 'control: a name that is NOT in the set is rejected by the same read', run: () => { expect(liveAllTools()).not.toContain('provident.focus_missing_control') } }],
     drives: [
       { label: '(1) membership of `provident.focus` in the name set', run: () => expect(liveAllTools(), 'RT-1 — the name is in the listing.').toContain(TOOL_NAME) },
-      { label: '(2) the set size as a duplicate check', run: () => expect(liveAllTools().length, 'RT-1 — 28 members.').toBe(28) },
+      { label: '(2) the set size as a duplicate check', run: () => expect(liveAllTools().length, 'RT-1 — 29 members.').toBe(29) },
       { label: '(3) the absence of a duplicate entry', run: () => expect(new Set(liveAllTools()).size, 'RT-1 — no duplicate.').toBe(liveAllTools().length) },
-      { label: '(4) the absence of a second new name', run: () => expect([...liveAllTools()].sort(), 'RT-1 — name-set equality against the 28 declared names.').toEqual([...EXPECTED_ALL_TOOLS].sort()) },
+      { label: '(4) the absence of a second new name', run: () => expect([...liveAllTools()].sort(), 'RT-1 — name-set equality against the 29 declared names.').toEqual([...EXPECTED_ALL_TOOLS].sort()) },
     ],
   },
   {

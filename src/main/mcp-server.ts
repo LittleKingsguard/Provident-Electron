@@ -965,6 +965,7 @@ export class ProvidentMcpServer {
   static readonly ALL_TOOLS: string[] = [
     'provident.dispatch',
     'provident.focus',
+    'provident.focus_node',
     'provident.get_rendered_html',
     'provident.get_markdown',
     'provident.list_targets',
@@ -1347,6 +1348,23 @@ export class ProvidentMcpServer {
       })))
     }
 
+    // **THE DOM-FOCUS ACT** (`C-24`, `D-417`): one act, one target, and the rendered truth is the `ui` leg's — this route
+    // answers whether the element took the focus (`active`), `null` where the realm has no document to ask.
+    if (allowed.includes('provident.focus_node')) {
+      registered.set('provident.focus_node', server.registerTool('provident.focus_node', {
+        title: 'Move DOM focus to a node',
+        description:
+          'Move REAL DOM focus to an authored node of the provident graph, by css.id. Answers the id, whether the element ' +
+          'was resolved, and whether it became the document’s active element (`null` where the realm has no document). ' +
+          'Focus is a rendered-surface fact; the answer is the act’s own reading of it.',
+        inputSchema: {
+          cssId: z.string().describe('The authored css.id of the node to focus (e.g. "inc", "echo-input")'),
+        },
+      }, guarded(async (args) => {
+        const value = await backend.invoke('focusNode', { cssId: args.cssId })
+        return text(value)
+      })))
+    }
     if (allowed.includes('provident.get_rendered_html')) {
       registered.set('provident.get_rendered_html', server.registerTool('provident.get_rendered_html', {
         title: 'Read the rendered HTML',
