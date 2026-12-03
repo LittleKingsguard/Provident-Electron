@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 140): under its 60-line ceiling; **`C-24`'s focus act LANDED with its 17-row sweep (`D-419`) and `AL-19` is claimed — the register's last unit; only `AN-52` (upstream) stands**
+# handover — 2026-12-03 (rev 141): under its 60-line ceiling; **`AN-52`'s upstream handoff is filed (`CH-162`) — the register's last unit landed at `D-419`; the next act is `D-9`'s write half**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,7 +52,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **NOTHING IN THE REGISTER OR THE RESIDUES IS OPEN** — the capability half (`D-367`, `D-403`, `D-405`, `D-406`, `D-408`, `D-409`, `D-418`, `D-419`, FR-07), the instruments (`D-410`, `D-411`) and the five policy rulings (`D-412`–`D-417`) are landed or answered; **`AN-52` (the wasm arm's cfg.listeners) is upstream-owned** and no upstream ask is outstanding; nothing is pushed — the next pass starts from a green tree and the corpus's own next-steps.
+**Next, in order:** **`AN-52`'S HANDOFF IS FILED** (`CH-162`; `strata/records/an52-wasm-arm-construction-listeners-handoff-2026-12-03.md`) and the register's units are closed (`D-419` last); the next act is **`D-9`'s write half** — a save dialog and a write to the operator's picked path, which `D-413`'s read-only door left out (the ruling said *file/directory I/O*); then the named deferrals (`D-405`'s agent view and durability member, `D-406`'s token contract, the client service/storage routes). **`AN-52` stays upstream-owned** until one of its two shapes lands.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
