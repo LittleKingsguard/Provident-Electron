@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,313 passed / 2 skipped of 3,315 over 207 files**, all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,313 passed / 2 skipped of 3,315 over 207 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-405","why":"under its 60-line ceiling (rev 130): C-19 families landed; the next act is D-4 styles"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-405","why":"rev 130: the serial reading and AN-54"}]}
 ```
