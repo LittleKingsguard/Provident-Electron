@@ -1422,6 +1422,15 @@
        and its controls' pairs above, so the dark page needs no rule for it. */
     body:has([theme="dark"]) .zone-collapse { background-color: #2c3642; color: #7d8a9b; box-shadow: inset 0 0 0 1px #3a4654; }
     body:has([theme="dark"]) .zone-collapse:hover { background-color: #3a4654; }
+    /* **EVERY COMPOSED PANE'S STRIP IS A POSITIONED BOX, AND THIS RULE STANDS BEFORE THE SIDEBAR ARM ON PURPOSE** (`D-400`):
+       `.gutter-handle`'s `::before` and `::after` are `position: absolute; inset: 0`, so a strip that is not itself positioned
+       hands them the nearest positioned ancestor — measured before this rule, the template strip's pill resolved against
+       `#app` and painted a `48×713` bar down the window's centre. **THE PANE'S OWN STRIP IS THE SUBJECT** (`[pane]` is the
+       template container's, and the composed chrome is its direct child), and the value is `relative` so a strip that must
+       keep its flow slot — the horizontal form — keeps it. **THE SIDEBAR ARM BELOW RE-STATES `sticky` AT THE SAME
+       SPECIFICITY AND THEREFORE WINS BY ORDER**, which is the order that pin needs (`D-246`, `D-270`): moving this rule after
+       that arm would drop the pin it exists beside, so the two must never be re-sorted. */
+    [pane] > .gutter-handle { position: relative; }
     /* ══ **THE STRIP IS THE PANE'S BOTTOM EDGE, AND IT IS THE `gutter-handle` EVERY PANE ALREADY CARRIES** ══ A pane's
        resize strip is a `.gutter-handle` node (`#menus-vertical`, `#inspector-vertical`, `#gutter-horizontal`), which is
        the ONE hook all three panes share and the reason this rule needs no pane's name: the class is the envelope's
@@ -1638,6 +1647,14 @@
     #zone-bottom-horizontal,
     #zone-left-vertical,
     #zone-right-vertical { position: relative; }
+    /* **AND THE COMPOSED PANE IS ITS STRIP'S CONTAINING BLOCK, ON A SUBJECT NO DELIVERY WRITES** (`D-400`): a template
+       pane's `css.style` is replaced WHOLE on every delivery (`panePaintOf` → `paintStyle`, `replace` mode), so a
+       `position` the host authored in its `css` was WIPED at the first paint — measured on `pane-a`, which served
+       `width: 100px; height: 100px;` with the declaration gone — and the strip's generated line and pill then resolved
+       against `#app` (`position: fixed`): a window-wide hairline and a `48×713` pill down the window's centre, i.e. the
+       gray bar, and `document.elementFromPoint` at the centre answered the strip. The pane carries `pane` and a
+       `.gutter-handle` child; neither is a member any paint writes, so the role cannot be wiped again. */
+    [pane]:has(> .gutter-handle) { position: relative; }
 
     .gutter-handle {
       /* THE BOX PAINTS NOTHING: every member of the old rule that drew a pixel stands on a generated box below —

@@ -62,7 +62,7 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
     // **THE FIGURE IS `theme-control`'S AND IS READ FROM ITS OWN LITERAL** (`D-26`, `D-43`): a copy here would be a second
     // authority. `76` = the 75 objects the previous head counted (32 of them the demo module\'s now) + the placeholder.
     const census = read('tests/theme-control.test.ts')
-    expect(/const POST_CENSUS = 65\b/.test(census), 'the authored-object census is the re-read `66` (the gutter chrome retired, `D-392`)').toBe(true)
+    expect(/const POST_CENSUS = 55\b/.test(census), 'the authored-object census is the re-read `55` (both panes\' chrome retired, `D-392`/`D-399`)').toBe(true)
     // **THE PLACEHOLDER'S TERM IS RETIRED WITH THE PLACEHOLDER** (`D-397`, D3): the stage's own id replaces it, and the term
     // stands at zero rather than being deleted, so the sum still names what it used to count.
     expect(/const DEMO_PLACEHOLDER_AUTHORED_DELTA = 0\b/.test(census), 'the placeholder term is zero and still named').toBe(true)

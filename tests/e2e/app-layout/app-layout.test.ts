@@ -1508,6 +1508,45 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       `AL-1 — and the menus handle must carry its OWN axis token as \`props.axis\`, the bare attribute the affordance's ` +
         `own seam reads: the shape \`${GUTTER_HANDLE_ID}\` already has (\`D-192\`, \`D-193\`).`,
     ).toBe(MENUS_HANDLE_AXIS)
+    // **AND EVERY COMPOSED STRIP IS POSITIONED AND SPANS ITS PANE** (`D-400`, the gray-bar defect): `.gutter-handle`'s
+    // generated boxes are `position: absolute; inset: 0`, so a STATIC strip resolves them against `#app` — the painted line
+    // spanned the window and the pill became a `48×713` bar down its centre, and `elementFromPoint` at the centre answered
+    // the strip. **TWO SUBJECTS, TWO SPELLINGS, AND BOTH ARE READ HERE**: the VERTICAL form's box is the host's inline (only
+    // the host knows the axis — the strip is taken out of the flow into the pane's right lane), while the horizontal form
+    // keeps its flow slot and takes its POSITION from the sheet's `[pane] > .gutter-handle` rule — because the pane's
+    // `css.style` is replaced whole on every delivery and an inline `position` on the CONTAINER was measured to vanish.
+    for (const strip of [
+      { id: MENUS_HANDLE_ID, position: 'absolute', extent: ['height', '100%'] as const },
+      { id: 'resize-pane-inspector', position: 'absolute', extent: ['height', '100%'] as const },
+    ]) {
+      const style = styleOf(html, strip.id)
+      expect(
+        style === null ? null : styleDeclares(style, 'position', strip.position),
+        `AL-1 — the composed strip \`${strip.id}\` must carry \`position: ${strip.position}\`: its generated line and pill are \`position: absolute; inset: 0\`, and a STATIC strip resolves them against \`#app\` — the gray bar down the window's centre (\`D-400\`).`,
+      ).toBe(true)
+      expect(
+        style === null ? null : styleDeclares(style, 'right', '0px'),
+        `AL-1 — and a vertical strip stands in the pane's RIGHT LANE (\`right: 0\`): the pane's \`padding-right\` is that lane (\`D-253\`).`,
+      ).toBe(true)
+      expect(
+        style === null ? null : styleDeclares(style, strip.extent[0], strip.extent[1]),
+        `AL-1 — and it must span its pane on the cross axis (\`${strip.extent[0]}: ${strip.extent[1]}\`): a 14×0 strip is a handle no press can land on.`,
+      ).toBe(true)
+    }
+    // THE HORIZONTAL FORM KEEPS ITS FLOW SLOT (a `14px` height) AND ITS POSITION IS THE SHEET'S — the two rules that make
+    // every composed strip a containing block for its own generated boxes, and the pane one too (the paint replaces the
+    // container's whole `css.style`, so an inline `position` there was measured to vanish on the first delivery).
+    expect(
+      styleDeclares(styleOf(html, 'resize-pane-a') ?? '', 'height', '14px'),
+      'AL-1 — the horizontal composed strip must keep its 14px flow slot; the sheet positions it `relative` (`D-400`).',
+    ).toBe(true)
+    // **AND THE SHEET IS READ FROM THE PRODUCT THIS BOOT IS RUNNING** (`dist/renderer/index.html`, the file its `ERR_FILE_NOT_FOUND`
+    // arm names): the two rules are the position the HOST's inline `css` cannot carry — the paint replaces the pane's
+    // `css.style` whole, so the containing-block role must stand on a subject no delivery writes.
+    const sheet = readFileSync(join(repoRoot, 'dist', 'renderer', 'index.html'), 'utf8')
+    for (const rule of ['[pane] > .gutter-handle { position: relative; }', '[pane]:has(> .gutter-handle) { position: relative; }']) {
+      expect(sheet.includes(rule), `AL-1 — the sheet must carry \`${rule}\`: a composed strip (or its pane) that is not positioned hands its generated line and pill to \`#app\` (\`D-400\`).`).toBe(true)
+    }
     expect(
       html.indexOf(`id="${MENUS_HANDLE_ID}"`) > html.indexOf(`id="${PANE_MENUS}"`) &&
         html.indexOf(`id="${MENUS_HANDLE_ID}"`) < html.indexOf('class="menus-menu"'),

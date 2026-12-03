@@ -347,84 +347,33 @@ const gutterTitleContribution = { parent: 'title-slot-pane-a', nodes: [gutterTit
 const gutterBodyContribution = { parent: 'body-slot-pane-a', nodes: [gutterBody()] }
 
 
-/** **THE SECOND ZONE-RESIDENT PANE — AND THE FOUNDATION NO LONGER AUTHORS IT** (`D-398`, D1a): the inspector's whole forest moves
- *  here UNCHANGED (the same ids, classes, authored handlers and styles), because it exists to give a zone two panes and that is
- *  a DEMO need, not the base foundation's. **THE ONE DATA CHANGE THE MOVE NEEDS IS THE CENSUS OPERAND**: the container carries
- *  `props.pane`, so the census's LEGACY arm resolves it exactly as it resolved the menus at `S-26` — no template, no sheet and
- *  no forest row moves with it.
- *
- *  The shapes are the envelope's factories' outputs, spelled as data: the grip's glyph and `name`, its four zone drops with
- *  `props.pane`/`props.zone` and the declared no-op pair the wiring replaces, the collapse control's pair, and the strip's
- *  `gutter-handle` with its axis token. **THE BODY'S PLACEHOLDER IS `'No selection'`** (`D-259`'s chosen phrase, never the
- *  pane's name). */
-const NOOP_BODY = 'function (ctx) {\n  void ctx;\n}'
-const INSPECTOR_ID = 'pane-inspector'
-const INSPECTOR_NAME = 'Inspector'
-const MOVE_DESTINATIONS: readonly string[] = ['top', 'bottom', 'left', 'right']
-
-const moveDropNode = (id: string, paneId: string, zone: string): Record<string, unknown> => ({
+/** **THE INSPECTOR'S CONTENT — TWO PIECES, THE CHROME THE HOST'S** (`D-399`, D1b; `D-386`'s shape): a title (`inspector-head`,
+ *  the pane's name) and its body content (`inspector-body`, the `'No selection'` placeholder `D-259` chose). **THE FOREST IS
+ *  THE HOST TEMPLATE'S NOW**: the container, head row, grip and four drops, collapse control and resize strip are
+ *  `composePaneTemplates`' — the module declares the pane, names its two content ids, and states nothing about the chrome.
+ *  **THE PLACEHOLDER IS IN THE CONTENT AND NOT THE TITLE**: `'No selection'` is what an inspector says when nothing is selected,
+ *  and it cannot be mistaken for the pane's name. */
+const inspectorTitle = (): Record<string, unknown> => ({
   type: 'div',
-  css: { id, classes: ['pane-drop'], style: { position: 'fixed', cursor: 'pointer', opacity: '0' } },
-  props: { id, pane: paneId, zone },
-  content: zone,
-  handlers: [{ name: 'pane-move', event: 'click', body: NOOP_BODY }],
+  css: { id: 'inspector-head' },
+  props: { id: 'inspector-head' },
+  content: 'Inspector',
 })
 
-const moveGripNode = (id: string, paneId: string, name: string): Record<string, unknown> => ({
+const inspectorBody = (): Record<string, unknown> => ({
   type: 'div',
-  css: { id, classes: ['pane-grab'], style: { cursor: 'grab', width: '14px', height: '14px' } },
-  props: { id, tabindex: '0', name },
-  content: '⠿',
-  children: MOVE_DESTINATIONS.map((zone) => moveDropNode(`${id}-${zone}`, paneId, zone)),
+  css: { id: 'inspector-body' },
+  props: { id: 'inspector-body' },
+  content: 'No selection',
 })
 
-const collapseNode = (id: string, paneId: string): Record<string, unknown> => ({
-  type: 'div',
-  css: { id, classes: ['pane-collapse'] },
-  props: { id, tabindex: '0', pane: paneId },
-  handlers: [{ name: 'pane-collapse', event: 'click', body: NOOP_BODY }],
-})
-
-const inspectorPane = (): Record<string, unknown> => ({
-  type: 'div',
-  css: { id: INSPECTOR_ID, style: { height: '100%' } },
-  props: { id: INSPECTOR_ID, pane: INSPECTOR_ID },
-  component: { reference: 'zone-format', target: 'css.classes' },
-  children: [
-    {
-      type: 'div',
-      css: { id: 'inspector-head', classes: ['pane-head'] },
-      props: { id: 'inspector-head' },
-      children: [
-        moveGripNode('inspector-grab', INSPECTOR_ID, INSPECTOR_NAME),
-        collapseNode('inspector-collapse', INSPECTOR_ID),
-      ],
-    },
-    {
-      type: 'div',
-      css: { id: 'inspector-body', classes: ['pane-body'] },
-      props: { id: 'inspector-body' },
-      content: 'No selection',
-      children: [
-        {
-          type: 'div',
-          css: { id: 'inspector-vertical', classes: ['gutter-handle'], style: { cursor: 'col-resize', width: '14px' } },
-          props: { id: 'inspector-vertical', axis: 'inspector-vertical' },
-          content: '',
-          handlers: [{ name: 'inspector-drag', event: 'pointerdown', body: NOOP_BODY }],
-        },
-      ],
-    },
-  ],
-})
-
-/** **THE INSPECTOR'S OWN CONTRIBUTION, UNDER THE `top` ZONE** (`D-398`): the second pane stands in the zone the foundation keeps,
- *  exactly where the envelope authored it — the author moved, the position did not. */
-const inspectorContribution = { parent: 'top', nodes: [inspectorPane()] }
+const inspectorTitleContribution = { parent: 'title-slot-pane-inspector', nodes: [inspectorTitle()] }
+const inspectorBodyContribution = { parent: 'body-slot-pane-inspector', nodes: [inspectorBody()] }
 
 const client = `function (ctx) {
   ctx.graph(${JSON.stringify(contribution)});
-  ctx.graph(${JSON.stringify(inspectorContribution)});
+  ctx.graph(${JSON.stringify(inspectorTitleContribution)});
+  ctx.graph(${JSON.stringify(inspectorBodyContribution)});
   ctx.graph(${JSON.stringify(gutterTitleContribution)});
   ctx.graph(${JSON.stringify(gutterBodyContribution)});
 }`

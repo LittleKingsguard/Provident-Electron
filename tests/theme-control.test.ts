@@ -165,7 +165,8 @@ const GUTTER_CHROME_RETIRED = 2
  *  a reader does not read the headstone as a re-opening — so a count that moves for an
  *  UNDECLARED reason — an element authored into the envelope by nothing at all — reddens here as well as at the figure.
  *  THE AS-FILED FORM (`18 -> 23`, then `-> 25`) stays visible above and beside. */
-const POST_CENSUS = 65 // **THE GUTTER PANE'S CHROME RETIRED INTO THE HOST'S TEMPLATE** (`D-392`, D2b-2): the gutter forest's
+const POST_CENSUS = 55 // **THE INSPECTOR'S CHROME RETIRED INTO THE HOST'S TEMPLATE** (`D-399`, D1b): its forest's objects left the
+// tree (the container, head row, grip and four drops, collapse and strip), a measured `−10` from `D-398`'s 65. // **THE GUTTER'S **THE GUTTER PANE'S CHROME RETIRED INTO THE HOST'S TEMPLATE** (`D-392`, D2b-2): the gutter forest's
 // authored objects left the tree (the pane container, head, grip and its four drops, collapse, body and strip — the zone and the
 // pane's two content pieces replace them), a measured `−10` from `S-27`'s 76. // **`S-27`'s one new node: THE `demo-contents` PLACEHOLDER** (`D-328`) — the demo contents' `32` objects are the module's now and are still counted (the composed authored surface), and the placeholder is the one authored addition. `75` was the previous head; **`S-26`'s subtraction: THE MENUS PANE'S 34 AUTHORED OBJECTS LEFT WITH THE PANE** (`S-26`, `D-326`) — the pane `1` + its handle `1` + the four menus `4` + the nineteen items `19` + the receipt carrier `1` (the inventory's `26`), the pane's grip `1` and four drops `4`, its head row `1`, its collapse control `1` and its body box `1` — and the SIX terms below are re-read to say so, term by term, so the sum still names every part. `109` was the previous head; as filed `23`; `25` at T2; `38` at D-113; `73` at the carrier's landing; `75` at the name node's; `79` once the four zone strips landed; `89` once the two move grips and their eight drops landed; `97` while the SECOND ZONE-RESIDENT PANE's subtree stood beside the relocation GHOST; `96` once the ghost was DELETED WHOLE with its ordinal term; `103` once the PANE CONTROL BAR landed its three head rows, three collapse controls and one body; `105` once TWO MORE PANE BODIES landed (`D-270`); measured `109` = 18 + 5 + 2 + 13 + 35 + 1 + 1 + 4 + 10 + 7 + 9 + 4 (the NINTH term's `7` = the SECOND ZONE-RESIDENT PANE `pane-inspector`'s subtree, the TENTH STANDING term's `9` = the PANE CONTROL BAR's three `pane-head` rows, three `pane-collapse` controls and **THREE `<pane>-body` nodes**, and the ELEVENTH STANDING term's `4` = the FOUR ZONE COLLAPSE CONTROLS `top-collapse`/`bottom-collapse`/`left-collapse`/`right-collapse`, each its zone's FOLLOWING sibling, so `105 + 4 = 109`) — **the ORDINAL tenth term's `1` is GONE WITH ITS NODE, because `#pane-ghost` was DELETED WHOLE when the drag preview became the real panes re-arranged through the engine's `move` op** (see the headstone below: the ghost drew a picture of what the panes themselves now stand in)
 /** **THE `S-27` TERM — ONE AUTHORED NODE, THE `demo-contents` PLACEHOLDER** (`D-328`): the stage's one id, the
@@ -429,10 +430,10 @@ const PANE_MOVE_DROPS: ReadonlyArray<{ id: string; grip: string; pane: string; z
  *  **IT IS TWO TERMS AND NOT ONE BECAUSE THE TWO MOVERS CAME FROM TWO CHANGES AND STAND IN TWO SUBTREES**: the pane is the
  *  `top` zone's and the ghost was the app root's, and `app-envelope`'s rev 7 §10 bill counts neither (reported, not patched,
  *  `D-3`, `D-5`) — **and the ghost's half of that sentence is now history rather than a count.** */
-const INSPECTOR_PANE_AUTHORED_DELTA = 1 // the pane `pane-inspector` — one authored node in the `top` zone
-const INSPECTOR_GRAB_AUTHORED_DELTA = 1 // its move grip `inspector-grab` — one authored node, `props.tabindex: '0'`
-const INSPECTOR_DROP_AUTHORED_DELTA = 4 // its four zone drops — one per declared zone
-const INSPECTOR_STRIP_AUTHORED_DELTA = 1 // its resize strip `inspector-vertical` — one authored node, `props.axis` its own id
+const INSPECTOR_PANE_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`): the pane is the host template's now // the pane `pane-inspector` — one authored node in the `top` zone
+const INSPECTOR_GRAB_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`) // its move grip `inspector-grab` — one authored node, `props.tabindex: '0'`
+const INSPECTOR_DROP_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`) // its four zone drops — one per declared zone
+const INSPECTOR_STRIP_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`) // its resize strip `inspector-vertical` — one authored node, `props.axis` its own id
 /** **THE NINTH DECLARED TERM ITSELF — THE SUM OF ITS FOUR NAMED PARTS**, never a bare figure (`D-26`, `D-43`): the pane's
  *  `1` PLUS its grip's `1` PLUS its four drops' `4` PLUS its strip's `1` = **`7`**. The parts stay separately visible so a
  *  moved one reddens the figure AND the sum, and `1 + 1 + 4 + 1 = 7` is asserted as arithmetic at `M-2`. */
@@ -563,9 +564,9 @@ const RETIRED_PANE_GHOST_NODE_ID = 'pane-ghost' // RETIRED — the node is ABSEN
  *  the GRIP'S SIBLINGS AND NEVER ITS DESCENDANTS** — the design's first guardrail (`§1`, `§8`): a `pointerdown` on any
  *  descendant of `.pane-grab` bubbles to the grip's own drag listener and arms the pane-move session, so a collapse control
  *  nested inside the grip would arm a drag and paint four zone windows from ONE click, while every census figure stood. */
-const PANE_HEAD_AUTHORED_DELTA = 1 // **THE INSPECTOR'S ALONE** (`D-392`: the gutter's row is the host's; its `gutter-head` is a TITLE, not a `.pane-head`) — `menus-head` left with its pane at `S-26`; one authored node per remaining pane, `css.classes: ['pane-head']`
-const PANE_COLLAPSE_AUTHORED_DELTA = 1 // **THE INSPECTOR'S ALONE** (`D-392`: the gutter's control is the host's) — `menus-collapse` left with its pane at `S-26`; one per remaining pane, `props.pane` + `tabindex: '0'` + one pair
-const PANE_BODY_AUTHORED_DELTA = 1 // **THE INSPECTOR'S ALONE** (`D-392`: the gutter's content sits in the host's slot) (`7 -> 9` at `D-270` for three) — `menus-body` left with its pane at `S-26`; one per remaining pane, `css.classes: ['pane-body']`
+const PANE_HEAD_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`: the inspector's row is the host template's now — no authored `.pane-head` remains) // **THE INSPECTOR'S ALONE** (`D-392`: the gutter's row is the host's; its `gutter-head` is a TITLE, not a `.pane-head`) — `menus-head` left with its pane at `S-26`; one authored node per remaining pane, `css.classes: ['pane-head']`
+const PANE_COLLAPSE_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`) // **THE INSPECTOR'S ALONE** (`D-392`: the gutter's control is the host's) — `menus-collapse` left with its pane at `S-26`; one per remaining pane, `props.pane` + `tabindex: '0'` + one pair
+const PANE_BODY_AUTHORED_DELTA = 0 // **RETIRED** (`D-399`) // **THE INSPECTOR'S ALONE** (`D-392`: the gutter's content sits in the host's slot) (`7 -> 9` at `D-270` for three) — `menus-body` left with its pane at `S-26`; one per remaining pane, `css.classes: ['pane-body']`
 /** **THE TENTH STANDING TERM ITSELF — THE SUM OF ITS THREE NAMED KINDS**, never a bare figure (`D-26`, `D-43`): the three
  *  heads' `3` PLUS the three controls' `3` PLUS the three bodies' `3` = **`9`**, which is what every census row adds beside
  *  the first nine terms. The kinds stay separately visible so a moved part reddens the figure AND the sum, and `3 + 3 + 3 =
@@ -577,17 +578,14 @@ const PANE_CONTROL_BAR_AUTHORED_DELTA =
  *  siblings are private by design — `design-pane-control-bar.md` §6: *"DO NOT EXPORT THE SEVEN IDS"*, a rule `D-270` extends to
  *  the two bodies it adds — so an import here
  *  would measure the import). */
-const PANE_HEAD_NODE_IDS = ['inspector-head'] as const // `menus-head` left at `S-26`; the gutter's id is a TITLE now (`D-392`)
+const PANE_HEAD_NODE_IDS = [] as const // `D-399`: no authored head row // `menus-head` left at `S-26`; the gutter's id is a TITLE now (`D-392`)
 /** **THE TENTH STANDING TERM'S THREE COLLAPSE CONTROLS, EACH WITH THE RECORD PANE ITS `props.pane` NAMES** — the eighth
  *  term's drop table one node kind over, and literal on the same grounds. **THE PANE IS CARRIED PER ROW RATHER THAN DERIVED
  *  FROM THE ID**: `menus-collapse` → `pane-menus` and `inspector-collapse` → `pane-inspector` happen to share a stem while the
  *  gutter pane's control is `gutter-collapse` → **`pane-a`**, whose record id is not its node's (the drops' own fact,
  *  `D-194`), so a derived expectation would be right twice and wrong once — which is exactly the reading that keeps a
  *  renamed-on-both-sides destination standing while moving an act. */
-const PANE_COLLAPSE_NODES: ReadonlyArray<{ id: string; pane: string; grip: string; head: string }> = [
-  // **THE INSPECTOR'S ALONE** (`D-392`, D2b-2): the gutter's control is the host template's now, and its pair is the renderer's.
-  { id: 'inspector-collapse', pane: 'pane-inspector', grip: 'inspector-grab', head: 'inspector-head' },
-]
+const PANE_COLLAPSE_NODES: ReadonlyArray<{ id: string; pane: string; grip: string; head: string }> = [] // `D-399`: the controls are the host's
 /** **THE PAIR EVERY COLLAPSE CONTROL AUTHORS ITS NO-OP UNDER, AND THE ADDRESS THE ACT IS INSTALLED AT** — one name and one
  *  event, spelled here as literals because the envelope authors them privately (`PANE_COLLAPSE_HANDLER_NAME`/
  *  `PANE_COLLAPSE_BODY`) and this file reads the AUTHORED TREE. **A RENAMED PAIR IS THE FAULT THIS CONSTANT NAMES**: the
@@ -608,10 +606,7 @@ const PANE_COLLAPSE_HANDLER_EVENT = 'click'
  *  the head its first**, which is the structure that took the scroll out of the row (`D-270`). */
 const INSPECTOR_BODY_NODE_ID = 'inspector-body'
 const INSPECTOR_BODY_PLACEHOLDER = 'No selection'
-const PANE_BODY_NODES: ReadonlyArray<{ id: string; pane: string; paneNode: string; head: string; placeholder: string | null }> = [
-  { id: INSPECTOR_BODY_NODE_ID, pane: 'pane-inspector', paneNode: INSPECTOR_PANE_NODE_ID, head: 'inspector-head', placeholder: INSPECTOR_BODY_PLACEHOLDER },
-  // **THE GUTTER'S BODY IS THE HOST'S SLOT** (`D-392`, D2b-2): its content is the module's, but the scroll box is the template's.
-]
+const PANE_BODY_NODES: ReadonlyArray<{ id: string; pane: string; paneNode: string; head: string; placeholder: string | null }> = [] // `D-399`: the body is the host's slot
 /** **THE THREE BODY ADDRESSES, AS THE TREE SPELLS THEM** — the ids the bodies' `3` is attributable to (`D-26`), DERIVED from
  *  the table above so the figure and the per-id rows cannot describe two different sets. LITERALS and not imports for the
  *  eighth term's reason: `src/shared/demo-envelope.ts`'s `MENUS_BODY_ID`/`GUTTER_BODY_ID` are private by design (the page's
@@ -1554,77 +1549,16 @@ describe('§3.1 M-* — valid / happy states', () => {
       PANE_MOVE_DROPS.reduce((sum, drop) => sum + authoredNodesAtId(drop.id).length, 0),
       `§2.1 item 1 / §3.1 M-2 — the eight drop addresses hold EXACTLY the declared ${PANE_MOVE_DROP_AUTHORED_DELTA} nodes between them, so the drops' group is the SUM of its addresses and a NINTH drop cannot hide inside the term`,
     ).toBe(PANE_MOVE_DROP_AUTHORED_DELTA)
-    // ── AND THE NINTH TERM IS SEVEN NODES AT SEVEN ADDRESSES — the pane, its grip, its four drops and its strip,
-    //    EACH pinned to its own address and its own figure of one, for the eighth term's reason applied to a whole
-    //    subtree: `measured === POST_CENSUS` and `measured - PRE_CENSUS === Σ terms` are BOTH INVARIANT UNDER A SWAP,
-    //    so a term-level identity alone would let a deleted drop and a spare node elsewhere stand together. The ids are
-    //    the term's own, so a SECOND zone-resident pane that arrived with no grip, no drops and no strip reds here BY
-    //    NAME (the pane's own address reads 1 while the grip's reads 0), which is exactly what the pane exists to prove.
+    // **THE NINTH TERM IS RETIRED** (`D-399`, D1b): its seven nodes are the HOST TEMPLATE's now — the pane's container, head
+    // row, grip and four drops, collapse and strip are `composePaneTemplates`' — so the reading is that NO authored node stands
+    // at their addresses. A later pass that re-authors one reds here BY NAME, and the composed chrome's identity and props are
+    // `M-18`'s and `AL`'s (the rendered arms), not this census's.
     expect(
-      authoredNodesAtId(INSPECTOR_PANE_NODE_ID).length,
-      `§2.1 item 1 / §3.1 M-2 — the NINTH declared term's pane \`${INSPECTOR_PANE_NODE_ID}\` must be authored EXACTLY ONCE — a renamed, deleted or twice-authored second zone-resident pane reddens here by NAME`,
-    ).toBe(INSPECTOR_PANE_AUTHORED_DELTA)
-    expect(
-      propsIdOf(authoredNodesAtId(INSPECTOR_PANE_NODE_ID)[0] ?? null),
-      `§2.1 item 1 / §3.1 M-2 — the pane \`${INSPECTOR_PANE_NODE_ID}\` must carry \`props.id\` equal to its \`css.id\`: the record key and the node's address are the SAME string here and the equality is a row's (\`AL-8\`, \`AL-10\`, \`PM-1\`), never a derivation`,
-    ).toBe(INSPECTOR_PANE_NODE_ID)
-    const inspectorGrabs = authoredNodesAtId(INSPECTOR_GRAB_NODE_ID)
-    expect(
-      inspectorGrabs.length,
-      `§2.1 item 1 / §3.1 M-2 — the NINTH term's grip \`${INSPECTOR_GRAB_NODE_ID}\` must be authored EXACTLY ONCE: the pane's move gesture is the grip's, and a pane without one is a box no drag can pick up`,
-    ).toBe(INSPECTOR_GRAB_AUTHORED_DELTA)
-    expect(
-      propsIdOf(inspectorGrabs[0] ?? null),
-      `§2.1 item 1 / §3.1 M-2 — \`${INSPECTOR_GRAB_NODE_ID}\` must carry \`props.id\` equal to its \`css.id\`, the addressability its four drops are read through`,
-    ).toBe(INSPECTOR_GRAB_NODE_ID)
-    expect(
-      propsValueOf(inspectorGrabs[0] ?? null, 'tabindex'),
-      `§2.1 item 1 / §3.1 M-2 — the grip \`${INSPECTOR_GRAB_NODE_ID}\` must carry \`props.tabindex: '0'\`: that bare attribute IS the page sheet's \`:focus-within\` arming, so a grip that lost it would stay in the census while ceasing to open its drops (design-pane-relocation.md §1)`,
-    ).toBe('0')
-    expect(
-      classMembersOf(inspectorGrabs[0] ?? null),
-      `§2.1 item 1 / §3.1 M-2 — and it must carry the \`pane-grab\` class and NOTHING ELSE, because that class is what the page sheet's \`.pane-grab\` rules bind the grip's pin, its dark pair and its header to: a grip whose class moved would stay in the census and stop being the control it is (\`D-247\`, \`D-256\`, \`D-257\`)`,
-    ).toEqual(['pane-grab'])
-    expect(
-      propsValueOf(inspectorGrabs[0] ?? null, 'name'),
-      `§2.1 item 1 / §3.1 M-2 — and \`props.name: 'Inspector'\`, the pane's DISPLAY NAME the header row paints through \`attr(name)\` (\`D-257\`): the name has no source but this attribute, so a grip that lost it would paint an EMPTY name while every other reading still stood`,
-    ).toBe('Inspector')
-    for (const drop of INSPECTOR_MOVE_DROPS) {
-      const drops = authoredNodesAtId(drop.id)
-      expect(
-        drops.length,
-        `§2.1 item 1 / §3.1 M-2 — the NINTH term's drop \`${drop.id}\` must be authored EXACTLY ONCE (a renamed, deleted or twice-authored drop reddens here, by name)`,
-      ).toBe(1)
-      expect(
-        propsIdOf(drops[0] ?? null),
-        `§2.1 item 1 / §3.1 M-2 — the drop \`${drop.id}\` must carry \`props.id\` equal to its \`css.id\` (the wiring's census reads the drops off the tree by address)`,
-      ).toBe(drop.id)
-      expect(
-        propsValueOf(drops[0] ?? null, 'pane'),
-        `§2.1 item 1 / §3.1 M-2 — the drop \`${drop.id}\` must carry \`props.pane\` = \`${drop.pane}\`, the RECORD id its act addresses and NOT its node's id`,
-      ).toBe(drop.pane)
-      expect(
-        propsValueOf(drops[0] ?? null, 'zone'),
-        `§2.1 item 1 / §3.1 M-2 — the drop \`${drop.id}\` must carry \`props.zone\` = \`${drop.zone}\`, the DECLARED zone id it relocates its pane to — read per row and never derived from the id's suffix`,
-      ).toBe(drop.zone)
-    }
-    const inspectorStrips = authoredNodesAtId(INSPECTOR_STRIP_NODE_ID)
-    expect(
-      inspectorStrips.length,
-      `§2.1 item 1 / §3.1 M-2 — the NINTH term's resize strip \`${INSPECTOR_STRIP_NODE_ID}\` must be authored EXACTLY ONCE: the pane's adjustable axis is its width in a \`top\` zone, and a pane with no strip beside it cannot be resized at all`,
-    ).toBe(INSPECTOR_STRIP_AUTHORED_DELTA)
-    expect(
-      propsValueOf(inspectorStrips[0] ?? null, 'axis'),
-      `§2.1 item 1 / §3.1 M-2 — and the strip must carry \`props.axis\` equal to its own id, which is how the wiring declares and censuses a handle (\`PS-1\`): a strip without it would be a bar the wiring cannot see`,
-    ).toBe(INSPECTOR_STRIP_NODE_ID)
-    expect(
-      INSPECTOR_PANE_AUTHORED_DELTA + INSPECTOR_GRAB_AUTHORED_DELTA + INSPECTOR_DROP_AUTHORED_DELTA + INSPECTOR_STRIP_AUTHORED_DELTA,
-      `§2.1 item 1 / §3.1 M-2 — and the NINTH term IS its four named parts: \`${INSPECTOR_PANE_AUTHORED_DELTA} + ${INSPECTOR_GRAB_AUTHORED_DELTA} + ${INSPECTOR_DROP_AUTHORED_DELTA} + ${INSPECTOR_STRIP_AUTHORED_DELTA} = ${INSPECTOR_AUTHORED_DELTA}\`; a part that no longer sums reddens here, at the arithmetic, before any tree is read`,
-    ).toBe(INSPECTOR_AUTHORED_DELTA)
-    expect(
-      INSPECTOR_MOVE_DROPS.reduce((sum, drop) => sum + authoredNodesAtId(drop.id).length, 0),
-      `§2.1 item 1 / §3.1 M-2 — and the four drop addresses hold EXACTLY the declared ${INSPECTOR_DROP_AUTHORED_DELTA} nodes between them, so the drops' group is the SUM of its addresses and a FIFTH drop cannot hide inside the term`,
-    ).toBe(INSPECTOR_DROP_AUTHORED_DELTA)
+      [INSPECTOR_PANE_NODE_ID, INSPECTOR_GRAB_NODE_ID, INSPECTOR_STRIP_NODE_ID, ...INSPECTOR_MOVE_DROPS.map((drop) => drop.id)]
+        .filter((id) => authoredNodesAtId(id).length > 0),
+      'the ninth term\'s seven addresses hold NO authored node',
+    ).toEqual([])
+    expect(INSPECTOR_AUTHORED_DELTA, 'and the term itself is 0').toBe(0)
     // ── AND THE TENTH STANDING TERM IS SEVEN NODES AT SEVEN ADDRESSES IN THREE KINDS — `3` heads, `3` controls, `1` body —
     //    **SO THE TERM SPLITS BY NODE KIND AND EACH OF ITS NINE IDS STILL GETS ITS OWN ROW.** The SPLIT is what makes the
     //    arithmetic say WHICH KIND moved (delete one control, author two heads and the `7` still sums; only a per-kind part
@@ -2880,7 +2814,7 @@ function im2Attempt(shape: 1 | 2 | 3 | 4, config: 'object' | 'scan'): AttemptRes
           { label: `§5.5.1 P-TC-IM-2 shape (1) — the EIGHTH declared term's ${PANE_GRAB_AUTHORED_DELTA} grips are TWO nodes a reader can point at: each of \`${PANE_GRAB_NODE_IDS.join('`/`')}\` is authored EXACTLY ONCE, carries \`props.id\` equal to its \`css.id\`, and carries \`props.tabindex: '0'\` — the bare attribute the page sheet's \`:focus-within\` reveal is armed by (a renamed, deleted or twice-authored grip, or one that lost its tabindex, reddens here, by name)`, ok: PANE_GRAB_NODE_IDS.every((grabId) => { const g = authoredNodesAtId(grabId); return g.length === 1 && propsIdOf(g[0] ?? null) === grabId && propsValueOf(g[0] ?? null, 'tabindex') === '0' }) && PANE_GRAB_NODE_IDS.reduce((sum, grabId) => sum + authoredNodesAtId(grabId).length, 0) === PANE_GRAB_AUTHORED_DELTA },
           { label: `§5.5.1 P-TC-IM-2 shape (1) — the EIGHTH declared term's ${PANE_MOVE_DROP_AUTHORED_DELTA} drops are EIGHT nodes a reader can point at: each of \`${PANE_MOVE_DROPS.map((d) => d.id).join('`/`')}\` is authored EXACTLY ONCE and carries BOTH \`props.pane\` (the RECORD id) and \`props.zone\` (the DECLARED destination) as this census spells them (a renamed, deleted or twice-authored drop reddens here by name, and a drop whose operands moved reddens here even though the figure would not)`, ok: PANE_MOVE_DROPS.every((drop) => { const d = authoredNodesAtId(drop.id); return d.length === 1 && propsIdOf(d[0] ?? null) === drop.id && propsValueOf(d[0] ?? null, 'pane') === drop.pane && propsValueOf(d[0] ?? null, 'zone') === drop.zone }) && PANE_MOVE_DROPS.reduce((sum, drop) => sum + authoredNodesAtId(drop.id).length, 0) === PANE_MOVE_DROP_AUTHORED_DELTA },
           { label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — the EIGHTH term is ${PANE_GRAB_AUTHORED_DELTA} + ${PANE_MOVE_DROP_AUTHORED_DELTA} = ${PANE_MOVE_AUTHORED_DELTA} and TEN IDS GET TEN PER-ID ROWS: a term-level identity alone is INVARIANT UNDER A SWAP (a deleted drop and an eleventh node elsewhere leave the figure and the sum standing), so the tenth row is the one that carries the mover`, ok: PANE_MOVE_AUTHORED_DELTA === PANE_GRAB_AUTHORED_DELTA + PANE_MOVE_DROP_AUTHORED_DELTA && PANE_GRAB_NODE_IDS.length + PANE_MOVE_DROPS.length === PANE_MOVE_AUTHORED_DELTA },
-          { label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — the NINTH term is ${INSPECTOR_PANE_AUTHORED_DELTA} + ${INSPECTOR_GRAB_AUTHORED_DELTA} + ${INSPECTOR_DROP_AUTHORED_DELTA} + ${INSPECTOR_STRIP_AUTHORED_DELTA} = ${INSPECTOR_AUTHORED_DELTA} and SEVEN IDS GET SEVEN PER-ID ROWS: the pane \`${INSPECTOR_PANE_NODE_ID}\` ONCE with \`props.id\` equal to its \`css.id\`, its grip \`${INSPECTOR_GRAB_NODE_ID}\` ONCE with \`props.tabindex: '0'\` (the sheet's \`:focus-within\` arming for its four drops), its four drops \`${INSPECTOR_MOVE_DROPS.map((d) => d.id).join('`/`')}\` ONCE EACH with \`props.pane\` and \`props.zone\`, and its strip \`${INSPECTOR_STRIP_NODE_ID}\` ONCE with \`props.axis\` — so a renamed, deleted or twice-authored node reds BY NAME at its own address, and a SECOND zone-resident pane arriving with no grip, no drops and no strip reds at the parts arithmetic`, ok: INSPECTOR_AUTHORED_DELTA === INSPECTOR_PANE_AUTHORED_DELTA + INSPECTOR_GRAB_AUTHORED_DELTA + INSPECTOR_DROP_AUTHORED_DELTA + INSPECTOR_STRIP_AUTHORED_DELTA && authoredNodesAtId(INSPECTOR_PANE_NODE_ID).length === INSPECTOR_PANE_AUTHORED_DELTA && propsIdOf(authoredNodesAtId(INSPECTOR_PANE_NODE_ID)[0] ?? null) === INSPECTOR_PANE_NODE_ID && authoredNodesAtId(INSPECTOR_GRAB_NODE_ID).length === INSPECTOR_GRAB_AUTHORED_DELTA && propsValueOf(authoredNodesAtId(INSPECTOR_GRAB_NODE_ID)[0] ?? null, 'tabindex') === '0' && INSPECTOR_MOVE_DROPS.every((drop) => authoredNodesAtId(drop.id).length === 1 && propsValueOf(authoredNodesAtId(drop.id)[0] ?? null, 'pane') === drop.pane && propsValueOf(authoredNodesAtId(drop.id)[0] ?? null, 'zone') === drop.zone) && INSPECTOR_MOVE_DROPS.reduce((sum, drop) => sum + authoredNodesAtId(drop.id).length, 0) === INSPECTOR_DROP_AUTHORED_DELTA && authoredNodesAtId(INSPECTOR_STRIP_NODE_ID).length === INSPECTOR_STRIP_AUTHORED_DELTA && propsValueOf(authoredNodesAtId(INSPECTOR_STRIP_NODE_ID)[0] ?? null, 'axis') === INSPECTOR_STRIP_NODE_ID },
+          { label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — the NINTH term is ${INSPECTOR_PANE_AUTHORED_DELTA} + ${INSPECTOR_GRAB_AUTHORED_DELTA} + ${INSPECTOR_DROP_AUTHORED_DELTA} + ${INSPECTOR_STRIP_AUTHORED_DELTA} = ${INSPECTOR_AUTHORED_DELTA} and SEVEN IDS GET SEVEN PER-ID ROWS: the pane \`${INSPECTOR_PANE_NODE_ID}\` ONCE with \`props.id\` equal to its \`css.id\`, its grip \`${INSPECTOR_GRAB_NODE_ID}\` ONCE with \`props.tabindex: '0'\` (the sheet's \`:focus-within\` arming for its four drops), its four drops \`${INSPECTOR_MOVE_DROPS.map((d) => d.id).join('`/`')}\` ONCE EACH with \`props.pane\` and \`props.zone\`, and its strip \`${INSPECTOR_STRIP_NODE_ID}\` ONCE with \`props.axis\` — so a renamed, deleted or twice-authored node reds BY NAME at its own address, and a SECOND zone-resident pane arriving with no grip, no drops and no strip reds at the parts arithmetic`, ok: INSPECTOR_AUTHORED_DELTA === 0 && authoredNodesAtId(INSPECTOR_PANE_NODE_ID).length === 0 && authoredNodesAtId(INSPECTOR_GRAB_NODE_ID).length === 0 && INSPECTOR_MOVE_DROPS.every((drop) => authoredNodesAtId(drop.id).length === 0) && authoredNodesAtId(INSPECTOR_STRIP_NODE_ID).length === 0 },
           { label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — the TENTH STANDING term is ${PANE_HEAD_AUTHORED_DELTA} + ${PANE_COLLAPSE_AUTHORED_DELTA} + ${PANE_BODY_AUTHORED_DELTA} = ${PANE_CONTROL_BAR_AUTHORED_DELTA} BY NODE KIND AND ITS NINE IDS GET NINE PER-ID ROWS: the three heads \`${PANE_HEAD_NODE_IDS.join('`/`')}\` ONCE EACH with their \`pane-head\` class (and no content, no css.style, no handler), the three controls \`${PANE_COLLAPSE_NODES.map((n) => n.id).join('`/`')}\` ONCE EACH with \`props.pane\` read off the node (\`gutter-collapse\`'s record pane is \`pane-a\`), \`props.tabindex: '0'\`, no content and the one authored (\`${PANE_COLLAPSE_HANDLER_NAME}\`, \`${PANE_COLLAPSE_HANDLER_EVENT}\`) pair, and the THREE bodies \`${PANE_BODY_NODE_IDS.join('`/`')}\` ONCE EACH with their \`pane-body\` class, no handler, their placeholder content where they have one (\`inspector-body\`'s \`${INSPECTOR_BODY_PLACEHOLDER}\`) and — the row no earlier term had — each standing as a SECOND child of its own pane, after its head — so a renamed, deleted or twice-authored node reds BY NAME at its own address and a kind that no longer sums reds at the arithmetic`, ok: PANE_CONTROL_BAR_AUTHORED_DELTA === PANE_HEAD_AUTHORED_DELTA + PANE_COLLAPSE_AUTHORED_DELTA + PANE_BODY_AUTHORED_DELTA && PANE_HEAD_NODE_IDS.every((headId) => { const h = authoredNodesAtId(headId); return h.length === 1 && propsIdOf(h[0] ?? null) === headId && classMembersOf(h[0] ?? null).join('|') === 'pane-head' && contentOf(h[0] ?? null) === undefined && handlersOf(h[0] ?? null).length === 0 }) && PANE_HEAD_NODE_IDS.reduce((sum, headId) => sum + authoredNodesAtId(headId).length, 0) === PANE_HEAD_AUTHORED_DELTA && PANE_COLLAPSE_NODES.every((control) => { const c = authoredNodesAtId(control.id); const h = handlersOf(c[0] ?? null); return c.length === 1 && propsIdOf(c[0] ?? null) === control.id && propsValueOf(c[0] ?? null, 'pane') === control.pane && propsValueOf(c[0] ?? null, 'tabindex') === '0' && contentOf(c[0] ?? null) === undefined && h.length === 1 && h[0]?.['name'] === PANE_COLLAPSE_HANDLER_NAME && h[0]?.['event'] === PANE_COLLAPSE_HANDLER_EVENT }) && PANE_COLLAPSE_NODES.reduce((sum, control) => sum + authoredNodesAtId(control.id).length, 0) === PANE_COLLAPSE_AUTHORED_DELTA && PANE_BODY_NODES.every((body) => { const b = authoredNodesAtId(body.id); return b.length === 1 && propsIdOf(b[0] ?? null) === body.id && classMembersOf(b[0] ?? null).join('|') === 'pane-body' && handlersOf(b[0] ?? null).length === 0 && contentOf(b[0] ?? null) === (body.placeholder === null ? undefined : body.placeholder) && childrenOf(authoredNodesAtId(body.paneNode)[0] ?? null).map(cssIdOf).join('|') === [body.head, body.id].join('|') }) && PANE_BODY_NODE_IDS.reduce((sum, bodyId) => sum + authoredNodesAtId(bodyId).length, 0) === PANE_BODY_AUTHORED_DELTA },
           { label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — and each collapse control is the GRIP'S SIBLING and NEVER its descendant (the design's first guardrail): a \`pointerdown\` on any descendant of \`.pane-grab\` bubbles to the grip's drag listener and ARMS the pane-move session, so a control nested inside the grip would arm a drag and paint four zone windows from ONE click while every figure above stood — the head \`<pane>-head\` holds exactly \`${PANE_COLLAPSE_NODES.map((n) => `${n.grip}`).join('`/`')}\` and its control, in that order`, ok: PANE_COLLAPSE_NODES.every((control) => childrenOf(authoredNodesAtId(control.head)[0] ?? null).map(cssIdOf).join('|') === [control.grip, control.id].join('|') && childrenOf(authoredNodesAtId(control.grip)[0] ?? null).map(cssIdOf).includes(control.id) === false) },
           { label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — the ELEVENTH STANDING term is the FOUR ZONE COLLAPSE CONTROLS and FOUR IDS GET FOUR PER-ID ROWS: \`${ZONE_COLLAPSE_NODES.map((n) => n.id).join('`/`')}\` are authored EXACTLY ONCE EACH, carry \`props.id\` equal to their \`css.id\`, the \`zone-collapse\` class and NOTHING ELSE, \`props.zone\` read off the node as this census spells it (the act's OPERAND, never derived from the id's stem), \`props.tabindex: '0'\`, an EMPTY \`content\` (the glyph is the sheet's \`::before\`) and the ONE authored (\`${ZONE_COLLAPSE_HANDLER_NAME}\`, \`${ZONE_COLLAPSE_HANDLER_EVENT}\`) pair whose body is a STRING — so a renamed, deleted or twice-authored control reds BY NAME at its own address and a control whose \`props.zone\` moved reds at its operand even though the figure, the sum and the residue would all stand`, ok: ZONE_COLLAPSE_AUTHORED_DELTA === ZONE_COLLAPSE_NODES.length && ZONE_COLLAPSE_NODES.every((control) => { const c = authoredNodesAtId(control.id); const h = handlersOf(c[0] ?? null); return c.length === 1 && propsIdOf(c[0] ?? null) === control.id && classMembersOf(c[0] ?? null).join('|') === 'zone-collapse' && propsValueOf(c[0] ?? null, 'zone') === control.zone && propsValueOf(c[0] ?? null, 'tabindex') === '0' && contentOf(c[0] ?? null) === '' && h.length === 1 && h[0]?.['name'] === ZONE_COLLAPSE_HANDLER_NAME && h[0]?.['event'] === ZONE_COLLAPSE_HANDLER_EVENT && typeof h[0]?.['body'] === 'string' }) && ZONE_COLLAPSE_NODES.reduce((sum, control) => sum + authoredNodesAtId(control.id).length, 0) === ZONE_COLLAPSE_AUTHORED_DELTA },{ label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — and each zone collapse control is its ZONE'S FOLLOWING SIBLING and NEVER its CHILD (the sheet's \`+\` glyph rule, and the three structural reasons the design states): \`paintStyle\` replaces a zone's \`css.style\` WHOLE so a zone can carry no placement for a child, a zone the record drags to \`size: 0\` would bury a child's control in a box nothing can press, and \`driveZoneArrangement\` re-anchors every pane inside a zone so an affordance must never be one of them — the root column holds \`#top\` then \`#top-collapse\` then \`#zone-top-horizontal\`, the arrangement row holds \`#left\` then \`#left-collapse\` then \`#zone-left-vertical\`, and \`#bottom\`/\`#right\` each hold their control as their own NEXT sibling`, ok: ZONE_COLLAPSE_NODES.every((control) => { const zone = authoredNodesAtId(control.zone)[0] ?? null; return childrenOf(zone).map(cssIdOf).includes(control.id) === false }) && childrenOf(authoredNodesAtId(APP_SURFACE_NODE_ID)[0] ?? null).map(cssIdOf).join('|') === APP_SURFACE_CHILD_ORDER.join('|') && childrenOf(childrenOf(authoredNodesAtId(APP_SURFACE_NODE_ID)[0] ?? null)[4] ?? null).map(cssIdOf).join('|') === ARRANGEMENT_CHILD_ORDER.join('|') && ZONE_COLLAPSE_NODES.reduce((sum, control) => sum + authoredNodesAtId(control.id).length, 0) === ZONE_COLLAPSE_AUTHORED_DELTA },{label: `§5.5.1 P-TC-IM-2 shape (1) / C-6 — the ORDINAL tenth term is RETIRED BY NAME, WITH ITS REASON, AND NOT DELETED QUIETLY: \`${RETIRED_PANE_GHOST_NODE_ID}\` must hold ZERO authored nodes, because the node it counted (the relocation GHOST \`#pane-ghost\`) was DELETED WHOLE when the pane-move preview became the REAL panes re-arranged through the engine's \`move\` op — the identity rows this file ran there (authored EXACTLY ONCE, \`props.id\` = \`css.id\`, the \`pane-ghost\` class, no content, no handler, an authored \`opacity: 0\`) retire with the node, and their successor is this zero reading, which reds on a node of ANY shape at that address. It is ALSO the reading that catches the DELETION being quietly RE-OPENED: a ghost authored again is the eleventh node arriving unnoticed, reds here by name as well as at the figure, at the eleven-term sum and at the residue, and a MINTED one is invisible to any authored census and unlawful besides (AGENTS.md's UI authority)`, ok: authoredNodesAtId(RETIRED_PANE_GHOST_NODE_ID).length === 0 },

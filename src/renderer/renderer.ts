@@ -6158,7 +6158,18 @@ export function composePaneTemplates(
     }
     if (legacy) continue
     const vertical = pane.zone === 'top' || pane.zone === 'bottom'
-    const handleStyle = vertical ? { cursor: 'col-resize', width: '14px' } : { cursor: 'row-resize', height: '14px' }
+    // **THE STRIP IS ITS GENERATED BOXES' CONTAINING BLOCK** (`D-400`, the gray-bar defect): `.gutter-handle`'s `::before`
+    // (the divider) and `::after` (the pill) are `position: absolute; inset: 0`, so they resolve against the nearest
+    // POSITIONED ancestor. The sheet bounds the five AUTHORED strips by id and the sidebar's by `sticky`; a template strip
+    // matched NEITHER, so it was static: its line spanned the window and its pill became a 48px bar down the window's
+    // centre, and `elementFromPoint` at the centre answered the strip. **THE POSITION IS THE SHEET'S, NOT THIS `css`**
+    // (`[pane] > .gutter-handle`), because the `replace`-mode pane paint would wipe an inline one — the same reason the
+    // CONTAINER's role moved to the sheet. What stays here is the AXIS, which only the host knows: a strip in a `top`/
+    // `bottom` pane is the pane's RIGHT LANE (the legacy's measured position — the pane's `padding-right` is that lane), so
+    // it is taken out of the flow there; a horizontal strip stays a 14px item and the sheet's `sticky` pin reaches it.
+    const handleStyle = vertical
+      ? { position: 'absolute', top: '0', right: '0', width: '14px', height: '100%', cursor: 'col-resize' }
+      : { cursor: 'row-resize', height: '14px' }
     const drops = ['top', 'bottom', 'left', 'right'].map((zone) => ({
       type: 'div',
       css: { id: `move-${pane.paneId}-${zone}` },
@@ -6166,6 +6177,11 @@ export function composePaneTemplates(
     }))
     const nodes = [{
       type: 'div',
+      // **THE PANE IS THE STRIP'S CONTAINING BLOCK, AND THAT ROLE IS THE SHEET'S AND NOT THIS `css`** (`D-400`): the paint
+      // hands the engine ONE `css.style` in `replace` mode (`panePaintOf`'s delivery), so an inline `position` here is
+      // WIPED on the first delivery — measured: `pane-a` served `width: 100px; height: 100px;` with the declaration gone
+      // and its strip's generated boxes back on `#app`. The sheet's `[pane]:has(> .gutter-handle)` rule states it instead,
+      // on a subject no delivery writes.
       css: { id: templateId },
       props: { id: templateId, pane: pane.paneId, zone: pane.zone },
       // **THE PANE'S HALF OF THE ZONE BINDING**, authored by the host now (`D-265`): the nearest zone's form class reaches

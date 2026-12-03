@@ -23,17 +23,16 @@ const PRE_MOVE_IDS = [
   // **THE GUTTER PANE'S FOREST IS THE HOST'S NOW** (`D-392`, D2b-2): the card keeps its ZONE, the pane's title and body content
   // and the read-out — the container, head row, grip and drops, collapse and strip are `composePaneTemplates`'.
   'gutter-card', 'gutter-zone', 'gutter-head', 'gutter-body', 'gutter-target', 'gutter-status',
-  // **AND THE INSPECTOR'S FOREST IS THE MODULE'S** (`D-398`, D1a): unchanged, the same ids it had in the envelope.
-  'pane-inspector', 'inspector-head', 'inspector-grab',
-  'inspector-grab-top', 'inspector-grab-bottom', 'inspector-grab-left', 'inspector-grab-right',
-  'inspector-collapse', 'inspector-body', 'inspector-vertical',
+  // **THE INSPECTOR'S CONTENT, NOT ITS CHROME** (`D-399`, D1b): its title and body are the module's; the container, head row,
+  // grip and drops, collapse and strip are the host template's.
+  'inspector-head', 'inspector-body',
   'echo-card', 'echo-input', 'echo-out', 'theme-card', 'theme-dark', 'theme-light', 'theme-setting',
   'tabs-error-page',
 ] as const
 const PRE_MOVE_HANDLERS = [
-  // `gutter-drag` left with the gutter's forest (`D-392`); the INSPECTOR'S `pane-move`/`pane-collapse`/`inspector-drag` arrive
-  // with its forest (`D-398`) — unchanged pairs the wiring installs over.
-  'tabs-landing-page-open', 'inc', 'dec', 'reset', 'pane-move', 'pane-collapse', 'inspector-drag', 'echo', 'theme-set', 'tabs-error-page-open',
+  // **THE PANE PAIRS ARE THE HOST TEMPLATE'S NOW** (`D-399`): the module authors no gutter or inspector handler; the pages',
+  // counter's, echo's and theme's remain.
+  'tabs-landing-page-open', 'inc', 'dec', 'reset', 'echo', 'theme-set', 'tabs-error-page-open',
 ] as const
 
 interface Shape {

@@ -482,7 +482,7 @@ function seat(options: SeatOptions = {}): Seat {
       // the ANSWER is recorded with the read: `null` here is a resolution that produced nothing, not an unasked id.
       // **AND THE COMPOSED STRIP** (`D-392`): the fixture pane's `gutter-horizontal` is not an ENVELOPE node, so the set the
       // runtime answers for is the envelope's plus that one id.
-      const held = AUTHORED_NODE_IDS.has(id) || id === GUTTER_AFFORDANCE_ID || id === GUTTER_TARGET_ID || id === GUTTER_STATUS_ID ? elementOf(id) : null
+      const held = AUTHORED_NODE_IDS.has(id) || id === GUTTER_AFFORDANCE_ID || id === 'inspector-vertical' || id === GUTTER_TARGET_ID || id === GUTTER_STATUS_ID ? elementOf(id) : null
       answered.set(id, held)
       return held
     },
