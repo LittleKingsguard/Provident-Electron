@@ -315,6 +315,19 @@ export interface ModuleFamilyDeclaration {
   readonly record?: Readonly<Record<string, unknown>>
 }
 
+/** **THE STYLE DECLARATION** (`C-20`, `D-406`): one sheet of CSS per entry, NAMED by the module and COMPOSED by the host.
+ *  **THE MODULE STATES THE TEXT AND NEVER A FILE, A LINK OR A PLACEMENT**: the host composes one `<style>` node with the
+ *  declaration's text and its own id, contributes it under the app root and withdraws it with the module — so the sheet is
+ *  provident data like every other node (`D-305`'s UI authority), and its lifetime is the activation's. **NO EXTERNAL
+ *  RESOURCE IS REACHABLE FROM THE TEXT**: `@import` and `url(` are refused at admission, because a sheet that could fetch
+ *  would be an egress door the manifest never declared (`C-17`'s rule). */
+export interface ModuleStyleDeclaration {
+  /** The module-scoped name: lowercase, no `.` and no `:`, unique within the manifest. */
+  readonly id: string
+  /** The CSS text the host composes into the node; bounded, and with no external-resource position. */
+  readonly text: string
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
@@ -340,6 +353,9 @@ export interface ModuleCapabilities {
   /** **The durable storage roots this module declares** (`C-18`, `D-403`): one entry per named root the host places under
    *  its own modules directory. The declaration is the allow-list; a name it does not carry answers `storage-unknown`. */
   storage?: readonly ModuleStorageDeclaration[]
+  /** **The CSS the host composes for this module** (`C-20`, `D-406`): one entry per sheet, each a `<style>` node the host
+   *  owns and withdraws with the activation. The declaration is the allow-list; there is no stylesheet path and no link. */
+  styles?: readonly ModuleStyleDeclaration[]
   /** **The durable record families this module declares** (`C-19`, `D-405`): one entry per root the host mints in its own
    *  store. The declaration is the allow-list; the module writes under the root it named, and no other, and a foundation
    *  family's root is refused (`src/shared/view-shape.ts`'s list). */

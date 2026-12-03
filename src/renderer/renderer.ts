@@ -22,10 +22,11 @@ import { overlayTransition, overlayInertDeclaration, type OverlayState } from '.
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
+import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
-import type { ModuleFamilyDeclaration, ModuleListEntry, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
+import type { ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
@@ -2418,6 +2419,45 @@ async function main(): Promise<void> {
     // the Debug pane's live census + SSR preview, sourced from the APP graph
     panels.refreshDebug(runtime)
   }
+
+  /** **THE MODULE SHEETS, COMPOSED BY THE HOST** (`C-20`, `D-406`): one `style` node per declaration, contributed under the
+   *  app root, withdrawn with the module. **THE RUNTIME IS THE INSTRUMENT**: a composition re-loads the authored page and a
+   *  contributed node can leave with it, so presence is ASKED (`elementForNodeId`) on every turn rather than remembered in a
+   *  set — the `D-396` defect, one family over. The boot's set, the frame's and the reconcile's go through this one call. */
+  let styleDeclarations = styleDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
+  const standingStyles = new Map<string, ModuleStyleDeclaration>()
+  const standStyles = (
+    declarations: readonly { readonly module: string; readonly style: ModuleStyleDeclaration }[],
+  ): number => {
+    let moved = 0
+    const next = new Set<string>()
+    for (const { module, style } of declarations) {
+      const nodeId = styleNodeIdOf(module, style.id)
+      next.add(nodeId)
+      let present = false
+      try {
+        present = runtime.elementForNodeId(nodeId) !== null && runtime.elementForNodeId(nodeId) !== undefined
+      } catch {
+        present = false
+      }
+      if (present && standingStyles.has(nodeId)) continue
+      const answer = runtime.contribute([{ parent: APP_ROOT_ID, nodes: [styleNodeOf(module, style)] }])
+      if (answer.added.length > 0) {
+        standingStyles.set(nodeId, style)
+        moved += 1
+      }
+    }
+    for (const [nodeId, style] of standingStyles) {
+      if (next.has(nodeId)) continue
+      runtime.withdraw([nodeId])
+      standingStyles.delete(nodeId)
+      moved += 1
+      void style
+    }
+    return moved
+  }
+  const stylesAtBoot = standStyles(styleDeclarations)
+  if (stylesAtBoot > 0) console.info(`[provident-renderer] styles: ${String(stylesAtBoot)} sheet(s) composed`)
   // RH-3 half (b) (G3 §2.5 item 3 — THE BURST'S REPLACEMENT): the reply path
   // sends the reply WITHOUT touching the pane graph (the old per-reply
   // `panels?.refreshDebug(runtime)` burst is GONE). The debug refresh is
@@ -2625,7 +2665,11 @@ async function main(): Promise<void> {
         if (shapeNow.filled && !shapeNow.corrupt) {
           templateDeclarations = templateDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
           familyDeclarations = familyDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
+          styleDeclarations = styleDeclarationsOf({ modules: shapeNow.modules, loaded: shapeNow.loaded })
         }
+        // **AND THE SHEETS MOVE WITH THE SAME FRAME** (`D-406`): a late module's sheet is composed now, and one whose module
+        // the census stops loading is withdrawn by the reconcile.
+        if (standStyles(styleDeclarations) > 0) console.info('[provident-renderer] styles: the set moved with the frame')
         // **AND THE FAMILY SET MOVES WITH IT** (`D-405`): a late module's root is minted now; a module the frame replaced
         // leaves its root to the census reconcile, which runs on the same reading.
         if (standFamilies(familyDeclarations) > 0) console.info('[provident-renderer] families: the set moved with the frame')
@@ -2744,6 +2788,9 @@ async function main(): Promise<void> {
       // removes the constraint of one whose module left — the files the module wrote under it stay, as storage's do.
       familyDeclarations = familyDeclarationsOf({ modules: reading.modules, loaded: reading.loaded })
       if (standFamilies(familyDeclarations) > 0) changed = true
+      // **AND THE SHEETS, AT THE SAME INSTANT** (`D-406`): a withdrawn module's style node leaves with its records.
+      styleDeclarations = styleDeclarationsOf({ modules: reading.modules, loaded: reading.loaded })
+      if (standStyles(styleDeclarations) > 0) changed = true
       const composedBefore = composedPaneCensus().size
       for (const name of moduleRouter.modules()) {
         if (!live.has(name)) continue

@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 130): under its 60-line ceiling; **`C-19`'s family door landed (`D-405`) — a module names a record root and the host mints it; storage (`D-403`), the live template set (`D-404`) and the roster's second instant (`D-402`) stand behind it**
+# handover — 2026-12-03 (rev 131): under its 60-line ceiling; **`C-20`'s style door landed (`D-406`) — a module states CSS and the host composes one node per sheet; families (`D-405`), storage (`D-403`) and the live template set (`D-404`) stand behind it**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -10,7 +10,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree; the commits after this page touch this page and the corpus only)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,313 passed / 2 skipped of 3,315 over 207 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN — 3,317 passed / 2 skipped of 3,319 over 208 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **FR-07 IS CLOSED** (`D-399`/`D-400`), **the roster's second instant** (`D-402`), **storage** (`D-403`), **the live template set** (`D-404`) and **families** (`D-405`) are LANDED; what remains is the register's contribution half — `D-4` styles, `D-5` stage, `D-11`'s `capabilities.settings`, `ctx.tabs` — then `D-8`/`D-9`/`D-14`; the named deferrals are the client service/storage routes, a per-family durability member, the agent's view of a module family, `D-6`'s `ctx.tabs` and `AN-53`'s axis (with the residuals); **`AN-52` is upstream-owned** (`AN-50`: no upstream ask is outstanding).
+**Next, in order:** **the register's capability half is nearly closed** — `D-1`/`D-2`/`D-3`/`D-4` are LANDED (`D-367`, `D-403`, `D-405`, `D-406`), with the roster (`D-402`), FR-07 (`D-399`/`D-400`) and the live template set (`D-404`) behind them; what remains is `D-5` (a module-owned stage), `D-11`'s `capabilities.settings`, `ctx.tabs`, then `D-8`/`D-9`/`D-14`; the named deferrals are the client service/storage routes, a token contract, a per-family durability member, the agent's view of a module family, and `AN-53`/`AN-54` with the residuals; **`AN-52` is upstream-owned**.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-405","why":"rev 130: the serial reading and AN-54"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-406","why":"rev 131: C-20 styles landed; the next act is D-5 or D-11"}]}
 ```

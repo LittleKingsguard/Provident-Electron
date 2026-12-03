@@ -10,6 +10,7 @@
 // lawful, and still ONE registered store entry (`D-307`).
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
 import { FOUNDATION_FAMILY_ROOTS } from '../../shared/view-shape.js'
+import { STYLE_ID, styleRefusal } from '../../shared/style-door.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'
@@ -109,6 +110,25 @@ export function admitServices(module: LoadedModule): Admission {
     for (const method of service.methods ?? []) {
       if (!SERVICE_METHODS.has(method)) return { ok: false, reason: 'service-malformed', subject: `${name}:${String(method)}` }
     }
+  }
+  return { ok: true }
+}
+
+/** **`C-20`'s ADMISSION RULES** (`D-406`): every declared sheet names itself in the module's own namespace, is not declared
+ *  twice, and its text is non-empty, bounded, and carries no `@import` and no `url(` — the two positions a sheet could fetch
+ *  from. **A SHEET IS PRESENTATION, NOT AN EGRESS DOOR** (`C-17`'s rule): the refusals name the declaration and the fault,
+ *  and the scan is the door's own (`styleRefusal`), never a second list here. */
+export function admitStyles(module: LoadedModule): Admission {
+  const seen = new Set<string>()
+  for (const style of module.manifest.capabilities?.styles ?? []) {
+    const id = typeof style?.id === 'string' ? style.id : ''
+    if (id === '') return { ok: false, reason: 'style-malformed', subject: '(no id)' }
+    if (!STYLE_ID.test(id)) return { ok: false, reason: 'style-malformed', subject: id }
+    if (seen.has(id)) return { ok: false, reason: 'style-malformed', subject: `${id}:duplicate` }
+    seen.add(id)
+    const text: unknown = style.text
+    const fault = typeof text === 'string' ? styleRefusal(text) : 'text'
+    if (fault !== null) return { ok: false, reason: 'style-malformed', subject: `${id}:${fault}` }
   }
   return { ok: true }
 }
