@@ -319,6 +319,11 @@ export interface ModuleFamilyDeclaration {
   readonly root: string
   /** The initial record the host's repair mints when `[root]` holds nothing; absent is `{}`. */
   readonly record?: Readonly<Record<string, unknown>>
+  /** **THE MODULE DECLARES WHETHER THE FAMILY MUST SURVIVE A RELAUNCH** (`D-423`): `true` asks the host for a `file` family,
+   *  which is lawful only on a realm whose register is `file` (a `saveCall` bridge stands). **A HOST THAT CANNOT PLACE IT
+   *  DOES NOT DEGRADE SILENTLY**: the family is skipped and the skip is named, because a `mem` family declared durable would
+   *  be the second authority `D-129` refuses. Absent is `mem`, the realm's default beside `zones`. */
+  readonly durable?: boolean
 }
 
 /** **THE STYLE DECLARATION** (`C-20`, `D-406`): one sheet of CSS per entry, NAMED by the module and COMPOSED by the host.

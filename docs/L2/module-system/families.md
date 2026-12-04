@@ -1,6 +1,6 @@
 # L2 — `module-system` (families): one declared record family, and the host owns the repair
 
-- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE CAPABILITY LANDS** (`C-19`, `D-405`): the downstream's `D-3` BLOCKER (*"a module still cannot express display, documents, links or templates as a record family"*) answered on the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
+- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE DURABILITY MEMBER LANDS AND THE AGENT'S WRITE IS REFUSED BY RULING** (`D-422`/`D-423`): a family may declare `durable`, placed at `file` only where the register is, and skipped-and-named otherwise; `provident.data.read` answers a module family while `write`/`delete` answer `read-only`. **THE CAPABILITY LANDS** (`C-19`, `D-405`): the downstream's `D-3` BLOCKER (*"a module still cannot express display, documents, links or templates as a record family"*) answered on the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
 - **Status:** LANDED — the declaration, the admission (both halves), the host's repair, the two instants and the battery are on the tree; the agent's data surface and a per-family durability member are deferred by name, not implied.
@@ -56,5 +56,5 @@
 - **`ASM-MS-F4` — the agent's data surface does not admit module roots in this slice.** Rejected: widening `declaredRoots` here, which would put the agent's view of a module's family in the same commit as the capability with no review of the read/write policy.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/families.md","d":"D-405","why":"NEW - C-19's family door: the declaration, the host's one repair, the tier measured, the two instants, the battery and the named deferrals"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/families.md","d":"D-422","why":"rev 2: the durability member and the refused agent write"}]}
 ```

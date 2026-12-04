@@ -21,7 +21,7 @@ import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf, type DeclarationCarrier } from '../shared/registry/index.js'
-import { familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
+import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
@@ -2614,7 +2614,15 @@ async function main(): Promise<void> {
         const pair = familyPairOf(module, family.root)
         next.add(pair.id)
         if (installedFamilies.has(pair.id)) continue
-        realmStore.addConstraint(pair, familyConstraintOf(family) as never)
+        // **THE DECLARATION CHOOSES THE TIER, AND THE HOST REFUSES TO DEGRADE SILENTLY** (`D-423`): `durable` asks for a `file`
+        // family, which is lawful only where the realm's register is `file` (a `saveCall` bridge stands). A durable family this
+        // realm cannot place is SKIPPED and NAMED — a `mem` family would be the second authority `D-129` refuses.
+        const tier = family.durable === true ? (realmBridge === undefined ? null : FAMILY_TIER_FILE) : FAMILY_TIER_MEM
+        if (tier === null) {
+          console.warn(`[provident-renderer] family '${family.root}' (${module}) is declared durable and this realm carries no save bridge — the family was skipped`)
+          continue
+        }
+        realmStore.addConstraint(pair, familyConstraintOf(family, tier) as never)
         installedFamilies.set(pair.id, pair)
         moved += 1
       }

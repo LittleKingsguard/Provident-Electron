@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 143): under its 60-line ceiling; **`C-23`'s directory half landed (`D-421`) — a picked directory is a root behind one shared jail; and the agent's read of a module family is measured as already open, leaving only its write policy**
+# handover — 2026-12-03 (rev 144): under its 60-line ceiling; **three rulings landed (`D-422`–`D-424`): the agent cannot write a module's family, the module declares durability, and there is no per-root quota; the token set, the client storage route and undo are the next units**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **`C-23`'s directory half is LANDED** (`D-421`) and **the agent's read of a module family is MEASURED OPEN** — the narrowed deferral is the write/delete policy for a module's data (a ruling, not a build); what remains is that policy, `D-405`'s per-family durability member, `D-406`'s token contract, the client service/storage routes, and operator undo (`D-12`'s own unit) — with **`AN-52` upstream-owned** (handoff filed) and no upstream ask outstanding.
+**Next, in order:** **A, B and E are LANDED** (`D-422`–`D-424`); **C (the token set, `D-425`), D's client storage route (`D-426`) and F's undo with UI/MCP parity (`D-427`) are the next units** in that order — each a design page plus its rows, and each ruling's shape is already stated by the user's answers; **`AN-52` is upstream-owned** (handoff filed) and no upstream ask is outstanding.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-421","why":"rev 143: the directory half landed; the family write policy is the narrowed deferral"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-423","why":"rev 144: A/B/E landed; C/D/F are the next units"}]}
 ```

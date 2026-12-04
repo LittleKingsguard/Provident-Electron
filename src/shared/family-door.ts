@@ -11,12 +11,19 @@ import { FOUNDATION_FAMILY_ROOTS } from './view-shape.js'
 /** A ROOT IS THE MODULE'S OWN NAMESPACE — lowercase, no `.` and no `:` (`C-17`'s name rule at this door). */
 export const FAMILY_ROOT = /^[a-z][a-z0-9-]*$/
 
-/** **THE TIER IS `mem`, AND IT IS A MEASURED CHOICE RATHER THAN A PREFERENCE**: a `file` child under a `mem` register is
+/** **THE TWO TIERS A MODULE FAMILY MAY STAND AT** (`D-423`): `mem` is the realm's default beside `zones`; `file` is the
+ *  durable arm and is lawful only on a register that is `file` (a `saveCall` bridge stands). **THE DECLARATION CHOOSES**
+ *  (`durable: true`), and the host refuses to degrade silently when it cannot place it — a `mem` family declared durable
+ *  would be the second authority `D-129` refuses. */
+export const FAMILY_TIER_MEM = 'mem'
+export const FAMILY_TIER_FILE = 'file'
+
+/** **THE TIER IS `mem` BY DEFAULT, AND IT IS A MEASURED CHOICE RATHER THAN A PREFERENCE**: a `file` child under a `mem` register is
  *  refused by the store (*"'documents' outranks its parent anchor's tier"*), and the realm's register is `file` only when
  *  its `saveCall` is supplied — so `file` here would refuse the construction on a realm with no save bridge. `mem` is lawful
  *  under both registers, and the family stands beside `zones` (the realm's other `mem` family) in the image the store saves
  *  as a whole (`D-354` §2a). **A PER-FAMILY DURABILITY MEMBER IS A NAMED DEBT**, not implied by this constant. */
-export const FAMILY_TIER = 'mem'
+export const FAMILY_TIER = FAMILY_TIER_MEM
 
 export function declaredFamilies(capabilities: ModuleCapabilities | undefined): readonly ModuleFamilyDeclaration[] {
   return capabilities?.families ?? []
@@ -73,7 +80,7 @@ function nodeOf(context: unknown, root: string): readonly string[] | null {
  *  the construction instant too). **A VALUE BENEATH THE ROOT IS THE MODULE'S OWN SHAPE AND IS NEVER JUDGED HERE** — a
  *  generic host repair has no opinion about a module's members, which is the whole difference between this door and the
  *  foundation's family-specific ones. */
-export function familyConstraintOf(family: ModuleFamilyDeclaration): (context: unknown) => unknown {
+export function familyConstraintOf(family: ModuleFamilyDeclaration, tier: string = FAMILY_TIER_MEM): (context: unknown) => unknown {
   const root = typeof family?.root === 'string' ? family.root : ''
   const record: Readonly<Record<string, unknown>> = plain(family?.record) ? family.record : {}
   return (context: unknown): unknown => {
@@ -90,7 +97,7 @@ export function familyConstraintOf(family: ModuleFamilyDeclaration): (context: u
           return { ok: false, message: `the '${root}' family does not stand, and this repair reached no write route` }
         }
         const routeWrite = write as (address: readonly string[], tier: string, value: unknown) => unknown
-        const receipt = routeWrite([root], FAMILY_TIER, record)
+        const receipt = routeWrite([root], tier, record)
         // **A REPAIR ANSWERS THE STORE'S CREDITED SHAPE** (`{ok, op}`, `D-72`): the registration instant credits the repair
         // by that answer and then asks the body again over its own landing — a raw write receipt would be a failed repair.
         return { ok: true, op: plain(receipt) ? receipt['op'] : null }

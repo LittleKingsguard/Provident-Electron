@@ -1,6 +1,6 @@
 # L3 — `module-system` (families): the pure door, the one repair, and the two instants that stand it
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE STRUCTURE `C-19` ORDERS** (`D-405`; the design is `docs/L2/module-system/families.md` rev 1)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE DURABILITY MEMBER LANDS AND THE AGENT'S WRITE IS REFUSED BY RULING** (`D-422`/`D-423`): a family may declare `durable`, placed at `file` only where the register is, and skipped-and-named otherwise; `provident.data.read` answers a module family while `write`/`delete` answer `read-only`. **THE STRUCTURE `C-19` ORDERS** (`D-405`; the design is `docs/L2/module-system/families.md` rev 1)
 - **Inputs:** `docs/L1/modularity-rows.md` §4 `C-19`, `docs/L2/module-system/families.md` §1–§6, `src/shared/types.ts`'s `ModuleFamilyDeclaration`, and `src/main/view-record/index.ts`'s `panesMustStand`/`writeWholeValue` (the repair shape this door re-states)
 - **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** LANDED — the pure door, the admission, the two halves of the gate, the renderer's two instants and the battery are on the tree.
 
@@ -41,5 +41,5 @@
 - **`ASM-MS-F7` — the repair's failure answer is `{ok: false, message}`, never a throw.** Rejected: throwing across the store's registration frame, which it converts into a refused construction with no named subject.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/families.md","d":"D-405","why":"the reader takes the foundation roots from view-shape.ts, never re-spelled at the door"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/families.md","d":"D-423","why":"rev 2: the tier choice and the skip"}]}
 ```

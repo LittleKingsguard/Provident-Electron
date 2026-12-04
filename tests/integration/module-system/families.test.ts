@@ -19,7 +19,8 @@ import { admitFamilies } from '../../../src/main/modules/admission.js'
 import { createModuleExecutor } from '../../../src/main/modules/index.js'
 import { createProfileStore } from '../../../src/main/storeroom.js'
 import { appVersion, type ModuleHost } from '../../../src/shared/module-contract.js'
-import { familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../../../src/shared/family-door.js'
+import { FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../../../src/shared/family-door.js'
+import { createRealmDataAnswerer } from '../../../src/renderer/realm-data.js'
 import type { LoadedModule } from '../../../src/main/modules/loader.js'
 
 const scratch: string[] = []
@@ -28,6 +29,8 @@ afterAll(() => {
 })
 
 const fresh = () => storeCreate({ journalLength: 400, listeners: [], constraints: [] })
+/** The same in-memory store, re-named for the row that needs a SECOND instance beside the durable fixture. */
+const freshen = () => fresh()
 const capabilitiesOf = (families: unknown): LoadedModule['manifest']['capabilities'] => ({ families } as never)
 const moduleOf = (name: string, families: unknown): LoadedModule => ({
   manifest: { name, version: '1.0.0', capabilities: capabilitiesOf(families), entry: 'function (ctx) { void ctx }' },
@@ -139,4 +142,42 @@ describe('module-system · the declared family door (`C-19`, `D-405`)', () => {
     // with the pair gone nothing re-mints it, which is the inverse's whole reading.
     expect(() => store.read(['documents']), 'and a deleted family is not re-minted by a constraint that no longer stands').toThrow(/does not exist in 'address'/)
   })
+  it('FM-8 · THE DECLARATION CHOOSES DURABILITY — the constraint writes at the tier the host chose, `file` for a durable family and `mem` by default (`D-423`)', () => {
+    // **THE TIER IS THE CONSTRAINT'S, AND THIS ROW READS IT OFF THE WRITE THE REPAIR MAKES** — the store's own register semantics
+    // differ by arm (a `file` child is lawful only where the register is `file`), so the row measures the DOOR'S choice, not the
+    // arm's; the durable arm's placement is the host's (`renderer.ts`), and its skip is named there.
+    const tierOf = (family: { readonly root: string; readonly record?: Readonly<Record<string, unknown>>; readonly durable?: boolean }, tier: string): { readonly address: readonly string[]; readonly tier: string } => {
+      let seen: { readonly address: readonly string[]; readonly tier: string } | null = null
+      const repair = (familyConstraintOf(family, tier) as (context: unknown) => unknown)({ address: [family.root], tier: null, value: undefined }) as { repair?: (context: unknown) => unknown }
+      expect(typeof repair.repair, 'an absent root carries a repair').toBe('function')
+      repair.repair?.({ write: (address: readonly string[], written: string) => { seen = { address, tier: written }; return { ok: true, op: null } } })
+      if (seen === null) throw new Error('the repair wrote nothing')
+      return seen
+    }
+    expect(tierOf({ root: 'documents', durable: true }, 'file'), 'a durable family writes at `file`').toEqual({ address: ['documents'], tier: 'file' })
+    expect(tierOf({ root: 'links' }, 'mem'), 'and a silent declaration writes at `mem`').toEqual({ address: ['links'], tier: 'mem' })
+    expect(tierOf({ root: 'links' }, 'mem').tier, 'the default the door exports is `mem`').toBe(FAMILY_TIER_MEM)
+    // **A NON-BOOLEAN `durable` IS REFUSED BY NAME** at admission, never read as a truthy spelling.
+    const answer = admitFamilies(moduleOf('durable-adm', [{ root: 'documents', durable: 'yes' }]))
+    expect(answer.ok ? '(admitted)' : `${answer.reason}:${answer.subject}`).toBe('family-malformed:documents:durable')
+  })
+
+  it('FM-9 · THE AGENT MAY READ A MODULE FAMILY AND MAY NOT WRITE IT — the refusal is the RULING (`D-422`)', () => {
+    const store = freshen()
+    store.write(['documents'], 'mem', { order: [], items: {} })
+    const answerer = createRealmDataAnswerer(store as never) as unknown as (request: {
+      id: number
+      verb: 'read' | 'write' | 'delete'
+      args: unknown
+      declaredRoots: readonly never[]
+    }) => { readonly answer: { readonly status: string; readonly reason?: string } }
+    const read = answerer({ id: 1, verb: 'read', args: { path: ['documents'] }, declaredRoots: [] })
+    expect(read.answer.status, 'a read crosses no family ownership: the family is visible').toBe('read')
+    for (const verb of ['write', 'delete'] as const) {
+      const args = verb === 'delete' ? { path: ['documents', 'x'], tier: 'mem' } : { path: ['documents', 'x'], value: 1, tier: 'mem' }
+      const refused = answerer({ id: 2, verb, args, declaredRoots: [] })
+      expect(refused.answer, `${verb}: the agent does not compose a module's data (the ruling is REFUSE)`).toMatchObject({ status: 'refused', reason: 'read-only' })
+    }
+  })
+
 })

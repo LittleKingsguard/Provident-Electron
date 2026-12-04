@@ -186,6 +186,11 @@ export function admitFamilies(module: LoadedModule): Admission {
     if (record !== undefined && (typeof record !== 'object' || record === null || Array.isArray(record))) {
       return { ok: false, reason: 'family-malformed', subject: `${root}:record` }
     }
+    // **`durable` IS A BOOLEAN OR ABSENT, AND NEVER A TRUTHY SPELLING** (`D-423`): a string `'true'` would read as a request the
+    // host cannot honour, so it is refused by name at the declaration.
+    if (family.durable !== undefined && typeof family.durable !== 'boolean') {
+      return { ok: false, reason: 'family-malformed', subject: `${root}:durable` }
+    }
   }
   return { ok: true }
 }
