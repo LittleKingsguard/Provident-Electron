@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 148): under its 60-line ceiling; **F landed (`D-427`) — `provident.data.rollback` and the debug pane's provident-authored history view are the one declared undo, on both surfaces; the six rulings A–F and the `AN-52` answer are all closed**
+# handover — 2026-12-03 (rev 149): under its 60-line ceiling; **the deferral review (`D-429`) re-read the register against HEAD — six live items, the stale claims corrected, and the A–F rulings plus the `AN-52` answer all closed**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -6,11 +6,11 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
-count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.0`, lock 2.2.0; `@auspicion/provident-storeroom-js-wasm ^2.2.0`, lock 2.2.0**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
+count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 
-## The readings (clean tree; the commits after this page touch this page and the corpus only)
+## The readings (clean tree, at the commit that writes this page)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,335 passed / 2 skipped of 3,337 over 212 files**, taken serially (`AN-54`: the parallel run's live-boot files contend for the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,350 passed / 2 skipped of 3,352 over 214 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
@@ -34,16 +34,14 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 ## What is open, named not hidden
 
-- **`U2` COMPLETE; `U5` LANDED TO ITS MECHANISMS** (`CH-37`, `CH-39`, `CH-41`, `CH-42`): the composed census answers a pane's five ids, the stage paint shows exactly one page, and the
-  placeholder merge runs before the isolated graph's translation. **TWO CALL SITES ARE OWED AND NAMED**: `S-19`'s owner instantiation (`addConstraint` = `S-23`) and `S-21`'s app fill.
-- **`U7` COMPLETE — `S-26`/`S-27`/`S-28` LANDED** (`CH-50`…`CH-52`, `D-326`/`D-327`/`D-328`): the menus pane and the demo contents are modules; `M-26`/`M-27` compare their
-  pre-move sets by name in both directions; `M-28` measures the subtraction at the source level and names the live instruments. **THE THREE DEFECTS `S-26` FOUND ARE FIXED AND
-  PINNED** (the seed's `capabilities`, the re-load's per-element re-bind, the channel's FIFO hold), and `S-27`'s lesson is `PR-12` (the composed domain on both seats). **THE MOVE
-  SOURCES ARE ALL LANDED** (`D-331` the executor's, `D-332` the crossing's and the registry's). **THE ANs**: `AN-38` WITHDRAWN (not a defect), `AN-41` CLOSED (the
-  census's inverse), `AN-39` CLOSED BY RULING (*accept user reorder*), `AN-42` DEFERRED until a roster row reads it; `AN-37` is `AL-6`/`AL-7`'s.
-- **Decisions**: the **harness cap is a GUIDELINE** (`D-329`); the **sink LANDED** (`D-330`); the **move's sources ALL LANDED** (`D-331`/`D-332`); the **group rule follows the
-  registry** (`D-333`: `withRule`/`setGroupRule`, recomposed on a census change — `AN-43` closed); **`app-shell`'s L2 rev** (`D-316`) is that seat's.
-- **Cleanup**: the absent ledger tools (`strata-state`/`strata-lint`; every ceiling is a `wc -l`), and **`AN-49` IS ANSWERED AT `2.2.0`** (`D-349`, `CH-88`): eleven typed receipt members across `WriteRecord`, `DeleteRecord` and `RollbackRecord`, the shapes the handoff gave, **the prose kept by reference and the runtime unmoved** — the surface census reads the same fifteen own members, and `S-1.3` moves its literal. **AND THE FOLLOW-UP IS TAKEN** (`CH-89`): `readMap` and `commitLog` now narrow through the package's own declaration (`Pick<WriteRecord, …>`), so a rename reds at `typecheck`; no behaviour moved. **`AN-15`/`AN-16` are closed** (`CH-60`), and the ledger's §6 is now the closed record of the cleanup order it used to promise. **AND THE LAST TWO RESIDUALS CLOSED** (`CH-90`): the two `central-data` pages carry their own boundary fences (each at 150/150, paid by a merge), and **`pending.md`'s table is EMPTY** — its last row, the ledger's move to the landed work, left as `EN-1` because the tooling checkout is absent here; nothing waits on it. **THE TWO OWED L2 REVS ARE PAID** (`CH-86`): `store-tabs-record` rev 11 states the template point and `secure-panels` rev 11 names the placeholder contribution point beside the roster's, with the three stale *"owed"* claims (`S-6`'s L4; the post-boot fill) corrected in place. **`AN-2` IS ANSWERED AT `0.6.1`** (`D-347`, `CH-82`): `(a)` keep + declare on the SHIPPED surface (the d.ts and README say a serialized node carries no `handlers` for any class; `parseNodeState` ignores an injected key; the legacy reverse is the only behaviour-bearing direction), and **`D-317` stands and is not re-weighable**. The answer corrected three of our premises (the emitter is `nodeToLegacy`; no authored handler round-trips through the serialized format; the repo-level rule existed and the shipped surface was the gap). **`AN-1` IS ANSWERED AT `2.1.2`** (`D-348`, `CH-84`): the all-synchronous arm installs `returnedValues` with no `Promise` built, so a sync main half's return crosses; `M-11` gained the sixth arm and `C-2` says both spellings. **The one residual is a TYPE debt** (`Listener` still `=> void`), declared at the package's own site and owed by nobody. **`AN-25` IS READ AS THE RULE** (`D-346`, `CH-80`): a write never creates its parent, the ancestry is declared and repaired by constraints (measured in `tests/integration/central-data/ancestry.test.ts`), and no auto-create is owed; **`OWED-6` IS DISCHARGED** (`CH-78`) and **`AN-36` IS ANSWERED** (`CH-79`, `D-345`): a template's constraint body crosses as a **function-STRING** and the owner compiles it at use through main's one compiler (`compileSource`), while the in-process function form stays lawful; a body that resolves to neither is `template-constraint-unresolved` and the key stands.
+**NO UNIT AND NO POLICY ITEM IS OPEN.** The A–F rulings, the `AN-52` answer and every module capability are landed. What remains is named, and none of it is a blocker:
+
+- **A rendered data register beyond the history view** (`D-12`'s deferral inside a landed row): `provident.data.rollback` and the debug pane's history view stand (`D-427`); the full register pane is not built.
+- **The services group and the client route** (`C-17`): a module declares and calls services from its MAIN half; a dedicated `service` gate group and a client-half wire route are deferred by name.
+- **The tab door's wider acts** (`C-22`): reorder, closing a foreign tab and activation are policy the door does not admit.
+- **A module pane's `zone` validation at admission** (`ASM-PD-3`): the registry is not answerable in the parse, so the refusal is deferred — `AN-53`'s axis is closed (`D-410`), this validation is not.
+- **A keyboard re-binding surface** (`C-6`, `app-shell`): the lost accelerators are a stated cost; the replacement is a later unit's.
+- **No upstream ask stands**: `AN-1`, `AN-2`, `AN-49` and `AN-52` are answered; `AN-52`'s handoff is filed and closed, and the host integrates `2.2.1`.
 
 ## Three habits, and the next acts in order
 
@@ -52,9 +50,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **EVERY RULING IS LANDED** — A/B/C/E (`D-422`–`D-425`), `AN-52` (`D-428`), D (`D-426`) and F (`D-427`) — and no upstream ask remains. **No unit of the register is open**; the residuals the corpus still names are the named deferrals inside landed rows (`D-12`'s rendered register beyond the history view, `AN-53`'s module-zone axis) and the operator's own next act.
+**Next, in order:** **EVERY RULING IS LANDED** — A/B/C/E (`D-422`–`D-425`), `AN-52` (`D-428`), D (`D-426`) and F (`D-427`) — and no upstream ask remains. **No unit is open**; the six live deferrals are the *"What is open"* register above, re-read at `D-429`, and the operator's own next act.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-427","why":"rev 148: F landed; the six rulings A-F and AN-52 are all closed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-429","why":"rev 149: the deferral register re-read; six live items and the stale claims corrected"}]}
 ```

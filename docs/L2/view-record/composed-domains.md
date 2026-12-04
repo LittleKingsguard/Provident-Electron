@@ -2,7 +2,7 @@
 
 - **Layer:** L2 · **Module:** `view-record` (map row `store-view-record`) · **Unit:** `modularity` (`U2`'s `S-7`) · **Branch:** `main` · **Rev:** 3 — **A MODULE ZONE STATES ITS OWN ORIENTATION** (`D-410`, `AN-53`): `ZoneDeclaration` gains an optional `axis` — `horizontal` (panes side by side, a width to drag, the vertical strip) or `vertical` (stacked, the bottom edge) — read by the composition's strip form; **absent keeps the measured fallback** a module zone had before the member existed, so no declaration changes behaviour by being silent. **THE REPAIR IS TOTAL AT TWO INSTANTS, BECAUSE THE CREATION IS BEFORE THE REGISTRY** (`AN-31`, `D-46`): the creation repair stays total over the FOUNDATION's sets — the only ones any boot can know before the store exists — and a SECOND pass over the composed set runs once the registry stands; one mechanism, two instants (the shape `D-317` sanctioned). Rev 1's single total repair is withdrawn with the measurement that killed it · **Rev:** 1 — **NEW, AND IT IS A SPLIT `D-1` ASKS FOR** (`docs/L2/view-record/interface.md` stands at 150/150): the modularity cells are stated here and the standing page is not appended to (`D-1`, `D-2`, `AN-15`)
 - **Inputs:** `docs/L1/modularity.md` §3 `S-7`, §4 `C-4`/`C-9`, §6 `M-7`; `docs/L2/declaration-registry/interface.md` §3–§4; `docs/L3/declaration-registry/signatures.md` §2; `src/main/view-record/index.ts`, `src/shared/view-shape.ts` by site; `D-151`, `D-181`, `D-183`, `D-186`, `D-191`, `D-192`, `D-233`, `D-129`
-- **Write scope:** `docs/L2/view-record/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** the two domains' composition is `S-7`'s and `S-7` is OWED with the registry (`OWED-4`); no `src/**` byte moves
+- **Write scope:** `docs/L2/view-record/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** LANDED — the two domains' composition is `S-7`'s and `S-7` is on the tree (`CH-35`); the repair stays total, and a module zone states its own axis (`D-410`)
 
 ## 1. The subject: two closed literals become two composed sets, and nothing about the repair's rule moves
 
@@ -37,5 +37,5 @@
 - **The renderer's maps are `S-18`'s** and the drag's geometry reads are `view-client.ts`'s; this page moves neither.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"view-record","writes":[{"path":"docs/L2/view-record/composed-domains.md","d":"D-410","why":"rev 3: ZoneDeclaration.axis, the measured fallback and the class/axis separation"}]}
+{"unit":"modularity","layer":"L2","module":"view-record","writes":[{"path":"docs/L2/view-record/composed-domains.md","d":"D-429","why":"S-7 landed; the status says so"}]}
 ```

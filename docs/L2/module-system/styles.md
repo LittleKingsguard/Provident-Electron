@@ -3,7 +3,7 @@
 - **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE TOKEN SET IS PUBLISHED** (`D-425`): four custom properties the sheet consumes — `--provident-surface`, `--provident-card`, `--provident-line`, `--provident-ink` — declared on `:root` and redefined by the dark arm, with the page's ground/ink and the card's fill/edge painted through them; a module's declared sheet themes an imported theme by setting the same four. **Rev 1 — the capability lands** (`C-20`, `D-406`): the downstream's `D-4` stylesheet half (*"no CSS/stylesheet/… contribution"*) answered on the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
-- **Status:** LANDED — the declaration, the admission, the host-composed node, the two instants and the battery are on the tree; a token contribution and a client-side route are deferred by name, not implied.
+- **Status:** LANDED — the declaration, the admission, the host-composed node, the two instants, the published token set (`D-425`) and the battery are on the tree; no client-side route exists, because the sheet is the census's and an imported theme is a declared sheet, not a new door.
 
 ## 1. The intent, and the one rule it fixes
 
@@ -56,5 +56,5 @@
 - **`ASM-MS-S3` — the node's id is host-minted and the module's own id is a suffix.** Rejected: the module spelling the node id, which would let it address or replace another module's sheet.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/styles.md","d":"D-425","why":"rev 2: the token vocabulary, the two arms and the example sheet"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/styles.md","d":"D-429","why":"the token set is published; the client-side route is an absence"}]}
 ```

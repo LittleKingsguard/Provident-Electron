@@ -26,8 +26,8 @@
 
 - **`ASM-DC-1` — the attach point is the authored placeholder** (kept); **`ASM-DC-2` — the pane travels with the gutter card** (kept); **`ASM-DC-3` — the container gains `props.pane`** (kept, the one authored addition); **`ASM-DC-4` — the bodies are the module's strings, the live acts the wiring's** (kept).
 - **THE HARNESS RULE THIS MODULE TAUGHT IS `PR-12`**: a route battery needs the COMPOSED pane domain on both the store's constraints and the record, set after the creation.
-- **`AN-41` is closed** (the census's inverse withdraws a disabled module's contribution); **`AN-42` is deferred** (no census flag for an inactive module until a roster row reads it).
+- **`AN-41` and `AN-42` are closed**: the census's inverse withdraws a disabled module's contribution, and `AN-42`'s inactive row landed at `D-337` (the executor's `inactive()` projection, the bridge's member and the roster's row).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"demo-contents","writes":[{"path":"docs/L2/demo-contents/interface.md","d":"D-328","why":"NEW — the demo contents' interface: the manifest, the demo-contents placeholder, the pane that travels, the 32-object contribution, what the foundation keeps, M-27's arms and PR-12"}]}
+{"unit":"modularity","layer":"L2","module":"demo-contents","writes":[{"path":"docs/L2/demo-contents/interface.md","d":"D-429","why":"AN-42 closed at D-337; the stale deferred claim corrected"}]}
 ```

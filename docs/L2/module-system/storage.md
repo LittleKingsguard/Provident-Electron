@@ -50,7 +50,7 @@
 ## 6. What this does not buy, said plainly
 
 - **Not a sandbox.** A module's source is trusted-equivalent to `code` (`module`+`code` gate the install), and an undeclared fs call remains possible from a main half. The manifest review is the control, exactly as `C-17` says for the network.
-- **No client door.** `ClientHalfCtx` gains no storage member: the realm has no filesystem, and a wire route to the main half's files is the deferred slice if a realm half needs one.
+- **The client door is the same door** (`D-426`): `ClientHalfCtx.storage(name)` names the module's own declared root, and its four verbs are `provident.storage` requests the main side executes against the SAME live table the main half holds. No second table, no second grant and no renderer filesystem.
 - **Text only, one byte bound.** A binary body is not a member of this slice; the alternative (an encoding argument) would be a second grammar for the same door.
 - **No per-root quota and no eviction** — **RULED** (`D-424`): the bounds are per call, and a module that writes many small files is bounded by the operator's disk policy. A per-root figure would be a second authority beside the door's constants (`D-174`); a host-wide setting is the shape to take if one is ever wanted.
 
@@ -72,5 +72,5 @@
 - **`ASM-MS-ST4` — the inverse closes the ACCESS and keeps the data.** Rejected: deleting a module's files at deactivate, which would make the capability a scratch space and lose exactly what it exists to keep.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/storage.md","d":"D-426","why":"rev 2: the client route and the one table"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/storage.md","d":"D-429","why":"the client door is landed; the stale no-client-door bullet corrected"}]}
 ```

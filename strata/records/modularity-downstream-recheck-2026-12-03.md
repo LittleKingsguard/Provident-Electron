@@ -15,7 +15,7 @@ commit that moved it, so the next pass reads one table instead of a month of dec
 | **D-5** the stage is a foundation placeholder | **ANSWERED** | `D-397`: the stage's own id (`stage`) and the placeholder retired; `S-19`/`S-20`: a template's `stage` action is the page the stage shows; `D-404`: a post-boot module's template seats. **The stage container stays one per app by design** — a module owns the PAGE, not the shell — so no `capabilities.stage` is minted |
 | **D-6** dynamic tabs | **CLOSED** | data half `D-361`; post-boot templates `D-404`; `ctx.tabs` at `D-409` (`TB-1`–`TB-5`) |
 | **D-7** module panes second-class | **ANSWERED** | FR-07: the derived strip list (`D-384`/`D-396`), the composed placement loop (`D-381`), the focus member (`D-391`), the host's chrome (`D-383`–`D-386`) |
-| **D-8** zones are a closed four | **PARTLY** | `D-392`/`D-395`: a module declares its own zone inside the stage, typed; **the foundation's four stay closed, and a module zone states no axis (`AN-53`, deferred)** |
+| **D-8** zones are a closed four | **CLOSED** | `D-392`/`D-395`/`D-410`: a module declares its own zone inside the stage, typed, with its own `axis`; the foundation's four stay closed |
 | **D-9** no native menu/dialog/IPC route | **CLOSED** | `D-413`/`D-418` (`C-23`): the host-owned dialogue door, read and write and directory halves (`D-420`, `D-421`) |
 | **D-11** the settings surface takes no contribution | **CLOSED** | `D-402` (the roster's second instant) and `D-408` (`C-21`): `capabilities.settings[]`, one framed section per declaration |
 | **D-14** no module-to-module API | **ANSWERED AS THE EVENT BUS** | `D-375`: `ctx.emit`/`on` on both halves; **a cross-module `call` is refused by design** (`call-foreign`) and is a policy question, not a missing door |
@@ -33,9 +33,10 @@ pre-seed (`D-415`), the kept fail-safe (`D-416`), the focus route (`D-417`/`D-41
 tab door (`D-409`), the token set (`D-425`), the client storage door (`D-426`), the declared undo (`D-427`) and the
 `AN-52` answer (`D-428`).
 
-**WHAT REMAINS IS NAMED, NOT IMPLIED**: `AN-53` (a module zone's axis) and the rendered data register beyond the history
-view (`D-12`'s deferral inside a landed row). Neither is a blocker and neither is an unruled policy item.
+**WHAT REMAINS IS NAMED, NOT IMPLIED**: the rendered data register beyond the history view (`D-12`'s deferral inside a
+landed row), and the four policy slices the handover lists (services, the tab door's wider acts, the pane-zone refusal and
+the keyboard surface). None is a blocker and none is an unruled policy item.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-downstream-recheck-2026-12-03.md","d":"D-427","why":"the register re-read: every entry is closed or named, and the A-F rulings are landed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-downstream-recheck-2026-12-03.md","d":"D-429","why":"the register re-read: D-8 and AN-53 closed, and every entry is closed or named"}]}
 ```

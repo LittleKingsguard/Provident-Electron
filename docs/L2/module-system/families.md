@@ -3,7 +3,7 @@
 - **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE DURABILITY MEMBER LANDS AND THE AGENT'S WRITE IS REFUSED BY RULING** (`D-422`/`D-423`): a family may declare `durable`, placed at `file` only where the register is, and skipped-and-named otherwise; `provident.data.read` answers a module family while `write`/`delete` answer `read-only`. **THE CAPABILITY LANDS** (`C-19`, `D-405`): the downstream's `D-3` BLOCKER (*"a module still cannot express display, documents, links or templates as a record family"*) answered on the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
-- **Status:** LANDED — the declaration, the admission (both halves), the host's repair, the two instants and the battery are on the tree; the agent's data surface and a per-family durability member are deferred by name, not implied.
+- **Status:** LANDED — the declaration, the admission (both halves), the host's repair, the two instants, the durability member and the battery are on the tree; **the agent READS a family and may not write it** (`D-422`), and the declaration chooses durability (`D-423`).
 
 ## 1. The intent, and the one rule it fixes
 
@@ -34,8 +34,8 @@
 ## 4. Where the family lives, and what is not in this slice
 
 - **THE REALM STORE** (`src/renderer/renderer.ts`), because that is the store a module's client half writes (`ctx.store`), and the census rows that carry `capabilities.families` are the renderer's. The renderer derives the set from the shape's LOADED rows (`familyDeclarationsOf`) and stands the pairs over its store.
-- **NOT THE AGENT'S DATA SURFACE.** `provident.data.*` reads and writes the roots `realm-data.ts` declares (`declaredRoots`/`writableRoots`); a module family is **not** added to that list in this slice. The module owns its family; the agent's view of it is a separate widening with its own review, and this page says so rather than implying it.
-- **NOT A PER-FAMILY DURABILITY MEMBER.** The tier is the host's constant; a declaration that wanted `file` would need the register's tier to be a fact it could read, which this store does not expose.
+- **THE AGENT READS IT AND MAY NOT WRITE IT** (`D-422`): `provident.data.*` reads and writes the roots `realm-data.ts` declares (`declaredRoots`/`writableRoots`); a read at a module family's root crosses no family ownership and answers the family, while `write`/`delete` answer `read-only` and the realm's `writableRoots` keeps its fixed five. The module owns its family; the agent's view of it is a separate widening with its own review, and this page says so rather than implying it.
+- **THE DECLARATION CHOOSES DURABILITY** (`D-423`): `durable: true` asks for a `file` family, lawful only where the register is `file`; a host that cannot place it SKIPS the family and names the skip rather than minting a `mem` one under a durable declaration. Absent is `mem`, the realm's default beside `zones`.
 - **NOT A CLIENT DOOR.** The family is written through `ctx.store`; no new ctx member, no new IPC route.
 
 ## 5. The battery — `tests/integration/module-system/families.test.ts`
@@ -52,9 +52,9 @@
 
 - **`ASM-MS-F1` — a family is a record root the host mints, and the declaration is `{root, record?}`.** Rejected: a module-supplied repair (a function cannot cross — `AN-36`), and a declaration carrying a path or a tier (each a second authority beside the store's own).
 - **`ASM-MS-F2` — one generic repair, judging the root and nothing below it.** Rejected: per-member validation, which would make the host the author of a shape the module owns.
-- **`ASM-MS-F3` — the root is `mem`, beside `zones`.** Rejected: `file` under a possibly-`mem` register, measured to refuse the construction.
-- **`ASM-MS-F4` — the agent's data surface does not admit module roots in this slice.** Rejected: widening `declaredRoots` here, which would put the agent's view of a module's family in the same commit as the capability with no review of the read/write policy.
+- **`ASM-MS-F3` — the DEFAULT root is `mem`, beside `zones`, and `durable: true` is the declared exception.** Rejected: `file` under a possibly-`mem` register, measured to refuse the construction.
+- **`ASM-MS-F4` — the agent READS a module root and does not WRITE it** (`D-422`). Rejected: widening `writableRoots`, which would let the agent compose a module's data through `data.*` instead of the module's own tools and events.e read/write policy.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/families.md","d":"D-422","why":"rev 2: the durability member and the refused agent write"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/families.md","d":"D-429","why":"the agent read and the durability member are landed; the stale deferrals corrected"}]}
 ```
