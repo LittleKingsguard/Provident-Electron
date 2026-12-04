@@ -116,13 +116,15 @@ const RPC_METHOD_CENSUS: Record<RpcMethod, true> = {
   'data.read': true, 'data.write': true, 'data.delete': true, 'data.list': true, 'data.journal': true, 'data.rollback': true,
     // **THE DOM-FOCUS ACT OF D-417**: a method, and the map is total over RpcMethod.
     focusNode: true,
+    // **D-431's WINDOW ACTS**: main-side, and the tool's own arm answers it.
+    window: true,
 }
 
 /** The default gate's registered subset (`§5.2` item 4 `C-c`: `7 → 8`). */
 const EXPECTED_DEFAULT_GATE_TOOLS: string[] = [
   'provident.dispatch', 'provident.focus_node', 'provident.get_rendered_html', 'provident.get_markdown',
   'provident.list_targets', 'provident.get_node_state', 'provident.code.get',
-  'provident.code.validate', 'provident.focus',
+  'provident.code.validate', 'provident.focus', 'provident.window',
 ]
 
 // ===========================================================================
@@ -890,15 +892,15 @@ describe("§2.1 item 5 / §3.2 F-5 — the shape row's three declared drives", (
 // 10. THE CENSUS (`§5.2` item 4) — COUNTS DISTINGUISHED FROM NAME-SET EQUALITIES
 // ===========================================================================
 describe('§5.2 item 4 — the census as a list: counts (duplicate checks) beside name-set equalities', () => {
-  it('C-a/E-a `ALL_TOOLS`: the COUNT 29 beside the name-set equality', () => {
+  it('C-a/E-a `ALL_TOOLS`: the COUNT 31 beside the name-set equality', () => {
     const live = ProvidentMcpServer.ALL_TOOLS
     expect([...live].sort(), 'E-a — the load-bearing half: name-set equality including `provident.focus`.').toEqual([...EXPECTED_ALL_TOOLS].sort())
-    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (30 at D-427).').toBe(30)
+    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (31 at D-431).').toBe(31)
     expect(live, 'E-a — the NAME, not the count, is what pins the invariant.').toContain(TOOL_NAME)
   })
 
-  it("C-b/E-b `RpcMethod`: the COUNT 27 beside the union's name-set equality (the TYPE WALL)", () => {
-    expect(Object.keys(RPC_METHOD_CENSUS).length, 'C-b — the count, beside the name-set equality.').toBe(29)
+  it("C-b/E-b `RpcMethod`: the COUNT 30 beside the union's name-set equality (the TYPE WALL)", () => {
+    expect(Object.keys(RPC_METHOD_CENSUS).length, 'C-b — the count, beside the name-set equality.').toBe(30)
     expect(Object.keys(RPC_METHOD_CENSUS), "E-b — 'focus' IS a member of the exhaustive record.").toContain(METHOD)
     expect(liveRpcMethods(), `E-b — the union in the source carries '${METHOD}' (name, not count).`).toContain(METHOD)
   })

@@ -252,7 +252,9 @@ async function live(
   options: Record<string, unknown> = {},
   dataSurface?: DataSurfaceSeat,
 ): Promise<Live> {
-  const server = build({ backend, transport: 'stdio', gate, dataSurface, ...options })
+  // **A WINDOW ACT STANDS BY DEFAULT** (`D-431`): `provident.window` is a static name with a conditional registration arm like
+  // the `data` tools, so the identity row's harness supplies one; a caller's own member still wins.
+  const server = build({ backend, transport: 'stdio', gate, dataSurface, windowAct: () => ({ status: 'admitted', role: 'resetzoom' }), ...options })
   const mcp = server.ensureServerRegistered()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   await mcp.connect(serverTransport)

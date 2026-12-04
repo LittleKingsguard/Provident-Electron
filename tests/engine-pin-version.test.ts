@@ -215,6 +215,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       // in the SAME COMMIT as the census move, so the SET EQUALITY is satisfied by the name. (No apostrophes in this comment:
       // the array is read by a string scanner, and a comment token between two members must not look like one.)
       'provident.focus_node',
+      'provident.window',
       // The sixth group's five names (`docs/L1/central-data-census-exception.md` §4: the
       // `ALL_TOOLS` census `22 → 27`, moved by `central-data`'s own E-1 row in the SAME COMMIT).
       'provident.data.read',
@@ -226,7 +227,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     ]
     // S1 — SET equality against the named list (the load-bearing half, AF-9).
     expect([...ProvidentMcpServer.ALL_TOOLS].sort()).toEqual([...PINNED_TOOL_SET].sort())
-    expect(new Set(PINNED_TOOL_SET).size, 'the pinned list itself must not carry a duplicate').toBe(30)
+    expect(new Set(PINNED_TOOL_SET).size, 'the pinned list itself must not carry a duplicate').toBe(31)
     // S2 — no duplicate tool name in the live set.
     expect(new Set(ProvidentMcpServer.ALL_TOOLS).size, 'no duplicate tool name').toBe(ProvidentMcpServer.ALL_TOOLS.length)
 
@@ -266,6 +267,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'provident.focus': 'dispatch',
       // **`D-417`'s DOM-FOCUS ACT** (C-24): the same group as the tab act, so the default grant reaches it.
       'provident.focus_node': 'dispatch',
+      'provident.window': 'dispatch',
       // The sixth group's own five rows (`docs/L1/central-data-census-exception.md` §2 E-1):
       // each `provident.data.*` name is an EXACT row of the group table, not a prefix rule.
       'provident.data.read': 'data',
@@ -323,8 +325,10 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'data.rollback': true,
     // **`D-417`'s DOM-FOCUS ACT**: a method, and the map is total over `RpcMethod`.
     focusNode: true,
+    // **`D-431`'s WINDOW ACTS**: a main-side method, answered by the menus switch through the tool's own arm.
+    window: true,
     }
-    expect(Object.keys(RPC_METHOD_CENSUS).length).toBe(29)
+    expect(Object.keys(RPC_METHOD_CENSUS).length).toBe(30)
     expect(Object.keys(RPC_METHOD_CENSUS)).toContain('module.install')
   })
 

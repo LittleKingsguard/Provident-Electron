@@ -56,6 +56,7 @@ const DEFAULT_EIGHT = [
   'provident.get_node_state',
   'provident.get_rendered_html',
   'provident.list_targets',
+  'provident.window',
 ].sort()
 
 let profileDir: string
@@ -87,7 +88,7 @@ interface Live {
  *  declared `dataSurface` option (§5, ASM-L2-4). */
 async function live(groups: ToolGroup[], dataSurface?: DataSurface): Promise<Live> {
   const gate = new SecurityGate({ token: null, enabled: groups })
-  const server = new ProvidentMcpServer({ backend, gate, transport: 'stdio', dataSurface })
+  const server = new ProvidentMcpServer({ backend, gate, transport: 'stdio', dataSurface, windowAct: () => ({ status: 'admitted', role: 'resetzoom' }) })
   const mcp = server.ensureServerRegistered()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   await mcp.connect(serverTransport)
@@ -114,7 +115,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     try {
       const names = await listed(client)
       expect(names).toEqual(DEFAULT_EIGHT)
-      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 30 but the default gate still lists nine').toBe(9)
+      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 31 but the default gate still lists ten').toBe(10)
       for (const name of DATA_TOOL_NAMES) {
         expect(names.includes(name), `a disabled group's tools are ABSENT from tools/list, never present-and-refusing: ${name}`).toBe(false)
       }
@@ -128,7 +129,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     const { client, close } = await live(['read', 'dispatch', 'data'], dataSurface)
     try {
       const names = await listed(client)
-      expect(names.length, 'interface §4 — with `data` enabled the listed set is fifteen').toBe(15)
+      expect(names.length, 'interface §4 — with `data` enabled the listed set is sixteen').toBe(16)
       expect(names).toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       // interface §4 — the group is TOOLS ONLY: `ALL_RESOURCES` stays at its three (two fixed
       // URIs + one template), with no `mcp://provident/data/…` mirror, so the resource seam is

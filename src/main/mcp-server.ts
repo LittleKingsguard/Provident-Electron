@@ -758,6 +758,10 @@ export interface McpServerOptions {
   /** **THE BROKER'S JOURNAL, AS THE AGENT READS IT** (Stage 5, `D-374`): the one record shape's read, injected from the
    *  composition that holds the channel. Absent leaves the tool unregistered. */
   brokerJournal?: (query: JournalQuery) => JournalPage
+  /** **THE AGENT'S WINDOW ACTS** (`D-431`): the four non-destructive view roles, performed on the app's one window by the
+   *  SAME handler the menus route uses. Absent leaves the tool unregistered (a node fixture has no window). **NO KEY AND NO
+   *  GRAPH NODE CROSSES**: the agent names the act and the host performs it. */
+  windowAct?: (action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown
 }
 
 export interface SecuritySnapshot { token: string | null; enabled: ToolGroup[] }
@@ -780,6 +784,7 @@ export class ProvidentMcpServer {
   private readonly versionReader: () => string
   private readonly dataSurface: DataAnswerSource | null
   private readonly brokerJournal: ((query: JournalQuery) => JournalPage) | null
+  private readonly windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
   private _gate: SecurityGate
@@ -825,6 +830,7 @@ export class ProvidentMcpServer {
     this.versionReader = opts.appVersion ?? appVersion
     this.dataSurface = opts.dataSurface ?? null
     this.brokerJournal = opts.brokerJournal ?? null
+    this.windowAct = opts.windowAct ?? null
     // `§2.2` item 3 — THE ACCEPTOR'S EPOCH SOURCE IS BOUND TO THE **LIVE** GATE HERE (`PAR-5`
     // forbids any caller-supplied epoch; the stamp therefore comes from the gate this server
     // holds, read through `this`, never from an argument). The backend holds the READER, not a
@@ -966,6 +972,7 @@ export class ProvidentMcpServer {
     'provident.dispatch',
     'provident.focus',
     'provident.focus_node',
+    'provident.window',
     'provident.get_rendered_html',
     'provident.get_markdown',
     'provident.list_targets',
@@ -1065,7 +1072,7 @@ export class ProvidentMcpServer {
       const liveGate = (): SecurityGate => this._gate
       const rePublish = (): void => { this.syncPublishedTools() }
       const liveDoor = (): ModulePort | null => this._modulePort
-      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, liveGate, rePublish, liveDoor)
+      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor)
     }
     const added = [...this.registered.keys()].filter((name) => !before.has(name))
     return {added, withdrawn}
@@ -1280,7 +1287,7 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, liveGate, rePublish, liveDoor)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     const allowedResources = ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
@@ -1296,6 +1303,7 @@ export class ProvidentMcpServer {
     moduleStore: ModuleStore | null,
     dataSurface: DataAnswerSource | null,
     brokerJournal: ((query: JournalQuery) => JournalPage) | null,
+    windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null,
     liveGate: () => SecurityGate,
     /** **THE INSTALL/UPDATE ARM'S RE-REGISTRATION CALL** (`docs/L3/mcp-surface/design.md` §5's first caller):
      *  the callback the delivery arm makes in the SAME act as the activation, so the live server's tool set
@@ -1589,6 +1597,28 @@ export class ProvidentMcpServer {
           }).passthrough(),
         ),
       }, guarded(async (args: unknown) => focusHandler(args, backend) as never)))
+    }
+
+    // **THE WINDOW ACTS, WITH THE MENUS ROUTE'S ONE SWITCH BENEATH THEM** (`D-431`): the four non-destructive view roles the
+    // operator has, performed by the agent's act. **NO KEY, NO SYNTHETIC EVENT AND NO GRAPH NODE**: the tool names the act,
+    // the injected `windowAct` is the menus handler's own, and a bad action is a REFUSAL VALUE, never an SDK error.
+    if (allowed.includes('provident.window') && windowAct !== null) {
+      const act = windowAct
+      registered.set('provident.window', server.registerTool('provident.window', {
+        title: 'Perform one non-destructive window act',
+        description:
+          'Perform one of the four non-destructive view acts the operator has — resetzoom (Actual Size), zoomin, zoomout, togglefullscreen — on the app\'s window. This is the agent\'s parity route for those menu roles; it is not a key press, it adds no graph node and it emits no resource push. A missing or unknown action is answered as a refusal VALUE naming it.',
+        inputSchema: z.preprocess(
+          (carried) => (carried ?? {}),
+          z.object({ action: z.unknown().describe("One of 'resetzoom', 'zoomin', 'zoomout', 'togglefullscreen'") }).passthrough(),
+        ),
+      }, guarded(async (args: unknown) => {
+        const action = (args as { readonly action?: unknown } | null)?.action
+        if (action !== 'resetzoom' && action !== 'zoomin' && action !== 'zoomout' && action !== 'togglefullscreen') {
+          return text({ status: 'refused', reason: 'window-action-unknown', action: action ?? null, message: "the declared actions are 'resetzoom', 'zoomin', 'zoomout' and 'togglefullscreen'" })
+        }
+        return text(act(action))
+      })))
     }
 
     // central-data (`docs/L1/central-data-census-exception.md` §2 E-1; `docs/L2/central-data/

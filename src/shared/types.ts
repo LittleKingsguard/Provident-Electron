@@ -574,6 +574,7 @@ export type RpcMethod =
   | 'module.list'
   | 'focus'
   | 'focusNode'
+  | 'window'
   | 'data.read'
   | 'data.write'
   | 'data.delete'

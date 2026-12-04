@@ -384,6 +384,8 @@ interface LiveOptions {
   readonly moduleStore?: ModuleStore
   /** **the row's PORT, and the dynamic half's only source** — never defaulted to a real executor (`ASM-1`). */
   readonly modulePort?: ModulePort
+  /** **THE WINDOW ACT'S RECORDER** (`D-431`): the parity row passes one; every other row takes the admitted stub. */
+  readonly windowAct?: (action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown
 }
 /** One live server and one connected client over the SDK's in-memory linked pair: no socket, no boot, no Electron leg,
  *  **and NO profile of its own** — a server here reads no path on disk, so `live` opens none. A row that needs a census
@@ -396,6 +398,7 @@ async function live(groups: ToolGroup[], options: LiveOptions = {}): Promise<Liv
     moduleStore: options.moduleStore,
     modulePort: options.modulePort,
     dataSurface: cannedDataSurface,
+    windowAct: options.windowAct ?? (() => ({ status: 'admitted', role: 'resetzoom' })),
     // **THE BROKER JOURNAL IS REGISTERED FROM THE CHANNEL** (`D-374`): the composition injects the read, so this
     // surface's tool set carries it exactly as `main.ts` does. An empty page is the honest stub.
     brokerJournal: () => ({ records: [], cursor: 0 }),
@@ -986,4 +989,28 @@ describe('mcp-surface — the set the transport publishes is the registry\'s com
       await portless.close()
     }
   })
+  it('I-7 — THE AGENT\'S WINDOW ACTS ARE PARITY WITHOUT A KEY (`D-431`): the four reach the one act, the shell/destructive roles are refused as values, and no key route exists', async () => {
+    const seen: string[] = []
+    const { client, close } = await live(['dispatch'], {
+      windowAct: (action) => { seen.push(action); return { status: 'admitted', role: action } },
+    })
+    try {
+      for (const action of ['resetzoom', 'zoomin', 'zoomout', 'togglefullscreen'] as const) {
+        const answer = await call(client, 'provident.window', { action })
+        expect(answer.ok && answer.value, `${action} reaches the window act`).toMatchObject({ status: 'admitted', role: action })
+      }
+      expect(seen, 'the four acts, in the order the agent named them').toEqual(['resetzoom', 'zoomin', 'zoomout', 'togglefullscreen'])
+      // **THE PARITY ROUTE IS NOT A WIDENING**: the shell/destructive roles the menus route REFUSES are refused here too,
+      // as values (never an SDK error), and none of them reaches the window.
+      for (const action of ['quit', 'close', 'reload', 'forcereload', 'toggledevtools', 'minimize', 'zoom', 'nope']) {
+        const answer = await call(client, 'provident.window', { action })
+        expect(answer.ok && answer.value, `the route refuses '${action}' by name`).toMatchObject({ status: 'refused', reason: 'window-action-unknown' })
+      }
+      expect(seen, 'and no refused action reached the window').toHaveLength(4)
+      expect(ProvidentMcpServer.ALL_TOOLS.some((name) => /key/i.test(name)), 'NO KEY ROUTE: the agent names the act and never a keystroke').toBe(false)
+    } finally {
+      await close()
+    }
+  })
+
 })

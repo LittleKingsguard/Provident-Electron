@@ -314,7 +314,7 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
     const block = /export type RpcMethod =([\s\S]*?)\n\n/.exec(types)
     expect(block, 'ISO-3: src/shared/types.ts declares the union').not.toBeNull()
     const members = [...(block?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1])
-    expect(members.length, 'ISO-3: the union stands at its filed 29').toBe(29)
+    expect(members.length, 'ISO-3: the union stands at its filed 30').toBe(30)
     for (const forbidden of ['settings.get', 'operator.write', 'security.get', 'security.set', 'appState.read', 'appState.write']) {
       expect(members.includes(forbidden), `ISO-3: no member names a security write: ${forbidden}`).toBe(false)
     }

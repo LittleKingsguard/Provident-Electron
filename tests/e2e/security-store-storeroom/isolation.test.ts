@@ -46,7 +46,7 @@ const RPC_METHODS = [
   'dispatch', 'renderedHtml', 'markdown', 'listTargets', 'nodeState', 'load', 'op', 'export',
   'validate', 'teardown', 'code.get', 'code.set', 'code.create', 'code.delete', 'code.validate',
   'code.load', 'code.loadBatch', 'journal', 'module.install', 'module.update', 'module.list',
-  'focus', 'focusNode', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal', 'data.rollback',
+  'focus', 'focusNode', 'window', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal', 'data.rollback',
 ] as const
 
 /** The nine top-level `window.provident` members, in the SORTED order the row compares against — the set was read as
@@ -261,7 +261,7 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
     const block = /export type RpcMethod =([\s\S]*?)\n\n/.exec(types)
     expect(block, 'src/shared/types.ts declares the RpcMethod union').not.toBeNull()
     const members = [...(block?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1])
-    expect(members, 'the union is the filed 29, so a member naming a security write is a finding here').toEqual([...RPC_METHODS])
+    expect(members, 'the union is the filed 30, so a member naming a security write is a finding here').toEqual([...RPC_METHODS])
 
     const toolNames = ProvidentMcpServer.ALL_TOOLS.map((name) => name.replace(/^provident\./, ''))
     const renderer = sourceOf('src/renderer/renderer.ts')

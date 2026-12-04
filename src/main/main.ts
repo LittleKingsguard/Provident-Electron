@@ -874,6 +874,10 @@ async function main(): Promise<void> {
     backend, transport, port, gate, moduleStore: moduleSurface, modulePort, dataSurface,
     // **THE AGENT'S READ OF THE BROKER** (`D-374`): the channel's one journal, read at the request's turn.
     brokerJournal: (query) => moduleChannel.journal(query),
+    // **THE AGENT'S WINDOW ACTS** (`D-431`): the menus route's ONE switch, with the action named by the tool. `trusted: true`
+    // is the MCP arm's own admission — the tool's schema has already narrowed the name to the four non-destructive acts, and
+    // `menuRoleAnswer` performs the same operations a person's click does. No key, no synthetic event, no graph node.
+    windowAct: (action) => menuRoleAnswer(action, true),
   })
   // THE SINK'S OTHER HALF (`D-330`): the ONE re-registration act, named at the site that owns the server.
   publishDynamic = () => {

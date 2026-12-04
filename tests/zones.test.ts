@@ -2139,8 +2139,8 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
     const siblingPinned = readArrayLiteral('tests/engine-pin-version.test.ts', /const\s+PINNED_TOOL_SET\s*=\s*\[/)
     expect(
       siblingPinned.length,
-      'R-6/§4.4 S-8 — the sibling name-complete row (`tests/engine-pin-version.test.ts` R-15) pins the 30 tool NAMES (`N-17`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
-    ).toBe(30)
+      'R-6/§4.4 S-8 — the sibling name-complete row (`tests/engine-pin-version.test.ts` R-15) pins the 31 tool NAMES (`N-17`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
+    ).toBe(31)
     expect(
       toolsLive.sort(),
       `R-6/§2.2 P-5 — the LIVE \`ALL_TOOLS\` set equals the pinned 29-NAME set (a tool ADDED or REMOVED fails by name, not by count): ${JSON.stringify(
@@ -2160,12 +2160,12 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
     const rpcLive = readUnionMembers('src/shared/types.ts', /export\s+type\s+RpcMethod\s*=/)
     expect(
       rpcLive.length,
-      'R-6/§2.2 P-5 / `N-17` — the LIVE `RpcMethod` union is name-complete in this census (27 members, `focus` included in the SAME COMMIT and the five `data.*` routes under the declared census exception)',
-    ).toBe(29)
+      'R-6/§2.2 P-5 / `N-17` — the LIVE `RpcMethod` union is name-complete in this census (30 members, `focus` included in the SAME COMMIT and the five `data.*` routes under the declared census exception)',
+    ).toBe(30)
     expect(
       new Set(rpcLive).size,
       'R-6 / `N-17` — the RpcMethod census is a SET (distinct members), so the count above is not a bag',
-    ).toBe(29)
+    ).toBe(30)
   })
 
   it('R-7 §3.4 — THE GEOMETRY ROW: no geometry-observation call and no geometry-shaped claim, in the module or in this file', () => {

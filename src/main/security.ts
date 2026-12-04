@@ -24,6 +24,9 @@ const TOOL_GROUPS: Record<string, ToolGroup> = {
   // **`D-417`'s FOCUS ROUTE** (`C-24`): the same group as `dispatch` and the tab act — a synthetic-event-shaped act whose
   // target is a node, so the default grant reaches it and no seventh group is minted.
   'provident.focus_node': 'dispatch',
+  // **THE AGENT'S WINDOW ACTS** (`D-431`): the four non-destructive view roles, in the `dispatch` group — the app-act group
+  // that already carries the focus route. They move no graph node and add no resource push.
+  'provident.window': 'dispatch',
   'provident.load': 'graph',
   'provident.op': 'graph',
   'provident.export': 'graph',

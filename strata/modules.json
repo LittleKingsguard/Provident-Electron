@@ -31,7 +31,7 @@
         "tests/focus-tool.test.ts",
         "tests/focus-tool-register.ts"
       ],
-      "endpoints": 30
+      "endpoints": 32
     },
     {
       "name": "app-shell",

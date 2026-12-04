@@ -75,7 +75,7 @@ const bytesOf = (name: string): Buffer => readFileSync(at(name))
 
 /** The default grant's eight names — `defaultSecurityConfig()`'s `['read','dispatch']` subset, the
  *  figure L1 §3 records as unmoved by the sixth group (`interface.md` §4). */
-const DEFAULT_EIGHT = ['provident.code.get', 'provident.code.validate', 'provident.dispatch', 'provident.focus',
+const DEFAULT_EIGHT = ['provident.code.get', 'provident.code.validate', 'provident.dispatch', 'provident.focus', 'provident.window',
   'provident.focus_node', 'provident.get_markdown', 'provident.get_node_state', 'provident.get_rendered_html', 'provident.list_targets'].sort()
 
 /** One declared call per tool, so `tools/list` membership is never confused with answerability. */
@@ -139,7 +139,7 @@ interface Live { server: ProvidentMcpServer; client: Client; close(): Promise<vo
  *  declared `dataSurface` option (`interface.md` §5). */
 async function live(groups: ToolGroup[], dataSurface: DataSurface, used: McpBackend = backend): Promise<Live> {
   const gate = new SecurityGate({ token: null, enabled: groups })
-  const server = new ProvidentMcpServer({ backend: used, gate, transport: 'stdio', dataSurface })
+  const server = new ProvidentMcpServer({ backend: used, gate, transport: 'stdio', dataSurface, windowAct: () => ({ status: 'admitted', role: 'resetzoom' }) })
   const mcp = server.ensureServerRegistered()
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
   await mcp.connect(serverTransport)
@@ -199,7 +199,7 @@ describe('central-data-management · the twelve L1 scenarios through their decla
 
     const { client, close } = await live(['read', 'dispatch'], surface)
     try {
-      expect(await listed(client), 'interface.md §4 — the default grant still lists exactly nine names').toEqual(DEFAULT_EIGHT)
+      expect(await listed(client), 'interface.md §4 — the default grant still lists exactly ten names').toEqual(DEFAULT_EIGHT)
       for (const name of DATA_TOOL_NAMES) expect((await listed(client)).includes(name), `an unregistered data tool cannot answer anything: ${name}`).toBe(false)
     } finally { await close() }
 
@@ -207,12 +207,12 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     // both kinds over the same gate and surface; a real socket hop and a real stdio child are
     // app-green and are NOT exercised here (`brief.md` §6).
     for (const transport of ['stdio', 'http'] as McpTransportKind[]) {
-      const server = new ProvidentMcpServer({ backend, gate: new SecurityGate({ token: null, enabled: ['read', 'dispatch'] }), transport, dataSurface: surface })
-      expect([...server.allowedToolNames()].sort(), `${transport}: the same nine names and no data tool`).toEqual(DEFAULT_EIGHT)
+      const server = new ProvidentMcpServer({ backend, gate: new SecurityGate({ token: null, enabled: ['read', 'dispatch'] }), transport, dataSurface: surface, windowAct: () => ({ status: 'admitted', role: 'resetzoom' }) })
+      expect([...server.allowedToolNames()].sort(), `${transport}: the same ten names and no data tool`).toEqual(DEFAULT_EIGHT)
     }
   })
 
-  it('S-2 · the group is a decision, not a default: off the five are absent rather than present-and-refusing; with data, fifteen names and all six answer', async () => {
+  it('S-2 · the group is a decision, not a default: off the five are absent rather than present-and-refusing; with data, sixteen names and all six answer', async () => {
     const off = await live(['read', 'dispatch'], surfaceAt())
     try {
       const attempt = await call(off.client, 'provident.data.list', {})
@@ -224,8 +224,8 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     const on = await live(['read', 'dispatch', 'data'], surfaceAt())
     try {
       const names = await listed(on.client)
-      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is fifteen').toBe(15)
-      expect(names, 'the eight default names plus the five data tools, and nothing else').toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
+      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is sixteen').toBe(16)
+      expect(names, 'the ten default names plus the six data tools, and nothing else').toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       for (const name of DATA_TOOL_NAMES.filter((entry) => entry !== 'provident.data.rollback')) {
         const answered = await call(on.client, name, DECLARED_CALL[name])
         expect(answered.isError, `${name} answers on its own channel`).toBe(false)
