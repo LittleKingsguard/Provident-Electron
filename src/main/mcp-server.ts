@@ -1014,15 +1014,20 @@ export class ProvidentMcpServer {
   private regateLiveServer(opts: { toggleHandles: boolean } = { toggleHandles: true }): void {
     if (opts.toggleHandles) {
       for (const [name, tool] of this.registered) {
+        // **AN ALIAS IS RE-GATED BY ITS INTERNAL TOOL** (`D-447`, the residual closed at `D-450`): the public name is
+        // not in the group rule at all, so asking `toolAllowed(alias)` would disable it on every patch while the
+        // module tool it spells stayed allowed. `publicAliases` is the current map (the withdrawal pass rebuilds it
+        // after this loop), and the internal name is the one the group and `code` axes judge.
+        const gated = this.publicAliases.get(name) ?? name
         // U3/F1 (adversarial) — module.install/update + dynamic module:<name>.<tool> tools are
         // trusted-equivalent to `code`: the live re-gate must use the TWO-GATE (module AND code),
         // not the module-only `toolAllowed`. Otherwise disabling `code` would leave them callable by
         // a module-only agent. Both the static `module.` (dot) and dynamic `module:` (colon) prefixes
         // catch.
-        const isModuleTool = name.startsWith('module.') || name.startsWith('module:')
+        const isModuleTool = gated.startsWith('module.') || gated.startsWith('module:')
         const allowed = isModuleTool
-          ? (this._gate.toolAllowed(name) && this._gate.enabled.has('code'))
-          : this._gate.toolAllowed(name)
+          ? (this._gate.toolAllowed(gated) && this._gate.enabled.has('code'))
+          : this._gate.toolAllowed(gated)
         tool.update({ enabled: allowed })
       }
       // R2 — re-gate the captured resource handles the same way.
@@ -1162,7 +1167,12 @@ export class ProvidentMcpServer {
     const withdrawn: string[] = []
     for (const name of [...this.registered.keys()]) {
       const moduleGone = name.startsWith(MODULE_NAMESPACE) && !held.has(name)
-      const aliasGone = previousAliases.has(name) && !aliases.has(name)
+      // **A REPOINTED ALIAS IS WITHDRAWN AND RE-REGISTERED** (`D-450`'s residual): the alias handler closes over its
+      // internal name, so an update that keeps the public name but moves its target would otherwise keep the old
+      // callable. A target change is the same removal as a vanished mapping, and the widen arm below registers the new
+      // one from `allowedToolNames`.
+      const previousTarget = previousAliases.get(name)
+      const aliasGone = previousTarget !== undefined && (!aliases.has(name) || aliases.get(name) !== previousTarget)
       if (!moduleGone && !aliasGone) continue
       this.registered.get(name)?.remove()
       this.registered.delete(name)

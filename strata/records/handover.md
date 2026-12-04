@@ -1,4 +1,4 @@
-# handover — 2026-12-04 (rev 153): under its 60-line ceiling; **the residual review (`D-450`) closes the alias-withdrawal, descriptor-file-path and async-menu-rejection gaps, and the guides' stale 27/16 counts are corrected to 31 tools and 17 capabilities**
+# handover — 2026-12-04 (rev 154): under its 60-line ceiling; **the residual review (`D-450`/`D-451`) closes the alias-withdrawal, re-gate, repoint, descriptor-file-path and async-menu-rejection gaps, and the guides' stale 27/16 counts are corrected to 31 tools and 17 capabilities**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
@@ -6,11 +6,11 @@ Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 
 ## The readings (clean tree, at the commit that writes this page)
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,380 passed / 2 skipped of 3,382 over 221 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, and `AN-4`/`AC-2b`.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,382 passed / 2 skipped of 3,384 over 221 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, and `AN-4`..`AN-6`/`AC-2b`.
 
 ## What has landed
-- **THE RESIDUAL REVIEW** (`D-450`): the public alias map is seeded at construction so a deactivation withdraws it (`AN-4`); a `modulesDir` that is a file is `app-modules-path-refused` (`AC-2b`); an async menu tool's rejection is contained; `README` reads **31 tools / 10 default**, and the guides read **17** `capabilities` members with the namespace and menus rules.
+- **THE RESIDUAL REVIEW** (`D-450`/`D-451`): the alias map is seeded so a deactivation withdraws it (`AN-4`), a re-gate judges it by its internal tool (`AN-5`), and a repointed alias is re-registered (`AN-6`); a `modulesDir` that is a file is `app-modules-path-refused` (`AC-2b`); an async menu tool's rejection is contained. `README` reads **31 tools / 10 default**, and the guides read **17** `capabilities` members with the namespace and menus rules.
 - **THE MENUS-PANE INJECTION** (`D-449`, `UR-04` replacement): the four slot ids, the `menus` dependency gate, the module's own declared tool in `props.role`, and the trusted click's `module`+`code` route through the executor. `MI-1`..`MI-5`.
 - **THE APP CENSUS DESCRIPTOR** (`D-448`, `UR-06`): `app.modules.json` at the app root; `appCensusFrom` resolves the directory and names a malformed/outside-root descriptor; `seedModuleCensus` disables shipped rows on a fresh profile only and re-seeds on `on-change` by version/source. `AC-1`..`AC-5`.
 - **THE APP PUBLIC NAMESPACE** (`D-447`, `UR-03a`/`UR-03c`): boot-owned `--app-namespace`/`PROVIDENT_APP_NAMESPACE`, `capabilities.publicTools[]`, one owner, `provident.*` refused, and a live HTTP alias row. The internal colon stays.
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-450","why":"rev 153: the residual review and the guide corrections"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-451","why":"rev 154: the alias re-gate and repoint gaps"}]}
 ```

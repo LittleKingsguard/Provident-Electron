@@ -54,6 +54,61 @@ describe('mcp-surface · the app public namespace (`UR-03a`)', () => {
     expect(claim.claim(null), 'and the first namespace still stands').toEqual({ ok: true, namespace: 'rag' })
   })
 
+  it('AN-6 · A REPOINTED ALIAS IS RE-REGISTERED AGAINST ITS NEW INTERNAL TOOL', () => {
+    let target = 'module:probe.echo'
+    const calls: string[] = []
+    const port = {
+      activations: () => [{
+        name: 'probe',
+        version: '1.0.0',
+        tools: ['module:probe.echo', 'module:probe.other'],
+        listeners: [],
+        publicTools: [{ tool: target, name: 'rag.query' }],
+      }],
+      invoke: (name: string) => { calls.push(name); return {} },
+    }
+    const server = new ProvidentMcpServer({
+      backend: { invoke: async () => ({}) } as never,
+      transport: 'stdio',
+      gate: gateWith(['module', 'code']),
+      modulePort: port as never,
+    })
+    server.ensureServerRegistered()
+    server.invokeTool('rag.query', {})
+    target = 'module:probe.other'
+    const answer = server.syncPublishedTools()
+    expect(answer.withdrawn, 'the old alias handle is withdrawn by name').toContain('rag.query')
+    server.invokeTool('rag.query', {})
+    expect(calls, 'and the same public name now reaches the new internal tool').toEqual(['module:probe.echo', 'module:probe.other'])
+  })
+
+  it('AN-5 · A RE-GATE JUDGES THE ALIAS BY ITS INTERNAL TOOL, NOT BY A GROUP THE ALIAS DOES NOT HAVE', () => {
+    const port = {
+      activations: () => [{
+        name: 'probe',
+        version: '1.0.0',
+        tools: ['module:probe.echo'],
+        listeners: [],
+        publicTools: [{ tool: 'module:probe.echo', name: 'rag.query' }],
+      }],
+      invoke: () => ({}),
+    }
+    const server = new ProvidentMcpServer({
+      backend: { invoke: async () => ({}) } as never,
+      transport: 'stdio',
+      gate: gateWith(['module', 'code']),
+      modulePort: port as never,
+    })
+    server.ensureServerRegistered()
+    expect(server.registeredEnabled('rag.query'), 'the alias starts enabled with its internal tool').toBe(true)
+    server.applyGatePatch({ disable: ['read'] })
+    expect(server.registeredEnabled('module:probe.echo'), 'an unrelated group stays off and the internal tool stays on').toBe(true)
+    expect(server.registeredEnabled('rag.query'), 'so the alias stays enabled with it').toBe(true)
+    server.applyGatePatch({ disable: ['code'] })
+    expect(server.registeredEnabled('module:probe.echo'), 'the code axis closes the internal tool').toBe(false)
+    expect(server.registeredEnabled('rag.query'), 'and the alias closes with it').toBe(false)
+  })
+
   it('AN-4 · A WITHDRAWN ACTIVATION ALSO WITHDRAWS ITS PUBLIC ALIAS FROM THE LIVE CAPTURE MAP', () => {
     let active = true
     const port = {

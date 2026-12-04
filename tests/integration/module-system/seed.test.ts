@@ -137,6 +137,9 @@ describe('module-system · the census seed (`S-26` shape (a), `D-326`)', () => {
 
   it('M-26-SEED(iv) · THE ARTIFACT READER — a missing directory is lawful and empty; a present one reads `*.json` in order', () => {
     expect(readModuleArtifacts(join(scratch(), 'no-such-dir')), 'a tree built before any module exists seeds nothing').toEqual([])
+    const notADir = join(scratch(), 'not-a-directory')
+    writeFileSync(notADir, 'x')
+    expect(readModuleArtifacts(notADir), 'a path that is a file is the same empty set, never a `readdirSync` throw').toEqual([])
     const dir = scratch()
     writeFileSync(join(dir, 'b.json'), artifact('b').source)
     writeFileSync(join(dir, 'a.json'), artifact('a').source)

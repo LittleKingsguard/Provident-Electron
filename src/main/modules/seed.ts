@@ -208,8 +208,21 @@ export function seedModuleCensus(store: SeedStore, artifacts: readonly ModuleArt
  *  tree built before any module exists is lawful. */
 export function readModuleArtifacts(dir: string): ModuleArtifact[] {
   if (!existsSync(dir)) return []
+  // **A PATH THAT IS NOT A DIRECTORY IS THE SAME EMPTY SET AS AN ABSENT ONE** (`D-451`): the descriptor's path guard names
+  // the refusal before this reader sees it, but a default `dist/modules` that is a file must not take `readdirSync` down.
+  try {
+    if (!statSync(dir).isDirectory()) return []
+  } catch {
+    return []
+  }
+  let files: string[]
+  try {
+    files = readdirSync(dir).sort()
+  } catch {
+    return []
+  }
   const out: ModuleArtifact[] = []
-  for (const file of readdirSync(dir).sort()) {
+  for (const file of files) {
     if (!file.endsWith('.json')) continue
     const path = join(dir, file)
     // **A DIRECTORY NAMED `*.json` IS NOT AN ARTIFACT** (measured: a bare read threw `EISDIR` on the boot's seed): only a
