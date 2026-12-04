@@ -3,7 +3,7 @@
 - **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **`C-22` LANDS** (`D-409`): the downstream's `D-6` last half (*"`ctx.tabs` does not exist"*) answered as a door with a stated policy
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
-- **Status:** LANDED — the member, the policy, the realm's record behind it and the battery are on the tree; **reorder and close-foreign are REFUSED by ruling, and activation is the focus act's** (`D-430`).
+- **Status:** LANDED — the member, the policy, the realm's record behind it and the battery are on the tree; **reorder and close-foreign are REFUSED by ruling; `focus(key)` ACTIVATES the module's own tab** (`UR-02`/`D-441`), `open` stays the background act.
 
 ## 1. The intent, and the one rule it fixes
 
@@ -11,7 +11,7 @@
 
 - **The door is the realm's own record**, not a copy: the client half runs in the renderer, the tab record lives there, and `ctx.tabs` calls its three verbs.
 - **The policy is the door's and never the caller's**: a module reads the whole record, but composes only what it declared — **open** a tab for a template under its own key, **close** a tab whose key it declared. A foreign key is `tabs-foreign`; a key no loaded module declares is `tabs-unknown`; a realm with no record is `tabs-unavailable`.
-- **No reorder member, and no activation**: `order` is the record's owner's (`ASM-TT-1`), and an opened tab is a **background** tab — showing it is the tab act's (`provident.focus`), never this door's.
+- **No reorder member, and `open` is the background act**: `order` is the record's owner's (`ASM-TT-1`); **`focus(key)` is the door's own activation** (`D-441`), find-or-open and `active: true`, with the record's `exactly-one-active` repair doing the deactivation.
 
 ## 2. The surface — `ctx.tabs`
 
@@ -27,7 +27,7 @@
 
 ## 3. What this does not buy, said plainly
 
-- **No reorder, no close of a foreign tab, no `show` member** (`D-430`): the record's `order` is the operator's (`ASM-TT-1`), ownership is the door's policy, and activation is the existing `provident.focus` if it can address the row — not a fourth member here.
+- **No reorder, no close of a foreign tab** (`D-430`), and **one activation member** (`D-441`): the record's `order` is the operator's, ownership is the door's policy, and `focus(key)` activates the caller's own tab; there is no `show`/`active` pair.
 - **No wire route.** The client half and the record are in the same realm, so the door is an in-process call — the bridge's `tabs` routes stay the app's (`D-361`), not a module's.
 - **No module-declared tab row.** The row's `label` and `target` are the module's own template declaration; a module cannot open a tab for content it did not declare.
 
@@ -43,8 +43,8 @@
 
 - **`ASM-MS-T1` — the door reads and composes the realm's record directly.** Rejected: a wire route through the bridge, which would make the app's own tab routes a module surface.
 - **`ASM-MS-T2` — open/close are the module's own keys only; the order is the record's.** Rejected: a `reorder` member, which would put a module on the record's sequence seat (`ASM-TT-1`).
-- **`ASM-MS-T3` — an opened tab is not activated.** Rejected: open-and-focus in one act, which would compose the tab act's policy into this door.
+- **`ASM-MS-T3` — `open` is not activated, and `focus` is the one activation act.** Rejected: open-and-focus in one act, which would compose the tab act's policy into `open`; the separate `focus` names the act it is.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/tabs-door.md","d":"D-430","why":"reorder and close-foreign refused; activation is the focus act"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/tabs-door.md","d":"D-441","why":"rev 2: focus activates the own tab; open stays background"}]}
 ```

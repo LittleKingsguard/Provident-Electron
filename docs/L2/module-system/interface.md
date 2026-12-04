@@ -52,7 +52,7 @@
 | `log` | `(line: string, detail?: unknown) => void` | the same contained evidence, realm-side (L1 §4 `C-6`, `D-124`) |
 | `call` | `(tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>` | **`D-371`'s call form**: the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign` |
 | `events` | `ModuleEvents` | **`D-375`'s bus**: `emit` broadcasts a module-namespaced event and `on` hears any module's, on both halves |
-| `tabs` | `TabsDoor` | **`C-22`'s tab door** (`D-409`): the realm's tab record — `list` reads it, `open`/`close` compose only the caller's own declared templates; a foreign key is `tabs-foreign`, and no reorder member exists |
+| `tabs` | `TabsDoor` | **`C-22`'s tab door** (`D-409`, `D-441`): the realm's tab record — `list` reads it, `open` is the background act, `focus` find-or-opens and activates the caller's own tab, `close` removes one; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage` | `(name: string) => StorageHandle` | **`C-18`'s storage door on the client half** (`D-426`): the four verbs are `provident.storage` requests the main side executes against the module's OWN live table, so the host keeps the jail, the bounds and the grant |
 
 - **`store` is the ONE member both halves carry and the ONE whose behaviour differs by half**; `declare`/`tool` are main's alone because a tool is invoked in main, and `onDelivery`/`action`/`graph` are the client's alone because each is an act on the realm (§10, L1 §4 `C-10`).
@@ -132,5 +132,5 @@
 | `ASM-MS-4` | the invocation route is a FIFTH member of the executor's own surface, `invoke(toolName, args)`, answering the activated handler's own value or a `Refusal` by name — so the transport reaches a handler through ONE act that re-reads the standing records at the turn, and the handler runs with the state its activation's run created (§11, `D-105`, `D-307`) | (i) a handler TABLE carried on `activations()`'s answer, which hands every LISTING consumer a callable that outlives the activation — a name `deactivate` has deleted would still run, with a listener pair `withdraw` has already removed (§11); and (ii) a FIFTH `ModuleHost` member, which moves the interface the L3 seat is bound by and makes the HOST — the embedding — answer for the executor's own state, where `invoke` is what the executor ANSWERS and the host is only what it is given (`D-1` §8) |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-436","why":"the capabilities set gains keys"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-441","why":"the tabs row carries focus"}]}
 ```

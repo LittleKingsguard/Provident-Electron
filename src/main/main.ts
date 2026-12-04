@@ -28,6 +28,7 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 // transport's dynamic half is the executor's PORT (`modulePort`). Nothing in this composition holds, constructs or
 // re-syncs a router: no import of `src/renderer/**` stands in this file at all (D-3, D-5; L1 §3 `S-5`).
 import {foundationRoleFor, normalizeChord} from '../shared/key-door.js'
+import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
@@ -211,6 +212,21 @@ function createPendingChange(send: () => void): PendingChange {
       if (pending) send()
       pending = false
     },
+  }
+}
+
+/** **THE WHOLE FRAME THE ACTIVATION SENT, REBUILT FROM THE INSTALLED ROW'S OWN SOURCE** (`UR-01`, `D-440`): the `IPC_READY`
+ *  re-send used to hand the realm `{module, client}` and the realm's replace wiped `requests`/`policies`/`constraints`, so a
+ *  `ctx.call` from an action answered `call-undeclared`. This reads the row's manifest text and composes the SAME frame
+ *  `registrationFrame` composes at activation; a source that is not a manifest, or a manifest with no client, answers `null`
+ *  and the caller falls back to the marked partial frame. */
+function fullFrameOf(source: string): ReturnType<typeof registrationFrame> {
+  const text = source.trim()
+  if (!text.startsWith('{')) return null
+  try {
+    return registrationFrame(JSON.parse(text) as Parameters<typeof registrationFrame>[0])
+  } catch {
+    return null
   }
 }
 
@@ -1356,7 +1372,11 @@ async function main(): Promise<void> {
     for (const activation of modulePort.activations()) {
       const record = moduleSurface.get(activation.name)
       const client = record === undefined ? '' : clientSourceOf(record.source)
-      if (client !== '') moduleChannel.pushRegistration({ module: activation.name, client })
+      if (client === '') continue
+      // **THE FULL FRAME WINS** (`UR-01`): the activation's `requests`/`policies`/`constraints` are re-sent whole. The marked
+      // partial frame is the fallback for a source that no longer parses, and the realm MERGES it into the standing row.
+      const full = record === undefined ? null : fullFrameOf(record.source)
+      moduleChannel.pushRegistration(full ?? { module: activation.name, client, partial: true })
     }
     console.error('[provident-main] renderer ready — MCP backend armed')
   })

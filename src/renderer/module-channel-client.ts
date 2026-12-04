@@ -549,12 +549,26 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       const offRegistration = router.subscribe(BROKER_EVENTS.registration, (event) => {
         const frame = event.data as RegistrationFrame | undefined
         if (frame === undefined || typeof frame?.module !== 'string' || frame.module === '') return
-        if (declarations.has(frame.module)) bump(frame.module)
-        declarations.set(frame.module, frame)
-        constraints.set(frame.module, frame.constraints ?? [])
-        for (const entry of frame.policies ?? []) policies.set(entry.handle, entry.policy)
-        if (typeof frame.client === 'string' && frame.client !== '') {
-          options.evaluate({ module: frame.module, client: frame.client })
+        const standing = declarations.get(frame.module)
+        // **THE HANDSHAKE'S PARTIAL FRAME IS MERGED, NEVER REPLACED** (`UR-01`, `D-440`): the ready re-send's fallback carries
+        // `{module, client}` and would otherwise wipe the activation's `requests`/`policies`/`constraints`. A FULL frame (no
+        // `partial`) REPLACES, so an update that REMOVES a request leaves nothing behind. Absent members on a partial frame
+        // keep the standing ones; `bump` clears the module's old policies/constraints before the merged set is re-seated.
+        const merged: RegistrationFrame = standing !== undefined && frame.partial === true
+          ? {
+            ...standing,
+            ...frame,
+            ...(frame.policies === undefined ? { policies: standing.policies } : {}),
+            ...(frame.constraints === undefined ? { constraints: standing.constraints } : {}),
+            ...(frame.requests === undefined ? { requests: standing.requests } : {}),
+          }
+          : frame
+        if (standing !== undefined) bump(frame.module)
+        declarations.set(frame.module, merged)
+        constraints.set(frame.module, merged.constraints ?? [])
+        for (const entry of merged.policies ?? []) policies.set(entry.handle, entry.policy)
+        if (typeof merged.client === 'string' && merged.client !== '') {
+          options.evaluate({ module: merged.module, client: merged.client })
         }
       }, 'registration')
       const offTurn = router.subscribe(BROKER_EVENTS.turn, (event) => {

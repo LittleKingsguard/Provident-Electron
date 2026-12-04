@@ -122,5 +122,5 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-426","why":"BROKER_EVENTS carries storage"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-440","why":"RegistrationFrame partial"}]}
 ```

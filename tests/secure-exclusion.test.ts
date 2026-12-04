@@ -978,11 +978,11 @@ async function loadSecurityExports(): Promise<Record<string, unknown>> {
  *      IPC_SECURITY_GET   terminator at +1176  (whole body 1176 chars)
  *      IPC_SECURITY_SET   terminator at +1114  (whole body 1114 chars)
  *
- *  All three terminators fire strictly inside the 1800-char window, so each
+ *  All three terminators fire strictly inside the 6000-char window, so each
  *  returned body is that handler's WHOLE body.  A body that outgrew the window
  *  would NOT be silently truncated at 1800: the controls' handler-signature
  *  pin fails first. */
-const HANDLER_BODY_WINDOW = 2600
+const HANDLER_BODY_WINDOW = 6000
 
 function handlerAnchorOf(src: string, channelConst: string): number {
   const handleAt = Math.max(
@@ -5375,7 +5375,7 @@ describe('S1 §4.1.3/§4.3 THE RED\'S FAILING CLASS (recorded, not narrated)', (
     // region (the pre-repair failure mode) would give three bodies of the SAME
     // length spanning nearly the same characters.
     expect(new Set([ready.length, get.length, set.length]).size,
-      'CONTROL 2 — the three bodies have three different lengths (measured 126 / 1176 / 1114), so no one is another shifted by a constant. The pre-repair form returned three 1800-char bodies (identical lengths).')
+      'CONTROL 2 — the three bodies have three different lengths (measured 2809 / 1176 / 1114), so no one is another shifted by a constant. The pre-repair form returned three 1800-char bodies (identical lengths).')
       .toBe(3)
     // and the region test the old form cannot satisfy: a HANDLER BODY contains
     // a registration call; an import-prologue slice contains none.

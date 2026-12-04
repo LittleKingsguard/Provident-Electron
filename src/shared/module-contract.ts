@@ -245,7 +245,12 @@ export type TabsActAnswer =
  *  reordering is not a member. */
 export interface TabsDoor {
   list(): Promise<TabsListAnswer | Refusal>
+  /** Open the module's own template as a BACKGROUND row (the record's `order` seat, `active: false`). */
   open(key: string): Promise<TabsActAnswer>
+  /** **ACTIVATE THE MODULE'S OWN TAB** (`UR-02`, `D-441`): find the row or open the template, commit it `active: true` with
+   *  a fresh `lastActiveAt`, and let the record's `exactly-one-active` repair deactivate the standing row. A foreign key is
+   *  `tabs-foreign`; a key no loaded module declares is `tabs-unknown`. **NO REORDER**: the door names no position. */
+  focus(key: string): Promise<TabsActAnswer>
   close(key: string): Promise<TabsActAnswer>
 }
 
@@ -323,7 +328,8 @@ export interface ClientHalfCtx {
    *  any module's event, and the far side's listeners hear it too. */
   events: ModuleEvents
   /** **THE TAB DOOR** (`C-22`, `D-409`): the realm's tab record, read by a module and composed only through the module's OWN
-   *  declared templates — a foreign key is `tabs-foreign`, and no reorder position exists. */
+   *  declared templates — a foreign key is `tabs-foreign`, and no reorder position exists. **`focus(key)` ACTIVATES the
+   *  module's own tab** (find-or-open, the record's `exactly-one-active` repair); `open` stays the background act. */
   tabs: TabsDoor
   /** **THE STORAGE DOOR, ON THIS HALF** (`C-18`, `D-426`): `storage(name)` answers a handle for a DECLARED root, and a name
    *  the manifest did not declare answers `storage-unknown` AT THE CALL. **THE VERBS ARE REQUESTS**: each rides
@@ -374,6 +380,11 @@ export interface RegistrationFrame {
   readonly policies?: readonly PolicyBinding[]
   readonly constraints?: readonly ConstraintDeclaration[]
   readonly requests?: readonly RequestDeclaration[]
+  /** **A REDUCED RE-SEND, NOT THE WHOLE FRAME** (`UR-01`, `D-440`): `true` on the `IPC_READY` handshake's fallback frame, whose
+   *  only members are `{module, client}`. The realm MERGES a partial frame into the standing declaration, so the activation's
+   *  `requests`/`policies`/`constraints` survive the handshake; a FULL frame (no `partial`) REPLACES, so a removed request
+   *  never lingers. Absent on every frame `registrationFrame` composes. */
+  readonly partial?: boolean
 }
 
 export interface ListenerBinding {

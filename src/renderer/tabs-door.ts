@@ -58,6 +58,20 @@ export function createTabsDoor(module: string, record: TabsDoorRecord, ownerOf: 
       if (held.owner !== module) return refusal('tabs-foreign', key, `the template '${key}' is ${held.owner}'s, not this module's`)
       return act(record.commit({ id: held.template.key, target: held.template.target, active: false, label: held.template.label }), key)
     },
+    focus: async (key: string): Promise<TabsActAnswer> => {
+      const held = ownerOf(key)
+      if (held === null) return refusal('tabs-unknown', key, 'no loaded module declares a template under that key')
+      if (held.owner !== module) return refusal('tabs-foreign', key, `the template '${key}' is ${held.owner}'s, not this module's`)
+      const reading = record.read()
+      const standing = (reading.rows ?? []).find((row) => row.id === held.template.key)
+      // **THE ROW IS THE READING'S WHEN IT STANDS, THE TEMPLATE'S WHEN IT DOES NOT**: one commit either way, `active: true` and a
+      // fresh `lastActiveAt`; the record's `exactly-one-active` repair deactivates the previous row inside the caller's own
+      // commit (the `provident.focus` act's rule, one door over). **NO OTHER ROW IS NAMED.**
+      const row = standing === undefined
+        ? { id: held.template.key, target: held.template.target, active: true, label: held.template.label, lastActiveAt: new Date().toISOString() }
+        : { ...standing, active: true, lastActiveAt: new Date().toISOString() }
+      return act(record.commit(row), key)
+    },
     close: async (key: string): Promise<TabsActAnswer> => {
       const held = ownerOf(key)
       if (held === null) return refusal('tabs-unknown', key, 'no loaded module declares a template under that key')

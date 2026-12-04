@@ -107,4 +107,30 @@ describe('module-system · the client tab door (`C-22`, `D-409`)', () => {
     const answer = await door!.list()
     expect(reasonOf(answer), 'and a realm with no record refuses every verb by name').toBe('refused:tabs-unavailable:list')
   })
+  it('TB-6 · `focus` ACTIVATES THE MODULE\'S OWN TAB — find-or-open, the record\'s exactly-one-active repair, and the two refusals (`UR-02`)', async () => {
+    const record = recordOf()
+    const door = createTabsDoor('my-module', record, ownerOf)
+    await door.open('mine')
+    const before = record.read()
+    const previousLanding = 'landing' in before ? before.landing : ''
+    const focused = await door.focus('mine')
+    expect(reasonOf(focused), 'the module activates the tab its own template declares').toBe('committed:undefined:undefined')
+    const answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    expect(answer.landing, 'the record\'s landing is the focused key').toBe('mine')
+    expect(answer.rows.find((row) => row.id === 'mine')?.active, 'and the row reads active').toBe(true)
+    if (previousLanding !== 'mine') {
+      expect(answer.rows.find((row) => row.id === previousLanding)?.active, 'the standing row was deactivated by the record\'s repair').toBe(false)
+    }
+    // **FIND-OR-OPEN**: a template that was never opened is opened and activated in one act.
+    const second = recordOf()
+    const secondDoor = createTabsDoor('my-module', second, ownerOf)
+    expect(reasonOf(await secondDoor.focus('mine')), 'focus on an unopened template opens it').toBe('committed:undefined:undefined')
+    const secondReading = second.read()
+    expect('landing' in secondReading ? secondReading.landing : '', 'and activates it').toBe('mine')
+    // **THE POLICY IS THE OPEN ACT'S**: foreign and unknown keys are refused by name, and no row is touched.
+    expect(reasonOf(await secondDoor.focus('theirs'))).toBe('refused:tabs-foreign:theirs')
+    expect(reasonOf(await secondDoor.focus('nobody'))).toBe('refused:tabs-unknown:nobody')
+  })
+
 })

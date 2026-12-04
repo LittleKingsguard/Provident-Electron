@@ -71,7 +71,7 @@ live beside the operator's `menus` module.
 | `log(line, detail?)` | the module's own evidence |
 | `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared` |
 | `events` | `emit` / `on`, the same bus, on this half |
-| `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates, `close(key)` for one it opened; a foreign key is `tabs-foreign`, no reorder and no activation member exists |
+| `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 
 ## 3. The declaration set

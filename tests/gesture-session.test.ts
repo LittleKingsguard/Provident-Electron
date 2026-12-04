@@ -1577,6 +1577,12 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/shared/title-bar.ts', // `D-359` — the native title bar's shared pair (the renderer's theme push)
   'src/shared/data-channels.ts', // `D-355`/`D-359` — the realm pair and the view pair's names
   'src/renderer/realm-tabs.ts', // `D-361` — the realm tab record
+  // **ADDED 2026-12-04 (`UR-01`/`UR-02`, `D-440`/`D-441`)**: the unblock pair's renderer half — the per-module
+  // channel client (the partial-frame merge), the tab door (`focus`) and the absent-door half. Sibling artifacts, excluded
+  // BY NAME; the `src/renderer/**` positive control is untouched.
+  'src/renderer/module-channel-client.ts',
+  'src/renderer/tabs-door.ts',
+  'src/renderer/extensions.ts',
   'src/main/tabs-record/carrier.ts', // `D-361` — the strict carrier test, main-only
   'src/shared/commit-carrier.ts', // `D-361` — the browser-safe carrier projection
   'src/main/view-record/index.ts', // `strata/decisions.md` D-87/D-89 — the crossing's two declarations, the same sibling's
