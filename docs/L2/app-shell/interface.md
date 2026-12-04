@@ -44,7 +44,7 @@
 - **RE-BOUND BY THIS UNIT: *none*.** **GONE, and not re-bound**: `Ctrl+Q` (quit) · `Ctrl+W` (close) · `Ctrl+R` (reload) · `Shift+Ctrl+R` (force reload) · `Ctrl+Shift+I` (devtools) · `Ctrl+M` (minimize) — every accelerator that was a menu binding — **and `Ctrl+0`, `Ctrl+=`, `Ctrl+−` and `F11` too**, because zoom and fullscreen are MENU roles and not Chromium content behaviour. **Until a keyboard surface exists, `Ctrl+Q` does nothing** (`D-181`, `C-6`).
 - **SURVIVING, because they were never the menu's**: `Ctrl+Z` · redo · `Ctrl+X` · `Ctrl+C` · `Ctrl+V` · `Ctrl+A` — the renderer handles them over a focused element, menu or no menu (`D-181`). **AND THE REDO KEY IS SPELLED TWO WAYS IN THE CORPUS, WHICH THIS PAGE RECORDS RATHER THAN PICKS**: `D-180`'s measured table gives `Shift+Ctrl+Z` and `D-181`'s prose gives `Ctrl+Y`; both rows agree the EDIT keys survive, which is the only claim this page makes.
 - **The consequence stated plainly rather than discovered later**: the app's own quit paths left are the platform's overlay close button (which is the WINDOW's, not authored), `win.on('closed')` and `window-all-closed`. **And this silence is UNMEASURABLE by the four legs** — no row reads `Menu.getApplicationMenu()` and no leg sends a keystroke — so it is a **recorded gap** beside the drag region and the internal scrolling, not an implied guarantee (`C-6`, L1 §6).
-- **A keyboard re-binding surface is a later unit's and NOT this one's** (`C-6`) — **and it is AUTHORIZED at `D-432`**: the four non-destructive view acts return, modules may declare keys that fire their own tools, and the agent gets the actions (`provident.window`, `module:<name>.<tool>`), never a key. The tree at this head still adds no accelerator, no global shortcut and no key listener; the `K-*` unit is pending.
+- **A keyboard re-binding surface is a later unit's and NOT this one's** (`C-6`) — **and it LANDED at `D-436`**: the four non-destructive view acts return (`Ctrl+0`, `Ctrl+=`, `Ctrl+-`, `F11`), modules may declare `capabilities.keys[]` that fire their own tools, and the agent gets the actions (`provident.window`, `module:<name>.<tool>`), never a key. The seven destructive/shell roles stay unbound; the listener is the renderer's and the `key` bridge member is the twelfth.
 
 ## 5. The role route — one channel, one member, one handler, eleven roles in and seven out
 
@@ -96,5 +96,5 @@
 | ASM-L2-9 | the role route is a **TENTH TOP-LEVEL bridge member**, and the three census rows move `9 → 10` in its edit (`OWED-3`) | folding it into an existing member (`security`'s or `data`'s), which would hang a window capability off a surface that owns another crossing — and a request route cannot ride `onRequest`, which is main→renderer (`D-112`, `S-10`) |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"app-shell","writes":[{"path":"docs/L2/app-shell/interface.md","d":"D-432","why":"the keyboard unit is authorized; the tree still binds none"}]}
+{"unit":"modularity","layer":"L2","module":"app-shell","writes":[{"path":"docs/L2/app-shell/interface.md","d":"D-436","why":"the keyboard landed; the listener and the key bridge member"}]}
 ```

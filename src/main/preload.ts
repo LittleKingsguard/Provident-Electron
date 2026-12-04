@@ -4,7 +4,7 @@
 // and replies flow renderer → main (send). Exposed as a minimal `provident`
 // surface (no Node objects leak into the page).
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry } from '../shared/types.js'
+import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry } from '../shared/types.js'
 // ⟶ **`STORE_FILE_GET` AND `STORE_FILE_PUT` LEAVE THIS IMPORT** (`D-93`): the `store` member they served is deleted with
 // the renderer's frozen graph store, so the preload reaches the channel file for the secure crossing's two channels and,
 // from `D-181`'s menus route, the role route's one beside them — THREE specifiers off a file that carries three
@@ -13,7 +13,7 @@ import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../mai
 import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import { observeJournal } from '../shared/journal-observer.js'
-import type { TabsRecordRow } from '../shared/types.js'
+import type { KeyActAnswer, TabsRecordRow } from '../shared/types.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
 import {IPC_VIEW_READ, IPC_VIEW_PANE_COMMIT, IPC_VIEW_ZONES_COMMIT, IPC_VIEW_THEME_COMMIT, IPC_VIEW_DRAG_COMMIT, IPC_VIEW_DRAG_CLEAR, IPC_VIEW_CHANGED} from '../shared/view-channels.js'
 import type { ViewPaneGeometry, ViewThemeRecord, ViewZone } from './view-record/index.js'
@@ -198,6 +198,11 @@ export interface ProvidentBridge {
    *  `src/renderer/secure-panels.ts`'s `declare global` half declares the same member in lockstep (the rule the `security`,
    *  `tabs`, `view` and `module` members already follow: a half-declaration FAILS). */
   menu(role: string): Promise<{ status: 'admitted'; role: string } | { status: 'refused'; role: string; reason: 'role-not-admitted' | 'role-unknown' | 'role-malformed'; message: string }>
+  /** **THE KEYBOARD'S ONE UI ROUTE** (`D-432`): the renderer's keydown listener sends the canonical chord; the main side
+   *  looks it up in the census's own declarations and the foundation table and performs the act. **THE AGENT HAS NO SUCH
+   *  MEMBER**: no MCP tool and no `RpcMethod` names a key, so a key press is the operator's act and the agent's parity is
+   *  the action (`module:<name>.<tool>` or `provident.window`). */
+  key(chord: string): Promise<KeyActAnswer>
   // ⟶ **THE `store` MEMBER IS DELETED** (`D-93`; `D-90`'s clause (3): "the two preload members"). It carried Y-1 the boot
   // hand-off, Y-2 the commit crossing and Y-3 the change-push registration, all three exclusively for the renderer's frozen
   // graph store — the file's own note above still describes that trio as it was filed, and this line is where it stopped
@@ -559,6 +564,12 @@ const bridge: ProvidentBridge = {
   // declaration moves with it.
   menu(role: string): Promise<{ status: 'admitted'; role: string } | { status: 'refused'; role: string; reason: 'role-not-admitted' | 'role-unknown' | 'role-malformed'; message: string }> {
     return ipcRenderer.invoke(IPC_MENU_ROLE, role, witnessedGestureFor(role))
+  },
+  // **THE KEYBOARD'S ROUTE** (`D-432`): one chord in, one act's answer out. No witness crosses: the renderer's listener
+  // has already refused a non-trusted event, and the acts a chord can reach are the four foundation roles and a module's
+  // own declared tools — never the seven destructive/shell roles.
+  key(chord: string): Promise<KeyActAnswer> {
+    return ipcRenderer.invoke(IPC_KEY_ACT, chord)
   },
   // **THE CHANNEL'S ONE MEMBER — `S-12`'s ELEVENTH** (`D-307`, `C-15`): two directions and no third. The message arrives
   // on ONE internal channel and the client act's request/answer on the other; neither is an `RpcMethod`.

@@ -6,7 +6,8 @@ import {app, BrowserWindow, dialog, ipcMain, Menu} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
-import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import type {KeyActAnswer} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
 import {createSettingsSurface} from './settings-surface/index.js'
@@ -26,6 +27,7 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 // file imported for it — the router and `syncModuleRouter` — retire together with their three uses below once the
 // transport's dynamic half is the executor's PORT (`modulePort`). Nothing in this composition holds, constructs or
 // re-syncs a router: no import of `src/renderer/**` stands in this file at all (D-3, D-5; L1 §3 `S-5`).
+import {foundationRoleFor, normalizeChord} from '../shared/key-door.js'
 import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
@@ -1252,6 +1254,36 @@ async function main(): Promise<void> {
   }
 
   ipcMain.handle(IPC_MENU_ROLE, (_event, role: unknown, trusted: unknown) => menuRoleAnswer(role, trusted === true))
+
+  /** **THE KEYBOARD'S ONE TABLE AND ITS TWO ARMS** (`D-432`): a canonical chord is looked up in the CENSUS's own
+   *  declarations and the foundation's four. The foundation arm is the menus switch (`menuRoleAnswer(role, true)`); a
+   *  module arm is the module's OWN published tool, invoked through the executor — the agent's `module:<name>.<tool>`.
+   *  **NO AGENT ROUTE REACHES THIS FUNCTION**: the only caller is the renderer's `key` preload member, and the listener
+   *  has already refused a non-trusted event. A chord nobody declared is `ignored`; a module no longer active is a
+   *  `key-inactive` refusal; a non-canonical chord is `key-malformed`. */
+  const keyAct = (chord: unknown): KeyActAnswer => {
+    const normalized = normalizeChord(chord)
+    if (normalized === null) {
+      return { status: 'refused', chord: typeof chord === 'string' ? chord : '', reason: 'key-malformed', message: 'a key act names a canonical chord' }
+    }
+    const role = foundationRoleFor(normalized)
+    if (role !== null) {
+      return { status: 'handled', chord: normalized, act: 'foundation', role, answer: menuRoleAnswer(role, true) }
+    }
+    const rows = moduleSurface.status().loaded
+      .map((name) => moduleSurface.get(name))
+      .filter((row): row is NonNullable<ReturnType<typeof moduleSurface.get>> => row !== undefined)
+    for (const row of rows) {
+      const binding = (row.capabilities?.keys ?? []).find((entry) => entry.key === normalized)
+      if (binding === undefined) continue
+      if (!modulePort.activations().some((activation) => activation.name === row.name)) {
+        return { status: 'refused', chord: normalized, reason: 'key-inactive', message: `the module '${row.name}' is not active, so its key is inert` }
+      }
+      return { status: 'handled', chord: normalized, act: 'module', module: row.name, tool: binding.tool, answer: modulePort.invoke(`module:${row.name}.${binding.tool}`, undefined) }
+    }
+    return { status: 'ignored', chord: normalized }
+  }
+  ipcMain.handle(IPC_KEY_ACT, (_event, chord: unknown) => keyAct(chord))
 
   // The MCP stdio transport is spawned by a client (the battery, a test, or an
   // agent). When that client disconnects, stdin closes. Exit so a test run does

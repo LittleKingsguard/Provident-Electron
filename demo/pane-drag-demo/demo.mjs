@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 96
-// @body-sha256 caf5ba7cbb8124c5a0e8b37d7eb4c1fdce25a1285b4321b121ea4d4fed96e2d8
+// @source-count 97
+// @body-sha256 ad99068be96fe6a6ca69358fe927ff9158eff1dd56333ca9a0b05903d0ecc6e1
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -73,9 +73,9 @@
 // @source 533aaedd758f6a9b9394d088f55bd51385bcfde7778d392b4af13db32868e97e src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source 1264fac22a243665ac4a538ca8f46981b701833b3f455394c6b841a71fa3b9b6 src/renderer/renderer.ts
+// @source cafc77a256a0a8e63e616405639d85905b1f59314b735b89be71595a4e6b6262 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source 7ac45d1d11f39b136e77e25223bd91817aeb5e0dd2871fa49bd228ead6c4184c src/renderer/secure-panels.ts
+// @source 634b7dd892e3bd5ac279690a9ace6fc2c0f0e14da869d6111b968db546c01229 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source 48f1102442e99bb449ed870c8c94361ce708a027e22cb961a15aa21ed34f3975 src/renderer/tabs-door.ts
@@ -89,6 +89,7 @@
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
+// @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
 // @source 7220fb8e623f34fd9fca25fb50c981c58bfe2150eeda29c0d2b408117ed7db2d src/shared/module-broker.ts
 // @source 513cf41fa735c0de96477c88b96bf05c024af0d4601d3a2a3d6921698adec2a0 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
@@ -102,7 +103,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source efe8cbf2d1b93f12d625bce24395f1870e2728081e430e1b392db44faec94ee7 src/shared/types.ts
+// @source d13c6421ea5318e035480e84ce4abf71d1ad4795bca977a1d0bd2c7b744e58d5 src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
@@ -1235,6 +1236,30 @@ function gutterSeamExample() {
   };
 }
 var TABS_ROW_HOOKS_KIND = { [TABS_ROWS_ID]: "placement" };
+
+// src/shared/key-door.ts
+var FOUNDATION_KEYS = [
+  { chord: "Ctrl+0", role: "resetzoom" },
+  { chord: "Ctrl+=", role: "zoomin" },
+  { chord: "Ctrl+-", role: "zoomout" },
+  { chord: "F11", role: "togglefullscreen" }
+];
+var RESERVED_CHORDS = /* @__PURE__ */ new Set([
+  ...FOUNDATION_KEYS.map((entry) => entry.chord),
+  "Ctrl+Q",
+  "Ctrl+W",
+  "Ctrl+R",
+  "Ctrl+Shift+R",
+  "Ctrl+Shift+I",
+  "Ctrl+M",
+  "Alt+F4",
+  "Ctrl+Z",
+  "Ctrl+Y",
+  "Ctrl+X",
+  "Ctrl+C",
+  "Ctrl+V",
+  "Ctrl+A"
+]);
 
 // node_modules/@auspicion/provident-storeroom-js-wasm/src/constraint-kernel.mjs
 var constraint_kernel_exports = {};

@@ -5,6 +5,7 @@ import { Runtime } from './runtime.js'
 import type { ContributionResult } from './runtime.js'
 import { CapabilityRouter } from './extensions.js'
 import { createModuleChannelClient } from './module-channel-client.js'
+import { liveChordsOf, normalizeChord } from '../shared/key-door.js'
 // **THE RENDERER'S SECOND STORE** (`D-343`, the user's ruling): the wasm arm's `initSync` is the package surface, and
 // `createRealmStore` is the seam. The `.wasm` is the host's data input; esbuild inlines it as base64 (`--loader:.wasm=base64`).
 import { initSync } from '@auspicion/provident-storeroom-js-wasm'
@@ -2850,6 +2851,32 @@ async function main(): Promise<void> {
       },
     })
     moduleChannel.start()
+    // **THE KEYBOARD'S HOST LISTENER** (`D-432`): the page's one keydown listener, and it is a RAW INPUT SOURCE — it reads
+    // the chord, asks the census's own set whether anyone declared it, prevents the browser's own action synchronously, and
+    // sends the chord to main, where the table and the act are. **NO ELEMENT IS AUTHORED** (a listener is not a node), **NO
+    // AGENT PATH REACHES IT** (the event must be trusted; `dispatchEvent` cannot set that), and a module key is inert while
+    // its module is not loaded. A chord nobody declared is neither prevented nor sent.
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && bridge?.key !== undefined) {
+      window.addEventListener('keydown', (event) => {
+        if (!event.isTrusted || event.defaultPrevented || event.repeat || event.isComposing) return
+        const target = event.target as { readonly tagName?: unknown; readonly isContentEditable?: unknown } | null
+        const tag = typeof target?.tagName === 'string' ? target.tagName.toLowerCase() : ''
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable === true) return
+        const parts: string[] = []
+        if (event.ctrlKey) parts.push('Ctrl')
+        if (event.altKey) parts.push('Alt')
+        if (event.shiftKey) parts.push('Shift')
+        if (event.metaKey) parts.push('Meta')
+        parts.push(event.key)
+        const chord = normalizeChord(parts.join('+'))
+        if (chord === null) return
+        const shape = getModuleClient().shape()
+        const chords = liveChordsOf(shape.modules ?? [])
+        if (!chords.has(chord)) return
+        event.preventDefault()
+        void bridge.key?.(chord)
+      })
+    }
     // **THE ROSTER'S INVERSE** (`AN-41`; `D-330`'s renderer half): a module the CENSUS stops loading — the operator's
     // `disabled` toggle, a quarantine — is WITHDRAWN here at the change's own instant: its client records leave the
     // router, its authored nodes leave the runtime, and its composed pane leaves the census. **NOTHING NEW IS PUBLISHED

@@ -13,7 +13,8 @@ import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/st
 import {z} from 'zod'
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
 import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
-import {SERVICE_METHODS} from '../shared/types.js'
+import {SERVICE_METHODS, type KeyDeclaration} from '../shared/types.js'
+import {isBarePrintable, normalizeChord, RESERVED_CHORDS} from '../shared/key-door.js'
 import {readConstraintDeclaration, readDeliveryPolicy, readRequestDeclaration} from '../shared/module-broker.js'
 import type {ConstraintDeclaration, DeliveryPolicy, RequestDeclaration} from '../shared/module-broker.js'
 import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed, type GroupRule } from './security.js'
@@ -377,7 +378,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; requests?: unknown }
+    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; keys?: unknown; requests?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -407,6 +408,34 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
         return out
       }
       const groups = groupsOf(c.groups)
+      /** **THE KEYBOARD'S MODULE HALF** (`D-432`): a chord is canonicalized, a reserved chord is dropped, the tool must be
+       *  one the SAME manifest declared, and a repeated chord is dropped. **A BAD KEY IS DROPPED AND NAMED, and the module
+       *  still installs** — the key list is an input list, not the module's identity. */
+      const keysOf = (v: unknown, tools: readonly string[]): { keys: KeyDeclaration[]; refused: { reason: 'key-malformed' | 'key-reserved' | 'key-tool-undeclared' | 'key-duplicate'; subject: string }[] } => {
+        const keys: KeyDeclaration[] = []
+        const refused: { reason: 'key-malformed' | 'key-reserved' | 'key-tool-undeclared' | 'key-duplicate'; subject: string }[] = []
+        if (!Array.isArray(v)) return { keys, refused }
+        for (const entry of v) {
+          if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+            refused.push({ reason: 'key-malformed', subject: '(non-object)' })
+            continue
+          }
+          const held = entry as { key?: unknown; tool?: unknown }
+          const key = normalizeChord(held.key)
+          if (key === null) { refused.push({ reason: 'key-malformed', subject: typeof held.key === 'string' ? held.key : '(no key)' }); continue }
+          if (isBarePrintable(key)) { refused.push({ reason: 'key-malformed', subject: key }); continue }
+          if (RESERVED_CHORDS.has(key)) { refused.push({ reason: 'key-reserved', subject: key }); continue }
+          const tool = typeof held.tool === 'string' ? held.tool : ''
+          if (tool === '' || !tools.includes(tool)) { refused.push({ reason: 'key-tool-undeclared', subject: `${key}:${tool}` }); continue }
+          if (keys.some((existing) => existing.key === key)) { refused.push({ reason: 'key-duplicate', subject: key }); continue }
+          keys.push({ key, tool })
+        }
+        return { keys, refused }
+      }
+      const heldKeys = keysOf(c.keys, strArr(c.tools) ?? [])
+      for (const refusal of heldKeys.refused) {
+        console.error(`[provident-mcp] key declaration '${refusal.subject}' refused — ${refusal.reason}`)
+      }
       // **THE PANE DOMAIN'S MODULE HALF** (`S-17`, `C-9`): the member this parser DROPPED until now, so a module's pane
       // declarations never reached the census and the pane domain was empty by construction on both realms. Each entry is
       // kept only where the three required members are non-empty strings, and **A MALFORMED ENTRY IS DROPPED AND NAMED,
@@ -551,6 +580,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
         ...(heldServices === undefined ? {} : { services: heldServices }),
         ...(heldPlaceholders === undefined ? {} : { placeholders: heldPlaceholders }),
         ...(heldPanes.panes.length > 0 ? { panes: heldPanes.panes } : {}),
+        ...(heldKeys.keys.length > 0 ? { keys: heldKeys.keys } : {}),
         ...(heldTemplates.templates.length > 0 ? { templates: heldTemplates.templates } : {}),
         ...(heldConstraints.rows.length > 0 ? { constraints: heldConstraints.rows } : {}),
         ...(heldRequests.rows.length > 0 ? { requests: heldRequests.rows } : {}),

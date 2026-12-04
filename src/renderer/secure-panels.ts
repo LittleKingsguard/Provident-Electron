@@ -58,6 +58,7 @@ import type { SecurityShape } from './security-client.js'
 // `D-112` answers five routes over the boot's one profile store and this half declares what they answer rather than a
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from '../main/data/index.js'
+import type { KeyActAnswer } from '../shared/types.js'
 import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmTabsReply, RealmTabsRequest, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
 
 declare global {
@@ -150,6 +151,9 @@ declare global {
       // exists, and a push here would be the first). This copy and `src/main/preload.ts`'s are the same text in both files —
       // the lockstep rule the `security`, `tabs`, `view` and `module` members already follow; the member is OPTIONAL here
       // and required there, which is that rule's own asymmetry and not a second declaration.
+      /** **THE KEYBOARD'S LOCKSTEP HALF** (`D-432`): the preload's `key` member, declared here in the same text it declares
+       *  `data` and `menu`. A half-declaration FAILS; the member is OPTIONAL here and required in `preload.ts`. */
+      key?(chord: string): Promise<KeyActAnswer>,
       data?: {
         read(args: unknown): Promise<DataReadAnswer>
         write(args: unknown): Promise<DataWriteAnswer>

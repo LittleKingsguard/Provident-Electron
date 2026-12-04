@@ -98,7 +98,7 @@ Every row is an **agent-or-drive exchange at a process boundary**: the bundle `n
 | `AS-1` | **the window's option SET** | one constructor site; depth-0 keys exactly `width`·`height`·`titleBarStyle`·`titleBarOverlay`·`webPreferences`; `webPreferences`' three keys; `titleBarOverlay` the bare `true`. **Red before** for the pair's absence; **red after** for a sixth option (`frame`, `show`, `transparent`), an overlay OBJECT (`ASM-L3-3`) or a second constructor |
 | `AS-2` | **the menu's removal, once, in place** | `Menu.setApplicationMenu(null)` exactly once, inside `main()`, **before** `new BrowserWindow(`; `Menu` bound from `'electron'`. **Red before** for its absence; **red after** for a template argument, a second call or a site after the window (`ASM-L3-5`) |
 | `AS-3` | **one spelling, two imports** | the literal `'provident:menu:role'` in **exactly one** `src/**` file — `store-channels.ts` — with both ends importing `IPC_MENU_ROLE` and `src/shared/types.ts` never spelling it. **Red before** (zero files spell it); **red after** for an inlined literal at either end |
-| `AS-4` | **no accelerator is re-bound** | a **GUARD that passes today** and says so: no `globalShortcut`, no `before-input-event`, no accelerator token, no `F11` in the three files — positively controlled so it can be shown to bite (`C-6`) |
+| `AS-4` | **the four view accelerators and the module keys ARE re-bound** (`D-436`): `Ctrl+0`/`Ctrl+=`/`Ctrl+-`/`F11` through the renderer's listener and the `key` bridge member, and a module's own `capabilities.keys[]` through the same route; the seven destructive/shell roles stay unbound and no `globalShortcut` stands | a **GUARD that moved with the unit** and says so: no `globalShortcut`, no `before-input-event`, and the `F11` binding is the listener's, not the shell's — positively controlled so it can be shown to bite (`C-6`) |
 
 ## 8. Guardrails L4 may not violate
 
@@ -149,5 +149,5 @@ npx vitest run tests/e2e/app-layout/            # the unit's own rows — L1 aut
 - **What green does not say**: a node green is envelope-green, never app-green and never rendered-surface green (`brief` §6, `D-27`); the live readings are `AL-7`/`AL-9`/`AL-11`'s and the `ui` Electron leg's, and this module does not run them here.
 
 ```boundary-declared
-{"unit": "modularity", "layer": "L3", "module": "app-shell", "writes": [{"path": "docs/L3/app-shell/design.md", "d": "D-307", "why": "this page, rev 6 — §5's census sentence names the ELEVENTH member (the modularity unit's `channel`, `S-12`), in place so the 149-line page does not grow"}]}
+{"unit":"modularity","layer":"L3","module":"app-shell","writes":[{"path":"docs/L3/app-shell/design.md","d":"D-436","why":"AS-4 moved: the four keys and module keys are bound, no globalShortcut"}]}
 ```

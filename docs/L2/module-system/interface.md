@@ -132,5 +132,5 @@
 | `ASM-MS-4` | the invocation route is a FIFTH member of the executor's own surface, `invoke(toolName, args)`, answering the activated handler's own value or a `Refusal` by name — so the transport reaches a handler through ONE act that re-reads the standing records at the turn, and the handler runs with the state its activation's run created (§11, `D-105`, `D-307`) | (i) a handler TABLE carried on `activations()`'s answer, which hands every LISTING consumer a callable that outlives the activation — a name `deactivate` has deleted would still run, with a listener pair `withdraw` has already removed (§11); and (ii) a FIFTH `ModuleHost` member, which moves the interface the L3 seat is bound by and makes the HOST — the embedding — answer for the executor's own state, where `invoke` is what the executor ANSWERS and the host is only what it is given (`D-1` §8) |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-426","why":"rev 15: the client ctx is nine and carries storage"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-436","why":"the capabilities set gains keys"}]}
 ```

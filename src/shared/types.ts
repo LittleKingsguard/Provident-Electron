@@ -363,6 +363,22 @@ export interface ModuleDialogueDeclaration {
   readonly kind: 'file' | 'save' | 'directory'
 }
 
+/** ONE KEY A MODULE CLAIMS (`D-432`): a canonical chord and one of its own declared tools. */
+export interface KeyDeclaration {
+  /** The canonical chord (`normalizeChord`'s spelling): modifiers in the fixed order plus a letter/digit/function/named key. */
+  readonly key: string
+  /** The module's OWN declared tool, fired with no arguments. An undeclared tool is dropped by name at the parse. */
+  readonly tool: string
+}
+
+/** **THE KEY ACT'S ANSWER** (`D-432`): the chord, the act's arm (foundation or a module's own tool), and the act's own
+ *  answer; `ignored` for a chord nobody declared; a refusal VALUE for a malformed or inactive chord. */
+export type KeyActAnswer =
+  | { readonly status: 'handled'; readonly chord: string; readonly act: 'foundation'; readonly role: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen'; readonly answer: unknown }
+  | { readonly status: 'handled'; readonly chord: string; readonly act: 'module'; readonly module: string; readonly tool: string; readonly answer: unknown }
+  | { readonly status: 'ignored'; readonly chord: string }
+  | { readonly status: 'refused'; readonly chord: string; readonly reason: 'key-malformed' | 'key-inactive'; readonly message: string }
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
@@ -373,6 +389,10 @@ export interface ModuleCapabilities {
    *  API owns plus the two arrays of `S-1` declarations PLACED on it. Before `S-17` this member was read structurally by
    *  `declarationsOf` and kept by no parser, so a module's pane declarations never reached the census at all. */
   panes?: readonly PaneDeclaration[]
+  /** **THE KEYBOARD'S MODULE HALF** (`D-432`): one `{key, tool}` per chord the module claims, where `tool` is one of
+   *  the module's OWN declared tools. The key fires that tool; the agent's equivalent is `module:<name>.<tool>`, so
+   *  parity is by construction and no key press is ever an agent act. */
+  keys?: readonly KeyDeclaration[]
   /** **The zone domain's module half** (`D-392`/`D-395`): one entry per zone the module declares — a position inside the
    *  stage, with the size its record mints with. **THE FOUNDATION'S FOUR STAY `DECLARED_ZONE_IDS`** and are not declared
    *  here; this member is the module's own. */
@@ -681,3 +701,7 @@ export const IPC_DATA_JOURNAL = 'provident:data:journal'
 /** **THE UNDO'S ROUTE** (`D-427`): the sixth `provident:data:*` channel — the operator's authored history view calls it,
  *  exactly as it calls the other five. It is an `RpcMethod` (`data.rollback`) and it returns the surface's answer. */
 export const IPC_DATA_ROLLBACK = 'provident:data:rollback'
+/** **THE KEYBOARD'S ONE UI ROUTE** (`D-432`): the renderer's keydown listener sends the canonical chord; the main side
+ *  looks it up in the census's own declarations and the foundation table and performs the act. **IT IS NOT AN MCP TOOL
+ *  AND NOT AN `RpcMethod`**: an agent has no key press, only the action. */
+export const IPC_KEY_ACT = 'provident:key'
