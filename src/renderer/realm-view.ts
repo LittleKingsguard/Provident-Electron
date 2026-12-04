@@ -75,15 +75,10 @@ export function createRealmViewPlan(options: RealmViewPlanOptions): RealmViewPla
     roots: viewRealmDeclaredRoots(),
     attach(store: StoreSurface): RealmView {
       holder.current = store
-      // **THE WASM ARM'S `cfg.listeners` DOES NOT FIRE FROM `D-359`'S MEASUREMENT** (`AN-52`, upstream-owned): the same
-      // entries the Node arm adopts at construction are inert on this arm, while the store's OWN `listen` + `register`
-      // pair fires. The host therefore registers the delivery's entries after construction — `listen` first, then
-      // `register` (the reverse order is refused: registration names a handle `listen` wrote). The creation repairs have
-      // already run, so the boot read after this returns covers the shape.
-      for (const entry of delivery.entries) {
-        store.listen(entry.handle, [entry.address])
-        store.register(entry.handle, entry.listener as never)
-      }
+      // **THE DELIVERY IS ADOPTED AT CONSTRUCTION** (`AN-52` answered at 2.2.1, `D-428`): `cfg.listeners` fires on the wasm arm
+      // exactly as on the Node arm's, so the renderer hands the entries to `createRealmStore` and this plan runs no store verb to
+      // arm them. The post-construction `listen` + `register` pair this block used to run is retired; re-arming here would
+      // register each handle twice and deliver every creation repair twice.
       const surface = createViewSurface({
         store: store as never,
         delivery,

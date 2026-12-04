@@ -159,7 +159,11 @@ describe('S-1 — the seam module is what the app imports', () => {
     // shapes the prose's own. **THE RUNTIME IS UNMOVED**: all eleven stay non-enumerable own accessors, so the member counts
     // above do not move and `S-1.1`/`S-1.2` read the same fifteen — that is the compliance this row checks, and the caret
     // move is a LITERAL one (a `^2.x.y` range already admitted the minor).
-    expect(pkg.dependencies['provident-storeroom']).toBe('^2.2.0')
+    // **AND THE PIN MOVED `^2.2.0` → `^2.2.1` FOR `AN-52`'S ANSWER** (`D-428`): the wasm arm's `cfg.listeners` now deliver at
+    // construction exactly as the Node arm's do, so the host adopts the realm deliveries in the store's configuration and the
+    // post-construction `listen`+`register` workaround retires. **NO MEMBER MOVES AND NO SHAPE MOVES**: a PATCH that arms the
+    // adoption; `S-1.1`/`S-1.2` read the same fifteen members.
+    expect(pkg.dependencies['provident-storeroom']).toBe('^2.2.1')
   })
 
   it('S-1.2 — the store `createProfileStore` returns IS a storeroom store, member for member', () => {

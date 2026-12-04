@@ -1,7 +1,7 @@
 # `AN-52` — the wasm arm's `cfg.listeners` are adopted but never fire: construction-time delivery on the browser arm
 
 - **To:** `@auspicion/provident-storeroom-js-wasm` (owner: the wasm arm) · **Version read:** 2.2.0 (lock 2.2.0)
-- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-12-03 · **Status:** **OPEN — upstream-owned** (recorded here as `AN-52` since 2026-12-01; this document is the handoff `OWED-7` asks for)
+- **From:** the `modularity` unit, `Provident-Electron` · **Filed:** 2026-12-03 · **Status:** **ANSWERED at `2.2.1`** (`D-428`; the owner took shape (a): construction adoption now delivers exactly as the Node arm's does). Measured on the real arm: a construction entry at `['zones']` answers `sunk [['zones']]`, where 2.2.0 answered nothing. **The host integrates it**: both pins move `^2.2.1`, the realm deliveries are adopted in `cfg.listeners`, and the post-construction `listen`+`register` workaround (the §7 paragraph below) RETIRES.
 - **Authority in this tree:** `AN-52` (`strata/records/modularity-cleanup.md` §3), `D-359` (the realm view record and its workaround), `D-342`/`FR-1` (the arm's bindings step), and `src/renderer/realm-view.ts` (the host's `listen` + `register` route)
 
 ## 1. The need, in one sentence

@@ -2597,6 +2597,10 @@ async function main(): Promise<void> {
       ...(typeof realmImage === 'string' && realmImage !== '' ? { initialImage: realmImage } : {}),
       ...(realmBridge === undefined ? {} : { saveCall: (image: string) => { queueImage(image); return { success: true, message: [] } } }),
       constraints: [...realmViewPlan.constraints, ...realmTabsPlan.constraints] as never,
+      // **THE DELIVERIES ARE ADOPTED AT CONSTRUCTION** (`AN-52` answered at 2.2.1, `D-428`): the wasm arm's `cfg.listeners` fire
+      // exactly as the Node arm's do, so the realm view and tab records hear their creation repairs from the instant the store
+      // stands — and the post-construction `listen` + `register` workaround retires with this line.
+      listeners: [...realmViewPlan.delivery.entries, ...realmTabsPlan.delivery.entries] as never,
     })
     // The record stands over the store and the delivery the store adopted; the composite takes its second subscription and
     // one stated boot read.

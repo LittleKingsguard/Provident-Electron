@@ -1,7 +1,7 @@
 // src/renderer/realm-tabs.ts — **THE REALM'S TAB RECORD** (`D-361`): the six declarations, the `order`/`landing` seats and
 // `standTabTemplates` over the renderer's store, constructed before that store because a store adopts its constraints at
 // construction. The record is the main module's, made browser-safe by the carrier injection; this file builds the delivery
-// and the declarations, registers them (the wasm arm's `cfg.listeners` are inert, `AN-52`), and attaches the record.
+// and the declarations, and attaches the record; the store adopts them at construction (`AN-52` answered at 2.2.1).
 
 import {
   createTabsDelivery,
@@ -42,12 +42,8 @@ export function createRealmTabsPlan(): RealmTabsPlan {
     roots: tabsDeclaredRoots(),
     attach(store: StoreSurface): RealmTabs {
       holder.current = store
-      // **`AN-52`** — the wasm arm's `cfg.listeners` are inert; the store's own `listen` + `register` pair fires. The
-      // creation repairs have already run; the boot read after this returns covers the landing/order shape.
-      for (const entry of delivery.entries) {
-        store.listen(entry.handle, [entry.address])
-        store.register(entry.handle, entry.listener as never)
-      }
+      // **THE DELIVERY IS ADOPTED AT CONSTRUCTION** (`AN-52` answered at 2.2.1, `D-428`): the same `cfg.listeners` route the view
+      // record uses, so the tab record hears its creation repairs from the store's first write and no second registration runs.
       const record = createTabsRecord({ store: store as never, delivery })
       return {
         record,
