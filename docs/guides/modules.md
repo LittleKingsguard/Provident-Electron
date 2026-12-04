@@ -78,7 +78,7 @@ live beside the operator's `menus` module.
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
-| `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation; **registration-time and currently cloned — see §3.1** |
+| `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation; **registration-time, container-copied with functions preserved — see §3.1** |
 | `log(line, detail?)` | the module's own evidence |
 | `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared`. **`ctx.call` NEVER LEAVES THE CALLER'S MODULE**: the event bus is the only inter-module channel (§3) |
 | `events` | `emit` / `on`, the same bus, on this half |
@@ -127,12 +127,12 @@ pane/template and a node that no longer stands answers `null`. The handle is the
 body holds, and it is **not** a clone. The renderer-side client half always has `ctx.node`; a main-side host with an SSR
 runtime supplies the same member through its host. **This app's main host now runs a lazy, root-only SSR runtime** (`D-454`), so a main-half module can resolve a node it placed there; a renderer pane/stage descriptor does not cross processes and answers `null`.
 
-**The older forest path is still under the clone defect** (`FR-14`, `D-452`): `ctx.graph` is registration-time authored
-provident VDOM, and `Runtime.composeContributions` currently `structuredClone`s the envelope and every contributed forest.
-A forest carrying a live function/closure is refused as uncloneable; a cloneable one is detached from the module's own
-state. That is still the wrong boundary — only the store/data crossings should clone. The event/handle path above avoids
-that path for live repaint; a full forest replacement remains the open `MR-1`/`MR-2` work in
-`strata/records/module-render-surface.md`.
+**The render-path `structuredClone` is gone** (`D-455`): `ctx.graph` is registration-time authored provident VDOM, and the
+runtime merges it through a **container copy that preserves every function/live value by reference** — no store clone, no
+uncloneable refusal. A contributed forest's closure survives. The runtime's node is a copy for document isolation, so when
+you need the live node use `ctx.node(descriptor)` above; object identity is not the runtime node. Only the store/data
+crossings clone. A full dynamic forest-replacement API is still not exposed; the event/handle path is the supported live
+repaint surface.
 
 
 ## 4. The declared capabilities, one paragraph each

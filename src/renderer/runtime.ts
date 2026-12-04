@@ -87,6 +87,26 @@ export interface ContributionResult {
   readonly changed: boolean
 }
 
+/** **A CONTAINER COPY, NOT A STORE CLONE** (`D-452`/`D-455`): the render path must not use `structuredClone` on a module's
+ *  authored forest. This copies object/array CONTAINERS while PRESERVING every leaf by reference — functions, live handles
+ *  and shared values included — so a contribution's closure is not severed. Only the store/data crossings clone. */
+function copyContainers<T>(value: T, seen: WeakMap<object, unknown> = new WeakMap()): T {
+  if (value === null || typeof value !== 'object') return value
+  if (value instanceof Date || value instanceof RegExp || value instanceof Map || value instanceof Set) return value
+  const held = seen.get(value as object)
+  if (held !== undefined) return held as T
+  if (Array.isArray(value)) {
+    const out: unknown[] = []
+    seen.set(value as object, out)
+    for (const entry of value) out.push(copyContainers(entry, seen))
+    return out as T
+  }
+  const out: Record<string, unknown> = {}
+  seen.set(value as object, out)
+  for (const key of Object.keys(value as Record<string, unknown>)) out[key] = copyContainers((value as Record<string, unknown>)[key], seen)
+  return out as T
+}
+
 export class Runtime {
   private supervisor: Supervisor
   private readonly adapter: DomAdapter
@@ -131,7 +151,7 @@ export class Runtime {
     // THE AUTHORED DOCUMENT (`D-317`, `ASM-PR-3`): the composed envelope the graph was derived from is also the
     // `code.*` CRUD's document from boot, and `contribute`'s merge base — one document, never two (`D-129`).
     try {
-      this.envelope = structuredClone(composed.envelope)
+      this.envelope = copyContainers(composed.envelope)
     } catch {
       this.envelope = null
     }
@@ -177,7 +197,7 @@ export class Runtime {
     if (base === null || ids.length === 0) return { removed: [], changed: false }
     let composed: LegacyInitialData
     try {
-      composed = structuredClone(base)
+      composed = copyContainers(base)
     } catch {
       this.warnings = [...this.warnings, { code: 'withdrawal-envelope-uncloneable', path: 'envelope' } as TranslatedWarning]
       return { removed: [], changed: false }
@@ -210,12 +230,10 @@ export class Runtime {
    *  envelope/node and a missing parent are NAMED in the warnings and skipped — never a throw and never a silent drop.
    *  PURE: it never mutates `envelope`, never loads, and answers whether anything was added.
    *
-   *  **THE `structuredClone` BELOW IS A RECORDED DEFECT, NOT THE CONTRACT** (`D-452`; the downstream's FR-14): the render
-   *  path is not a store crossing. A module's `ctx.graph` forest is authored provident VDOM that may carry live handles,
-   *  closures and the module's own state; cloning the envelope and the forest either refuses a function as uncloneable or
-   *  detaches the module from its own objects. The clone belongs at the store/data crossings. The fix is a reference merge
-   *  (or a clone whose live handles are returned) plus a live `tree`/`clientAPI` handle passed to the module's event and
-   *  delivery callbacks; it is a separate unit, recorded in `strata/records/module-render-surface.md`. */
+   *  **THE CONTAINER COPY REPLACES THE STORE CLONE** (`D-452`/`D-455`): the render path is not a store crossing. A module's
+   *  `ctx.graph` forest may carry live functions, handles and state; `copyContainers` preserves those leaves by reference
+   *  instead of refusing them as uncloneable or detaching their closures. The event path's `ctx.node` handle is the live
+   *  reference for a rendered pane/stage. Only the store/data crossings clone. */
   private composeContributions(
     envelope: LegacyInitialData,
     reader?: () => readonly GraphContribution[],
@@ -229,7 +247,7 @@ export class Runtime {
     }
     let composed: LegacyInitialData
     try {
-      composed = structuredClone(envelope)
+      composed = copyContainers(envelope)
     } catch {
       return { envelope, warnings: [{ code: 'contribution-envelope-uncloneable', path: 'envelope' }], added: [], skipped: contributions.map((entry) => entry.parent), changed: false }
     }
@@ -247,7 +265,7 @@ export class Runtime {
       }
       let nodes: LegacyNodeData[]
       try {
-        nodes = structuredClone(contribution.nodes) as unknown as LegacyNodeData[]
+        nodes = copyContainers(contribution.nodes) as unknown as LegacyNodeData[]
       } catch {
         warnings.push({ code: 'contribution-nodes-uncloneable', path: `contributions[${index}].nodes` })
         skipped.push(contribution.parent)
@@ -530,7 +548,7 @@ export class Runtime {
    *  envelope (the code-CRUD source of truth) + the translate warnings (R10). */
   loadEnvelope(envelope: LegacyInitialData, opts?: { userData?: unknown }): Census {
     this.tearDownGraph()
-    const env = structuredClone(envelope)
+    const env = copyContainers(envelope)
     if (opts?.userData !== undefined) {
       // R8 — inject the userData into the envelope's FIRST content payload so
       // translate captures it into the legacy bridge's supervisor.userData.

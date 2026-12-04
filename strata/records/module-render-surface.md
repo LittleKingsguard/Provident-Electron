@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** PARTIAL — the targeted render event and `ctx.node` landed at `D-453`; the render-path clone remains OPEN (`D-452`) · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** PARTIAL — the render-path clone is fixed (`D-455`), and the targeted render event plus `ctx.node` landed (`D-453`); the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -53,6 +53,18 @@ The user chose the **node descriptor plus a module-exposed live-handle resolver*
 
 **WHAT THIS DOES NOT FIX.** The render-path clone in `ctx.graph` (`MR-1`/`MR-2`) is still open. The event/handle path lets a module repaint through the live `clientAPI` without handing a closure-laden forest to the runtime; it does not make the forest path a reference merge. A full forest replacement through `ctx.graph` still waits on the `D-452` clone fix.
 
+## The clone fix — landed at `D-455`
+
+The render path no longer calls `structuredClone`. `Runtime` uses `copyContainers`, a container copy that preserves every
+leaf by reference — functions, live values and shared objects — at construction, `composeContributions`, `withdraw` and
+`loadEnvelope`. A contributed forest carrying a live function is composed instead of being skipped as uncloneable, and the
+module's authored object is not mutated by host chrome. **The store/data crossings remain the only `structuredClone`
+sites.** The runtime's node is a container copy for document isolation; the live node reference is `ctx.node(descriptor)`.
+
+**What this closes:** `MR-1` (a live function no longer refuses the contribution) and the `structuredClone` half of `MR-2`.
+**What remains:** a full dynamic forest-replacement API; `ctx.graph` is still registration-time, and the event/handle path
+is the supported live repaint surface. Object identity is not shared with the runtime node — use `ctx.node` for that.
+
 ## Acceptance rows
 
 The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows this record adds are the defect's own:
@@ -84,5 +96,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-454","why":"the main host is a lazy root-only SSR runtime"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-455","why":"the render-path clone is fixed; the forest surface remains"}]}
 ```

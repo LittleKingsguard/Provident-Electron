@@ -61,6 +61,19 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     expect(runtime.liveNodeHandle('no-such-node'), 'a node that does not stand answers null').toBe(null)
   })
 
+  it('RS-4 · THE RENDER PATH TAKES A CONTRIBUTED FOREST BY REFERENCE: a live function no longer makes the contribution uncloneable', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    const live = (): number => 7
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-live' }, live }] })
+    })
+    const install = startModuleShape(runtime, router)
+    expect(install.added, 'the forest with a live function is composed').toContain('alpha-live')
+    expect(install.skipped, 'and the old `contribution-nodes-uncloneable` skip does not stand').toEqual([])
+    expect(runtime.elementForNodeId('alpha-live'), 'the node is live in the graph').toBeTruthy()
+  })
+
   it('RS-3 · A COMPOSED PANE ANNOUNCES ITS BODY NODE BY DESCRIPTOR, AND THE SINK RECEIVES THE TARGETED ID', () => {
     const runtime = runtimeOf()
     const router = new CapabilityRouter()

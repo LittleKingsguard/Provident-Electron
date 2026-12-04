@@ -8388,6 +8388,18 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** source **100** (`src/main/ssr-host.ts` is the one new file); `npm test` **3,387 passed / 2 skipped of 3,389 over 223 files** (the two `SSR` rows and the file); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
 
+## D-455 — THE RENDER-PATH CLONE IS REPLACED BY A FUNCTION-PRESERVING CONTAINER COPY
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the continuation of `D-452`'s open clone-boundary work.
+
+**THE CHANGE.** `src/renderer/runtime.ts` no longer calls `structuredClone` on the render path. `copyContainers` copies object/array containers and preserves every leaf by reference — functions, live handles and shared values — and is used at construction, in `composeContributions`, in `withdraw`, and in `loadEnvelope`. **The store/data crossings remain the only `structuredClone` sites.** A contributed node carrying a live function is no longer refused `contribution-nodes-uncloneable`; the runtime's document is a private copy, so host chrome does not mutate the module's authored object.
+
+**THE HONEST BOUNDARY.** This is a function-preserving copy, not a full reference merge: the runtime node is a container copy for document isolation, and the live node reference is `ctx.node(descriptor)` (`D-453`). A module that needs the live `tree`/`clientAPI` uses that handle, not object identity with its authored forest. The full dynamic forest-replacement surface is still not exposed; `ctx.graph` stays registration-time.
+
+**THE ROWS.** `RS-4` contributes a node carrying a live function and asserts the forest composes with no `contribution-nodes-uncloneable` skip. **`MR-1` closes, and the `structuredClone` half of `MR-2` closes.** `MR-2`'s object-identity arm is served by `ctx.node(descriptor)`, not by sharing the authored object; `MR-3` (the store crossing still clones) stands.
+
+**THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,388 passed / 2 skipped of 3,390 over 223 files** (the one `RS-4` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-454","why":"D-454: the main node row and the root-only SSR explanation"},{"path":"src/main/main.ts","d":"D-454","why":"D-454: ModuleHost.nodeFor lazily creates the main SSR host"},{"path":"src/main/ssr-host.ts","d":"D-454","why":"D-454: NEW \u2014 createSsrHost, the lazy root-only runtime under the DOM shim"},{"path":"strata/brief.md","d":"D-454","why":"D-454: source 99 -> 100"},{"path":"strata/decisions.md","d":"D-454","why":"D-454 records the main-side SSR host"},{"path":"strata/modules.json","d":"D-454","why":"D-454: the module-system row claims the SSR host and its test"},{"path":"tests/gesture-session.test.ts","d":"D-454","why":"D-454: the sibling-artifact allow-list names src/main/ssr-host.ts"},{"path":"tests/integration/module-system/ssr-host.test.ts","d":"D-454","why":"D-454: NEW \u2014 SSR-1/SSR-2"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-455","why":"D-455: the render-path clone fix"},{"path":"docs/guides/forking.md","d":"D-455","why":"D-455: the clone is fixed; the forest surface remains"},{"path":"docs/guides/modules.md","d":"D-455","why":"D-455: the render-path container copy and live handle boundary"},{"path":"src/renderer/runtime.ts","d":"D-455","why":"D-455: copyContainers replaces structuredClone on the render path"},{"path":"strata/decisions.md","d":"D-455","why":"D-455 records the function-preserving render-path copy"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-455","why":"D-455: RS-4, the live-function forest"}]}
 ```
