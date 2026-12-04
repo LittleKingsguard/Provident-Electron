@@ -1094,7 +1094,7 @@ describe('§3.5 X-1/X-2/X-4/X-5 — existence rows and the red premise', () => {
     ).toEqual(
       // ⟶ EXTENDED 2026-11-03 (`D-94`): `crossings`, the crossings' live leg key — a `scripts` key set is
       // a loop INSTRUMENT, so this row is EXTENDED and stays gating rather than becoming a lower bound (D-38).
-      ['battery', 'build', 'build:watch', 'clean', 'crossings', 'divergence', 'mcp', 'panes', 'start', 'start:http', 'test', 'test:watch', 'typecheck', 'typecheck:tests', 'ui'].sort(),
+      ['battery', 'build', 'build:foundation', 'build:watch', 'clean', 'crossings', 'divergence', 'mcp', 'panes', 'start', 'start:foundation', 'start:http', 'test', 'test:watch', 'typecheck', 'typecheck:tests', 'ui'].sort(),
     )
     expect(Object.keys(pkg.devDependencies ?? {}).sort(), 'R-3 / AGENTS.md item 11(d) — the devDependencies key set is the FIVE landed keys: NO new dependency and no property runner').toEqual(
       ['@types/node', 'electron', 'esbuild', 'typescript', 'vitest'].sort(),

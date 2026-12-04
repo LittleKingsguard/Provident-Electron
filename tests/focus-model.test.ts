@@ -841,7 +841,7 @@ function importBreakOf(source: string, label: string): string | null {
 // ⟶ EXTENDED 2026-11-03 (`D-94`): `crossings` — the crossings' live leg key, the instrument that
 // closes `pending.md` row 5. A `scripts` key set is a loop INSTRUMENT, so `R-3`/`I-9`'s one list is
 // EXTENDED and stays gating (D-38); this unit adds no key and its DELTA claim is unchanged.
-const LANDED_SCRIPT_KEYS = ['clean', 'build', 'build:watch', 'start', 'start:http', 'typecheck', 'typecheck:tests', 'test', 'test:watch', 'battery', 'divergence', 'mcp', 'panes', 'crossings']
+const LANDED_SCRIPT_KEYS = ['clean', 'build', 'build:foundation', 'build:watch', 'start', 'start:foundation', 'start:http', 'typecheck', 'typecheck:tests', 'test', 'test:watch', 'battery', 'divergence', 'mcp', 'panes', 'crossings']
 const PINNED_DEV_DEPS = ['@types/node', 'electron', 'esbuild', 'typescript', 'vitest']
 // THE SET STAYS EXACT: 'provident-storeroom' is the member added by the 2026-10-29 import, and the WASM sibling is the
 // second package D-338 adopted for M-29.

@@ -171,8 +171,10 @@ describe('U-REALDOM-BOOT — the leg surface (§2, §3.0 R0–R4, §3.1–§3.6,
   const LANDED_SCRIPT_KEYS = [
     'clean',
     'build',
+    'build:foundation',
     'build:watch',
     'start',
+    'start:foundation',
     'start:http',
     'typecheck',
     'typecheck:tests', // ⟶ ADDED 2026-09-27: the additive test-layer leg (`AGENTS.md` item 4)

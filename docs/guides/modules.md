@@ -40,6 +40,11 @@ checked in BOTH directions at activation — a declared tool the entry did not r
 registration the manifest did not declare is `declaration-undeclared` — and nothing reaches the store before that
 comparison.
 
+**The sample module.** `src/modules/demo` is the reference module: the stage pages, the gutter card, `pane-a` and
+`pane-inspector`. The normal `npm run build` ships it; **`npm run build:foundation` excludes it from `dist/modules`** so a
+downstream profile has nothing to uninstall (`D-439`). The source stays authored and tested; a downstream's own modules
+live beside the operator's `menus` module.
+
 ## 2. The two ctxs — exact key sets
 
 **Main half** (`MainHalfCtx`, eight keys):

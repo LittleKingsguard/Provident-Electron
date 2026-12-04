@@ -1365,7 +1365,7 @@ describe('§3.5 X-1 / X-2 / X-3 / X-4 / X-5 / X-6 + §3.4 R-13 / R-3(config) / R
     // turned into a lower bound (D-38); the set stays EXACT, and no key this unit owns is added.
     // ⟶ EXTENDED 2026-11-03 (`D-94`): `crossings`, the crossings' live leg key (see the note above);
     // a `scripts` key set is a loop INSTRUMENT, so this row is EXTENDED and stays gating (D-38).
-    const LANDED_SCRIPT_KEYS = ['clean', 'build', 'build:watch', 'start', 'start:http', 'typecheck', 'typecheck:tests', 'test', 'test:watch', 'battery', 'divergence', 'ui', 'mcp', 'panes', 'crossings']
+    const LANDED_SCRIPT_KEYS = ['clean', 'build', 'build:foundation', 'build:watch', 'start', 'start:foundation', 'start:http', 'typecheck', 'typecheck:tests', 'test', 'test:watch', 'battery', 'divergence', 'ui', 'mcp', 'panes', 'crossings']
     const LANDED_DEV = ['@types/node', 'electron', 'esbuild', 'typescript', 'vitest']
     // THE SET STAYS EXACT: 'provident-storeroom' is the member added by the 2026-10-29 import, and the WASM sibling is
     // the second package D-338 adopted for M-29.

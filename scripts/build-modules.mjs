@@ -19,6 +19,14 @@ const SRC = 'src/modules'
 const OUT = 'dist/modules'
 const TMP = join(OUT, '.build')
 
+/** **THE FOUNDATION BUILD'S ONE EXCLUSION** (`D-439`): `src/modules/demo` is the SAMPLE module — the stage pages, the
+ *  gutter card, `pane-a` and `pane-inspector` — and a downstream foundation app must have nothing to uninstall, so the
+ *  `foundation` artifact set ships the operator's `menus` module and the app's own modules, never the sample. **THE
+ *  SOURCE STAYS**: the sample is authored, tested and useful; it is simply not in this build's seed set.** The flag is
+ *  `PROVIDENT_BUILD=foundation` (what `npm run build:foundation` sets) or `--foundation` on the script. */
+const FOUNDATION = process.env.PROVIDENT_BUILD === 'foundation' || process.argv.includes('--foundation')
+const FOUNDATION_EXCLUDED = new Set(['demo'])
+
 rmSync(OUT, { recursive: true, force: true })
 mkdirSync(TMP, { recursive: true })
 
@@ -33,7 +41,11 @@ const names = readdirSync(SRC).filter((name) => {
   } catch {
     return false
   }
-})
+}).filter((name) => !(FOUNDATION && FOUNDATION_EXCLUDED.has(name)))
+
+if (FOUNDATION) {
+  console.log(`[build-modules] foundation build — excluded: ${[...FOUNDATION_EXCLUDED].join(', ') || '(none)'}`)
+}
 
 if (names.length === 0) {
   console.log('[build-modules] src/modules holds no <name>/index.ts — nothing to bundle')

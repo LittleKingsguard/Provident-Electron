@@ -96,6 +96,23 @@ agent gets the action.
 
 **A module author's surface — the sixteen `capabilities` members and the two ctx halves — is `docs/guides/modules.md`.**
 
+### 1.2 The production foundation build — nothing to uninstall
+
+`npm run build:foundation` runs the SAME build with `PROVIDENT_BUILD=foundation`; `scripts/build-modules.mjs` then excludes
+the SAMPLE module **`src/modules/demo`** (the stage pages, the gutter card, `pane-a` and `pane-inspector`) from
+`dist/modules`. `scripts/build-foundation.mjs` reads the artifact set back and **fails by name** if the demo is present or
+the operator's `menus` module is missing, so the verdict is measured rather than claimed. A fresh profile seeds the
+operator's `menus` module and the app's own modules — **no demo pane, zone or page is installed, so a downstream has
+nothing to uninstall**. `npm run start:foundation` builds and launches it.
+
+**THE SOURCE STAYS.** The sample is authored, tested and useful; the normal `npm run build` still ships it for development,
+and `src/modules/demo` is not deleted. **THE ENVELOPE IS NOT A MODULE**: `src/shared/demo-envelope.ts` is the app's authored
+page, which a downstream replaces (the fork guide's §2–§7 are that page's material); the foundation build leaves it in place
+and the demo module's contribution is what leaves the bundle. **AN EXISTING PROFILE IS THE OPERATOR'S**: the seed never
+removes a row the operator holds (`D-16`, `D-352`), so a profile that already installed the sample keeps it until the
+operator removes it; a downstream's fresh profile has none. **THE FOUNDATION APP'S UI** is the shell and the `menus` pane
+with the stage empty until the fork authors its own envelope and modules.
+
 ---
 
 ## 2. Populating new panes

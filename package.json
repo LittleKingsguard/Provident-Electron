@@ -1,7 +1,7 @@
 {
   "name": "provident-electron",
   "version": "0.1.0",
-  "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) — full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure.",
+  "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) \u2014 full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure. The sample module ships as a reference; `npm run build:foundation` excludes it for a downstream app.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "dist/main/main.mjs",
@@ -20,7 +20,9 @@
     "ui": "npm run build && node scripts/electron-ui.mjs",
     "panes": "npm run build && node tests/e2e/secure-panels/panes-live.mjs",
     "crossings": "npm run build && node tests/e2e/store-crossings/crossings-live.mjs",
-    "mcp": "npm run build && node scripts/mcp-cli.mjs"
+    "mcp": "npm run build && node scripts/mcp-cli.mjs",
+    "build:foundation": "node scripts/build-foundation.mjs",
+    "start:foundation": "npm run build:foundation && electron ."
   },
   "dependencies": {
     "@auspicion/provident-storeroom-js-wasm": "^2.2.1",
