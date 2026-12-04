@@ -3,7 +3,7 @@
 - **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **`C-22` LANDS** (`D-409`): the downstream's `D-6` last half (*"`ctx.tabs` does not exist"*) answered as a door with a stated policy
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
-- **Status:** LANDED — the member, the policy, the realm's record behind it and the battery are on the tree; reordering and activation are refused by name.
+- **Status:** LANDED — the member, the policy, the realm's record behind it and the battery are on the tree; **reorder and close-foreign are REFUSED by ruling, and activation is the focus act's** (`D-430`).
 
 ## 1. The intent, and the one rule it fixes
 
@@ -27,7 +27,7 @@
 
 ## 3. What this does not buy, said plainly
 
-- **No reorder, no close of a foreign tab, no activation.** Each is a policy a later unit can widen; the door is the narrow half that needed no new policy question.
+- **No reorder, no close of a foreign tab, no `show` member** (`D-430`): the record's `order` is the operator's (`ASM-TT-1`), ownership is the door's policy, and activation is the existing `provident.focus` if it can address the row — not a fourth member here.
 - **No wire route.** The client half and the record are in the same realm, so the door is an in-process call — the bridge's `tabs` routes stay the app's (`D-361`), not a module's.
 - **No module-declared tab row.** The row's `label` and `target` are the module's own template declaration; a module cannot open a tab for content it did not declare.
 
@@ -46,5 +46,5 @@
 - **`ASM-MS-T3` — an opened tab is not activated.** Rejected: open-and-focus in one act, which would compose the tab act's policy into this door.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/tabs-door.md","d":"D-409","why":"NEW - C-22's tab door: the three members, the ownership policy, what it refuses by name and the battery"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/tabs-door.md","d":"D-430","why":"reorder and close-foreign refused; activation is the focus act"}]}
 ```

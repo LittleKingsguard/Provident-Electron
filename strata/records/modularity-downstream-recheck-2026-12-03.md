@@ -33,10 +33,10 @@ pre-seed (`D-415`), the kept fail-safe (`D-416`), the focus route (`D-417`/`D-41
 tab door (`D-409`), the token set (`D-425`), the client storage door (`D-426`), the declared undo (`D-427`) and the
 `AN-52` answer (`D-428`).
 
-**WHAT REMAINS IS NAMED, NOT IMPLIED**: the rendered data register beyond the history view (`D-12`'s deferral inside a
-landed row), and the four policy slices the handover lists (services, the tab door's wider acts, the pane-zone refusal and
-the keyboard surface). None is a blocker and none is an unruled policy item.
+**WHAT REMAINS IS AUTHORIZED WORK, NOT A QUESTION** (`D-430`–`D-433`): the read-only register pane, the pane-zone admission
+check, the keyboard plus `provident.window`, and the parity gap those two close. Services and the tab widenings are REFUSED
+by ruling; the settings overlay is the one sanctioned parity exception. None is a blocker and no policy item is open.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-downstream-recheck-2026-12-03.md","d":"D-429","why":"the register re-read: D-8 and AN-53 closed, and every entry is closed or named"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-downstream-recheck-2026-12-03.md","d":"D-430","why":"the remaining list is authorized work, not a policy question"}]}
 ```

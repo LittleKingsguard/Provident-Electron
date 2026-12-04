@@ -3,7 +3,7 @@
 - **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE IMPLEMENTER'S GUIDE AND THE README POINT HERE** (`D-350`): `docs/guides/modules.md` is the module author's guide (the manifest, the two ctxs and this capability with a worked call), and `README.md` carries a short Modules section. Rev 1 was **NEW: THE DECLARED SERVICE CAPABILITY** (`C-17`, `D-350`): a module names the external services it reaches and the host resolves them; this page fixes the declaration, the admission rules, the door's answer and the inverse, and `docs/L3/module-system/services.md` carries the structure.
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
-- **Status:** LANDED — the capability, its admission, the runtime and the battery are on the tree; the group and the client route are deferred by name, not implied.
+- **Status:** LANDED — the capability, its admission, the runtime and the battery are on the tree; **the seventh group and the client route are REFUSED by ruling** (`D-430`), not deferred.
 
 ## 1. The intent, and the one rule it fixes
 
@@ -38,8 +38,8 @@
 ## 5. What this does not buy, said plainly
 
 - **Not a sandbox.** A module's source is trusted-equivalent to `code` (`module`+`code` gate the install), and an **undeclared** `fetch` remains possible. The manifest review is the control, exactly as it is for code; no token scan of network forms is attempted, because a token scan is not a sandbox.
-- **No seventh gate group** in this landing: the capability is reachable only from an entry, which `module`+`code` already gate, so a dedicated `service` group is a **policy refinement deferred with its reason** — the six group ids are the roster's shape, and a seventh row is a UI/group-domain pass of its own.
-- **No client service door**: `ClientHalfCtx` has no service member (its sixth key is the call, `D-371`). The wire route (a channel-executed service request) is the next slice if a realm half needs one.
+- **No seventh gate group, and the refusal is the ruling** (`D-430`): the capability is reachable only from an entry, which `module`+`code` already gate, so a dedicated `service` group adds a toggle over a capability the install gate already covers — the six group ids are the roster's shape, and a seventh row is a UI/group-domain pass of its own.
+- **No client service door, and the refusal is the ruling** (`D-430`): `ClientHalfCtx` has no service member; egress stays where the process and the aborter are, and a client half that needs a service calls its own main tool through `ctx.call` (`D-371`).
 
 ## 6. The battery — `tests/integration/module-system/services.test.ts`
 
@@ -53,5 +53,5 @@
 - **`ASM-MS-S4` — one aborter per activation, aborted first at withdraw.** Rejected: per-request controllers only, which would leave nothing for the module's inverse to stop.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/services.md","d":"D-371","why":"the client ctx has no service door; its sixth key is the call (D-371)"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/services.md","d":"D-430","why":"the seventh group and the client route are refused by ruling"}]}
 ```

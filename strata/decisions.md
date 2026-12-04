@@ -8020,6 +8020,70 @@ declared orientation) plus a class decision, and a local patch would be a second
 
 **WHAT THIS ROW DOES NOT DO.** It opens no deferral, closes none, and adds no capability: the five live items are the corpus's existing statements, re-read against HEAD. **The readings**: a documentation change, so the boundary battery is the leg (`D-341`) — **10/10** — with demo `CURRENT` (96 inputs); `typecheck`/`typecheck:tests`/`build` **0**; the suite's last full reading is `D-427`'s **3,350 / 2 of 3,352 over 214 files**.
 
+## D-430 — THE REGISTER IS READ-ONLY, SERVICES AND TAB WIDENINGS ARE REFUSED, AND ACTIVATION IS THE FOCUS ACT'S
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's *"1/2/3 — take recommended"*.
+
+**THE REGISTER (the last `D-12` slice): READ-ONLY, WHOLE-REGISTER, NO NEW AGENT ROUTE.** The rendered register is a provident-authored pane over `provident.data.list` + `read`: the whole profile, each address a drill-down, no write, no delete and no second undo. **THE AGENT ALREADY HAS THE PARITY**: `data.read`/`list`/`journal`/`rollback` answer the same facts and the same one reversal, so the pane adds no MCP tool. The pane's design is a normal L1/L2 unit and no longer a policy deferral.
+
+**SERVICES: NO SEVENTH GROUP, NO CLIENT ROUTE — BOTH HALVES CLOSE AS REFUSED.** The capability stays reachable from an entry (which `module`+`code` already gate), so a dedicated `service` gate group is refused; and egress stays main-half-only, so `ClientHalfCtx` gains no service member. **A REFUSAL IS NOT A DEFERRAL**: the `C-17` status, the L2 page and the L1 row now say refused, with the reason (`D-350`'s own install-gate argument).
+
+**TABS: NO REORDER, NO CLOSE-FOREIGN, AND ACTIVATION THROUGH THE FOCUS ACT.** A module does not move the record's `order` (`ASM-TT-1`), does not close a row it did not open (ownership is the door's policy), and does not gain a `show`/`activate` member. **ACTIVATION IS THE EXISTING `provident.focus`** if that act can address the row; if it cannot, the gap is named separately and does not widen this door. **NO NEW DOOR MEMBER** and no fourth refusal.
+
+**THE REGISTER SHRINKS**: the five-item list (`D-429`) loses the rendered register (now authorized), the services two (refused) and the tab widenings (refused except the focus check). What remains is the pane-zone admission check (`D-433`), the keyboard (`D-432`), and the parity gap (`D-431`).
+
+## D-431 — MCP/UI FEATURE PARITY IS THE RULE; THE SETTINGS OVERLAY IS THE ONE SANCTIONED EXCEPTION
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's ruling (*"MCP/UI feature parity is a defined general rule that the operator-only settings pane is an exception to. Review for exceptions."*).
+
+**THE RULE.** Every operator-visible **provident** feature outside the settings overlay has an **agent act** that does the same thing, in a gated MCP group. **A KEY IS NOT THE ACT**: an agent gets the action, never a key press.
+
+**THE ONE SANCTIONED EXCEPTION — THE SETTINGS / SECURITY OVERLAY.** The token, the exclusion, the journal length, the group toggles and the module sections live in the isolated graph (`D-306`, `D-118`), are manual-UI only, and an agent cannot grant itself a capability. **THE PANE'S EXISTENCE IS THE EXCEPTION**, not a missing route to be filled.
+
+**THE REVIEW — THE CLASSES THAT ARE NOT EXCEPTIONS, AND THE ONE REAL GAP.**
+
+| Operator feature | Agent route | Verdict |
+|---|---|---|
+| Panes: drag, resize, collapse, seat | `provident.dispatch` on the authored node | **parity** |
+| Tabs: open, close, focus | `provident.focus` (open/focus); the record's own row write for close | **parity** |
+| Theme / appearance | `data.write` at `['theme']` (or the authored control's dispatch) | **parity** |
+| Data register + history undo | `data.read/list/journal/rollback` | **parity** (no new tool, `D-430`) |
+| Module install / list / disable / module tools | `module.*` and `module:<name>.<tool>` | **parity** |
+| Debug pane's census / preview | `get_rendered_html`, `get_node_state`, `broker.journal` | **parity at the reading** (the pane is a view) |
+| **Actual Size / Zoom In / Zoom Out / Full Screen** | **none** | **GAP — close it** |
+| Settings / security overlay | none (by design) | **sanctioned exception** |
+| Native content roles: undo/redo, cut/copy/paste/delete/select-all | none; the agent has graph-level `journal`, `code.*`, `dispatch` | **outside the rule** — a browser/clipboard act, not a provident feature |
+| Shell chrome: quit/close/minimize/maximize, window drag | none | **outside the rule** — the Electron shell's own chrome (the UI-authority carve-out); the five menu roles that name them are **refused**, not features |
+| Refused menu roles: reload, force reload, devtools | none | **not features** — refused by `MENU_ADMITTED_ROLES`; restoring one would need a ruling and an agent equivalent |
+
+**THE GAP'S CLOSURE.** The four admitted view roles need one agent act: **`provident.window`** — `{ action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen' }` — answered by the same main-process window the menu role reaches, carrying no graph node and no push. It joins the `dispatch` group (an app act, like `focusNode`), and the four roles then have parity. **THIS IS THE COMPANION OF `D-432`**: the restored foundation keys bind these four acts, and the agent reaches the same acts through `provident.window`, never through a key.
+
+**WHAT THE RULE WOULD FORBID.** Admitting `quit`, `close`, `reload` or `devtools` because a key once existed: each is destructive or diagnostic, and a parity rule that forced an agent route for them would be a rule against the operator. They stay refused, and the parity rule is stated over **provident features**, not over every OS action.
+
+## D-432 — THE KEYBOARD: THE NON-DESTRUCTIVE VIEW ACTS RETURN, MODULES MAY DECLARE KEYS, AND AGENTS GET THE ACTIONS
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's ruling (*"Restore non-destructive, allow modules to declare key bindings, Agents do not need key access, but should have equivalent actions via MCP"*).
+
+**THE FOUNDATION SET.** The four **non-destructive** view acts return: **Actual Size**, **Zoom In**, **Zoom Out**, **Toggle Full Screen**. They are host-table bindings, not module declarations, and each is reachable by the agent through the `provident.window` act (`D-431`). **NOT RESTORED**: quit, close, reload, force reload and devtools — destructive or diagnostic — and minimize/maximize/close stay the shell's own chrome.
+
+**`capabilities.keys[]` — THE MODULE'S DECLARATION.** `{ key: string, tool: string }`: the key is a modified chord (`Ctrl`/`Alt`/`Shift`/`Meta` plus one key; no bare printable key), and `tool` is one of the module's **own declared tools**. **THE KEY FIRES THAT TOOL**, so the agent's equivalent is `module:<name>.<tool>` — **PARITY BY CONSTRUCTION**, with no second action vocabulary. Admission refuses by name: a duplicate key, a bare key, a tool the manifest did not declare, and a reserved chord (the four foundation chords and the platform's). A key is inert while its module is inactive or withdrawn; the host's table is the one authority, and a module cannot bind a foundation act or another module's tool.
+
+**NO AGENT KEY ROUTE.** There is no `provident.key` and no synthetic key event in the MCP surface; the agent calls the action. **THE LISTENER IS THE HOST'S**: the key table is matched at the page's keydown and dispatched through the existing action/tool path, so no hand-written DOM element is added and the UI authority is unmoved.
+
+**THE CAPABILITY IS A UNIT, NOT A LINE**: `capabilities.keys[]` in `types.ts` and the admission, the host table and the listener in the renderer/main split, `provident.window` for the four foundation acts, the `K-*` battery (a module key reaches its tool; the duplicate/bare/reserved/undeclared refusals; the inactive key is inert; the foundation keys reach the window acts; an agent calls the same tool with no key route), the key-list census, and the L1/L2/L3 pages.
+
+## D-433 — THE PANE-ZONE ADMISSION CHECK: ONE COMPOSED SET, ONE DROP, AND THE ORDER CASE STATED
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's *"4 — elaborate"*, against `ASM-PD-3`’s deferral (`D-323`).
+
+**THE DESIGN.** `PaneDeclaration.zone` is validated **at admission, in the executor's install**, and never in the parse: the parse has no registry (`D-323`), while the install is where the composed zone set is answerable. **The host supplies the set**: `ModuleHost.declaredZoneIds?: () => readonly string[]` — the foundation's four (`DECLARED_ZONE_IDS`) plus every loaded carrier's `capabilities.zones[].zoneId`, read at the install. For each parsed pane: **absent `zone` is the stage** (lawful, `C-9`'s absence rule); a `zone` in the set is kept; a `zone` outside it is **DROPPED AND NAMED** with the new word **`pane-zone-undeclared`**, subject `module:paneId:zone`, and **the module still installs** (`ASM-PD-4`'s drop-and-name, never a whole-module refusal).
+
+**THE ORDER CASE, STATED.** A module may name another module's zone, but only one whose carrier is **already admitted**: a pane declared before its zone's carrier is installed is dropped now, and a re-install/update after the zone lands seats it. **HOLDING IT PENDING IS REJECTED**: a pane waiting on a future set would make the admission a second composition authority and leave the pane family with a record no carrier states.
+
+**WHY THIS IS AN ADMISSION AND NOT A PARSE.** The parse's job is the typed shape (`pane-undeclared-id`/`pane-unheaded`/`pane-unbodied`, `ASM-PD-4`); the zone's answer is a **composed** fact — the foundation's four plus the loaded modules — and only the admission holds the composition. Putting it in the parse would either bake the four into the parser (a second authority over the zones) or make the parser read a registry it does not own.
+
+**THE ROWS (`M-17` grows, `tests/integration/module-system/pane-declaration.test.ts`).** A pane at `top` stands; a pane at a loaded module's zone stands; a pane at an unknown zone is dropped and named and the module installs; an absent `zone` is the stage; a pane whose zone's carrier is installed later is dropped at the first install and seated by the re-install; the foundation's four are always in the set. **THE PAGES**: `docs/L3/module-system/pane-declaration.md` §3/§6 (`ASM-PD-3` lands; the refusal word), `docs/L2/module-system/interface.md` §3 (the member's note), and the L1 row that names the deferral. **THE CENSUS**: `ModuleHost`'s member count, the pane refusal vocabulary and the battery's row count move in the same edit.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/L1/central-data-management.md","d":"D-429","why":"D-429: ASM-12 and the boundaries: the history view stands, the register pane is owed"},{"path":"strata/brief.md","d":"D-429","why":"D-429: the \u00a72 table re-taken (30 tools, 15 with data, ^2.2.1, 97 sources)"},{"path":"strata/decisions.md","d":"D-429","why":"D-429 records the deferral review, the six live items and the six corrected claims"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-430","why":"D-430..D-433 record the register, services and tab rulings, the parity rule and the pane-zone design"}]}
 ```

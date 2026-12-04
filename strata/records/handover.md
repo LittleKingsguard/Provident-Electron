@@ -34,13 +34,12 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 ## What is open, named not hidden
 
-**NO UNIT AND NO POLICY ITEM IS OPEN.** The A–F rulings, the `AN-52` answer and every module capability are landed. What remains is named, and none of it is a blocker:
+**NO POLICY ITEM IS OPEN.** The rulings of `D-430`–`D-433` close the register; what remains is authorized work, not a question:
 
-- **A rendered data register beyond the history view** (`D-12`'s deferral inside a landed row): `provident.data.rollback` and the debug pane's history view stand (`D-427`); the full register pane is not built.
-- **The services group and the client route** (`C-17`): a module declares and calls services from its MAIN half; a dedicated `service` gate group and a client-half wire route are deferred by name.
-- **The tab door's wider acts** (`C-22`): reorder, closing a foreign tab and activation are policy the door does not admit.
-- **A module pane's `zone` validation at admission** (`ASM-PD-3`): the registry is not answerable in the parse, so the refusal is deferred — `AN-53`'s axis is closed (`D-410`), this validation is not.
-- **A keyboard re-binding surface** (`C-6`, `app-shell`): the lost accelerators are a stated cost; the replacement is a later unit's.
+- **The rendered register** is AUTHORIZED read-only (`D-430`): the whole profile, an address drill-down, no write and no second undo; the agent's parity is already `data.read/list/journal/rollback`, so the pane mints no MCP tool. It is a normal L1/L2 unit.
+- **The keyboard** is AUTHORIZED (`D-432`): the four non-destructive view acts return (Actual Size, Zoom In/Out, Full Screen), `capabilities.keys[]` binds a module's OWN declared tool, and the agent reaches the action through `module:<name>.<tool>` or `provident.window` — never a key. Admission refuses duplicates, bare keys, reserved chords and undeclared tools.
+- **The pane-zone admission check** is DESIGNED (`D-433`): `ModuleHost.declaredZoneIds()` supplies the composed set at the install, a pane outside it is DROPPED AND NAMED `pane-zone-undeclared`, and the module installs. The order case (a pane before its zone's carrier) is stated: dropped now, seated by a re-install. It is the next small unit.
+- **The parity gap** is NAMED (`D-431`): the four admitted view roles need **`provident.window`** (`resetzoom`/`zoomin`/`zoomout`/`togglefullscreen`), in the `dispatch` group. The settings/security overlay is the ONE sanctioned exception; native content roles and the shell chrome are outside the rule, not exceptions; the refused menu roles are not features.
 - **No upstream ask stands**: `AN-1` and `AN-2` are recorded upstream/host-owned facts; `AN-49` and `AN-52` are answered, and the host integrates `2.2.1`.
 
 ## Three habits, and the next acts in order
@@ -54,5 +53,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-429","why":"rev 149: the deferral register re-read; six live items and the stale claims corrected"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-430","why":"rev 150: the rulings close the policy register"}]}
 ```
