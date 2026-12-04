@@ -85,6 +85,12 @@ live beside the operator's `menus` module.
 | `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 
+**The main SSR host.** The main half's `ctx.node` is backed by a lazy, root-only `provident-ssr` runtime under the DOM
+shim (`D-454`) — the same construction the Node battery host uses. It resolves only nodes that exist in that host's own
+document; a renderer `pane-rendered`/`stage-rendered` descriptor does not cross processes and answers `null` on the main
+half. Use the client half's `ctx.node` for the renderer's pane/stage nodes. A host consumer can boot a different document
+with `createSsrHost({ envelope })`.
+
 ## 3. The declaration set
 
 | Member | What it declares | The guide's page |
@@ -107,7 +113,7 @@ live beside the operator's `menus` module.
 | `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
 | `requests` | the tools a CLIENT half may `ctx.call` | §2 |
 
-## 3.1 The render surface — targeted events and the live handle (`D-453`; clone defect open, `D-452`)
+## 3.1 The render surface — targeted events and the live handle (`D-453`/`D-454`/`D-455`)
 
 **The supported path is an event plus `ctx.node`, not a forest handed through `ctx.graph`.** When a composition lands a
 module's pane or shows its stage, the host emits a **module-targeted** event — `pane-rendered` or `stage-rendered` — with a

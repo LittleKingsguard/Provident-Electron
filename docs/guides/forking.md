@@ -96,6 +96,8 @@ agent gets the action.
 
 **A module author's surface — the seventeen `capabilities` members and the two ctx halves — is `docs/guides/modules.md`. Two rules are easy to miss: the EVENT BUS is the only inter-module channel (`ctx.emit`/`on`), while `ctx.call` never leaves the caller's module; and the app's menus are the `menus` pane, where a module that requires `menus` may inject its own items for its own tools. Public names are app-owned too: `--app-namespace=rag` plus `capabilities.publicTools[]` maps `rag.query` to the same internal `module:<name>.<tool>`. **The render surface is partial**: a targeted `pane-rendered`/`stage-rendered` event plus `ctx.node(descriptor)` now gives the module the live `tree`/`clientAPI` handle for its own pane/stage (`D-453`), while the `ctx.graph` render path is now a function-preserving container copy rather than a store `structuredClone` (`D-455`); a full dynamic forest replacement is still not exposed. The record is `strata/records/module-render-surface.md`.**
 
+**SSR parity.** The main half has a lazy, root-only `provident-ssr` runtime under the DOM shim (`D-454`), so a module's main-side code can resolve its own SSR nodes through `ctx.node` instead of a permanent `null`. It is not the renderer's graph: renderer pane/stage descriptors do not cross processes. The renderer's `ctx.graph` path is a function-preserving container copy, not a store clone (`D-455`), and the targeted `pane-rendered`/`stage-rendered` event plus `ctx.node` is the live repaint path (`D-453`).
+
 ### 1.2 The production foundation build — nothing to uninstall
 
 `npm run build:foundation` runs the SAME build with `PROVIDENT_BUILD=foundation`; `scripts/build-modules.mjs` then excludes

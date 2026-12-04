@@ -76,6 +76,10 @@ is never claimable. **The app's menus are the `menus` pane, not a native menu**:
 `requires.modules: [{name:'menus', ...}]` may inject its own `.menu-item` nodes under `menu-file`, `menu-edit`,
 `menu-view` or `menu-window`, and its own declared tool is the action.
 
+**Live render.** A pane/stage composition emits a module-targeted `pane-rendered`/`stage-rendered` event carrying a
+descriptor; `ctx.node(descriptor)` resolves it to the live `tree`/`clientAPI` handle. The renderer's `ctx.graph` path uses a
+function-preserving container copy, not a store clone. The main half has a lazy, root-only SSR host for Node-webhost parity.
+
 **Deployment set.** An app may place `app.modules.json` at its package root (`modulesDir`, `disable` on a fresh profile
 only, `update: never|on-change`); absent is today's `dist/modules` seed. The descriptor is deployment config, never a
 module capability. The implementer's guide is `docs/guides/modules.md`; the fork guide is `docs/guides/forking.md`; the
