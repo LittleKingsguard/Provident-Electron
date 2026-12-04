@@ -33,9 +33,15 @@ export function registrationFrame(manifest: ModuleManifest): RegistrationFrame |
       : [{ handle: listenerHandle(manifest.name, declaration), policy: declaration.policy }])
   const constraints = capabilities.constraints ?? []
   const requests = capabilities.requests ?? []
+  const tools = capabilities.tools ?? []
   return {
     module: manifest.name,
     client,
+    // **THE MENUS SLOT GATE'S FACTS** (`UR-04`'s replacement, `D-449`): the module's own bare tools and its `requires`
+    // ride the SAME frame, so the realm can admit a `menus` slot contribution only from a module that requires `menus`
+    // and only for its own declared tools.
+    ...(tools.length === 0 ? {} : { tools }),
+    ...(manifest.requires === undefined ? {} : { requires: manifest.requires }),
     ...(policies.length === 0 ? {} : { policies }),
     ...(constraints.length === 0 ? {} : { constraints }),
     ...(requests.length === 0 ? {} : { requests }),

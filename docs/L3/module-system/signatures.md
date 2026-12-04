@@ -68,12 +68,13 @@ export type ModuleDelivery = { readonly kind: 'source'; readonly source: string 
 export interface ModuleSource { readonly manifest: ModuleManifest; readonly origin: 'source' | 'table' }
 export interface ModuleVerdict { readonly status: 'installed' | 'updated' | 'no-op' | 'rejected'; readonly name: string; readonly version: string; readonly reason?: string }
 export interface DeactivationVerdict { readonly status: 'deactivated' | 'no-op' | 'rejected'; readonly name: string; readonly reason?: string }
-export interface RegistrationFrame { readonly module: string; readonly client: string }
+export interface RegistrationFrame { readonly module: string; readonly client: string; readonly tools?: readonly string[]; readonly requires?: ModuleRequires }   // the menus slot gate's facts (D-449)
 export interface ListenerBinding { readonly address: readonly string[]; readonly handle: string; readonly main?: (address: readonly string[]) => unknown }   // `handle` is the declaration's ONE identity: client-keyed when it names a client half, else address-keyed (§4)
-export interface Activation { readonly name: string; readonly version: string; readonly tools: readonly string[]; readonly listeners: readonly ListenerBinding[] }
+export interface Activation { readonly name: string; readonly version: string; readonly tools: readonly string[]; readonly listeners: readonly ListenerBinding[]; readonly publicTools?: readonly { readonly tool: string; readonly name: string }[] }   // the app aliases (D-447)
 export interface ModuleHost {                        // FOUR members and NO FIFTH (`L2` §11, `ASM-MS-4`): the door is the executor's
   readonly store: StoreSurface
   readonly appVersion: () => string                   // the ONE number the resolver judges (C-11)
+  readonly appNamespace?: string | null               // the app's public namespace (D-447)
   readonly sendRegistration: (frame: RegistrationFrame) => void; readonly log: (line: string, detail?: unknown) => void
 }
 export interface ModuleExecutor {                     // what `createModuleExecutor` (below) answers: `install`, `deactivate`, `activations`, and `invoke` — `L2` §11's FIFTH member, THE DOOR
@@ -144,7 +145,6 @@ export declare class CapabilityRouter {
 - **One declaration is ONE handle and ONE store entry, and the inverse runs BOTH of that entry's own verbs** — `removeListener` (the body, the addon's THROWING arm) then `unlisten` (the watch, a declared no-op success outside the domain), in reverse of registration and each inside its own `catch`; a teardown that runs twice is `no-op` before any store call, and one the store refuses is `rejected` naming the handle, with the record STANDING so the inverse stays retryable (`L2` §6, `D-105`).
 - **THE DOOR'S STUB IS `invoke`, AND ITS TWO ANSWER SHAPES ARE VALUES THAT NAME THEIR SUBJECT** — `InvocationRefusal` narrows `reason` to `tool-unknown` and `handler-threw`, its `subject` the requested `module:<name>.<tool>` name and, on the second arm, its `message` the throw's own sentence; the handler's OWN answer crosses VERBATIM, so no wrapper, no envelope and no schema rides beside `args`, and a name no STANDING record publishes is REFUSED rather than answered `undefined` (`L2` §11, `D-105`, ASM-MS-3). **AND THE TWO `src/` DOCBLOCKS THAT STILL SAY OTHERWISE ARE L4'S EDIT AND NO WRITE OF THIS PAGE'S**: `src/shared/module-contract.ts`'s `ModuleExecutor` docblock reads *"`L2` §11's four doors, and NO fifth (`ASM-MS-4`)"* and `src/main/modules/index.ts`'s header reads *"this file adds NO fifth host member and NO `invoke` (`L2` §11)"* — this page declares the five-member stub, that pass makes the files answer it, and no `src/**` byte is declared here (`D-3`, `L2` §11).
 - **A STUB HERE IS A DECLARATION, AND THE BATTERY IS NEVER A CONTRACT AGAINST IT** — a row's own local helpers (`manifestOf`, `fromSource`, `install`, …) belong to `tests/unit/module-system/executor.test.ts` and to nothing on this page: an argument list there that does not match that helper is the ROW's defect, corrected in the row with its subject, its assertions and its line count unmoved; only a stub whose MEMBER, name, arity or type the design fixes wrongly makes the *stub* the defect, and then the stub is re-grained here and the row left alone (rev 3, `D-306`).
-
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-426","why":"the ClientHalfCtx block is nine keys with storage"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-449","why":"the frame tools/requires, Activation.publicTools and ModuleHost.appNamespace"}]}
 ```

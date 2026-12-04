@@ -1,17 +1,17 @@
-# handover — 2026-12-04 (rev 151): under its 60-line ceiling; **the app census descriptor lands (`D-448`) — `app.modules.json` owns `modulesDir`, fresh-profile `disable` and `update:on-change`, and an operator row is never re-seeded over; the menus-pane injection is the last authorized unit**
+# handover — 2026-12-04 (rev 152): under its 60-line ceiling; **the menus-pane injection lands (`D-449`) — the native menu stays refused, the pane authors four slot ids, and a module that requires `menus` may inject its own items for its own tools; every authorized unblock unit has now landed**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
-
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 
 ## The readings (clean tree, at the commit that writes this page)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,373 passed / 2 skipped of 3,375 over 220 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,378 passed / 2 skipped of 3,380 over 221 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, and `MI-1`…`MI-5`.
 
 ## What has landed
+- **THE MENUS-PANE INJECTION** (`D-449`, `UR-04` replacement): the four slot ids, the `menus` dependency gate, the module's own declared tool in `props.role`, and the trusted click's `module`+`code` route through the executor. `MI-1`..`MI-5`.
 - **THE APP CENSUS DESCRIPTOR** (`D-448`, `UR-06`): `app.modules.json` at the app root; `appCensusFrom` resolves the directory and names a malformed/outside-root descriptor; `seedModuleCensus` disables shipped rows on a fresh profile only and re-seeds on `on-change` by version/source. `AC-1`..`AC-5`.
 - **THE APP PUBLIC NAMESPACE** (`D-447`, `UR-03a`/`UR-03c`): boot-owned `--app-namespace`/`PROVIDENT_APP_NAMESPACE`, `capabilities.publicTools[]`, one owner, `provident.*` refused, and a live HTTP alias row. The internal colon stays.
 - **THE UNBLOCK BATCH'S FIXES** (`D-440`/`D-441`, `D-443`/`D-444`): the ready handshake re-sends the full frame and the tab door gains `focus(key)`; the installed census now carries `storage`/`families`/`styles`/`settings`/`dialogues`/`zones`; the per-POST HTTP server publishes the module tools. `UR-05` was a guide correction (`D-442`).
@@ -37,10 +37,10 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 ## What is open, named not hidden
 
-**NO POLICY QUESTION STANDS; ONE AUTHORIZED UNIT REMAINS AFTER `UR-03`/`UR-06` LANDED** (`D-446`/`D-447`/`D-448`):
+**NO POLICY QUESTION STANDS AND EVERY AUTHORIZED UNBLOCK UNIT HAS LANDED** (`D-446`..`D-449`):
 
 - **`UR-03a`/`UR-03c`** — LANDED (`D-447`): the app public namespace + `publicTools[]`; the internal `module:<name>.<tool>` and its `:` kept.
-- **`UR-04`'s replacement** — AUTHORIZED: no native menu; a module may inject menu options into the `menus` pane **only if it requires `menus`**; the slot ids and the dependency check are the unit.
+- **`UR-04`'s replacement** — LANDED (`D-449`): no native menu; a module requiring `menus` injects its own items under the four slot ids, and its own tool is the action.
 - **`UR-06`** — LANDED (`D-448`): `app.modules.json` with `modulesDir`, fresh-profile-only `disable`, and `update:on-change` by version/source.
 - **`UR-09`'s shape** — ANSWERED: it is the family door's existing host constraint, extended with a declarative type map; no second schema engine. The unit is designable; **the agent-write arm stays refused (`D-422`)**.
 - **REFUSED/CLOSED**: `UR-08` (the event broker is the only inter-module channel; `D-14` stands), the native menu (`C-6` stands), `UR-05` (guide), `UR-07b`–`f` (landed/stale), and the landed P0/bug units.
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** land the last authorized unit — the `menus`-pane injection with the dependency gate (`D-446`) — and treat `UR-09`'s shape as the family door's constraint with the agent write still refused. **`UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.**
+**Next, in order:** **`UR-09`'s shape/constraints/placeholder** is designable as the family door's existing constraint with a declarative type map; the agent write stays refused (`D-422`). **`UR-08`, the native menu, `UR-05` and `UR-07b`–`f` are closed**; no authorized unblock item remains. **`UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.**
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-448","why":"rev 151: the app census descriptor landed; one authorized unit remains"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-449","why":"rev 152: the menus-pane injection landed; the authorized set is complete"}]}
 ```

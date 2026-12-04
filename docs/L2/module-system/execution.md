@@ -24,9 +24,9 @@
 
 ## 9. The crossing to the client — `C-15`'s `registration` kind, produced here
 
-- **The executor reads the module's `source` STRING out of its own registry row, takes the manifest's `client` member, and hands `RegistrationFrame = { module: string; client: string }` to the host's sender** at activation and on the realm's boot read; the realm evaluates that string inside the CLIENT ctx of §3 and registers each listener's `client` half on `onDelivery` (L1 §4 `C-15`, §3 `S-2b`, `D-308`).
+- **The executor reads the module's `source` STRING out of its own registry row, takes the manifest's `client` member, and hands `RegistrationFrame = { module: string; client: string; tools?: string[]; requires?: ModuleRequires }` to the host's sender** at activation and on the realm's boot read; the realm evaluates that string inside the CLIENT ctx of §3 and registers each listener's `client` half on `onDelivery` (L1 §4 `C-15`, §3 `S-2b`, `D-308`).
 - **The payload is DATA and a STRING**, which is what the registry row already holds — so `C-2`'s five write-turn arms are untouched, no sixth arm exists, no `RpcMethod`, no bridge route and no census member moves (L1 §1's `handleModuleTool` reading, §4 `C-15`, `D-308`).
-- **`S-12`'s eleventh bridge member is `app-shell`'s and the message kind is `module-channel`'s**: this page produces one frame and states its two members; the wire, its second kind and the fan-out are those seats' (L1 §2's two rows, §3 `S-12`/`S-13`).
+- **`S-12`'s eleventh bridge member is `app-shell`'s and the message kind is `module-channel`'s**: this page produces one frame and states its two members; the wire, its second kind and the fan-out are those seats' (L1 §2's two rows, §3 `S-12`/`S-13`). **AND THE FRAME NOW CARRIES THE MENUS GATE'S TWO FACTS** (`UR-04`'s replacement, `D-449`): the module's own bare `tools` and its `requires`, by value, so the realm refuses a `menus` slot contribution from a module that does not require `menus` and a menu item naming an undeclared tool.
 
 
 ## 10. The app census descriptor — the seed's deployment config (`UR-06`, `D-448`)
@@ -37,5 +37,5 @@
 
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/execution.md","d":"D-448","why":"rev 3 / \u00a710: the app census descriptor and its seed semantics"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/execution.md","d":"D-449","why":"\u00a79: the registration frame carries the menus gate facts"}]}
 ```

@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ServiceMethod, TabsRecordRow } from './types.js'
+import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, TabsRecordRow } from './types.js'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
@@ -384,6 +384,11 @@ export interface DeactivationVerdict {
 export interface RegistrationFrame {
   readonly module: string
   readonly client: string
+  /** **THE MENUS SLOT GATE'S TWO FACTS** (`UR-04`'s replacement, `D-449`): the module's OWN declared bare tools and its
+   *  `requires`, carried by value so the realm can refuse a `menus` slot contribution from a module that does not require
+   *  `menus` and a menu item naming a tool the manifest did not declare. Absent is the older frame. */
+  readonly tools?: readonly string[]
+  readonly requires?: ModuleRequires
   readonly policies?: readonly PolicyBinding[]
   readonly constraints?: readonly ConstraintDeclaration[]
   readonly requests?: readonly RequestDeclaration[]

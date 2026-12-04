@@ -42,7 +42,7 @@ import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
 import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
-import {SecurityGate, composedGroupRule, foundationGroupRule, type GroupRule} from './security.js'
+import {SecurityGate, composedGroupRule, foundationGroupRule, moduleToolAllowed, type GroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
@@ -1214,6 +1214,28 @@ async function main(): Promise<void> {
     // R1 — THE TYPE TEST. A non-string is refused AS A VALUE naming what arrived, never thrown.
     if (typeof role !== 'string') {
       return { status: 'refused', role: '', reason: 'role-malformed', message: `a menus role must be a string; this call carried ${role === null ? 'null' : typeof role}` }
+    }
+    // **A MODULE'S OWN MENU ITEM IS ITS OWN TOOL, UNDER THE SAME TWO-GATE** (`UR-04`'s replacement, `D-449`): a dependent
+    // module contributes a `.menu-item` whose `props.role` is `module:<name>.<tool>`; a trusted click reaches this arm and
+    // the executor's ONE door, while an agent's synthetic dispatch never earns `trusted` and is refused here. The tool
+    // must be PUBLISHED by a standing activation and the `module`+`code` pair must be on, exactly as an MCP call.
+    if (role.startsWith('module:')) {
+      if (!trusted) {
+        return { status: 'refused', role, reason: 'role-not-admitted', message: `the module menu item '${role}' needs a trusted gesture; an agent's equivalent is the tool call itself` }
+      }
+      if (!modulePort.activations().some((activation) => activation.tools.includes(role))) {
+        return { status: 'refused', role, reason: 'role-unknown', message: `the module tool '${role}' is not published by a standing activation` }
+      }
+      if (!moduleToolAllowed(role, gate.enabled, { executable: true, rule: gate.groupRule })) {
+        return { status: 'refused', role, reason: 'role-not-admitted', message: `the module tool '${role}' requires module AND code groups` }
+      }
+      try {
+        modulePort.invoke(role, undefined)
+      } catch (failure) {
+        const why = failure instanceof Error ? failure.message : String(failure)
+        return { status: 'refused', role, reason: 'role-not-admitted', message: `the module menu item '${role}' reached its tool and it threw: ${why}` }
+      }
+      return { status: 'admitted', role }
     }
     // R2 — THE SEVEN, TESTED BEFORE ANY OTHER ARM: `quit`/`close` kill the app and the MCP port the agent is speaking on;
     // `reload`/`forcereload` wipe every renderer transient; `toggledevtools` is an agent-visible devtools toggle; and

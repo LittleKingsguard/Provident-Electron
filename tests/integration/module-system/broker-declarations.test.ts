@@ -174,6 +174,7 @@ describe('the registration frame carries the three declaration sets', () => {
     expect(received[0]).toEqual({
       module: 'frame-probe',
       client: 'function (ctx) { void ctx }',
+      tools: ['probe'],
       policies: [{ handle: 'module:frame-probe#d', policy: { timeoutMs: 25, retries: 2 } }],
       constraints: [{ id: 'd-after-a', target: 'module:frame-probe#d', after: 'module:frame-probe#a' }],
       requests: [{ tool: 'probe', retryable: true }],

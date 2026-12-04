@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 98
-// @body-sha256 a8c426e0612b2986815e9bdfb7e71aa3f13b82f79eef797c023173d23143a029
+// @body-sha256 de47c99b2ad90867a23c3a8c7784dd430d4480f756e685d75505e37976762bee
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -62,18 +62,18 @@
 // @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
 // @source 9a1b4125db27b9cd89ada6382d7f22a61f895a71d806d7412b228297a0062e8b src/main/modules/activation.ts
 // @source c98db63e4a6a39deb64d99bf03cbc47e6d7c4c3f11b46fb4e8c3c5a823cec32c src/main/modules/admission.ts
-// @source bdbf2fe18d11e5e9cf3f2ce11ddd8950271fc95dab34f17e02072fca480b9029 src/main/modules/handles.ts
+// @source 75c0e04e6caed62ccf117849558d3d8fa1a583e09524f6b9db0f05389fc7e433 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
 // @source f39ceeddd2a03eb9ab5be5976dfabab349198a9f81955e67e17ffa95581d4ac9 src/main/view-record/index.ts
 // @source cb6d4294f610573a68d1fcb78655c897238ef80752cdbe353fe9427be412d741 src/main/view-surface/index.ts
-// @source a70ea8fc543e0f7445d26199e17fc49e1677c3731f2ef9f3e8ffaba81465fc4a src/renderer/extensions.ts
-// @source 7de76ded14a1dd3a9448b367a3a3a16f5b274b3d2435254dacf151e38530dc44 src/renderer/module-channel-client.ts
+// @source c331978b2a77d2abdbad9576afa9328f35e34d4f73e975ebb8149e8e4068a820 src/renderer/extensions.ts
+// @source 686ecf0b355bc1857e78015013dfe6034514c8b405601ccef16dc420ebd8caee src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
 // @source 533aaedd758f6a9b9394d088f55bd51385bcfde7778d392b4af13db32868e97e src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source 84d879261844e9058648577fa555941e1fcf7fb3b950e9fde1f414247d740ad6 src/renderer/renderer.ts
+// @source 89724bb1a7e82fe11e26315fa5603c586cceaf5e0bfd7adb1e796e30114f093e src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
 // @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -92,7 +92,7 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
 // @source 7220fb8e623f34fd9fca25fb50c981c58bfe2150eeda29c0d2b408117ed7db2d src/shared/module-broker.ts
-// @source 75a6817badf02e764a947cb546ff2fe9b18804ebf072ef0c0f1b682d6df3ab7e src/shared/module-contract.ts
+// @source b5c2f4da71ad4e8b43261b521ccdac90fec1ffeabe0958037c7ff3f0217a5905 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 704ab11b4ea047d124fe3720476b040cf474e83939c9de775754afddc4f947f7 src/shared/registry/index.ts
@@ -104,7 +104,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 6b4fe9219f0d53e13830761009d6ecc7ad31282dad57c1bbc0d7bbc399ce13ef src/shared/types.ts
+// @source 19b164b1d175dd391183fdbab2aaa707f91178e7f9f1be2dcd8a9b48d7f0ed54 src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
@@ -1237,6 +1237,24 @@ function gutterSeamExample() {
   };
 }
 var TABS_ROW_HOOKS_KIND = { [TABS_ROWS_ID]: "placement" };
+
+// src/shared/types.ts
+var FOUNDATION_GROUPS = [
+  { id: "read", label: "read (get_rendered_html, get_markdown, list_targets, get_node_state, code.get, code.validate)" },
+  { id: "dispatch", label: "dispatch (synthetic event driving)" },
+  { id: "graph", label: "graph (load, op, export, validate, teardown)" },
+  { id: "code", label: "code (code.set/create/delete/load \u2014 evaluates handler bodies)" },
+  { id: "module", label: "module (module.install/update/list + module:<name>.<tool> extensions \u2014 trusted-equivalent to code)" },
+  { id: "data", label: "data (data.read/write/delete/list/journal/rollback \u2014 the central store, and undo)" }
+];
+var TOOL_GROUP_IDS = FOUNDATION_GROUPS.map((group) => group.id);
+var MENUS_SLOT = {
+  file: "menu-file",
+  edit: "menu-edit",
+  view: "menu-view",
+  window: "menu-window"
+};
+var MENUS_SLOT_IDS = Object.values(MENUS_SLOT);
 
 // src/shared/key-door.ts
 var FOUNDATION_KEYS = [
@@ -4538,17 +4556,6 @@ var STYLE_TEXT_LIMIT = 256 * 1024;
 
 // src/shared/dialogue-door.ts
 var DIALOGUE_TEXT_LIMIT = 1024 * 1024;
-
-// src/shared/types.ts
-var FOUNDATION_GROUPS = [
-  { id: "read", label: "read (get_rendered_html, get_markdown, list_targets, get_node_state, code.get, code.validate)" },
-  { id: "dispatch", label: "dispatch (synthetic event driving)" },
-  { id: "graph", label: "graph (load, op, export, validate, teardown)" },
-  { id: "code", label: "code (code.set/create/delete/load \u2014 evaluates handler bodies)" },
-  { id: "module", label: "module (module.install/update/list + module:<name>.<tool> extensions \u2014 trusted-equivalent to code)" },
-  { id: "data", label: "data (data.read/write/delete/list/journal/rollback \u2014 the central store, and undo)" }
-];
-var TOOL_GROUP_IDS = FOUNDATION_GROUPS.map((group) => group.id);
 
 // src/main/modules/services.ts
 var SERVICE_BODY_LIMIT = 1024 * 1024;

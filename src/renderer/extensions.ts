@@ -22,13 +22,48 @@ import type {
   DeliveryHandle,
   GraphContribution,
   Refusal,
+  RegistrationFrame,
   StorageHandle,
   TabsActAnswer,
   TabsDoor,
   TabsListAnswer,
 } from '../shared/module-contract.js'
 
+import { MENUS_MODULE_NAME, MENUS_SLOT_IDS } from '../shared/types.js'
+
 export type { ClientHalfCtx, GraphContribution, DeliveryHandle, ContributionHandle }
+
+/** **A MENUS-SLOT CONTRIBUTION'S ONE RULE** (`UR-04`'s replacement, `D-449`): only a module that declares the `menus`
+ *  module as a dependency may add items under one of the pane's slot ids, and each item whose `props.role` names a
+ *  module tool must name THIS module's own declared tool. `null` is lawful; a string is the refusal's own sentence, and
+ *  the caller logs it and records no contribution. **THE MENUS MODULE ITSELF IS EXEMPT** (it authors the slots, and its
+ *  body contribution is under the pane's body slot, not a menu slot). */
+export function menusContributionRefusal(module: string, contribution: GraphContribution, frame: RegistrationFrame | undefined): string | null {
+  if (!MENUS_SLOT_IDS.includes(contribution.parent)) return null
+  if (module === MENUS_MODULE_NAME) return null
+  const requiresMenus = (frame?.requires?.modules ?? []).some((dependency) => dependency.name === MENUS_MODULE_NAME)
+  if (!requiresMenus) return `${module} contributes to '${contribution.parent}' without requiring ${MENUS_MODULE_NAME}`
+  const declared = new Set((frame?.tools ?? []).map((tool) => tool.startsWith('module:') ? tool.replace(/^module:[^.]*\./, '') : tool))
+  const prefix = `module:${module}.`
+  const walk = (nodes: readonly unknown[]): string | null => {
+    for (const node of nodes) {
+      if (node === null || typeof node !== 'object' || Array.isArray(node)) continue
+      const held = node as { readonly props?: Readonly<Record<string, unknown>>; readonly children?: readonly unknown[] }
+      const role = held.props?.['role']
+      if (typeof role === 'string' && role.startsWith('module:')) {
+        if (!role.startsWith(prefix)) return `${role} is not ${module}'s own tool`
+        const tool = role.slice(prefix.length)
+        if (tool === '' || !declared.has(tool)) return `${role} is not declared by ${module}`
+      }
+      if (Array.isArray(held.children)) {
+        const nested = walk(held.children)
+        if (nested !== null) return nested
+      }
+    }
+    return null
+  }
+  return walk(contribution.nodes)
+}
 
 /** What the realm is handed. An ABSENT store is the named refusal `no-store-host`, not a stub. */
 export interface ClientHalfDeps {
@@ -118,7 +153,7 @@ export class CapabilityRouter {
   }
 
   /** A STRING is `L2` §9's `{module, client}` payload EVALUATED here; a function is the in-tree arm. */
-  registerModule(module: string, entry: string | ((ctx: ClientHalfCtx) => void)): RegistrationAnswer {
+  registerModule(module: string, entry: string | ((ctx: ClientHalfCtx) => void), frame?: RegistrationFrame): RegistrationAnswer {
     if (typeof module !== 'string' || module === '' || module.includes('.') || module.includes(':')) {
       this.log(`module register: invalid name ${JSON.stringify(String(module))} (no '.' and no ':')`)
       return { registered: false, withdrawn: [] }
@@ -148,6 +183,11 @@ export class CapabilityRouter {
         this.handlers.set(actionKey(module, name), fn)
       },
       graph: (contribution) => {
+        const refusal = menusContributionRefusal(module, contribution, frame)
+        if (refusal !== null) {
+          this.log(`menus-contribution-refused: ${refusal}`, { module, parent: contribution.parent })
+          return moduleHandle(module, `graph:${contribution.parent}`)
+        }
         this.contributionRecords = [...this.contributionRecords, { module, contribution }]
         return moduleHandle(module, `graph:${contribution.parent}`)
       },

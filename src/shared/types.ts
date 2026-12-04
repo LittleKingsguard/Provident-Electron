@@ -507,6 +507,18 @@ export interface PaneConstraintDeclaration {
   readonly constraint: unknown
 }
 
+/** **THE MENUS PANE'S SLOT IDS** (`UR-04`'s replacement, `D-449`): the four authored menu nodes a module that DECLARES
+ *  the `menus` module as a dependency may contribute items under through `ctx.graph`. The ids are the pane's, and the
+ *  dependency edge is the gate (a contribution from a module that does not require `menus` is refused by name). */
+export const MENUS_MODULE_NAME = 'menus'
+export const MENUS_SLOT = {
+  file: 'menu-file',
+  edit: 'menu-edit',
+  view: 'menu-view',
+  window: 'menu-window',
+} as const
+export const MENUS_SLOT_IDS: readonly string[] = Object.values(MENUS_SLOT)
+
 /** Both members optional: `L2` §12's own manifests carry one or the other. */
 export interface ModuleRequires {
   readonly modules?: readonly ModuleDependency[]

@@ -107,6 +107,12 @@ live beside the operator's `menus` module.
 
 ## 4. The declared capabilities, one paragraph each
 
+- **Menu options.** The app's menus are a PANE, not a native menu (`C-6`). A module may add its own `.menu-item` nodes
+  under one of the pane's four slot ids — `menu-file`, `menu-edit`, `menu-view`, `menu-window` — through `ctx.graph`, but
+  **only if it declares the `menus` module in `requires.modules`**; a contribution without that dependency, naming another
+  module's tool, or naming a tool the manifest did not declare is refused by the realm and named in the log. The item's
+  action is the module's OWN tool: set `props.role` to `module:<name>.<tool>`; a trusted click invokes it through the
+  executor's door under the `module`+`code` gate, while an agent's equivalent is the tool call itself (`D-449`).
 - **Storage.** `ctx.storage(name)` names a root the manifest declared; the host places `<userData>/modules/<module>/<name>`,
   jails every relative path (segment grammar, depth, symlink containment), bounds the body at 1 MiB and the listing at
   10 000, and answers a refusal by name. The four verbs are `read`, `write`, `list`, `remove`; an absent file answers

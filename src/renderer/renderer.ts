@@ -2748,7 +2748,7 @@ async function main(): Promise<void> {
         // ONE ANSWER, NOT A COUNT (`S-23`'s realm inverse, `D-318`): a repeated frame of the SAME text evaluates nothing and
         // the shape does not run; an UPDATE evaluates the new source and the ids the router withdrew go to the runtime,
         // whose `withdraw` takes the AUTHORED nodes back before the new contribution composes (`S-20`, `D-317`).
-        const answer = moduleRouter.registerModule(frame.module, frame.client)
+        const answer = moduleRouter.registerModule(frame.module, frame.client, frame)
         if (!answer.registered) return
         // **THE REPLACEMENT'S ONE CALL** (`S-25`): withdraw-then-compose is this function's order, not this site's.
         // **THE DECLARATIONS ARE READ AT THE FRAME** (`D-389`): the boot's list is a snapshot, and a module whose install

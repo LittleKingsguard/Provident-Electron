@@ -19,6 +19,7 @@
 //
 // **THE CONTAINER CARRIES `props.pane`** (`S-18`'s operand, `ASM-PD-2`): the census finds a module pane's container by that
 // member and never by the node id, and the head/body ids the declaration names are resolved against this forest.
+import { MENUS_SLOT } from '../../shared/types.js'
 import type { ModuleManifest } from '../../shared/types.js'
 
 /** One authored handler body that writes nothing: the node is `list_targets`-visible and `provident.dispatch`-reachable,
@@ -57,10 +58,12 @@ const itemNode = (label: string, role: string, handled: boolean): Record<string,
   ...(handled ? { handlers: [{ name: 'menu-item', event: 'click', body: NOOP_BODY }] } : {}),
 })
 
-const menuNode = (name: string, children: readonly Record<string, unknown>[]): Record<string, unknown> => ({
+const menuNode = (id: string, name: string, children: readonly Record<string, unknown>[]): Record<string, unknown> => ({
   type: 'div',
   css: { classes: ['menus-menu'] },
-  props: { tabindex: '0' },
+  // **THE SLOT ID IS THE DEPENDENCY GATE'S OPERAND** (`UR-04`'s replacement, `D-449`): a module that requires `menus`
+  // contributes its own items under one of `MENUS_SLOT_IDS`; the id is authored here and nowhere else.
+  props: { id, tabindex: '0' },
   content: name,
   children,
 })
@@ -93,8 +96,8 @@ const bodyNode = (): Record<string, unknown> => ({
   css: { id: 'menus-body' },
   props: { id: 'menus-body' },
   children: [
-    menuNode('File', [itemNode('Quit', 'quit', false)]),
-    menuNode('Edit', [
+    menuNode(MENUS_SLOT.file, 'File', [itemNode('Quit', 'quit', false)]),
+    menuNode(MENUS_SLOT.edit, 'Edit', [
       itemNode('Undo', 'undo', true),
       itemNode('Redo', 'redo', true),
       itemNode('Cut', 'cut', true),
@@ -103,7 +106,7 @@ const bodyNode = (): Record<string, unknown> => ({
       itemNode('Delete', 'delete', true),
       itemNode('Select All', 'selectall', true),
     ]),
-    menuNode('View', [
+    menuNode(MENUS_SLOT.view, 'View', [
       itemNode('Reload', 'reload', false),
       itemNode('Force Reload', 'forcereload', false),
       itemNode('Toggle Developer Tools', 'toggledevtools', false),
@@ -113,7 +116,7 @@ const bodyNode = (): Record<string, unknown> => ({
       itemNode('Toggle Full Screen', 'togglefullscreen', true),
       overlayOpenNode(),
     ]),
-    menuNode('Window', [
+    menuNode(MENUS_SLOT.window, 'Window', [
       itemNode('Minimize', 'minimize', false),
       itemNode('Zoom', 'zoom', false),
       itemNode('Close', 'close', false),
@@ -144,7 +147,7 @@ type ModuleSourceManifest = ModuleManifest & { readonly client: string }
 
 const manifest: ModuleSourceManifest = {
   name: 'menus',
-  version: '1.0.0',
+  version: '1.1.0',
   capabilities: {
     // ONE declaration, and the record id moves with the pane: the foundation stops declaring it in the same edit, so the
     // registry admits this one (`C-4`, `ASM-MM-1`). `zone` is the geometry source a CREATION with no stored record reads;

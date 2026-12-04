@@ -12,7 +12,7 @@ import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb
 export interface ModuleChannelClientOptions {
   readonly transport: ChannelTransport
   /** `module-system`'s client-source evaluation: `CapabilityRouter.registerModule(module, client)` (`L3` §6). */
-  readonly evaluate: (frame: { readonly module: string; readonly client: string }) => void
+  readonly evaluate: (frame: RegistrationFrame) => void
   /** `module-system`'s ONE delivery entry, contained per handle; it answers whether the body settled (`ASM-MC-6`). */
   readonly fire: (handle: string, entry: ChannelEntry) => unknown
   /** Under ONE realm the store is realm-side; the proxy still answers Promises and still refuses registration. */
@@ -568,7 +568,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         constraints.set(frame.module, merged.constraints ?? [])
         for (const entry of merged.policies ?? []) policies.set(entry.handle, entry.policy)
         if (typeof merged.client === 'string' && merged.client !== '') {
-          options.evaluate({ module: merged.module, client: merged.client })
+          options.evaluate(merged)
         }
       }, 'registration')
       const offTurn = router.subscribe(BROKER_EVENTS.turn, (event) => {
