@@ -29,7 +29,9 @@
         "tests/engine-pin-version.test.ts",
         "tests/security.test.ts",
         "tests/focus-tool.test.ts",
-        "tests/focus-tool-register.ts"
+        "tests/focus-tool-register.ts",
+        "src/shared/app-namespace.ts",
+        "tests/integration/mcp-surface/app-namespace.test.ts"
       ],
       "endpoints": 32
     },

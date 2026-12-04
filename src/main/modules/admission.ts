@@ -10,6 +10,7 @@
 // lawful, and still ONE registered store entry (`D-307`).
 import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
 import { FOUNDATION_FAMILY_ROOTS } from '../../shared/view-shape.js'
+import { APP_NAMESPACE_NAME, publicToolName } from '../../shared/app-namespace.js'
 import { STYLE_ID, styleRefusal } from '../../shared/style-door.js'
 import { SETTINGS_ID } from '../../shared/settings-door.js'
 import { DIALOGUE_KINDS, DIALOGUE_NAME } from '../../shared/dialogue-door.js'
@@ -85,6 +86,52 @@ export function admitSource(module: LoadedModule): Admission {
 export function admitDeclaration(module: LoadedModule, foundationTools: ReadonlySet<string>): Admission {
   for (const tool of declaredTools(module.manifest.capabilities ?? {})) {
     if (isFoundationTool(tool, foundationTools)) return { ok: false, reason: 'foundation-tool', subject: tool }
+  }
+  return { ok: true }
+}
+
+/** **`UR-03a`'s PUBLIC ALIAS RULES** (`D-447`): the app namespace is boot/operator owned; a mapping names one of the
+ *  module's OWN declared tools and one lowercase leaf; `provident.*` is never claimable; and no public name is declared
+ *  twice. A mapping with no namespace is refused `app-namespace-unset`, and the internal tool still stands. Each answer
+ *  is a VALUE naming its subject, never a throw. */
+export function admitPublicTools(module: LoadedModule, appNamespace: string | null | undefined): Admission {
+  const rows = module.manifest.capabilities?.publicTools ?? []
+  if (rows.length === 0) return { ok: true }
+  const declared = new Set(declaredTools(module.manifest.capabilities ?? {}))
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const tool = typeof row?.tool === 'string' ? row.tool : ''
+    const name = typeof row?.name === 'string' ? row.name : ''
+    const subject = name !== '' ? name : tool
+    if (appNamespace === null || appNamespace === undefined || appNamespace === '') {
+      return { ok: false, reason: 'app-namespace-unset', subject }
+    }
+    if (name.startsWith('provident.') || name.startsWith('provident:')) {
+      return { ok: false, reason: 'foundation-tool', subject: name }
+    }
+    if (tool.startsWith('module:') && !tool.startsWith(`module:${module.manifest.name}.`)) {
+      return { ok: false, reason: 'public-tool-malformed', subject: `${subject}:tool` }
+    }
+    const bare = bareToolName(tool)
+    if (bare === '' || !declared.has(bare)) {
+      return { ok: false, reason: 'public-tool-malformed', subject: `${subject}:tool` }
+    }
+    const prefix = `${appNamespace}.`
+    if (name.includes('.') && !name.startsWith(prefix)) {
+      return { ok: false, reason: 'public-tool-malformed', subject: name }
+    }
+    const leaf = name.startsWith(prefix) ? name.slice(prefix.length) : name
+    if (!APP_NAMESPACE_NAME.test(leaf)) {
+      return { ok: false, reason: 'public-tool-malformed', subject: name }
+    }
+    const full = publicToolName(appNamespace, leaf)
+    if (isFoundationTool(full)) {
+      return { ok: false, reason: 'foundation-tool', subject: full }
+    }
+    if (seen.has(full)) {
+      return { ok: false, reason: 'public-tool-claimed', subject: full }
+    }
+    seen.add(full)
   }
   return { ok: true }
 }

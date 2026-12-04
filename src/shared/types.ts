@@ -379,8 +379,19 @@ export type KeyActAnswer =
   | { readonly status: 'ignored'; readonly chord: string }
   | { readonly status: 'refused'; readonly chord: string; readonly reason: 'key-malformed' | 'key-inactive'; readonly message: string }
 
+/** **ONE PUBLIC ALIAS FOR ONE DECLARED TOOL** (`UR-03a`, `D-447`): the tool is the module's OWN bare name and the
+ *  name is the leaf under the app's boot-owned namespace. The internal `module:<name>.<tool>` identity is unchanged; the
+ *  alias is a second spelling of the same handler, and `provident.*` is never claimable. */
+export interface ModulePublicToolDeclaration {
+  readonly tool: string
+  readonly name: string
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
+  /** **THE APP'S PUBLIC ALIASES** (`UR-03a`, `D-447`): each maps one of this module's OWN declared tools to a leaf under
+   *  the boot-owned app namespace. Admission refuses a missing namespace, a foundation name and a duplicate alias. */
+  publicTools?: readonly ModulePublicToolDeclaration[]
   /** The listener declarations the entry's `ctx.declare` repeats (`declaredListeners`, `compare`). */
   listeners?: ModuleListenerDeclaration[]
   /** The group domain's module half (`S-8`): one entry per group the module declares, its label its own. */

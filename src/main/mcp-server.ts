@@ -56,6 +56,9 @@ const MODULE_NAMESPACE = 'module:'
  *  `module-system`'s, and a member that page adds later cannot break this composition. */
 export interface ActivationLike {
   readonly tools: readonly string[]
+  /** **THE APP'S PUBLIC ALIASES** (`UR-03a`, `D-447`): `{tool, name}` fully spelled. A transport that knows only the
+   *  older shape publishes no alias and keeps the internal name exactly as it stood. */
+  readonly publicTools?: readonly { readonly tool: string; readonly name: string }[]
 }
 
 /** **THE DYNAMIC HALF'S TWO ANSWERS, ON ONE OBJECT** (`design.md` §2, §3, §10 `ASM-1`; `docs/L2/mcp-surface/
@@ -378,7 +381,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
+    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -445,6 +448,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
       const heldStyles = objectRows(c.styles)?.filter((entry) => nonEmpty(entry['id']) && typeof entry['text'] === 'string')
       const heldSettings = objectRows(c.settings)?.filter((entry) => nonEmpty(entry['id']) && nonEmpty(entry['label']))
       const heldDialogues = objectRows(c.dialogues)?.filter((entry) => nonEmpty(entry['name']) && (entry['kind'] === 'file' || entry['kind'] === 'save' || entry['kind'] === 'directory'))
+      const heldPublicTools = objectRows(c.publicTools)?.filter((entry) => nonEmpty(entry['tool']) && nonEmpty(entry['name']))
       const heldZones = Array.isArray(c.zones)
         ? c.zones.filter((entry) => nonEmpty(entry) || (entry !== null && typeof entry === 'object' && !Array.isArray(entry) && nonEmpty((entry as { readonly zoneId?: unknown })['zoneId'])))
         : undefined
@@ -597,6 +601,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
         ...(heldPlaceholders === undefined ? {} : { placeholders: heldPlaceholders }),
         ...(heldPanes.panes.length > 0 ? { panes: heldPanes.panes } : {}),
         ...(heldKeys.keys.length > 0 ? { keys: heldKeys.keys } : {}),
+        ...(heldPublicTools === undefined || heldPublicTools.length === 0 ? {} : { publicTools: heldPublicTools as unknown as ModuleCapabilities['publicTools'] }),
         ...(heldStorage === undefined || heldStorage.length === 0 ? {} : { storage: heldStorage as unknown as ModuleCapabilities['storage'] }),
         ...(heldFamilies === undefined || heldFamilies.length === 0 ? {} : { families: heldFamilies as unknown as ModuleCapabilities['families'] }),
         ...(heldStyles === undefined || heldStyles.length === 0 ? {} : { styles: heldStyles as unknown as ModuleCapabilities['styles'] }),
@@ -738,6 +743,41 @@ export function composePublishedSet(
       out.push(tool)
     }
   }
+  // **THE APP'S ALIASES FOLLOW THE MODULE NAMES** (`UR-03a`, `D-447`): the gate is asked of the INTERNAL tool, because
+  // the public name is a second spelling of that handler and never a second group. A public name already taken by a
+  // static or module tool is not added (the admission refuses a collision before this set is composed).
+  for (const activation of activations) {
+    const publicTools = activation.publicTools
+    if (!Array.isArray(publicTools)) continue
+    for (const mapping of publicTools) {
+      if (mapping === null || typeof mapping !== 'object') continue
+      const tool = typeof mapping.tool === 'string' ? mapping.tool : ''
+      const name = typeof mapping.name === 'string' ? mapping.name : ''
+      if (tool === '' || name === '') continue
+      if (!admits(tool)) continue
+      if (seen.has(name)) continue
+      seen.add(name)
+      out.push(name)
+    }
+  }
+  return out
+}
+
+/** **THE FULL ALIAS MAP FOR ONE COMPOSITION**: public name -> internal `module:` name, from the port's own activations.
+ *  A malformed element is skipped, never coerced; the map is rebuilt at every registration/withdrawal instant. */
+function publicToolAliases(activations: readonly ActivationLike[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const activation of activations) {
+    const publicTools = activation.publicTools
+    if (!Array.isArray(publicTools)) continue
+    for (const mapping of publicTools) {
+      if (mapping === null || typeof mapping !== 'object') continue
+      const tool = typeof mapping.tool === 'string' ? mapping.tool : ''
+      const name = typeof mapping.name === 'string' ? mapping.name : ''
+      if (tool === '' || tool === name || name === '') continue
+      out.set(name, tool)
+    }
+  }
   return out
 }
 
@@ -845,6 +885,10 @@ export class ProvidentMcpServer {
    *  enumerator), so this is the only way to re-gate (enable/disable) a
    *  running server's tools on `applyGatePatch`. */
   private readonly registered = new Map<string, RegisteredTool>()
+  /** **THE CAPTURED PUBLIC ALIASES, KEYED BY THE PUBLIC NAME** (`UR-03a`, `D-447`): the withdrawal pass reads the map
+   *  BEFORE it is rebuilt, so an alias whose activation or mapping left is removed from the SDK by name, while a
+   *  group-off alias stays captured and is toggled by the re-gate. */
+  private publicAliases = new Map<string, string>()
   /** R2 (mcp-resources-review.md) — the live resource handles, keyed by URI.
    *  Captured at registration so `applyGatePatch` can re-gate them alongside
    *  the tools (the SDK keeps its registry private). */
@@ -1102,19 +1146,24 @@ export class ProvidentMcpServer {
     // (a) THE REGISTRY AXIS — the delta is computed and APPLIED here, in one place, so no caller can apply half
     // of it:
     const held = new Set<string>()
+    const aliases = new Map<string, string>()
     if (this._modulePort !== null) {
       for (const activation of this._modulePort.activations()) {
         for (const tool of activation.tools) held.add(tool)
+        for (const [name, tool] of publicToolAliases([activation])) aliases.set(name, tool)
       }
     }
+    const previousAliases = this.publicAliases
     const withdrawn: string[] = []
     for (const name of [...this.registered.keys()]) {
-      if (!name.startsWith(MODULE_NAMESPACE)) continue
-      if (held.has(name)) continue
+      const moduleGone = name.startsWith(MODULE_NAMESPACE) && !held.has(name)
+      const aliasGone = previousAliases.has(name) && !aliases.has(name)
+      if (!moduleGone && !aliasGone) continue
       this.registered.get(name)?.remove()
       this.registered.delete(name)
       withdrawn.push(name)
     }
+    this.publicAliases = aliases
     // (b) THE GROUP / REGISTRY AXIS SHARED — the names the composition publishes and the map lacks. The map is
     // read BEFORE the pass and again AFTER it, so `added` answers what was CAPTURED and not what was asked for.
     const wanted = this.allowedToolNames().filter((name) => !this.registered.has(name))
@@ -1144,7 +1193,18 @@ export class ProvidentMcpServer {
    *  the free function are ONE shape and there is no second spelling to drift. The two-gate is checked at THIS
    *  side before the door, and a refusal THROWS the error naming the pair (`G-6`'s one-door rule). */
   invokeTool(toolName: string, args: unknown): unknown {
-    return invokeModuleTool(this._modulePort, this._gate, toolName, args)
+    const internal = this.aliasTarget(toolName) ?? toolName
+    return invokeModuleTool(this._modulePort, this._gate, internal, args)
+  }
+
+  /** **THE PUBLIC NAME RESOLVES TO THE INTERNAL ONE AT THE CALL** (`UR-03a`, `D-447`): read from the port's current
+   *  activations, never from a cached registration, so a withdrawn alias reaches no stale target. */
+  private aliasTarget(name: string): string | null {
+    if (this._modulePort === null) return null
+    for (const [publicName, tool] of publicToolAliases(this._modulePort.activations())) {
+      if (publicName === name) return tool
+    }
+    return null
   }
 
   /** R1 (mcp-resources-review.md) — the resource list + their read-group
@@ -1605,6 +1665,22 @@ export class ProvidentMcpServer {
             return text(value)
           })))
         }
+      }
+      // **THE ALIASES ARE REGISTERED ON THE SAME SERVER, WITH THE INTERNAL NAME AS THEIR TARGET** (`UR-03a`, `D-447`):
+      // a public name is a second spelling of the module's own handler, so its call is `invokeModuleTool` over the
+      // internal name and the same `module`+`code` pair. The name is registered only where the composition published
+      // it (`allowed`), so a group-off alias is absent exactly as its internal tool is.
+      for (const [alias, internal] of publicToolAliases(door.activations())) {
+        if (!allowed.includes(alias)) continue
+        if (registered.has(alias)) continue
+        registered.set(alias, server.registerTool(alias, {
+          title: alias,
+          description: `A module tool's app public name (${alias}) — the same handler as ${internal}, under the module AND code groups.`,
+          inputSchema: z.preprocess((carried) => carried ?? {}, z.object({}).passthrough()),
+        }, guarded(async (args: unknown) => {
+          const value = invokeModuleTool(liveDoor(), liveGate(), internal, args)
+          return text(value)
+        })))
       }
     }
 

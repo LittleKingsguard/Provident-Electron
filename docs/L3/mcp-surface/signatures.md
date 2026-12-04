@@ -27,6 +27,7 @@ export function registrationAllowed(
 /** ONE ELEMENT of the registry's answer. This surface reads `tools` and NO other member (`design.md` §2). */
 export interface ActivationLike {
   readonly tools: readonly string[]
+  readonly publicTools?: readonly { readonly tool: string; readonly name: string }[]
 }
 /** THE DYNAMIC HALF'S TWO ANSWERS, ON ONE OBJECT (`design.md` §2, §3, §10 `ASM-1`; L2 §10): `activations()` is the ACTIVATED TOOL NAMES in the resolver's order with NO group term — the GROUP axis is this surface's `admits`, which is what lets a withdrawal read it unfiltered (`ASM-5`); `invoke` is the door, its answer a handler's own value or the door's own refusal VALUE, `args` travelling by identity; `install` is the ACTIVATION the two install tools hand their source to and answers their answer — one fact per store, never this one's census (`design.md` §5). NO fourth member, and NO default that reads anything else: with no port injected the dynamic half is EMPTY (`design.md` §3's last two bullets). */
 export interface ModulePort {
@@ -47,7 +48,7 @@ export function composePublishedSet(
 ): string[]
 ```
 
-- **The predicate passed in is `(name) => gate.toolAllowed(name)`**: `groupForTool` is the ONE reader of the GROUP rule, so a name its group does not admit is ABSENT from the set — never composed and then refused (L2 §10; `design.md` §3).
+- **The predicate passed in is `(name) => gate.toolAllowed(name)`**: `groupForTool` is the ONE reader of the GROUP rule, so a name its group does not admit is ABSENT from the set — never composed and then refused (L2 §10; `design.md` §3). **A `publicTools[]` alias is composed after the internal names and judged by the INTERNAL tool's group** (`UR-03a`, `D-447`); `publicToolAliases(activations)` is the map the registration and withdrawal arms read.
 
 ## 4. `ProvidentMcpServer`'s members this delta adds or widens
 
@@ -129,7 +130,6 @@ server.registerTool(tool, {
  *  The class's own `invokeTool` accessor carries the SAME two arms over `this._modulePort` and no second spelling (`design.md` §5). */
 export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, toolName: string, args: unknown): unknown
 ```
-
 ## 6. What L4 must NOT type, said here rather than found in review
 
 - **`ToolGroup` is not widened and `TOOL_GROUPS` gains no row**: a composed `module:<n>.<t>` name resolves by PREFIX and needs none, and the group domain becoming registered data is `S-8`'s (L2 §10; L1 §3 `S-8`; `design.md` §4).
@@ -146,5 +146,5 @@ export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, to
 ```
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"mcp-surface","writes":[{"path":"docs/L3/mcp-surface/signatures.md","d":"D-351","why":"rev 4 - the pointer to design rev 4; no transcribed name moved"}]}
+{"unit":"modularity","layer":"L3","module":"mcp-surface","writes":[{"path":"docs/L3/mcp-surface/signatures.md","d":"D-447","why":"rev 5: the ActivationLike alias member and the alias map note"}]}
 ```

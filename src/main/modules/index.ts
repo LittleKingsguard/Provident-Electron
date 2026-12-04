@@ -21,7 +21,7 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
+import { FOUNDATION, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -29,6 +29,7 @@ import { loadDelivery, type LoadedModule } from './loader.js'
 import { registrationFrame } from './handles.js'
 import { resolve, type Candidate } from './resolver.js'
 import { findConstraintCycle, type ConstraintRow } from '../../shared/module-broker.js'
+import { publicToolsOf } from '../../shared/app-namespace.js'
 
 /** The refusal shape both admission and the resolver answer with — a name AND its subject. */
 type Reasoned = { readonly reason: RefusalName; readonly subject: string }
@@ -220,6 +221,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
         admitStyles,
         admitSettings,
         admitDialogues,
+        (candidate: LoadedModule) => admitPublicTools(candidate, host.appNamespace ?? null),
         (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION),
         admitRequests,
         admitConstraints,
@@ -257,6 +259,28 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
           break
         }
         familyOwners.set(root, name)
+      }
+    }
+
+    // **ONE PUBLIC NAME, ONE OWNER, ACROSS THE SET** (`UR-03a`, `D-447`): the namespace is the app's, so two modules
+    // mapping the same `<namespace>.<leaf>` are two spellings of one public tool. The second claimant is REFUSED and
+    // leaves `incoming` before the resolver sees it; the first mapping is untouched.
+    const publicOwners = new Map<string, string>()
+    for (const [name, module] of held) {
+      if (incoming.has(name) || !admittedOrder.includes(name)) continue
+      for (const mapping of publicToolsOf(module.manifest, host.appNamespace ?? null)) {
+        if (mapping.name !== '') publicOwners.set(mapping.name, name)
+      }
+    }
+    for (const [name, module] of incoming) {
+      for (const mapping of publicToolsOf(module.manifest, host.appNamespace ?? null)) {
+        const owner = publicOwners.get(mapping.name)
+        if (owner !== undefined && owner !== name) {
+          refused.set(name, { reason: 'app-namespace-claimed', subject: mapping.name })
+          incoming.delete(name)
+          break
+        }
+        publicOwners.set(mapping.name, name)
       }
     }
 
@@ -396,7 +420,13 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       .filter((name) => records.has(name))
       .map((name) => {
         const record = records.get(name) as ActiveRecord
-        return { name: record.name, version: record.version, tools: record.tools, listeners: record.listeners }
+        return {
+          name: record.name,
+          version: record.version,
+          tools: record.tools,
+          listeners: record.listeners,
+          publicTools: publicToolsOf(record.manifest, host.appNamespace ?? null),
+        }
       })
 
   // THE DOOR (`L2` §11, `ASM-MS-4`): a standing record's handler map, READ AT THE TURN — never a table a listing handed

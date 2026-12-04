@@ -1,5 +1,4 @@
-# handover — 2026-12-03 (rev 149): under its 60-line ceiling; **the deferral review (`D-429`) re-read the register against HEAD — six live items, the stale claims corrected, and the A–F rulings plus the `AN-52` answer all closed**
-
+# handover — 2026-12-04 (rev 150): under its 60-line ceiling; **the app public namespace lands (`D-447`) — `publicTools[]` maps a module's own tool to `<appNamespace>.<leaf>`, the HTTP alias route is live, and the internal `module:<name>.<tool>` is unchanged**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
 ## Where the branch stands
@@ -10,10 +9,11 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 
 ## The readings (clean tree, at the commit that writes this page)
 
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,350 passed / 2 skipped of 3,352 over 214 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,368 passed / 2 skipped of 3,370 over 219 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
+- **THE APP PUBLIC NAMESPACE** (`D-447`, `UR-03a`/`UR-03c`): boot-owned `--app-namespace`/`PROVIDENT_APP_NAMESPACE`, `capabilities.publicTools[]`, one owner, `provident.*` refused, and a live HTTP alias row. The internal colon stays.
 - **THE UNBLOCK BATCH'S FIXES** (`D-440`/`D-441`, `D-443`/`D-444`): the ready handshake re-sends the full frame and the tab door gains `focus(key)`; the installed census now carries `storage`/`families`/`styles`/`settings`/`dialogues`/`zones`; the per-POST HTTP server publishes the module tools. `UR-05` was a guide correction (`D-442`).
 - **THE P0 UNBLOCK PAIR** (`D-440`/`D-441`): the `IPC_READY` handshake re-sends the full registration frame (a marked partial frame merges), so an action's `ctx.call` keeps its requests; `TabsDoor.focus(key)` find-or-opens and activates the module's own tab, while `open` stays background. `MC-14`/`TB-6` drive them.
 - **THE PRODUCTION FOUNDATION BUILD** (`D-439`): `npm run build:foundation` ships `dist/modules` with the operator's `menus` and the app's own modules and **no `demo`**; `scripts/build-foundation.mjs` reads the set back and fails by name otherwise; the sample source stays and the normal build still ships it. `FB-1`/`FB-2` pin the scripts and the source.
@@ -37,9 +37,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 ## What is open, named not hidden
 
-**NO POLICY QUESTION STANDS; THREE UNITS ARE AUTHORIZED** (`D-446`):
+**NO POLICY QUESTION STANDS; TWO AUTHORIZED UNITS REMAIN AFTER `UR-03` LANDED** (`D-446`/`D-447`):
 
-- **`UR-03a`/`UR-03c`** — AUTHORIZED: an app public namespace + `publicTools[]`, the internal `module:<name>.<tool>` and its `:` kept.
+- **`UR-03a`/`UR-03c`** — LANDED (`D-447`): the app public namespace + `publicTools[]`; the internal `module:<name>.<tool>` and its `:` kept.
 - **`UR-04`'s replacement** — AUTHORIZED: no native menu; a module may inject menu options into the `menus` pane **only if it requires `menus`**; the slot ids and the dependency check are the unit.
 - **`UR-06`** — AUTHORIZED: `app.modules.json` (`modulesDir`, `disable` fresh-profile-only, `update:on-change` by version/hash).
 - **`UR-09`'s shape** — ANSWERED: it is the family door's existing host constraint, extended with a declarative type map; no second schema engine. The unit is designable; **the agent-write arm stays refused (`D-422`)**.
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **THE UNBLOCK RULINGS ARE RECORDED** (`D-446`): take the authorized units as the user names them — `UR-03a/3c` (app namespace), the `menus`-pane injection with the dependency gate, and `UR-06` (the descriptor); **`UR-09` waits on the shape choice**, and `UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.
+**Next, in order:** land the two remaining authorized units — the `menus`-pane injection with the dependency gate (`D-446`), then `UR-06`'s descriptor — and treat `UR-09`'s shape as the family door's constraint with the agent write still refused. **`UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.**
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-446","why":"rev 158: the unblock rulings recorded; three units authorized"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-447","why":"rev 150: the app namespace landed; two authorized units remain"}]}
 ```

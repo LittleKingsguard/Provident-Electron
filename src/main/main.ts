@@ -38,6 +38,7 @@ import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
 // composition hands the resolver instead of spelling a number (`docs/L2/module-system/execution.md` §8, `interface.md` §11; L1 §4 `C-11`).
 import {appVersion, type Activation, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
+import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace.js'
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
 import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
@@ -254,6 +255,13 @@ async function main(): Promise<void> {
   if (userDataOverride !== undefined) app.setPath('userData', userDataOverride)
   const transport = transportFromArgs(process.argv.slice(1))
   const port = portFromArgs(process.argv.slice(1))
+  // **THE APP'S PUBLIC NAMESPACE IS BOOT/OPERATOR OWNED** (`UR-03a`, `D-447`): one claim per process, the flag over the
+  // environment. A malformed or second claim is NAMED and the boot continues with no namespace, which refuses every
+  // `capabilities.publicTools` mapping `app-namespace-unset` while the internal module tools stand.
+  const namespaceClaim = createAppNamespaceClaim()
+  const namespaceAnswer = namespaceClaim.claim(appNamespaceFrom(process.argv.slice(1), process.env.PROVIDENT_APP_NAMESPACE))
+  if (!namespaceAnswer.ok) console.error(`[provident-main] app namespace: '${namespaceAnswer.subject}' refused — ${namespaceAnswer.reason}`)
+  const appNamespace = namespaceAnswer.ok ? namespaceAnswer.namespace : null
 
   // **THE MAIN-SIDE VIEW/TAB DELIVERIES ARE RETIRED WITH THEIR RECORDS** (`D-362`): the profile store adopts no tab or
   // view pair and no listener; the realm's records deliver to the renderer's own clients, and the bridge's routes forward.
@@ -647,6 +655,7 @@ async function main(): Promise<void> {
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
+    appNamespace,
     // **THE HOST'S ONE STORAGE FACTORY** (`C-18`, `D-403`): the app's user-data directory, under which the door places
     // `<root>/modules/<module>/<name>`. The module never names a path; it names a root the operator reviewed. **THE FACTORY
     // IS HERE, NOT IN `activation.ts`**, so the activation graph (which the renderer's bundle reaches) imports no fs.

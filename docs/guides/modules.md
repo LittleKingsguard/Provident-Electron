@@ -19,6 +19,7 @@ app, no bridge route, no second store.
   "requires": { "modules": [], "app": "0.1.0" },
   "capabilities": {
     "tools": ["add", "export"],
+    "publicTools": [{ "tool": "add", "name": "notes-add" }],
     "listeners": [{ "address": ["notes"], "main": "function (address) { return { seen: address } }", "client": "note" }],
     "storage": [{ "name": "data" }],
     "families": [{ "root": "notes", "record": { "items": [] }, "durable": true }],
@@ -33,6 +34,12 @@ app, no bridge route, no second store.
 ```
 
 **THE CENSUS ROW CARRIES THE WHOLE DECLARATION SET** (`D-443`): whether a module is seeded from an artifact or installed through `module.install`, `module.list` and the renderer's registry/roster read the same `capabilities` — storage, families, styles, settings, dialogues, zones and the rest.
+
+**The app's public names.** A module may add `capabilities.publicTools: [{tool, name}]` to publish one of its OWN
+declared tools under the app's boot-owned namespace (`--app-namespace=rag` / `PROVIDENT_APP_NAMESPACE=rag`). The internal
+`module:<name>.<tool>` stays the identity; `rag.query` is the same handler under the `module`+`code` gate. With no
+namespace the mapping is refused `app-namespace-unset` and the internal tool still works; `provident.*` is refused
+`foundation-tool`; one public name has one owner (`app-namespace-claimed`).
 
 **Version ranges are comparison-only** (`satisfies`, `src/main/modules/resolver.ts`): `>`, `>=`, `<`, `<=`, `=` or an
 exact `x.y.z` — **a caret or a tilde is not a range here**, and an unsupported spelling reads as *unsatisfied*, so a
@@ -81,6 +88,7 @@ live beside the operator's `menus` module.
 | Member | What it declares | The guide's page |
 |---|---|---|
 | `tools` | `module:<name>.<tool>` names the entry registers | §1, §3 |
+| `publicTools` | `{tool, name}`: map one of the module's own tools to `<appNamespace>.<leaf>` (boot-owned namespace; `provident.*` never) | §1 |
 | `listeners` | one address and up to two halves | §3 |
 | `groups` | the module's own group id/label and the tools it admits | `docs/L2/mcp-surface/interface.md` |
 | `panes` | `{paneId, head, body, zone?, width?, height?, constraints?, listeners?}` | §4 |

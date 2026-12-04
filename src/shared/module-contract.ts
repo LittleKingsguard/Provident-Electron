@@ -125,6 +125,13 @@ export type RefusalName =
    *  the host with no root, and the fs error the host contained. */
   /** **A DELIVERY CARRIED TWO MANIFESTS UNDER ONE NAME** (`D-414`): the gate refuses the name, never the last entry. */
   | 'module-duplicate'
+  /** **THE APP NAMESPACE'S TWO** (`UR-03a`, `D-447`): no boot namespace stood, or a second owner claimed one. */
+  | 'app-namespace-unset'
+  | 'app-namespace-claimed'
+  | 'app-namespace-malformed'
+  /** **THE PUBLIC ALIAS'S TWO** (`UR-03a`, `D-447`): the mapping is malformed, or two modules claim one public name. */
+  | 'public-tool-malformed'
+  | 'public-tool-claimed'
   /** **THE DIALOGUE DOOR's** (`C-23`, `D-413`): admission's one, and the runtime's five — the name, the host, a path outside
    *  the operator's pick, a file past its bound, and the handle after a deactivate. */
   | 'dialogue-malformed'
@@ -398,6 +405,10 @@ export interface Activation {
   readonly version: string
   readonly tools: readonly string[]
   readonly listeners: readonly ListenerBinding[]
+  /** **THE APP'S PUBLIC ALIASES FOR THIS ACTIVATION** (`UR-03a`, `D-447`): each `{tool, name}` is fully spelled — the
+   *  internal `module:<name>.<tool>` and the public `<appNamespace>.<leaf>` — so the transport maps one to the other
+   *  without composing either name a second time. Absent is the older activation shape and publishes no aliases. */
+  readonly publicTools?: readonly { readonly tool: string; readonly name: string }[]
 }
 
 /** FOUR members and NO FIFTH (`L2` §11, `ASM-MS-4`): `invoke` is what the EXECUTOR answers, so the HOST —
@@ -424,6 +435,9 @@ export interface ModuleHost {
   readonly store: StoreSurface
   /** The ONE number the resolver judges (`C-11`). */
   readonly appVersion: () => string
+  /** **THE APP'S PUBLIC NAMESPACE** (`UR-03a`, `D-447`): boot/operator owned and never a module's. Absent is the older
+   *  host shape, on which every `capabilities.publicTools` mapping is refused `app-namespace-unset`. */
+  readonly appNamespace?: string | null
   readonly sendRegistration: (frame: RegistrationFrame) => void
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
