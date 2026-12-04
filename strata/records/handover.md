@@ -1,4 +1,4 @@
-# handover — 2026-12-04 (rev 154): under its 60-line ceiling; **the residual review (`D-450`/`D-451`) closes the alias-withdrawal, re-gate, repoint, descriptor-file-path and async-menu-rejection gaps, and the guides' stale 27/16 counts are corrected to 31 tools and 17 capabilities**
+# handover — 2026-12-04 (rev 155): under its 60-line ceiling; **`D-452` records the module render-surface defect — the render path is cloned as if it were store data, severing the module's closures; the fix is a live `tree`/`clientAPI` handle and one stable instance, not a detach**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
@@ -37,14 +37,14 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 ## What is open, named not hidden
 
-**NO POLICY QUESTION STANDS AND EVERY AUTHORIZED UNBLOCK UNIT HAS LANDED** (`D-446`..`D-449`):
+**NO POLICY QUESTION STANDS AND EVERY AUTHORIZED UNBLOCK UNIT HAS LANDED** (`D-446`..`D-449`); **ONE RENDER-SURFACE DEFECT IS OPEN** (`D-452`):
+- **THE MODULE RENDER SURFACE** — OPEN (`D-452`, FR-14): `Runtime.composeContributions` clones the render path, so a module's graph forest is detached from its closures and there is no live `tree`/`clientAPI` handle for an event. The record is `strata/records/module-render-surface.md`; the fix shape is a reference merge (or a clone returning live handles), one stable instance, and the handle on event/delivery callbacks. **No code fix moved.**
 
 - **`UR-03a`/`UR-03c`** — LANDED (`D-447`): the app public namespace + `publicTools[]`; the internal `module:<name>.<tool>` and its `:` kept.
 - **`UR-04`'s replacement** — LANDED (`D-449`): no native menu; a module requiring `menus` injects its own items under the four slot ids, and its own tool is the action.
 - **`UR-06`** — LANDED (`D-448`): `app.modules.json` with `modulesDir`, fresh-profile-only `disable`, and `update:on-change` by version/source.
 - **`UR-09`'s shape** — ANSWERED: it is the family door's existing host constraint, extended with a declarative type map; no second schema engine. The unit is designable; **the agent-write arm stays refused (`D-422`)**.
 - **REFUSED/CLOSED**: `UR-08` (the event broker is the only inter-module channel; `D-14` stands), the native menu (`C-6` stands), `UR-05` (guide), `UR-07b`–`f` (landed/stale), and the landed P0/bug units.
-
 ## Three habits, and the next acts in order
 
 1. **Touch a boundary block ⇒ run the boundary battery before committing** (`tests/e2e/boundary-grain/declarations.test.ts`,
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-451","why":"rev 154: the alias re-gate and repoint gaps"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-452","why":"rev 155: the render-surface defect is open"}]}
 ```

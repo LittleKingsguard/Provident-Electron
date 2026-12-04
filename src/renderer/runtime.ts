@@ -208,7 +208,14 @@ export class Runtime {
   /** THE ONE MERGE IMPLEMENTATION (`S-14`, `S-15`, `S-20`; `C-6`): each contribution's nodes join the authored template
    *  under its `parent`'s children, in the caller's order, BEFORE `translateLegacy`. A reader throw, an uncloneable
    *  envelope/node and a missing parent are NAMED in the warnings and skipped — never a throw and never a silent drop.
-   *  PURE: it never mutates `envelope`, never loads, and answers whether anything was added. */
+   *  PURE: it never mutates `envelope`, never loads, and answers whether anything was added.
+   *
+   *  **THE `structuredClone` BELOW IS A RECORDED DEFECT, NOT THE CONTRACT** (`D-452`; the downstream's FR-14): the render
+   *  path is not a store crossing. A module's `ctx.graph` forest is authored provident VDOM that may carry live handles,
+   *  closures and the module's own state; cloning the envelope and the forest either refuses a function as uncloneable or
+   *  detaches the module from its own objects. The clone belongs at the store/data crossings. The fix is a reference merge
+   *  (or a clone whose live handles are returned) plus a live `tree`/`clientAPI` handle passed to the module's event and
+   *  delivery callbacks; it is a separate unit, recorded in `strata/records/module-render-surface.md`. */
   private composeContributions(
     envelope: LegacyInitialData,
     reader?: () => readonly GraphContribution[],

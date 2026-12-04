@@ -1,0 +1,78 @@
+# module render surface — FR-14 and the render-path clone boundary
+
+**Status:** OPEN · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+
+## The precise defect
+
+**The clone boundary is mis-scoped.** `Runtime.composeContributions` applies store-style `structuredClone` to the render path — both the ENVELOPE and every CONTRIBUTED forest — while a module's `ctx.graph` contribution is **not store data**. It is authored provident VDOM whose nodes may carry live handles, closures and the module's own state. `structuredClone` either throws on a function (`contribution-nodes-uncloneable`, the whole contribution skipped) or succeeds by making a detached copy, so the module is **cloned out of its own closure**. Authorship is severed. The clone belongs at the store/data crossings (the `provident-storeroom` write/delete path and the `provident.data.*` routes), and nowhere on the render path.
+
+**The render-path sites:** `src/renderer/runtime.ts`'s `composeContributions` — `structuredClone(envelope)` and `structuredClone(contribution.nodes)` — and its constructor's `structuredClone(composed.envelope)` when it stores the authored document.
+
+## The symptom the downstream reports
+
+- The module contributes a forest at registration and keeps the state/closure that authored it. The runtime's clone detaches that forest; a live function in it is not cloneable at all, so the contribution is skipped and named.
+- There is **no live render handle** outside an action. `ClientHalfCtx` has no `onRender`; event/delivery callbacks receive data only, not `tree`/`clientAPI`.
+- A captured action ctx is stale after its dispatch, and a tab/stage recomposition can split the module's action/state closures.
+- The workaround is authored slot rows plus a model update: the paint waits for the next action, or the Refresh control. A document created or imported by an agent appears only after that later action. **That is not control of the pane's internal render or the stage.**
+
+## Reproduction
+
+- Contribute a forest carrying a live function/closure (a handler body or any node member) from `ctx.graph`: `composeContributions` calls `structuredClone(contribution.nodes)`, which throws for a function, so the whole contribution is skipped and named `contribution-nodes-uncloneable`.
+- Contribute a plain node object the module also holds (`const row = { type: 'div', props: { id: 'row' } }; ctx.graph({ parent, nodes: [row] })`): the runtime composes a clone, so mutating `row` afterwards changes the module's object and not the rendered node. The authorship link is gone even when no function is involved.
+- Subscribe to a module event: the callback receives the delivery data only. There is no `tree`/`clientAPI` argument, so the module cannot repaint in the callback; the rendered surface changes on the next action or Refresh.
+- Create a document through the agent after the module's last action: `get_rendered_html` still shows the old page until that later action or Refresh.
+
+## The intended contract
+
+The module is handed the live composed provident VDOM — `tree` and `clientAPI`, the same surfaces an action holds — and one stable module instance/state across compositions. The module's event path should be:
+
+```ts
+on('corpus-changed', (event, live) => {
+  state.docs = event.documents
+  renderAll(live.tree, live.clientAPI)   // immediate; no store, no clone, no Refresh
+})
+```
+
+The render is still authored provident data and still addressable by `provident.list_targets` / `provident.dispatch` / `get_rendered_html` / `get_markdown`; it is not raw DOM. The engine's `children`/placement block stays: the host composes a forest through the existing contribution merge rather than letting a module mutate children.
+
+## Proposed fix shape
+
+1. **Remove the render-path clone, or make it a reference merge.** The envelope and a contributed forest are composed by reference; the runtime never `structuredClone`s them. The store/data crossings keep their clone — that is the boundary whose safety needs it.
+2. **If a clone remains, return live handles.** A clone of a contributed forest must come with the live handles the module authored; a copy without them is the defect again under another name.
+3. **Bind one module instance to the composed runtime.** The module's client actions, subscriptions and render callbacks share one state and one instance across a tab/stage recomposition (FR-14 A-9/A-10), not a fresh copy per composition.
+4. **Pass the live render handle to the event/delivery callbacks** (or add `ctx.onRender`/`ctx.pane`/`ctx.stage`). The handle is valid for the callback's turn and answers `tree`/`clientAPI`; a throw is contained and named, and the previous paint stands (FR-14 A-6).
+5. **Withdraw on deactivate** (FR-14 A-7); the module's rendered nodes leave the graph and the authored state returns.
+
+## Acceptance rows
+
+The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows this record adds are the defect's own:
+
+| # | Drive | Assertion |
+|---|---|---|
+| MR-1 | contribute a forest containing a live function/closure reference | the contribution is not refused as uncloneable; the reference is preserved (or the live handle is returned), and a call through it reaches the module's own state |
+| MR-2 | contribute a forest, then read the object identity at the module and the runtime | the render path did not detach the authored forest; no `structuredClone` stands at `composeContributions` (or the clone's returned handles are the module's own) |
+| MR-3 | write through `provident.data.write` / the store crossing | the STORE boundary still clones or carries by value; only the render path changed |
+| MR-4 | recompose a tab/stage | the module instance and its state are the same; a captured render handle is valid for its callback's turn |
+| MR-5 | module event after an agent's create/rename/delete | the rendered surface updates without a dispatch/click and without Refresh (FR-14 A-1/A-2) |
+| MR-6 | render callback throws | contained and named; the previous paint stands (FR-14 A-6) |
+| MR-7 | deactivate | the rendered nodes are withdrawn and the authored state returns (FR-14 A-7) |
+
+## Touch points
+
+`src/renderer/runtime.ts` (`composeContributions`, the constructor's stored envelope, `contribute`/`withdraw`), `src/shared/module-contract.ts` (`ClientHalfCtx` and the event/delivery callback signatures), `src/renderer/extensions.ts` (the callback ctx and the live handle), `src/renderer/renderer.ts` (`startModuleShape`, `composeModuleGraph`, the runtime contribution/patch path), `docs/guides/modules.md` (the render-surface limitation and the target contract).
+
+## Risks / compatibility
+
+- **The store crossings are not the subject** and keep their clone: a change there would be a second, unrelated boundary.
+- **Reference merge risks aliasing** the authored envelope with the module's live forest; the fix must state ownership (the runtime's document is still the runtime's, and withdrawal removes only what the module added) before it lands.
+- **A live handle is a capability**: it must be bounded to the module's own parent (FR-14 A-5) and must not become a second route to another module's nodes.
+- **The engine's `children`/placement block stays**; the module submits a forest, never a raw child mutation.
+- **No new bridge member and no new store verb** is implied by the minimal event-handle arm; the pane/stage surface is a later, larger step.
+
+## Size / dependencies
+
+Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
+
+```boundary-declared
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-452","why":"the FR-14 render-surface defect, the fix shape and MR-1..MR-7"}]}
+```

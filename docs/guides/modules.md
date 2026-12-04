@@ -76,7 +76,7 @@ live beside the operator's `menus` module.
 | `store` | nine verbs, each a **Promise**: a client store act is an e2e request the channel executes; the six registration verbs are refused |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
-| `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation |
+| `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation; **registration-time and currently cloned — see §3.1** |
 | `log(line, detail?)` | the module's own evidence |
 | `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared`. **`ctx.call` NEVER LEAVES THE CALLER'S MODULE**: the event bus is the only inter-module channel (§3) |
 | `events` | `emit` / `on`, the same bus, on this half |
@@ -104,6 +104,30 @@ live beside the operator's `menus` module.
 | `placeholders` | ids the module fills in the secure overlay's isolated graph | `docs/L2/secure-panels/interface.md` |
 | `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
 | `requests` | the tools a CLIENT half may `ctx.call` | §2 |
+
+## 3.1 The render surface today — open defect (`FR-14`, `D-452`)
+
+**A module does NOT yet have live control of its pane's internal render or the stage.** `ctx.graph` is registration-time
+authored provident VDOM, and the runtime's `composeContributions` currently applies `structuredClone` to the envelope and
+to every contributed forest. A forest carrying a live function/closure is refused as uncloneable; a cloneable one is
+detached from the module's own state. That is the render-path clone, and it is the wrong boundary: only the store/data
+crossings are cloned.
+
+There is also no `onRender` and no live render handle outside an action: event and delivery callbacks receive data only,
+not `tree`/`clientAPI`. The current workaround is authored slot rows plus a model update; the paint waits for the next
+action or the Refresh control. **The target contract is a live composed `tree`/`clientAPI` handle and one stable module
+instance across recomposition**, so an event can paint immediately:
+
+```ts
+on('corpus-changed', (event, live) => {
+  state.docs = event.documents
+  renderAll(live.tree, live.clientAPI)   // immediate; no store, no clone, no Refresh
+})
+```
+
+The node forest stays authored provident data and remains addressable by `provident.dispatch` / `get_rendered_html` /
+`list_targets`; it is not raw DOM. The defect, the identity rows `MR-1`..`MR-7`, and the proposed fix shape are
+`strata/records/module-render-surface.md`. **This is a recorded limitation, not a supported "full control" API yet.**
 
 ## 4. The declared capabilities, one paragraph each
 
