@@ -1,14 +1,14 @@
-# handover — 2026-12-04 (rev 156): under its 60-line ceiling; **`D-453` lands the targeted pane/stage render event and `ctx.node(descriptor)` live handle; `D-452`'s `ctx.graph` clone remains the open half**
+# handover — 2026-12-04 (rev 157): under its 60-line ceiling; **`D-454` adds a lazy main-side SSR host for Node-webhost parity; `D-453`'s render event and `ctx.node` live handle stand, and `D-452`'s `ctx.graph` clone remains open**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 ## The readings (clean tree, at the commit that writes this page)
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,385 passed / 2 skipped of 3,387 over 222 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, and `RS-1`..`RS-3`.
-
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,387 passed / 2 skipped of 3,389 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-3`, and `SSR-1`/`SSR-2`.
 ## What has landed
+- **THE MAIN-SIDE SSR HOST** (`D-454`): a lazy, root-only `Runtime` under the DOM shim, wired through `ModuleHost.nodeFor`; a main-half module can resolve its own SSR nodes through `ctx.node` (`SSR-1`/`SSR-2`). It is not the renderer's graph.
 - **THE RENDER EVENT AND LIVE HANDLE** (`D-453`): a targeted `pane-rendered`/`stage-rendered` event carries a descriptor, and `ctx.node(descriptor)` resolves it to the live `tree`/`clientAPI` handle on both ctx halves. `RS-1`..`RS-3`.
 - **THE RESIDUAL REVIEW** (`D-450`/`D-451`): the alias map is seeded so a deactivation withdraws it (`AN-4`), a re-gate judges it by its internal tool (`AN-5`), and a repointed alias is re-registered (`AN-6`); a `modulesDir` that is a file is `app-modules-path-refused` (`AC-2b`); an async menu tool's rejection is contained. `README` reads **31 tools / 10 default**, and the guides read **17** `capabilities` members with the namespace and menus rules.
 - **THE MENUS-PANE INJECTION** (`D-449`, `UR-04` replacement): the four slot ids, the `menus` dependency gate, the module's own declared tool in `props.role`, and the trusted click's `module`+`code` route through the executor. `MI-1`..`MI-5`.
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-453","why":"rev 156: the render event and live handle landed; the clone is open"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-454","why":"rev 157: the main-side SSR host landed"}]}
 ```

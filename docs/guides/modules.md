@@ -61,7 +61,7 @@ live beside the operator's `menus` module.
 | Key | What it is |
 |---|---|
 | `store` | the full store surface, but **every verb refuses `reentrant-call`**: the channel owns every write turn |
-| `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, when the host has an SSR runtime; this app's main host answers `null` (`D-453`) |
+| `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor; the main host runs a lazy root-only SSR runtime and answers for its own nodes (`D-453`, `D-454`) |
 | `declare({kind:'listener', address, main?, client?})` | a listener at run time; `main` is a function-STRING or the live function the entry already holds |
 | `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn |
 | `service(name)` | a handle for a **declared** service (§5) — the call names a relative path, never a URL |
@@ -125,7 +125,7 @@ ctx.events.on('pane-rendered', (event) => {
 `template` is the pane id for a pane and the tab template key for a stage; the handle is bounded to the caller's own
 pane/template and a node that no longer stands answers `null`. The handle is the same `tree`/`clientAPI` surface a handler
 body holds, and it is **not** a clone. The renderer-side client half always has `ctx.node`; a main-side host with an SSR
-runtime supplies the same member through its host, while this app's main host answers `null`.
+runtime supplies the same member through its host. **This app's main host now runs a lazy, root-only SSR runtime** (`D-454`), so a main-half module can resolve a node it placed there; a renderer pane/stage descriptor does not cross processes and answers `null`.
 
 **The older forest path is still under the clone defect** (`FR-14`, `D-452`): `ctx.graph` is registration-time authored
 provident VDOM, and `Runtime.composeContributions` currently `structuredClone`s the envelope and every contributed forest.

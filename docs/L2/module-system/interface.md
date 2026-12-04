@@ -38,7 +38,7 @@
 | `MainHalfCtx` (nine) | Type | Why the main half has it |
 |---|---|---|
 | `store` | `StoreSurface` | the passthrough's one route to the app's store; on THIS half every verb refuses `reentrant-call` (§10) (L1 §4 `C-2`, `D-311`) |
-| `node` | `(descriptor: RenderNodeDescriptor) => LiveNodeHandle \| null` | **the live pane/stage handle** (`D-453`): a main-side SSR host answers `tree`/`clientAPI`; this app's main host has no runtime and answers `null` |
+| `node` | `(descriptor: RenderNodeDescriptor) => LiveNodeHandle \| null` | **the live pane/stage handle** (`D-453`): a main-side SSR host answers `tree`/`clientAPI`; **this app's main host runs a lazy root-only SSR runtime** (`D-454`), so its own nodes resolve and a renderer pane/stage descriptor answers `null` |
 | `declare` | `(declaration: CapabilityDeclaration) => DeclarationHandle` | the runtime declaration a `capabilities` element is checked against (§5, §6) (L1 §4 `C-12`) |
 | `tool` | `(tool: string, handler: (args: unknown) => unknown) => ToolHandle` | a `module:<name>.<tool>` registration, which `U1`'s executor is the only producer of — and the handler §11's `invoke` reaches at the turn, keyed by the handle this member answers 
 | `service` | `(name: string) => ServiceHandle` | **`C-17`'s declared service door** (`D-350`): the name resolves against `capabilities.services[]` and the handle's `request` names a method and a RELATIVE path — no URL position exists — while the host owns the timeout, the origin check, the no-redirect rule and the abort (`docs/L2/module-system/services.md`)(§11) (L1 §1, `D-305`) |
@@ -135,5 +135,5 @@
 | `ASM-MS-4` | the invocation route is a FIFTH member of the executor's own surface, `invoke(toolName, args)`, answering the activated handler's own value or a `Refusal` by name — so the transport reaches a handler through ONE act that re-reads the standing records at the turn, and the handler runs with the state its activation's run created (§11, `D-105`, `D-307`) | (i) a handler TABLE carried on `activations()`'s answer, which hands every LISTING consumer a callable that outlives the activation — a name `deactivate` has deleted would still run, with a listener pair `withdraw` has already removed (§11); and (ii) a FIFTH `ModuleHost` member, which moves the interface the L3 seat is bound by and makes the HOST — the embedding — answer for the executor's own state, where `invoke` is what the executor ANSWERS and the host is only what it is given (`D-1` §8) |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-453","why":"rev 17: the render event and ctx.node on both halves"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-454","why":"the main SSR host changes the main node row"}]}
 ```

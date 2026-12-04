@@ -33,6 +33,7 @@ import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
+import {createSsrHost, type SsrHost} from './ssr-host.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
@@ -652,10 +653,17 @@ async function main(): Promise<void> {
    *  until the server stands, which is exactly the boot census's own instant (its activations precede the server and are
    *  read by the construction). */
   let publishDynamic: (() => void) | null = null
+  // **THE MAIN-SIDE SSR HOST IS LAZY AND OPTIONAL** (`D-454`): a module's main half only pays for the shim + runtime when
+  // it actually calls `ctx.node`; the host is a separate, root-only SSR document, never the renderer's graph.
+  let ssrHost: SsrHost | null = null
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
     appNamespace,
+    nodeFor: (module, descriptor) => {
+      ssrHost ??= createSsrHost()
+      return ssrHost.nodeFor(module, descriptor)
+    },
     // **THE HOST'S ONE STORAGE FACTORY** (`C-18`, `D-403`): the app's user-data directory, under which the door places
     // `<root>/modules/<module>/<name>`. The module never names a path; it names a root the operator reviewed. **THE FACTORY
     // IS HERE, NOT IN `activation.ts`**, so the activation graph (which the renderer's bundle reaches) imports no fs.

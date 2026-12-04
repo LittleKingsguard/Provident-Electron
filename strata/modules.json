@@ -161,7 +161,9 @@
         "tests/module-transform.test.ts",
         "tests/module-queue.test.ts",
         "tests/module-image.test.ts",
-        "tests/integration/module-system/app-census.test.ts"
+        "tests/integration/module-system/app-census.test.ts",
+        "src/main/ssr-host.ts",
+        "tests/integration/module-system/ssr-host.test.ts"
       ],
       "endpoints": 24
     },
