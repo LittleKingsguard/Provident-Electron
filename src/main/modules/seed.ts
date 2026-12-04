@@ -109,6 +109,13 @@ export function appCensusFrom(root: string): AppCensus {
   if (relation === '' || relation.startsWith('..') || isAbsolute(relation)) {
     return fallback('app-modules-path-refused', modulesDir)
   }
+  // **A PATH THAT IS A FILE IS NOT A MODULE DIRECTORY** (`D-448`): `readModuleArtifacts` would otherwise hand
+  // `readdirSync` a file and take the boot down. It is the same named refusal as an outside-root path.
+  try {
+    if (existsSync(directory) && !statSync(directory).isDirectory()) return fallback('app-modules-path-refused', modulesDir)
+  } catch {
+    return fallback('app-modules-path-refused', modulesDir)
+  }
   return {
     descriptor: { schema: 'app-modules/1', modulesDir, disable, update },
     directory,

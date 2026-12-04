@@ -38,8 +38,8 @@ npm run battery | npm run divergence | npm run ui | npm run panes   # Electron l
 
 ## The MCP surface
 
-**27 tools** in six groups — `read` six plus the three resources, `dispatch` two, `graph` six, `code` five,
-`module` three, `data` five. The default grant is `['read','dispatch']`, so **8 tools register**; a disabled
+**31 tools** in six groups — `read` six plus the three resources, `dispatch` four, `graph` six, `code` five,
+`module` four, `data` six. The default grant is `['read','dispatch']`, so **10 tools register**; a disabled
 group's tools are absent from `tools/list` rather than present-and-refusing.
 
 **A group is granted by the operator alone**, through the Settings pane: `security.set` → `IPC_SECURITY_SET`
@@ -67,9 +67,19 @@ placeholders — and, since `C-17`, **the external services it connects to**:
 ```
 
 The **host** resolves the declared endpoint, joins the relative path a call names, refuses any origin move or redirect,
-bounds the answer, and aborts on deactivate; the module never composes a URL. The implementer's guide is
-`docs/guides/modules.md`; the contract is `src/shared/module-contract.ts`; the design is `docs/L2/module-system/` and
-`docs/L3/module-system/`.
+bounds the answer, and aborts on deactivate; the module never composes a URL.
+
+**Public names and menus.** The internal tool name is always `module:<name>.<tool>`. An app may boot a public namespace
+(`--app-namespace=rag` / `PROVIDENT_APP_NAMESPACE=rag`); a module then maps one of its own tools with
+`capabilities.publicTools: [{tool, name}]`, so `rag.query` resolves to the same handler under the same gate. `provident.*`
+is never claimable. **The app's menus are the `menus` pane, not a native menu**: a module that declares
+`requires.modules: [{name:'menus', ...}]` may inject its own `.menu-item` nodes under `menu-file`, `menu-edit`,
+`menu-view` or `menu-window`, and its own declared tool is the action.
+
+**Deployment set.** An app may place `app.modules.json` at its package root (`modulesDir`, `disable` on a fresh profile
+only, `update: never|on-change`); absent is today's `dist/modules` seed. The descriptor is deployment config, never a
+module capability. The implementer's guide is `docs/guides/modules.md`; the fork guide is `docs/guides/forking.md`; the
+contract is `src/shared/module-contract.ts`; the design is `docs/L2/module-system/` and `docs/L3/module-system/`.
 
 ## License
 

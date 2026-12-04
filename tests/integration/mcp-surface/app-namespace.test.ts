@@ -54,6 +54,32 @@ describe('mcp-surface · the app public namespace (`UR-03a`)', () => {
     expect(claim.claim(null), 'and the first namespace still stands').toEqual({ ok: true, namespace: 'rag' })
   })
 
+  it('AN-4 · A WITHDRAWN ACTIVATION ALSO WITHDRAWS ITS PUBLIC ALIAS FROM THE LIVE CAPTURE MAP', () => {
+    let active = true
+    const port = {
+      activations: () => active ? [{
+        name: 'probe',
+        version: '1.0.0',
+        tools: ['module:probe.echo'],
+        listeners: [],
+        publicTools: [{ tool: 'module:probe.echo', name: 'rag.query' }],
+      }] : [],
+      invoke: () => ({}),
+    }
+    const server = new ProvidentMcpServer({
+      backend: { invoke: async () => ({}) } as never,
+      transport: 'stdio',
+      gate: gateWith(['module', 'code']),
+      modulePort: port as never,
+    })
+    server.ensureServerRegistered()
+    expect(server.capturedToolNames(), 'the alias is captured with the internal name').toContain('rag.query')
+    active = false
+    const answer = server.syncPublishedTools()
+    expect(answer.withdrawn, 'the alias is named as withdrawn').toContain('rag.query')
+    expect(server.capturedToolNames(), 'and it is gone from the server that answers').not.toContain('rag.query')
+  })
+
   it('AN-3 · THE PUBLIC NAME IS LISTED AND ITS CALL REACHES THE SAME MODULE HANDLER OVER HTTP', async () => {
     const calls: string[] = []
     const port = {

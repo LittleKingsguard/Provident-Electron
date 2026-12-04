@@ -1230,7 +1230,15 @@ async function main(): Promise<void> {
         return { status: 'refused', role, reason: 'role-not-admitted', message: `the module tool '${role}' requires module AND code groups` }
       }
       try {
-        modulePort.invoke(role, undefined)
+        const answer: unknown = modulePort.invoke(role, undefined)
+        // **AN ASYNC TOOL'S REJECTION IS CONTAINED TOO** (`D-449`): the door catches a synchronous throw, but a handler
+        // that answers a rejected Promise has no caller to carry it here, so the menu's own arm reports it and the app
+        // continues. The click's answer stays `admitted` — the act was started, and the tool's answer is its own.
+        if (answer !== null && typeof answer === 'object' && typeof (answer as { readonly then?: unknown }).then === 'function') {
+          void (answer as Promise<unknown>).then(undefined, (failure: unknown) => {
+            console.error(`[provident-main] menus: the module tool '${role}' rejected after its answer: ${failure instanceof Error ? failure.message : String(failure)}`)
+          })
+        }
       } catch (failure) {
         const why = failure instanceof Error ? failure.message : String(failure)
         return { status: 'refused', role, reason: 'role-not-admitted', message: `the module menu item '${role}' reached its tool and it threw: ${why}` }

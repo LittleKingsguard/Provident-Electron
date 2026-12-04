@@ -72,6 +72,15 @@ describe('module-system · the app census descriptor (`UR-06`)', () => {
     expect(appCensusFrom(root).refusals[0]?.reason).toBe('app-modules-malformed:unparsable')
   })
 
+  it('AC-2b · A `modulesDir` THAT IS A FILE IS REFUSED BY THE SAME PATH RULE', () => {
+    const root = scratch()
+    writeFileSync(join(root, 'not-a-directory'), 'x')
+    writeFileSync(join(root, 'app.modules.json'), JSON.stringify({ modulesDir: './not-a-directory' }))
+    const read = appCensusFrom(root)
+    expect(read.refusals[0]?.reason).toBe('app-modules-path-refused:./not-a-directory')
+    expect(read.directory, 'and the default directory stands, so the boot reads a directory').toBe(resolve(root, 'dist/modules'))
+  })
+
   it('AC-3 · DISABLE IS FRESH-PROFILE ONLY, AND IT NAMES THE SHIPPED ROWS IT MARKED', () => {
     const store = storeWith()
     const first = seedModuleCensus(store, [artifact('demo'), artifact('menus')], { disable: ['demo', 'menus'], fresh: true })

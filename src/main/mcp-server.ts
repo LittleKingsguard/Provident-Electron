@@ -923,6 +923,11 @@ export class ProvidentMcpServer {
     this._gate = opts.gate ?? new SecurityGate()
     this.moduleStore = opts.moduleStore ?? null
     this._modulePort = opts.modulePort ?? null
+    // **THE ALIAS MAP IS SEEDED FROM THE CONSTRUCTION'S OWN ACTIVATIONS** (`D-447`): the first `createServer` registers
+    // the public names, and `syncPublishedTools`'s withdrawal pass compares against this map. Left empty, the FIRST
+    // deactivation after construction could not tell a captured alias from a static name, so the alias would outlive
+    // its activation in the SDK's registry.
+    this.publicAliases = this._modulePort === null ? new Map() : publicToolAliases(this._modulePort.activations())
     this.versionReader = opts.appVersion ?? appVersion
     this.dataSurface = opts.dataSurface ?? null
     this.brokerJournal = opts.brokerJournal ?? null

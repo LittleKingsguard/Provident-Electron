@@ -1,7 +1,7 @@
 # Writing a module — the contract, the two halves, and the declared capabilities
 
 **What this is.** The implementer's guide to the module surface this app runs today: one JSON manifest, two optional
-halves, the ctx each half is handed, and the sixteen members a manifest may declare. It is a GUIDE and not an authority —
+halves, the ctx each half is handed, and the seventeen members a manifest may declare. It is a GUIDE and not an authority —
 the contract is `src/shared/module-contract.ts`, its design is `docs/L2/module-system/` and `docs/L3/module-system/`, and
 where the two disagree the code and the design pages win.
 
@@ -19,7 +19,6 @@ app, no bridge route, no second store.
   "requires": { "modules": [], "app": "0.1.0" },
   "capabilities": {
     "tools": ["add", "export"],
-    "publicTools": [{ "tool": "add", "name": "notes-add" }],
     "listeners": [{ "address": ["notes"], "main": "function (address) { return { seen: address } }", "client": "note" }],
     "storage": [{ "name": "data" }],
     "families": [{ "root": "notes", "record": { "items": [] }, "durable": true }],
@@ -38,7 +37,8 @@ app, no bridge route, no second store.
 **The app's public names.** A module may add `capabilities.publicTools: [{tool, name}]` to publish one of its OWN
 declared tools under the app's boot-owned namespace (`--app-namespace=rag` / `PROVIDENT_APP_NAMESPACE=rag`). The internal
 `module:<name>.<tool>` stays the identity; `rag.query` is the same handler under the `module`+`code` gate. With no
-namespace the mapping is refused `app-namespace-unset` and the internal tool still works; `provident.*` is refused
+namespace the mapping is refused `app-namespace-unset` and the internal tool still works (the example above declares none,
+so it installs without a boot namespace); `provident.*` is refused
 `foundation-tool`; one public name has one owner (`app-namespace-claimed`).
 
 **Version ranges are comparison-only** (`satisfies`, `src/main/modules/resolver.ts`): `>`, `>=`, `<`, `<=`, `=` or an
