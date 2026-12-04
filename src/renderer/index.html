@@ -23,8 +23,18 @@
        is the authored control's (`[theme="dark"]` below), never the desktop preference — the repo reads no environment
        for it (`D-97`), and an arm driven by the desktop's own preference would be the ambient surface that
        `tests/theme.test.ts` X-5 refuses. */
-    :root { color-scheme: light; }
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 0; background: #f4f6f8; color: #1b2430; }
+    /* **THE PUBLISHED TOKEN SET** (`C-20`, `D-425`): the four surfaces the foundation paints through custom properties, so a
+       module's declared stylesheet can theme them without reaching a rule. **LIGHT IS `:root` AND DARK REDEFINES THE SAME FOUR
+       ON `body`** — the arm is the operator's (never the desktop's), and a module's imported theme supplies both arms. The rest
+       of this sheet's literals stay its own paints; a module sheet may override any rule, and these four are the *contract*. */
+    :root {
+      color-scheme: light;
+      --provident-surface: #f4f6f8;   /* the page ground */
+      --provident-card: #fff;          /* a card's fill */
+      --provident-line: #d8dde3;       /* a card's edge and the sheet's dividers */
+      --provident-ink: #1b2430;        /* the page's text */
+    }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 0; background: var(--provident-surface); color: var(--provident-ink); }
 
     /* THE APP IS THE PAGE — AND THAT IS THE UI-AUTHORITY RULE, NOT A LAYOUT TASTE. Every element outside the Electron
        shell's own chrome is provident data driven through the graph (`AGENTS.md` § "UI authority"), and this page
@@ -80,7 +90,7 @@
        the grip's `flex: 0 0 auto`), never as its cause, and it loses nothing to an inline declaration because `stageStyle`
        states no `min-*` at all. */
     .stage { min-width: 0; }
-    .card { background: #fff; border: 1px solid #d8dde3; border-radius: 8px; padding: 1rem; }
+    .card { background: var(--provident-card); border: 1px solid var(--provident-line); border-radius: 8px; padding: 1rem; }
     h2 { font-size: 1rem; margin: 0 0 0.75rem; }
     .counter-value { font-size: 2rem; font-weight: 700; margin: 0 0 0.75rem; }
     .btn { margin-right: 0.5rem; }
@@ -1878,8 +1888,17 @@
        exist at all — falls through to it. Layout, spacing and type are untouched: only colours move, in the proportions
        the light design already uses. The operator panes column is the ISOLATED pane graph's surface, styled by the
        explicit colours below, and the dark pair re-states exactly those so nothing drops to illegible. */
-    body:has([theme="dark"]) { background: #12161c; color: #e8edf4; }
-    body:has([theme="dark"]) .card { background: #1b222b; border-color: #2c3642; }
+    body:has([theme="dark"]) {
+      /* **THE DARK ARM REDEFINES THE TOKENS, AND PAINTS THROUGH THEM** (`D-425`): one pair of values per arm, so a module's theme
+         is two declarations in its sheet and no rule of this one. */
+      --provident-surface: #12161c;
+      --provident-card: #1b222b;
+      --provident-line: #2c3642;
+      --provident-ink: #e8edf4;
+      background: var(--provident-surface);
+      color: var(--provident-ink);
+    }
+    body:has([theme="dark"]) .card { background: var(--provident-card); border-color: var(--provident-line); }
     body:has([theme="dark"]) .btn { background: #2b3542; color: #e8edf4; border: 1px solid #3a4654; }
     body:has([theme="dark"]) .counter-value { color: #ffffff; }
     body:has([theme="dark"]) input { background: #10151b; color: #e8edf4; border: 1px solid #2c3642; }

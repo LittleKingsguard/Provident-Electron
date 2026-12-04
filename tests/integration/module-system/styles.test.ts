@@ -4,6 +4,8 @@
 //
 // WHAT IS DRIVEN: the REAL `styleDeclarationsOf`/`styleNodeOf`, the REAL `admitStyles`, and a REAL `Runtime` booted over the
 // demo envelope under the layout-less shim. No live boot, no Electron.
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
 import { admitStyles } from '../../../src/main/modules/admission.js'
@@ -97,4 +99,25 @@ describe('module-system · the declared style door (`C-20`, `D-406`)', () => {
     expect(after ?? null, 'and the withdrawal path already exists: no second route is minted for a sheet').toBeNull()
     expect(runtime.listTargets().nodes.some((held) => held.cssId === 'style-sheet-module-card'), 'the id leaves the target list with the node').toBe(false)
   })
+  it('STY-5 · THE PUBLISHED TOKEN SET — four custom properties on `:root`, redefined by the dark arm, and the ground and the card paint through them (`D-425`)', () => {
+    const sheet = readFileSync(new URL('../../../src/renderer/index.html', import.meta.url), 'utf8')
+    const tokens = ['--provident-surface', '--provident-card', '--provident-line', '--provident-ink']
+    const root = /:root \{([\s\S]*?)\}/.exec(sheet)?.[1] ?? ''
+    for (const token of tokens) {
+      expect(root.includes(`${token}:`), `STY-5 — the token set declares \`${token}\` on :root, so a module's sheet can set it`).toBe(true)
+    }
+    // **THE DARK ARM REDEFINES THE SAME FOUR** — the arm is the operator's, and a theme supplies both.
+    const dark = /body:has\(\[theme="dark"\]\) \{([\s\S]*?)\}/.exec(sheet)?.[1] ?? ''
+    for (const token of tokens) {
+      expect(dark.includes(`${token}:`), `STY-5 — the dark arm redefines \`${token}\``).toBe(true)
+    }
+    // **AND THE SURFACES PAINT THROUGH THEM, NOT THROUGH LITERALS**: the page's ground/ink and the card's fill/edge.
+    expect(sheet, 'the body paints through the surface and ink tokens').toMatch(/body \{[^}]*background: var\(--provident-surface\);[^}]*color: var\(--provident-ink\);/)
+    expect(sheet, 'and the card through its fill and edge').toMatch(/\.card \{[^}]*background: var\(--provident-card\);[^}]*border: 1px solid var\(--provident-line\);/)
+    // **THE FALSIFIER**: the same reader over a sheet with one token removed refuses it by name.
+    const broken = sheet.replace('--provident-line: #d8dde3;', '')
+    const brokenRoot = /:root \{([\s\S]*?)\}/.exec(broken)?.[1] ?? ''
+    expect(tokens.filter((token) => !brokenRoot.includes(`${token}:`)), 'a sheet missing a token reds by that token').toEqual(['--provident-line'])
+  })
+
 })

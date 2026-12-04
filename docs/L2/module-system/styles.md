@@ -1,6 +1,6 @@
 # L2 — `module-system` (styles): one declared sheet, and the host composes its node
 
-- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE CAPABILITY LANDS** (`C-20`, `D-406`): the downstream's `D-4` stylesheet half (*"no CSS/stylesheet/… contribution"*) answered on the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
+- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE TOKEN SET IS PUBLISHED** (`D-425`): four custom properties the sheet consumes — `--provident-surface`, `--provident-card`, `--provident-line`, `--provident-ink` — declared on `:root` and redefined by the dark arm, with the page's ground/ink and the card's fill/edge painted through them; a module's declared sheet themes an imported theme by setting the same four. **Rev 1 — the capability lands** (`C-20`, `D-406`): the downstream's `D-4` stylesheet half (*"no CSS/stylesheet/… contribution"*) answered on the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
 - **Status:** LANDED — the declaration, the admission, the host-composed node, the two instants and the battery are on the tree; a token contribution and a client-side route are deferred by name, not implied.
@@ -32,7 +32,13 @@
 
 ## 4. What this does not buy, said plainly
 
-- **Not a token contribution.** `D-4` also names *"theme-token"*: a custom-property declaration would have to name properties the foundation's sheet consumes, which is a contract between the sheet and the module the foundation has not published. The sheet door is the half that needed no such contract; tokens are a named deferral.
+- **A TOKEN SET IS PUBLISHED, AND THE DECLARATION IS STILL A SHEET** (`D-425`): the foundation's sheet declares four custom properties on `:root` — `--provident-surface` (the page ground), `--provident-card` (a card's fill), `--provident-line` (a card's edge and the sheet's dividers) and `--provident-ink` (the page's text) — and the dark arm redefines the SAME four on `body:has([theme="dark"])`; the page's ground/ink and the card's fill/edge paint through them. **A MODULE'S IMPORTED THEME IS A DECLARED SHEET THAT SETS THE FOUR**, in both arms:
+  ```css
+  :root { --provident-surface: #101418; --provident-card: #171d24; --provident-line: #2a3440; --provident-ink: #e6ebf2 }
+  body:has([theme="dark"]) { --provident-surface: #0b0f14; --provident-card: #11171d; --provident-line: #233040; --provident-ink: #eef3f8 }
+  ```
+  **NO TOKEN MEMBER IS MINTED**: the declaration stays `{id, text}` — the vocabulary is the sheet's, and a module sets it like any other custom property. The rest of this sheet's literals stay its own paints; a module sheet may override any rule, and the four are the CONTRACT.
+- **Not a sandboxed sheet ...**
 - **Not a sandboxed sheet.** The CSS is trusted-equivalent to `code` (`module`+`code` gate the install); the admission scan refuses the two fetch positions, not a selector that reaches the foundation's nodes. A module that wants to restyle a foundation control can — the manifest review is the control, exactly as the other doors say.
 - **No client-side route.** The sheet is contributed by the renderer from the census rows; no IPC member and no ctx key moves.
 
@@ -50,5 +56,5 @@
 - **`ASM-MS-S3` — the node's id is host-minted and the module's own id is a suffix.** Rejected: the module spelling the node id, which would let it address or replace another module's sheet.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/styles.md","d":"D-406","why":"NEW - C-20's style door: the declaration, the admission scan, the host-composed node, the two instants, the battery and the named deferrals"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/styles.md","d":"D-425","why":"rev 2: the token vocabulary, the two arms and the example sheet"}]}
 ```

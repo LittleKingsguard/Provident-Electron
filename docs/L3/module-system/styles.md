@@ -1,6 +1,6 @@
 # L3 — `module-system` (styles): the pure reader, the host's node, and the runtime as the instrument
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE STRUCTURE `C-20` ORDERS** (`D-406`; the design is `docs/L2/module-system/styles.md` rev 1)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE TOKEN SET** (`D-425`): four custom properties on `:root`, redefined by the dark arm, with the ground and the card painting through them; `STY-5` reads the sheet and its falsifier. **Rev 1 — the structure `C-20` orders** (`D-406`; the design is `docs/L2/module-system/styles.md` rev 1)
 - **Inputs:** `docs/L1/modularity-rows.md` §4 `C-20`, `docs/L2/module-system/styles.md` §1–§6, `src/shared/types.ts`'s `ModuleStyleDeclaration`, and `src/shared/demo-envelope.ts`'s `APP_ROOT_ID`
 - **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** LANDED — the pure door, the admission, the renderer's composition at three instants and the battery are on the tree.
 
@@ -39,5 +39,5 @@
 - **`ASM-MS-S6` — a refused text is refused, never trimmed.** Rejected: truncating a sheet at the bound, which would apply half a rule set and call it the module's.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/styles.md","d":"D-406","why":"NEW - the style door's structure: the pure reader, the host's node and why it is a node, the three instants and the battery's grain"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/styles.md","d":"D-425","why":"rev 2: the token set and STY-5"}]}
 ```

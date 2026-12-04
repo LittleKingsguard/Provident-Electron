@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 144): under its 60-line ceiling; **three rulings landed (`D-422`–`D-424`): the agent cannot write a module's family, the module declares durability, and there is no per-root quota; the token set, the client storage route and undo are the next units**
+# handover — 2026-12-03 (rev 145): under its 60-line ceiling; **C's token set landed (`D-425`) — four properties, two arms, and a module's sheet themes an imported theme; the client storage route (`D-426`) and undo with UI/MCP parity (`D-427`) are the last two units**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **A, B and E are LANDED** (`D-422`–`D-424`); **C (the token set, `D-425`), D's client storage route (`D-426`) and F's undo with UI/MCP parity (`D-427`) are the next units** in that order — each a design page plus its rows, and each ruling's shape is already stated by the user's answers; **`AN-52` is upstream-owned** (handoff filed) and no upstream ask is outstanding.
+**Next, in order:** **C is LANDED** (`D-425`) beside A/B/E (`D-422`–`D-424`); the last two units are **D's client storage route** (`D-426`: a broker-executed storage request, realm→main, with the host keeping the jail — a ninth client key) and **F's undo with UI/MCP parity** (`D-427`: a profile-store rollback route, a provident-authored history view, and the agent's matching act, with the full tool/group census sweep in one commit); **`AN-52` is upstream-owned** (handoff filed) and no upstream ask is outstanding.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-423","why":"rev 144: A/B/E landed; C/D/F are the next units"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-425","why":"rev 145: C landed; the last two units are D and F"}]}
 ```
