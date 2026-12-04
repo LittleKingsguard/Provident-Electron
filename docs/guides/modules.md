@@ -56,11 +56,12 @@ live beside the operator's `menus` module.
 
 ## 2. The two ctxs — exact key sets
 
-**Main half** (`MainHalfCtx`, eight keys):
+**Main half** (`MainHalfCtx`, nine keys):
 
 | Key | What it is |
 |---|---|
 | `store` | the full store surface, but **every verb refuses `reentrant-call`**: the channel owns every write turn |
+| `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, when the host has an SSR runtime; this app's main host answers `null` (`D-453`) |
 | `declare({kind:'listener', address, main?, client?})` | a listener at run time; `main` is a function-STRING or the live function the entry already holds |
 | `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn |
 | `service(name)` | a handle for a **declared** service (§5) — the call names a relative path, never a URL |
@@ -69,11 +70,12 @@ live beside the operator's `menus` module.
 | `events` | `emit(name, data)` / `on(name, fn)`: the module-to-module bus, namespaced to this module |
 | `log(line, detail?)` | the module's own evidence, contained per module |
 
-**Client half** (`ClientHalfCtx`, nine keys):
+**Client half** (`ClientHalfCtx`, ten keys):
 
 | Key | What it is |
 |---|---|
 | `store` | nine verbs, each a **Promise**: a client store act is an e2e request the channel executes; the six registration verbs are refused |
+| `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
 | `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation; **registration-time and currently cloned — see §3.1** |
@@ -105,29 +107,33 @@ live beside the operator's `menus` module.
 | `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
 | `requests` | the tools a CLIENT half may `ctx.call` | §2 |
 
-## 3.1 The render surface today — open defect (`FR-14`, `D-452`)
+## 3.1 The render surface — targeted events and the live handle (`D-453`; clone defect open, `D-452`)
 
-**A module does NOT yet have live control of its pane's internal render or the stage.** `ctx.graph` is registration-time
-authored provident VDOM, and the runtime's `composeContributions` currently applies `structuredClone` to the envelope and
-to every contributed forest. A forest carrying a live function/closure is refused as uncloneable; a cloneable one is
-detached from the module's own state. That is the render-path clone, and it is the wrong boundary: only the store/data
-crossings are cloned.
-
-There is also no `onRender` and no live render handle outside an action: event and delivery callbacks receive data only,
-not `tree`/`clientAPI`. The current workaround is authored slot rows plus a model update; the paint waits for the next
-action or the Refresh control. **The target contract is a live composed `tree`/`clientAPI` handle and one stable module
-instance across recomposition**, so an event can paint immediately:
+**The supported path is an event plus `ctx.node`, not a forest handed through `ctx.graph`.** When a composition lands a
+module's pane or shows its stage, the host emits a **module-targeted** event — `pane-rendered` or `stage-rendered` — with a
+portable descriptor `{kind, module, template, nodeId}`. The module's own subscription receives it and resolves the
+descriptor to a live handle:
 
 ```ts
-on('corpus-changed', (event, live) => {
-  state.docs = event.documents
-  renderAll(live.tree, live.clientAPI)   // immediate; no store, no clone, no Refresh
+ctx.events.on('pane-rendered', (event) => {
+  const live = ctx.node(event.data)          // { nodeId, tree, clientAPI } — a live reference
+  if (live === null) return
+  live.clientAPI.apply(live.nodeId, [{ targetProp: 'content', mode: 'replace', value: renderText(state) }])
 })
 ```
 
-The node forest stays authored provident data and remains addressable by `provident.dispatch` / `get_rendered_html` /
-`list_targets`; it is not raw DOM. The defect, the identity rows `MR-1`..`MR-7`, and the proposed fix shape are
-`strata/records/module-render-surface.md`. **This is a recorded limitation, not a supported "full control" API yet.**
+`template` is the pane id for a pane and the tab template key for a stage; the handle is bounded to the caller's own
+pane/template and a node that no longer stands answers `null`. The handle is the same `tree`/`clientAPI` surface a handler
+body holds, and it is **not** a clone. The renderer-side client half always has `ctx.node`; a main-side host with an SSR
+runtime supplies the same member through its host, while this app's main host answers `null`.
+
+**The older forest path is still under the clone defect** (`FR-14`, `D-452`): `ctx.graph` is registration-time authored
+provident VDOM, and `Runtime.composeContributions` currently `structuredClone`s the envelope and every contributed forest.
+A forest carrying a live function/closure is refused as uncloneable; a cloneable one is detached from the module's own
+state. That is still the wrong boundary — only the store/data crossings should clone. The event/handle path above avoids
+that path for live repaint; a full forest replacement remains the open `MR-1`/`MR-2` work in
+`strata/records/module-render-surface.md`.
+
 
 ## 4. The declared capabilities, one paragraph each
 

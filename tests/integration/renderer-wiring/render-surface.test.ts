@@ -1,0 +1,84 @@
+// tests/integration/renderer-wiring/render-surface.test.ts — **THE TARGETED PANE/STAGE RENDER EVENT AND THE LIVE-NODE
+// RESOLVER** (`D-453`): a composition announces the generated pane node by descriptor, and the module's own `ctx.node`
+// turns that descriptor into the live `tree`/`clientAPI` handle. UNMARKED and GATING (`D-40`).
+import { beforeAll, describe, expect, it } from 'vitest'
+
+import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
+import { Runtime } from '../../../src/renderer/runtime.js'
+import { CapabilityRouter } from '../../../src/renderer/extensions.js'
+import { setRenderEventSink, startModuleShape } from '../../../src/renderer/renderer.js'
+import type { RenderNodeDescriptor } from '../../../src/shared/module-contract.js'
+
+beforeAll(() => { installShim() })
+
+const envelope = (): never => ({
+  template: {
+    root: {
+      type: 'div',
+      css: { id: 'root' },
+      children: [{ type: 'div', css: { id: 'host' } }],
+    },
+  },
+  content: [],
+  clientConfig: { runInstantiation: true, runRendering: true },
+} as never)
+
+const runtimeOf = (): Runtime => {
+  const runtime = new Runtime({ mount: mountEl() as never, envelope: envelope() })
+  runtime.bootstrap()
+  return runtime
+}
+
+const descriptor = (template = 'pane-alpha', nodeId = 'alpha-body'): RenderNodeDescriptor => ({
+  kind: 'pane', module: 'alpha', template, nodeId,
+})
+
+describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`)', () => {
+  it('RS-1 · `ctx.node` RESOLVES ONLY THE CALLER’S OWN DESCRIPTOR; a foreign owner, template or node answers null', () => {
+    const handle = { nodeId: 'alpha-body', tree: {}, clientAPI: {} } as never
+    const router = new CapabilityRouter({
+      nodeFor: (module, descriptor) => module === 'alpha' && descriptor.template === 'pane-alpha' && descriptor.nodeId === 'alpha-body' ? handle : null,
+    })
+    router.registerModule('alpha', (ctx) => {
+      expect(ctx.node(descriptor()), 'the owned descriptor answers the handle').toBe(handle)
+      expect(ctx.node(descriptor('pane-other')), 'a template the caller does not own answers null').toBe(null)
+      expect(ctx.node({ ...descriptor(), module: 'beta' }), 'a forged owner answers null').toBe(null)
+      expect(ctx.node(descriptor('pane-alpha', 'other-node')), 'a node the caller did not render answers null').toBe(null)
+    })
+  })
+
+  it('RS-2 · THE RUNTIME’S HANDLE IS A LIVE REFERENCE: it carries the handler context for an authored id', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' } }] })
+    })
+    startModuleShape(runtime, router)
+    const handle = runtime.liveNodeHandle('alpha-body')
+    expect(handle, 'the authored id resolves through the runtime’s id index').not.toBe(null)
+    expect(typeof handle?.clientAPI.apply, 'and carries the live clientAPI apply surface').toBe('function')
+    expect(typeof handle?.tree.getNode, 'and the live tree read surface').toBe('function')
+    expect(runtime.liveNodeHandle('no-such-node'), 'a node that does not stand answers null').toBe(null)
+  })
+
+  it('RS-3 · A COMPOSED PANE ANNOUNCES ITS BODY NODE BY DESCRIPTOR, AND THE SINK RECEIVES THE TARGETED ID', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    const calls: Array<{ kind: string; template: string; nodeId: string }> = []
+    setRenderEventSink((kind, template, nodeId) => { calls.push({ kind, template, nodeId }) })
+    try {
+      router.registerModule('alpha', (ctx) => {
+        ctx.graph({ parent: 'host', nodes: [
+          { type: 'div', css: { id: 'alpha-head' } },
+          { type: 'div', css: { id: 'alpha-body' } },
+        ] })
+      })
+      startModuleShape(runtime, router, 'alpha', [{ module: 'alpha', pane: { paneId: 'pane-alpha', head: 'alpha-head', body: 'alpha-body' } as never }])
+      expect(calls, 'the pane descriptor names the pane template and the module’s own body node').toContainEqual({
+        kind: 'pane', template: 'pane-alpha', nodeId: 'alpha-body',
+      })
+    } finally {
+      setRenderEventSink(null)
+    }
+  })
+})

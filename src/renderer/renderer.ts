@@ -30,6 +30,7 @@ import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.j
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import type { TabsDoor } from '../shared/module-contract.js'
+import { RENDER_EVENT_NAMES, type RenderNodeDescriptor } from '../shared/module-contract.js'
 import { createTabsDoor } from './tabs-door.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
@@ -444,6 +445,15 @@ function drivePageDisplay(runtime: TabsPageRuntime | null, nodeId: string, shown
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 // THE STAGE PAINT (`S-20`, `docs/L3/renderer-wiring/stage-paint.md`) — ONE SEAT, THE ACTION TABLE'S ONLY DOOR
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+/** **THE HOST'S RENDER-EVENT SINK** (`D-453`): the one seam that turns a rendered pane/stage into a module-targeted event.
+ *  It carries the descriptor only; the live handle is resolved later by `ctx.node`. Absent in a node fixture, where no
+ *  composition ever emits and no test needs a channel. */
+export type RenderEventSink = (kind: 'pane' | 'stage', template: string, nodeId: string) => void
+let renderEventSink: RenderEventSink | null = null
+export function setRenderEventSink(sink: RenderEventSink | null): void {
+  renderEventSink = sink
+}
 
 /** **A TEMPLATE'S STAGE, RESOLVED ONCE AT THE COMPOSITION INSTANT** (`S-20` §2, `ASM-SP2`): the template's `stage` is an
  *  ACTION NAME, the action table is the one host-side name→function door (`C-10`), and the action answers the authored
@@ -2833,6 +2843,24 @@ async function main(): Promise<void> {
       },
       fire: (handle, entry) => { moduleRouter?.fire(handle, entry) },
     })
+    // **THE RENDER EVENT SINK IS THE CHANNEL'S OWN** (`D-453`): the composition names a pane/template and a node, and the
+    // owner resolution stays here where the declarations and the template owners stand. The event is module-targeted: only
+    // the owner's `module:<name>.pane-rendered` / `.stage-rendered` subscription hears it.
+    setRenderEventSink((kind, template, nodeId) => {
+      if (kind === 'pane') {
+        const declaration = paneDeclarations.find((entry) => entry.pane.paneId === template)
+        if (declaration === undefined) return
+        moduleChannel.eventsFor(declaration.module).emit(RENDER_EVENT_NAMES.pane, {
+          kind: 'pane', module: declaration.module, template, nodeId,
+        } satisfies RenderNodeDescriptor)
+        return
+      }
+      const owner = templateOwnerOf(template)
+      if (owner === null) return
+      moduleChannel.eventsFor(owner.owner).emit(RENDER_EVENT_NAMES.stage, {
+        kind: 'stage', module: owner.owner, template, nodeId,
+      } satisfies RenderNodeDescriptor)
+    })
     moduleRouter = new CapabilityRouter({
       store: moduleChannel.store,
       // **EVERY REQUEST AND LOG LINE NAMES ITS MODULE** (Stage 1, `D-370`): the broker's per-module proxies sit under the
@@ -2845,6 +2873,21 @@ async function main(): Promise<void> {
       callFor: (module) => moduleChannel.callFor(module),
       // **THE EVENT BUS REACHES THE SEVENTH KEY** (`D-375`): `ctx.events` is the broker's, on the realm side.
       eventsFor: (module) => moduleChannel.eventsFor(module),
+      // **THE LIVE-NODE RESOLVER** (`D-453`): the descriptor is validated against the caller's own pane body or stage page,
+      // then resolves through the runtime's live handler context. A forged descriptor, a foreign pane/template, or a node
+      // that no longer stands answers `null`.
+      nodeFor: (module, descriptor) => {
+        if (descriptor.module !== module) return null
+        if (descriptor.kind === 'pane') {
+          const declaration = paneDeclarations.find((entry) => entry.module === module && entry.pane.paneId === descriptor.template)
+          if (declaration === undefined || declaration.pane.body !== descriptor.nodeId) return null
+        } else {
+          const owner = templateOwnerOf(descriptor.template)
+          if (owner === null || owner.owner !== module) return null
+          if (heldStages.get(descriptor.template) !== descriptor.nodeId) return null
+        }
+        return runtime.liveNodeHandle(descriptor.nodeId)
+      },
       // **AND THE TAB DOOR REACHES THE EIGHTH** (`C-22`, `D-409`): the realm record itself, through the ownership check.
       tabsFor,
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
@@ -3078,6 +3121,15 @@ export function startModuleShape(
   // their authored bodies and the one-module filter (`AN-7`) would leave every earlier module's action uninstalled.
   // The all-table re-apply is idempotent: a handler already carrying its closure is re-defined with the same function.
   const actions = installModuleActions(runtime, router)
+  // **EVERY COMPOSED PANE EMITS ITS TARGETED RENDER EVENT** (`D-453`): the descriptor carries the pane id and the module's
+  // own body node; the module's own subscription resolves it to a live handle through `ctx.node`. A node that did not
+  // stand (a pane whose content contribution was skipped) is not announced as rendered.
+  if (composed.changed && renderEventSink !== null) {
+    for (const declaration of paneDeclarations) {
+      if (runtime.liveNodeHandle(declaration.pane.body) === null) continue
+      renderEventSink('pane', declaration.pane.paneId, declaration.pane.body)
+    }
+  }
   // **THE COMPOSED CENSUS'S ONE TURN** (`S-18` §3): resolve every declared module pane against ITS OWN contribution, then —
   // **AND ONLY WHEN THE SET GREW** — wire the two affordances the new entries name. **THE FOUNDATION'S CONTROLS ARE NOT
   // TOUCHED**: only the added panes' ids are installed, and `startPaneMove` skips a grip it already captured, so a re-run
@@ -5909,6 +5961,13 @@ function holdTabsReading(reading: TabsClientReading, runtime: Runtime | null): v
   const stage = driveStageDisplay(tabsClientReading, runtime)
   if (stage.shown !== null && stage.status !== 'applied') {
     console.error(`[provident-renderer] stage: '${stage.shown}' could not be shown (status=${String(stage.status)}), so the seat keeps the landing page`)
+  }
+  // **AND THE STAGE'S TARGETED RENDER EVENT** (`D-453`): the active template's key is the descriptor's target; only a shown
+  // page emits, so a reading with no resolved stage announces nothing. The sink resolves the owner and emits through the
+  // module's own subscription namespace.
+  if (stage.shown !== null && stage.status === 'applied' && renderEventSink !== null && tabsClientReading.status === 'committed') {
+    const active = tabsClientReading.witness.landing.activeIds
+    if (active.length === 1 && active[0] !== undefined) renderEventSink('stage', active[0], stage.shown)
   }
 }
 

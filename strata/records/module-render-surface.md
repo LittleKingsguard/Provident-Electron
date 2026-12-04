@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** OPEN · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** PARTIAL — the targeted render event and `ctx.node` landed at `D-453`; the render-path clone remains OPEN (`D-452`) · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -43,6 +43,16 @@ The render is still authored provident data and still addressable by `provident.
 4. **Pass the live render handle to the event/delivery callbacks** (or add `ctx.onRender`/`ctx.pane`/`ctx.stage`). The handle is valid for the callback's turn and answers `tree`/`clientAPI`; a throw is contained and named, and the previous paint stands (FR-14 A-6).
 5. **Withdraw on deactivate** (FR-14 A-7); the module's rendered nodes leave the graph and the authored state returns.
 
+## The selected delivery mechanism — landed at `D-453`
+
+The user chose the **node descriptor plus a module-exposed live-handle resolver**. It is landed:
+
+- **The targeted event.** When a pane composition lands or a stage page is shown, the host emits `pane-rendered` or `stage-rendered` into the OWNER module's namespace (`module:<name>.pane-rendered` / `.stage-rendered`). The payload is a portable descriptor `{kind, module, template, nodeId}`: `template` is the pane id or the tab template key, `nodeId` is the pane body or the stage page. A module subscribes with its bare name: `ctx.events.on('pane-rendered', …)`.
+- **The live-handle resolver.** `ctx.node(descriptor)` resolves the descriptor to `{nodeId, tree, clientAPI}` — the same live surfaces a handler body holds, not a clone. The renderer half resolves it through the runtime's own supervisor context; a descriptor for another module, another pane/template, or a node that no longer stands answers `null`. The main half carries the same member; a main-side SSR host supplies it through the host's `nodeFor`, while this app's main host answers `null`.
+- **The rows.** `RS-1` drives the ownership/null arms, `RS-2` the live `tree`/`clientAPI` handle, and `RS-3` the pane descriptor emitted by a real composition; the client ctx's key-set row moves to ten and the main half's to nine.
+
+**WHAT THIS DOES NOT FIX.** The render-path clone in `ctx.graph` (`MR-1`/`MR-2`) is still open. The event/handle path lets a module repaint through the live `clientAPI` without handing a closure-laden forest to the runtime; it does not make the forest path a reference merge. A full forest replacement through `ctx.graph` still waits on the `D-452` clone fix.
+
 ## Acceptance rows
 
 The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows this record adds are the defect's own:
@@ -74,5 +84,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-452","why":"the FR-14 render-surface defect, the fix shape and MR-1..MR-7"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-453","why":"the selected event/descriptor/live-handle mechanism landed; the clone remains open"}]}
 ```

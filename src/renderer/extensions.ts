@@ -21,8 +21,10 @@ import type {
   ContributionHandle,
   DeliveryHandle,
   GraphContribution,
+  LiveNodeHandle,
   Refusal,
   RegistrationFrame,
+  RenderNodeDescriptor,
   StorageHandle,
   TabsActAnswer,
   TabsDoor,
@@ -86,6 +88,10 @@ export interface ClientHalfDeps {
    *  the wire. Absent answers `storage-unavailable` on every verb — a fixture with no main half is lawful, and the refusal
    *  names the missing door rather than handing back an inert member. */
   readonly storageFor?: (module: string) => (name: string) => StorageHandle
+  /** **THE LIVE-NODE RESOLVER** (`D-453`): the host's runtime answers the `tree`/`clientAPI` handle for a pane/stage
+   *  descriptor. Absent answers `null` on every call — a node fixture has no runtime, and that is an absence, not an
+   *  inert member. */
+  readonly nodeFor?: (module: string, descriptor: RenderNodeDescriptor) => LiveNodeHandle | null
 }
 
 /** **THE ABSENT TAB DOOR** (`C-22`): a realm with no record still resolves the member and refuses every verb by name — a
@@ -172,6 +178,9 @@ export class CapabilityRouter {
     this.registered = [...this.registered, module]
     const ctx: ClientHalfCtx = {
       store: this.storeFor(module),
+      // **THE DESCRIPTOR IS THE EVENT'S, THE HANDLE IS THE HOST'S** (`D-453`): the event stays transport-safe; this member
+      // resolves the live reference for the caller's own pane/stage, or answers `null`.
+      node: (descriptor) => this.deps.nodeFor?.(module, descriptor) ?? null,
       onDelivery: (listener, fn) => {
         const handle = moduleHandle(module, listener)
         this.listenerRecords = [...this.listenerRecords, { module, listener, handle }]

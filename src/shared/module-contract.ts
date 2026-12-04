@@ -11,6 +11,7 @@
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
 import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, TabsRecordRow } from './types.js'
+import type { HandlerContext } from 'provident-ssr'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
@@ -301,6 +302,10 @@ export interface DialogueTable {
 export interface MainHalfCtx {
   /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
   readonly store: StoreSurface
+  /** **THE LIVE RENDER HANDLE, WHEN THE HOST HAS AN SSR RUNTIME** (`D-453`): the main half asks with the pane/stage
+   *  descriptor its event carried and receives the same `tree`/`clientAPI` handle the renderer half holds. A host with no
+   *  runtime answers `null`; this app's main host does. */
+  node(descriptor: RenderNodeDescriptor): LiveNodeHandle | null
   declare(declaration: CapabilityDeclaration): DeclarationHandle
   tool(tool: string, handler: (args: unknown) => unknown): ToolHandle
   /** **THE SERVICE DOOR** (`C-17`): `service(name)` answers a handle for a DECLARED service, and a name the manifest did
@@ -323,6 +328,10 @@ export interface MainHalfCtx {
 export interface ClientHalfCtx {
   /** A verb is an e2e REQUEST the channel executes, so its answer is a Promise and the channel owns the turn (`D-311`). */
   readonly store: ClientStoreSurface
+  /** **THE LIVE RENDER HANDLE** (`D-453`): the pane/stage render event carries a descriptor; this member resolves it to the
+   *  live `tree`/`clientAPI` handle, bounded to the caller's own pane or stage. A descriptor the caller does not own, or a
+   *  node that no longer stands, answers `null`. */
+  node(descriptor: RenderNodeDescriptor): LiveNodeHandle | null
   onDelivery(listener: string, fn: (entry: ChannelEntry) => void): DeliveryHandle
   action(name: string, fn: (ctx: never, ...args: unknown[]) => unknown): void
   graph(contribution: GraphContribution): ContributionHandle
@@ -416,6 +425,30 @@ export interface Activation {
   readonly publicTools?: readonly { readonly tool: string; readonly name: string }[]
 }
 
+/** **A RENDER EVENT'S TARGET** (`D-453`): the module-targeted pane/stage render event carries this descriptor, never a live
+ *  node. The module asks `ctx.node(descriptor)` for the live handle, so the event itself stays transport-safe and the
+ *  handle stays local to the host's runtime. */
+export interface RenderNodeDescriptor {
+  readonly kind: 'pane' | 'stage'
+  readonly module: string
+  /** The pane id for a `pane`, the tab template key for a `stage`. */
+  readonly template: string
+  /** The authored node id the host generated for this render (the pane body / the stage page). */
+  readonly nodeId: string
+}
+
+/** **THE LIVE RENDER HANDLE** (`D-453`): the same `tree`/`clientAPI` surfaces a handler body holds, plus the resolved live
+ *  node id. It is a REFERENCE into the composed runtime, not a clone; it is valid for the callback's turn and never
+ *  crosses the broker. */
+export type LiveNodeHandle = Pick<HandlerContext, 'tree' | 'clientAPI'> & { readonly nodeId: string }
+
+/** The targeted event names a module subscribes to with its bare name (`ctx.events.on('pane-rendered', …)`). */
+export const RENDER_EVENT_NAMES = {
+  pane: 'pane-rendered',
+  stage: 'stage-rendered',
+} as const
+
+
 /** FOUR members and NO FIFTH (`L2` §11, `ASM-MS-4`): `invoke` is what the EXECUTOR answers, so the HOST —
  *  the embedding — is never made to hold the executor's own state. */
 /** **THE CO-EFFECT FACTS** (`S-22`, `D-331`): what the app holds provisioned at the instant a move is raised. It lives in
@@ -443,6 +476,9 @@ export interface ModuleHost {
   /** **THE APP'S PUBLIC NAMESPACE** (`UR-03a`, `D-447`): boot/operator owned and never a module's. Absent is the older
    *  host shape, on which every `capabilities.publicTools` mapping is refused `app-namespace-unset`. */
   readonly appNamespace?: string | null
+  /** **THE HOST'S LIVE-NODE RESOLVER** (`D-453`): a main-side SSR host answers the live handle for a descriptor; this
+   *  app's main host has no runtime and leaves it absent, where `ctx.node` answers `null`. */
+  readonly nodeFor?: (module: string, descriptor: RenderNodeDescriptor) => LiveNodeHandle | null
   readonly sendRegistration: (frame: RegistrationFrame) => void
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */

@@ -77,6 +77,9 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
 
   const ctx: MainHalfCtx = {
     store: refusingStore(),
+    // **THE MAIN HALF'S LIVE-NODE RESOLVER** (`D-453`): a host with an SSR runtime answers the handle for the descriptor;
+    // this app's main host leaves `nodeFor` absent, so the member answers `null` and is never inert.
+    node: (descriptor) => host.nodeFor?.(manifest.name, descriptor) ?? null,
     service: (name) => services.handle(name),
     storage: (name) => storage.handle(name),
     dialogue: (name) => dialogues.handle(name),

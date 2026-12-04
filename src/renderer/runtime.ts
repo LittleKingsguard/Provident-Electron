@@ -59,7 +59,7 @@ import type {
   JournalResult,
 } from '../shared/types.js'
 import type { TranslatedWarning } from 'provident-ssr/core/translate.js'
-import type { GraphContribution } from '../shared/module-contract.js'
+import type { GraphContribution, LiveNodeHandle } from '../shared/module-contract.js'
 
 export interface RuntimeOptions {
   mount: HTMLElement
@@ -1513,6 +1513,18 @@ export class Runtime {
       })
     }
     return { nodes }
+  }
+
+  /** **THE LIVE RENDER HANDLE FOR A PANE/STAGE DESCRIPTOR'S NODE** (`D-453`): the authored id resolves through the same
+   *  id index `nodeState` uses, and the answer is the supervisor's OWN handler context — `tree` and `clientAPI` — plus the
+   *  resolved live node id. It is a REFERENCE, never a clone; a node that does not stand answers `null`. */
+  liveNodeHandle(target: string): LiveNodeHandle | null {
+    const nodeId = this.resolveString(target)
+    if (nodeId === null) return null
+    const node = this.supervisor.getNode(nodeId)
+    if (node === undefined || node.destroyed || !node.isInTree) return null
+    const context = this.supervisor.handlerContext
+    return { nodeId, tree: context.tree, clientAPI: context.clientAPI }
   }
 
   nodeState(target: DispatchTarget | string): NodeStateResult {
