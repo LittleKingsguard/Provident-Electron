@@ -41,7 +41,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 - **The tab door's wider acts** (`C-22`): reorder, closing a foreign tab and activation are policy the door does not admit.
 - **A module pane's `zone` validation at admission** (`ASM-PD-3`): the registry is not answerable in the parse, so the refusal is deferred — `AN-53`'s axis is closed (`D-410`), this validation is not.
 - **A keyboard re-binding surface** (`C-6`, `app-shell`): the lost accelerators are a stated cost; the replacement is a later unit's.
-- **No upstream ask stands**: `AN-1`, `AN-2`, `AN-49` and `AN-52` are answered; `AN-52`'s handoff is filed and closed, and the host integrates `2.2.1`.
+- **No upstream ask stands**: `AN-1` and `AN-2` are recorded upstream/host-owned facts; `AN-49` and `AN-52` are answered, and the host integrates `2.2.1`.
 
 ## Three habits, and the next acts in order
 
