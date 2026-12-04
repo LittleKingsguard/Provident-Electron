@@ -36,14 +36,14 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 - **The corpus caught up**: `docs/L1/modularity.md` rev 22, the `app-shell` pages' ELEVENTH member, the map's `D-321` `planned` member with `MF-1`…`MF-5` stat-ing both arms; `D-319`–`D-321` are the pass's decisions.
 
 ## What is open, named not hidden
+**SIX POLICY QUESTIONS ACROSS FIVE REQUESTS STAND** (`D-445`, the downstream's `foundation-requests/unblock/` batch); no landed feature is re-opened:
+- **`UR-03a` — an app public namespace** (`rag.*` plus `capabilities.publicTools[]`, the internal `module:<name>.<tool>` unchanged). **`UR-03c`** — keep the `:` internally and let `03a` carry the conforming names; a rename is not recommended.
+- **`UR-04` — native menu commands** (`capabilities.commands[]` compiled into the app menu, the module's own tool, reserved roles/accelerators refused; the Security item never declarable). It is the missing half of `C-6`/`D-9`.
+- **`UR-06` — the app census descriptor** (`app.modules.json`: `modulesDir`, `disable` on a fresh profile only, `update: never|on-change` by version/hash; never over an operator's row).
+- **`UR-08` — cross-module request grants** (a two-sided `requests[].from` + `requires.modules`; `call-foreign` for an unlisted caller). **This reverses `D-14`.**
+- **`UR-09` — family shape/constraints/placeholder**, with `authority: module|app|module+app`; **the declared agent write would reverse `D-422`** and is not part of the recommended pack.
 
-**NO POLICY ITEM IS OPEN.** The rulings of `D-430`–`D-433` close the register; what remains is authorized work, not a question:
-
-- **The rendered register** is LANDED read-only (`D-437`): the debug pane lists `data.list`'s paths and reads one address with `data.read`; no write and no second undo; the agent's parity is already `data.read/list/journal/rollback`, so the pane minted no MCP tool. `RG-1`–`RG-3` drive the nodes, the list and the read-only bodies.
-- **The keyboard** is LANDED (`D-436`): the four non-destructive view acts return (`Ctrl+0`, `Ctrl+=`, `Ctrl+-`, `F11`), `capabilities.keys[]` binds a module's OWN declared tool, and the agent reaches the action through `module:<name>.<tool>` or `provident.window` — never a key. Admission drops-and-names duplicates, bare printable keys, reserved chords and undeclared tools; the `key` bridge member is the twelfth; `K-1`–`K-4` drive the grammar and the set.
-- **The pane-zone check** is LANDED (`D-434`, correcting `D-433`'s site): `declarationsOf(carrier, zones)` and the renderer's `paneDeclarationsOf` use the composed set (the four plus the loaded carriers' zones); a pane outside it is DROPPED AND NAMED `pane-zone-undeclared`, and a later carrier's zone seats it at the next composition — no re-install. `M-17(v)` drives it.
-- **The parity gap** is CLOSED (`D-435`): `provident.window` performs `resetzoom`/`zoomin`/`zoomout`/`togglefullscreen` through the menus switch; the settings/security overlay remains the ONE sanctioned exception; native content roles and the shell chrome are outside the rule; the refused menu roles are not features.
-- **No upstream ask stands**: `AN-1` and `AN-2` are recorded upstream/host-owned facts; `AN-49` and `AN-52` are answered, and the host integrates `2.2.1`.
+**CLOSED, NOT OPEN**: the earlier five deferrals (register, keyboard, pane-zone and parity landed; services and the tab widenings refused), `UR-05` (guide), `UR-07b`–`f` (already landed or stale), the production build (`D-439`) and the P0/bug units (`D-440`/`D-441`, `D-443`/`D-444`).
 
 ## Three habits, and the next acts in order
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **THE DOWNSTREAM'S UNBLOCK BATCH IS TRIAGED**: the P0 pair and the two bugs are landed; **the remaining policy items await the user** — `UR-03a/3c` (an app namespace and a conforming name), `UR-04` (native menu commands), `UR-06` (the `app.modules.json` descriptor and its `disable`/`update` semantics), `UR-08` (two-sided cross-module grants), and `UR-09`'s shape/constraints/placeholder **except** the agent-write arm, which conflicts with `D-422`'s refusal.
+**Next, in order:** **THE UNBLOCK BATCH'S BUGS ARE LANDED** (`D-440`/`D-441`, `D-443`/`D-444`) and **the six policy questions above are the user's to rule** (`D-445`); the two that reverse a landed ruling are `UR-08` (`D-14`) and `UR-09`'s agent arm (`D-422`).
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-443","why":"rev 156: the bugs landed; the UR policy set remains"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-445","why":"rev 157: the open policy register after the unblock batch"}]}
 ```
