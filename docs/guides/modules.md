@@ -32,6 +32,8 @@ app, no bridge route, no second store.
 }
 ```
 
+**THE CENSUS ROW CARRIES THE WHOLE DECLARATION SET** (`D-443`): whether a module is seeded from an artifact or installed through `module.install`, `module.list` and the renderer's registry/roster read the same `capabilities` — storage, families, styles, settings, dialogues, zones and the rest.
+
 **Version ranges are comparison-only** (`satisfies`, `src/main/modules/resolver.ts`): `>`, `>=`, `<`, `<=`, `=` or an
 exact `x.y.z` — **a caret or a tilde is not a range here**, and an unsupported spelling reads as *unsatisfied*, so a
 manifest written with `^0.1.0` never activates. **The install gate.** `module.install`/`module.update` require the

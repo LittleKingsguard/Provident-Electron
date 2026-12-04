@@ -378,7 +378,7 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; keys?: unknown; requests?: unknown }
+    type Raw = { tools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -432,6 +432,22 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
         }
         return { keys, refused }
       }
+      // **THE FULL DECLARATION SET REACHES THE CENSUS ROW** (`UR-07a`, `D-443`): the installed arm used to keep only
+      // tools/listeners/groups/panes/templates/services/placeholders/constraints/requests/keys; `storage`, `families`,
+      // `styles`, `settings`, `dialogues` and `zones` vanished from `module.list` and from the renderer's registry/roster.
+      // Each is kept BY SHAPE, like its siblings; the admission already refused a malformed module before this row is
+      // persisted, so this is a projection and not a second validator.
+      const objectRows = (v: unknown): Record<string, unknown>[] | undefined =>
+        Array.isArray(v) ? v.filter((entry): entry is Record<string, unknown> => entry !== null && typeof entry === 'object' && !Array.isArray(entry)) : undefined
+      const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v !== ''
+      const heldStorage = objectRows(c.storage)?.filter((entry) => nonEmpty(entry['name']))
+      const heldFamilies = objectRows(c.families)?.filter((entry) => nonEmpty(entry['root']))
+      const heldStyles = objectRows(c.styles)?.filter((entry) => nonEmpty(entry['id']) && typeof entry['text'] === 'string')
+      const heldSettings = objectRows(c.settings)?.filter((entry) => nonEmpty(entry['id']) && nonEmpty(entry['label']))
+      const heldDialogues = objectRows(c.dialogues)?.filter((entry) => nonEmpty(entry['name']) && (entry['kind'] === 'file' || entry['kind'] === 'save' || entry['kind'] === 'directory'))
+      const heldZones = Array.isArray(c.zones)
+        ? c.zones.filter((entry) => nonEmpty(entry) || (entry !== null && typeof entry === 'object' && !Array.isArray(entry) && nonEmpty((entry as { readonly zoneId?: unknown })['zoneId'])))
+        : undefined
       const heldKeys = keysOf(c.keys, strArr(c.tools) ?? [])
       for (const refusal of heldKeys.refused) {
         console.error(`[provident-mcp] key declaration '${refusal.subject}' refused — ${refusal.reason}`)
@@ -581,6 +597,12 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
         ...(heldPlaceholders === undefined ? {} : { placeholders: heldPlaceholders }),
         ...(heldPanes.panes.length > 0 ? { panes: heldPanes.panes } : {}),
         ...(heldKeys.keys.length > 0 ? { keys: heldKeys.keys } : {}),
+        ...(heldStorage === undefined || heldStorage.length === 0 ? {} : { storage: heldStorage as unknown as ModuleCapabilities['storage'] }),
+        ...(heldFamilies === undefined || heldFamilies.length === 0 ? {} : { families: heldFamilies as unknown as ModuleCapabilities['families'] }),
+        ...(heldStyles === undefined || heldStyles.length === 0 ? {} : { styles: heldStyles as unknown as ModuleCapabilities['styles'] }),
+        ...(heldSettings === undefined || heldSettings.length === 0 ? {} : { settings: heldSettings as unknown as ModuleCapabilities['settings'] }),
+        ...(heldDialogues === undefined || heldDialogues.length === 0 ? {} : { dialogues: heldDialogues as unknown as ModuleCapabilities['dialogues'] }),
+        ...(heldZones === undefined || heldZones.length === 0 ? {} : { zones: heldZones as unknown as ModuleCapabilities['zones'] }),
         ...(heldTemplates.templates.length > 0 ? { templates: heldTemplates.templates } : {}),
         ...(heldConstraints.rows.length > 0 ? { constraints: heldConstraints.rows } : {}),
         ...(heldRequests.rows.length > 0 ? { requests: heldRequests.rows } : {}),
@@ -1286,8 +1308,11 @@ export class ProvidentMcpServer {
    *  server per request (the SDK's canonical stateless pattern). */
   /** A fresh McpServer wired to the backend, registering ONLY the tools the
    *  gate allows (A1-W5 — the fail-open fix). Captures the `RegisteredTool`
-   *  handles into `this.registered` (M1) so a later re-gate can toggle them. */
-  private createServer(): McpServer {
+   *  handles into `this.registered` (M1) so a later re-gate can toggle them.
+   *  **THE PER-POST HTTP SERVER TAKES A FRESH CAPTURE MAP** (`UR-03b`, `D-444`): the stdio server is long-lived and its
+   *  map is the re-gate instrument; the stateless HTTP server is discarded after one POST, so the process-wide map's
+   *  `registered.has(tool)` skip made POST 2/3 publish a set without the module tools the first POST had registered. */
+  private createServer(registered: Map<string, RegisteredTool> = this.registered): McpServer {
     const server = new McpServer(
       // **THE ONE SITE THE NUMBER IS PUBLISHED, AND IT SPELLS NO NUMBER** (`docs/L2/mcp-surface/interface.md`
       // §11; `docs/L3/mcp-surface/design.md` §6; L1 §4 `C-11`): `serverInfo.version` reports the ONE
@@ -1317,7 +1342,7 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     const allowedResources = ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
@@ -2044,7 +2069,7 @@ export class ProvidentMcpServer {
       }
       // THE TWO CONSTRUCTIONS `D-227` residual (i) NAMED — INSIDE THE `try`, so a throw here is a 500 with its
       // own message rather than an unhandled rejection with no line and no answer.
-      const built = this.createServer()
+      const built = this.createServer(new Map())
       server = built
       this.httpServers.add(built)
       transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })

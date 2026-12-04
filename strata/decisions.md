@@ -8216,6 +8216,28 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** docs only; boundary **10/10**; the last full suite is `D-440`/`D-441`'s **3,363 / 2 of 3,365 over 217 files**; demo `CURRENT` (97 inputs); source **98**.
 
+## D-443 — `UR-07a`: THE INSTALLED ROW CARRIES THE FULL DECLARATION SET
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the downstream's `foundation-requests/unblock/UR-07-capability-fidelity` (7a).
+
+**THE DEFECT.** The seeded arm stores the artifact's manifest whole; the installed arm's `parseCapabilities` kept tools, listeners, groups, panes, templates, services, placeholders, constraints, requests and keys — and **dropped `storage`, `families`, `styles`, `settings`, `dialogues` and `zones`**. The module still activated from the raw source, but `module.list` and the renderer's registry/roster read the census row and lost those declarations.
+
+**THE FIX.** The parser adds one shape reader per member: `storage` (`{name}`), `families` (`{root, record?, durable?}`), `styles` (`{id, text}`), `settings` (`{id, label}`), `dialogues` (`{name, kind: file|save|directory}`) and `zones` (a bare legacy string or `{zoneId, …}`). Each is kept **by shape**, like its siblings; the admission already refused a malformed module before the row is persisted, so this is a projection and not a second validator. The seeded and installed arms now carry the same set.
+
+**THE ROW — `C-1`** in `tests/integration/module-system/capability-census.test.ts`: install a manifest with all six members; the persisted row carries storage, families (with `record` and `durable`), styles, settings, dialogues and zones, member for member.
+
+## D-444 — `UR-03b`: THE PER-POST HTTP SERVER GETS A FRESH CAPTURE MAP
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the downstream's `foundation-requests/unblock/UR-03-public-names-http` (3b).
+
+**THE DEFECT.** The HTTP transport builds a FRESH `McpServer` per POST, but the dynamic arm skipped any name the **process-wide** `registered` capture map already held. POST 1's discarded server captured the module tool, so POST 2/3 published a set without it and a call answered `Tool … not found`. The existing seam rows drove the builder once and did not see it.
+
+**THE FIX.** `createServer(registered = this.registered)` takes the capture map; the HTTP path calls `this.createServer(new Map())` per POST, so the static and dynamic tools register on the server that actually answers, and the map is discarded with it. **The stdio server keeps `this.registered`** — the long-lived server's re-gate instrument is untouched; the resources' shared map is unmoved.
+
+**THE ROW.** `tests/integration/mcp-surface/dynamic-http.test.ts` gains a **LIVE HTTP** row: a real server on a free port, a real SDK client, a post-initialize `tools/list` that carries `module:probe.echo`, and a call that reaches the port. The two seam rows stay, and the file's header now states the half the first pass missed rather than "the defect is not reproduced".
+
+**THE READINGS AT THIS COMMIT:** `npm test` **3,365 passed / 2 skipped of 3,367 over 218 files** (two new `it()`s: `C-1` and the live HTTP row); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (97 inputs); source **98**.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-442","why":"\u00a76: the bridge spellings, the bare window, and not-a-sandbox"},{"path":"strata/decisions.md","d":"D-442","why":"D-442 records the UR-05 guide correction"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-443","why":"D-443: the census row carries the whole set"},{"path":"src/main/mcp-server.ts","d":"D-443","why":"D-443/D-444: the full census parse and the per-POST capture map"},{"path":"strata/decisions.md","d":"D-443","why":"D-443/D-444 record the two bugs"},{"path":"tests/integration/mcp-surface/dynamic-http.test.ts","d":"D-443","why":"D-444: the live HTTP row and the corrected header"},{"path":"tests/integration/module-system/capability-census.test.ts","d":"D-443","why":"D-443: NEW \u2014 C-1"},{"path":"tests/overlay.test.ts","d":"D-443","why":"the X-5 dialogue-token admission names the census parser now that it carries capabilities.dialogues"}]}
 ```

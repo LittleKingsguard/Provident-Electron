@@ -1229,6 +1229,10 @@ describe('§3.5 X-1 / X-2 / X-3 / X-4 / X-5 / X-6 + §3.4 R-13 / R-3(config) / R
     '/src/shared/dialogue-door.ts',
     '/src/shared/module-contract.ts',
     '/src/shared/types.ts',
+    // **ADDED 2026-12-04 (`UR-07a`, `D-443`)**: the installed-row census parser now carries `capabilities.dialogues`, so
+    // the capability's own `dialog` spelling stands where the parser reads it. The token admission is the DIALOGUE door's,
+    // as above; the overlay vocabulary and the `inert` half are unmoved.
+    '/src/main/mcp-server.ts',
   ]
   it('X-5 (§3.5) — `src/**` carries the overlay surface in EXACTLY the two paths `D-113` names, and NO DOM inert attribute anywhere', () => {
     const surfaceTokens = [t0('overlayFrame'), t0('dialog'), t0('modal'), t0('popover'), t0('portal')]

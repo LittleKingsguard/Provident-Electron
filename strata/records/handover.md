@@ -14,6 +14,7 @@ count written here is stale on the commit that writes it (rev 3 said `48`; the n
 The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, and `AL-1`…`AL-12`.
 
 ## What has landed
+- **THE UNBLOCK BATCH'S FIXES** (`D-440`/`D-441`, `D-443`/`D-444`): the ready handshake re-sends the full frame and the tab door gains `focus(key)`; the installed census now carries `storage`/`families`/`styles`/`settings`/`dialogues`/`zones`; the per-POST HTTP server publishes the module tools. `UR-05` was a guide correction (`D-442`).
 - **THE P0 UNBLOCK PAIR** (`D-440`/`D-441`): the `IPC_READY` handshake re-sends the full registration frame (a marked partial frame merges), so an action's `ctx.call` keeps its requests; `TabsDoor.focus(key)` find-or-opens and activates the module's own tab, while `open` stays background. `MC-14`/`TB-6` drive them.
 - **THE PRODUCTION FOUNDATION BUILD** (`D-439`): `npm run build:foundation` ships `dist/modules` with the operator's `menus` and the app's own modules and **no `demo`**; `scripts/build-foundation.mjs` reads the set back and fails by name otherwise; the sample source stays and the normal build still ships it. `FB-1`/`FB-2` pin the scripts and the source.
 
@@ -51,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **EVERY RULING IS LANDED** — A/B/C/E (`D-422`–`D-425`), `AN-52` (`D-428`), D (`D-426`) and F (`D-427`) — and no upstream ask remains. **No unit is open**; the six live deferrals are the *"What is open"* register above, re-read at `D-429`, and the operator's own next act.
+**Next, in order:** **THE DOWNSTREAM'S UNBLOCK BATCH IS TRIAGED**: the P0 pair and the two bugs are landed; **the remaining policy items await the user** — `UR-03a/3c` (an app namespace and a conforming name), `UR-04` (native menu commands), `UR-06` (the `app.modules.json` descriptor and its `disable`/`update` semantics), `UR-08` (two-sided cross-module grants), and `UR-09`'s shape/constraints/placeholder **except** the agent-write arm, which conflicts with `D-422`'s refusal.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-440","why":"rev 155: the P0 pair landed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-443","why":"rev 156: the bugs landed; the UR policy set remains"}]}
 ```

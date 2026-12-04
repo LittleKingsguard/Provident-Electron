@@ -4,10 +4,16 @@
 // builder (the stdio server and every per-POST server come from it), and this row drives it through the test seam
 // `ensureServerRegistered()` and reads the capture map it fills.
 //
-// THE FINDING IT SETTLES: the downstream replica reported that HTTP "drops dynamic module tools after the first POST"
-// (`D-10`). At this head the builder's set comes from `allowedToolNames()`, which composes the port's `activations()` and
-// the gate — so a dynamic tool IS registered, and the absence the replica saw is consistent with a client that listed
-// before the install and never re-listed. **The row below is the witness; the defect is not reproduced.**
+// **THE FINDING IT SETTLES — AND THE SECOND HALF IT FIRST MISSED** (`UR-03b`, `D-444`). The builder's set comes from
+// `allowedToolNames()`, which composes the port's `activations()` and the gate, so a dynamic tool IS registered on the
+// server that builds it. But the HTTP transport builds a FRESH `McpServer` per POST and the dynamic arm skipped any name
+// the PROCESS-WIDE `registered` capture map already held — so POST 1's discarded server captured the module tool, and
+// POST 2/3 published a set without it. The first two rows drive the builder seam (one server, one map); the third is the
+// LIVE HTTP row: a real server, a real client, and `tools/list` on the post-initialize POST.
+import { createServer as createNetServer } from 'node:net'
+
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { describe, expect, it } from 'vitest'
 
 import { ProvidentMcpServer } from '../../../src/main/mcp-server'
@@ -41,4 +47,35 @@ describe('mcp-surface · the per-POST builder carries the dynamic module tools (
     server.ensureServerRegistered()
     expect(server.capturedToolNames().filter((name) => name.startsWith('module:'))).toEqual([])
   })
+  it('a LIVE HTTP client sees the dynamic tool on the post-initialize `tools/list`, and can call it (`UR-03b`)', async () => {
+    const boundPort = await new Promise<number>((resolve, reject) => {
+      const probe = createNetServer()
+      probe.once('error', reject)
+      probe.listen(0, '127.0.0.1', () => {
+        const address = probe.address()
+        const held = typeof address === 'object' && address !== null ? address.port : 0
+        probe.close(() => resolve(held))
+      })
+    })
+    const server = new ProvidentMcpServer({
+      backend: { invoke: async () => ({}) } as never,
+      transport: 'http',
+      port: boundPort,
+      gate: gateWith(['read', 'dispatch', 'module', 'code']),
+      modulePort: port as never,
+    })
+    await server.start()
+    const client = new Client({ name: 'dynamic-http-live', version: '0.0.0' })
+    try {
+      await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${boundPort}/mcp`)))
+      const listed = (await client.listTools()).tools.map((tool) => tool.name)
+      expect(listed, 'the dynamic module tool is listed after the initialize POST, not only on the discarded first one').toContain('module:probe.echo')
+      const answer = await client.callTool({ name: 'module:probe.echo', arguments: {} })
+      expect((answer as { isError?: unknown }).isError, 'and the call reaches the port').toBeUndefined()
+    } finally {
+      await client.close()
+      await server.close()
+    }
+  })
+
 })

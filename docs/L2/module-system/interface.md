@@ -29,6 +29,7 @@
 
 - **`ModuleDelivery` is a closed pair and the loader's answer is ONE shape** (L1 §3 `S-1`): `{kind:'source'; source: string}` — an installed module arrives as its manifest text, which is what the registry row already holds — and `{kind:'table'; entries: readonly {name: string; source: string}[]}` — an in-tree module arrives as a bundled table. Both parse to the same `ModuleSource = {manifest: ModuleManifest; origin: 'source' | 'table'}`, so nothing downstream of the loader can tell them apart. **And the installed-source arm is the one this unit witnesses**: the bundled table has no module to hold until `U7`'s first conversion, so its row is that step's and the loader's identical-shape claim is measured on both deliveries at the loader's own grain (§12 `I-1`) (L1 §7 `OWED-3`, §6 (vii)).
 
+- **THE INSTALLED ROW CARRIES THE FULL DECLARATION SET** (`UR-07a`, `D-443`): the census row's `capabilities` keeps `storage`, `families`, `styles`, `settings`, `dialogues` and `zones` exactly as the seeded arm keeps the manifest's, so `module.list` and the renderer's registry/roster read one set for both arms.
 - **A half is handed a ctx whose own key set is EXACTLY its set, main or client** — no shared bag, no member present-but-inert: the six members the replaced `ModuleCtx` carries today (`captureView`, `onRender`, `emit`, `transform`, `uploadQueue`, `fetch`) retire WHOLE rather than being re-pointed, because four of them are stubs or unwired and `transform` is the post-compile string class this rebuild forbids (L1 §7 `OWED-1` items 8/9, `D-305`; `modularity-findings.md` 9, `D-231`).
 
 ## 3. The two ctx halves — exact member sets, and the four-inert-members retirement
@@ -132,5 +133,5 @@
 | `ASM-MS-4` | the invocation route is a FIFTH member of the executor's own surface, `invoke(toolName, args)`, answering the activated handler's own value or a `Refusal` by name — so the transport reaches a handler through ONE act that re-reads the standing records at the turn, and the handler runs with the state its activation's run created (§11, `D-105`, `D-307`) | (i) a handler TABLE carried on `activations()`'s answer, which hands every LISTING consumer a callable that outlives the activation — a name `deactivate` has deleted would still run, with a listener pair `withdraw` has already removed (§11); and (ii) a FIFTH `ModuleHost` member, which moves the interface the L3 seat is bound by and makes the HOST — the embedding — answer for the executor's own state, where `invoke` is what the executor ANSWERS and the host is only what it is given (`D-1` §8) |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-441","why":"the tabs row carries focus"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/interface.md","d":"D-443","why":"the installed census full declaration set"}]}
 ```
