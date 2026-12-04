@@ -21,7 +21,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { handleModuleTool } from '../../../src/main/mcp-server'
-import { createRegistry, declarationsOf } from '../../../src/shared/registry/index.js'
+import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf } from '../../../src/shared/registry/index.js'
+import { paneDeclarationsOf } from '../../../src/renderer/renderer.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS } from '../../../src/shared/view-shape.js'
 import { TOOL_GROUP_IDS } from '../../../src/shared/types.js'
 import { createModuleRegistry } from '../../module-registry-fixture.js'
@@ -148,4 +149,35 @@ describe('module-system · the pane declaration (`S-17`, `C-9`)', () => {
     // so a consumer hands it on verbatim — no mapping step, no re-typing (the `M-9` precedent, one domain over).
     expect(Object.keys(pane?.constraints?.[0] ?? {}).sort(), 'address, id, constraint — the store\'s own three, unmoved').toEqual(['address', 'constraint', 'id'])
   })
+  it('M-17(v) · THE ZONE IS A COMPOSED FACT — a pane outside the set is dropped from the domain and NAMED, and a later carrier\'s zone seats it on the next composition (`D-433`)', () => {
+    const unknown = { paneId: 'pane-fixture', zone: 'not-a-zone', head: 'fixture-head', body: 'fixture-body' }
+    const known = { paneId: 'pane-known', zone: 'top', head: 'known-head', body: 'known-body' }
+    const own = { paneId: 'pane-own', zone: 'fixture-zone', head: 'own-head', body: 'own-body' }
+    const carrier = {
+      name: 'fixture-module',
+      capabilities: {
+        panes: [unknown, known, own],
+        zones: [{ zoneId: 'fixture-zone', size: 100 }],
+        templates: [],
+      },
+    }
+    // **THE SET AT THE COMPOSITION**: the foundation's four plus the carriers' own zones. The unknown zone is outside it; the
+    // module's own zone is inside it (a module may place a pane in a zone it declares in the same manifest).
+    const zones = [...DECLARED_ZONE_IDS, ...zoneIdsOf(carrier.capabilities as never)]
+    const paneIds = declarationsOf(carrier as never, zones).find((entry) => entry.domain === 'pane')?.ids ?? []
+    expect(paneIds, 'the known zone and the module\'s own zone stand; the unknown one is not a pane of this composition').toEqual(['pane-known', 'pane-own'])
+    expect(droppedPaneZones(carrier as never, zones), 'and the drop is a value that names the module, the pane and the zone').toEqual([
+      { module: 'fixture-module', paneId: 'pane-fixture', zone: 'not-a-zone' },
+    ])
+    // **THE PANE TEMPLATE READING USES THE SAME SET** (`D-433`): the renderer's composition does not compose the unknown pane.
+    const shape = { modules: [carrier], loaded: ['fixture-module'] }
+    expect(paneDeclarationsOf(shape as never).map((entry) => entry.pane.paneId), 'the renderer drops the same pane').toEqual(['pane-known', 'pane-own'])
+    // **THE RECOMPOSITION SEATS IT**: a second carrier declares the missing zone, the set grows, and the pane the first module
+    // already declared enters the domain without a re-install — the stored declaration was never rewritten.
+    const zoneCarrier = { name: 'zone-module', capabilities: { zones: [{ zoneId: 'not-a-zone', size: 120 }] } }
+    const grown = [...DECLARED_ZONE_IDS, ...zoneIdsOf(carrier.capabilities as never), ...zoneIdsOf(zoneCarrier.capabilities as never)]
+    expect(declarationsOf(carrier as never, grown).find((entry) => entry.domain === 'pane')?.ids, 'the later zone seats the pane at the next composition').toEqual(['pane-fixture', 'pane-known', 'pane-own'])
+    expect(paneDeclarationsOf({ modules: [carrier, zoneCarrier], loaded: ['fixture-module', 'zone-module'] } as never).map((entry) => entry.pane.paneId), 'and the renderer\'s composition seats it too').toEqual(['pane-fixture', 'pane-known', 'pane-own'])
+  })
+
 })

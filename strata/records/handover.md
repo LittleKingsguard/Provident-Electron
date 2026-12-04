@@ -38,7 +38,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 
 - **The rendered register** is AUTHORIZED read-only (`D-430`): the whole profile, an address drill-down, no write and no second undo; the agent's parity is already `data.read/list/journal/rollback`, so the pane mints no MCP tool. It is a normal L1/L2 unit.
 - **The keyboard** is AUTHORIZED (`D-432`): the four non-destructive view acts return (Actual Size, Zoom In/Out, Full Screen), `capabilities.keys[]` binds a module's OWN declared tool, and the agent reaches the action through `module:<name>.<tool>` or `provident.window` — never a key. Admission refuses duplicates, bare keys, reserved chords and undeclared tools.
-- **The pane-zone admission check** is DESIGNED (`D-433`): `ModuleHost.declaredZoneIds()` supplies the composed set at the install, a pane outside it is DROPPED AND NAMED `pane-zone-undeclared`, and the module installs. The order case (a pane before its zone's carrier) is stated: dropped now, seated by a re-install. It is the next small unit.
+- **The pane-zone check** is LANDED (`D-434`, correcting `D-433`'s site): `declarationsOf(carrier, zones)` and the renderer's `paneDeclarationsOf` use the composed set (the four plus the loaded carriers' zones); a pane outside it is DROPPED AND NAMED `pane-zone-undeclared`, and a later carrier's zone seats it at the next composition — no re-install. `M-17(v)` drives it.
 - **The parity gap** is NAMED (`D-431`): the four admitted view roles need **`provident.window`** (`resetzoom`/`zoomin`/`zoomout`/`togglefullscreen`), in the `dispatch` group. The settings/security overlay is the ONE sanctioned exception; native content roles and the shell chrome are outside the rule, not exceptions; the refused menu roles are not features.
 - **No upstream ask stands**: `AN-1` and `AN-2` are recorded upstream/host-owned facts; `AN-49` and `AN-52` are answered, and the host integrates `2.2.1`.
 
@@ -53,5 +53,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-430","why":"rev 150: the rulings close the policy register"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-434","why":"rev 151: the pane-zone check landed; the window+keyboard and register units are next"}]}
 ```

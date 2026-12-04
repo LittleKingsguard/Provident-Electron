@@ -20,7 +20,7 @@ import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
-import { createRegistry, declarationsOf, type DeclarationCarrier } from '../shared/registry/index.js'
+import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
@@ -2424,11 +2424,22 @@ async function main(): Promise<void> {
   const censusCarriersOf = (rows: readonly ModuleListEntry[]): readonly DeclarationCarrier[] =>
     rows.map((row) => ({ name: row.name, capabilities: row.capabilities ?? {} }))
   /** The realm's registry, composed from loaded census rows — the boot's call and every recomposition's. */
-  const composeRendererRegistry = (rows: readonly ModuleListEntry[]): ReturnType<typeof createRegistry> =>
-    createRegistry(
+  const composeRendererRegistry = (rows: readonly ModuleListEntry[]): ReturnType<typeof createRegistry> => {
+    const carriers = censusCarriersOf(rows)
+    // **THE COMPOSED ZONE SET, AT THE INSTANT OF THE COMPOSITION** (`D-433`): the foundation's four plus the loaded rows' own
+    // zones. A pane outside it is not a pane of this composition; the drop is named and the stored declaration is untouched,
+    // so a later carrier's zone seats it on the next composition.
+    const zones = [...DECLARED_ZONE_IDS, ...carriers.flatMap((carrier) => zoneIdsOf(carrier.capabilities))]
+    for (const carrier of carriers) {
+      for (const drop of droppedPaneZones(carrier, zones)) {
+        console.warn(`[provident-renderer] pane '${drop.module}:${drop.paneId}' dropped — pane-zone-undeclared '${drop.zone}'`)
+      }
+    }
+    return createRegistry(
       { pane: [], zone: [], group: TOOL_GROUP_IDS, tool: [], placeholder: PLACEHOLDER_IDS },
-      rows.flatMap((row) => declarationsOf({ name: row.name, capabilities: row.capabilities ?? {} })),
+      carriers.flatMap((carrier) => declarationsOf(carrier, zones)),
     )
+  }
   const rendererComposition = composeRendererRegistry(censusRows)
   for (const refusal of rendererComposition.refused) {
     console.warn(`[provident-renderer] declaration: '${refusal.subject}' refused — ${refusal.reason}`)
@@ -6486,15 +6497,33 @@ export function composePaneTemplates(
 export function paneDeclarationsOf(shape: {
   readonly modules?: readonly {
     readonly name: string
-    readonly capabilities?: { readonly panes?: readonly PaneDeclaration[]; readonly templates?: readonly TabTemplateDeclaration[] }
+    readonly capabilities?: {
+      readonly panes?: readonly PaneDeclaration[]
+      readonly templates?: readonly TabTemplateDeclaration[]
+      readonly zones?: readonly (string | { readonly zoneId?: unknown })[]
+    }
   }[]
   readonly loaded?: readonly string[]
 }): readonly { readonly module: string; readonly pane: PaneDeclaration }[] {
   const loaded = new Set(shape.loaded ?? [])
+  // **THE PANE'S ZONE IS JUDGED AGAINST THE SAME COMPOSED SET THE REGISTRY USES** (`D-433`): the foundation's four plus the
+  // LOADED rows' own zones. A pane outside it is not composed; the module's declaration is untouched, and a later zone
+  // carrier seats it on the next composition.
+  const zones = new Set<string>(DECLARED_ZONE_IDS)
+  for (const row of shape.modules ?? []) {
+    if (!loaded.has(row.name)) continue
+    for (const zone of row.capabilities?.zones ?? []) {
+      const id = typeof zone === 'string' ? zone : zone?.zoneId
+      if (typeof id === 'string' && id !== '') zones.add(id)
+    }
+  }
   const out: { readonly module: string; readonly pane: PaneDeclaration }[] = []
   for (const row of shape.modules ?? []) {
     if (!loaded.has(row.name)) continue
-    for (const pane of row.capabilities?.panes ?? []) out.push({ module: row.name, pane })
+    for (const pane of row.capabilities?.panes ?? []) {
+      if (typeof pane.zone === 'string' && pane.zone !== '' && !zones.has(pane.zone)) continue
+      out.push({ module: row.name, pane })
+    }
   }
   return out
 }

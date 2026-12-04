@@ -172,6 +172,12 @@ export function createRegistry(
   return { registry, refused: Object.freeze(refused) }
 }
 
+/** **A CARRIER'S ZONE IDS, READ BY THE ONE PROJECTION** (`D-395`, `D-433`): the set a pane's `zone` is judged against is
+ *  the foundation's four plus these, composed by the caller at the instant it composes the declarations. */
+export function zoneIdsOf(capabilities: ModuleCapabilities | null | undefined): readonly string[] {
+  return zoneIds(capabilities?.zones ?? [])
+}
+
 /** A CARRIER'S DECLARATION SURFACE, AS BOTH REALMS HOLD IT (`ASM-DR-4`, `design.md` §2): main's is the activated manifest,
  *  the renderer's is the `ModuleListEntry` row — the SAME member of the SAME shared type, which is why the two realms
  *  need no second route (`D-18`). */
@@ -190,12 +196,37 @@ const stringIds = (raw: readonly unknown[]): string[] =>
 /** **A PANE DECLARATION'S ID IS ITS `paneId`** (`S-17`, `C-9`): a pane crosses this projection as its DECLARED RECORD ID and
  *  nothing else — its `head`/`body` belong to `renderer-wiring`'s map (`S-18`) and its placed arrays to the admission that
  *  installs them, so no consumer reads a declaration's shape from here (`C-9`'s entry rule, one domain over from `groupIds`). */
-const paneIds = (raw: readonly unknown[]): string[] => {
+const paneIds = (raw: readonly unknown[], zones?: readonly string[]): string[] => {
   const out: string[] = []
   for (const value of raw) {
     if (value === null || typeof value !== 'object') continue
-    const id = (value as PaneDeclaration).paneId
+    const held = value as PaneDeclaration
+    const id = held.paneId
+    // **THE ZONE IS A COMPOSED FACT AND THIS IS WHERE THE COMPOSITION IS** (`D-433`): with a set in hand, a pane whose
+    // `zone` is outside it is not a pane of this composition. The stored declaration is untouched; a later carrier's
+    // zone seats it on the next composition, and `droppedPaneZones` names it at the instant it is dropped.
+    if (zones !== undefined && typeof held.zone === 'string' && held.zone !== '' && !zones.includes(held.zone)) continue
     if (typeof id === 'string' && id !== '' && !out.includes(id)) out.push(id)
+  }
+  return out
+}
+
+/** **THE PANES THE COMPOSITION DROPS, NAMED** (`D-433`): an entry whose `zone` is outside the set the caller passed. The
+ *  module still installs (a pane is a declaration, not the module's identity), and the drop is a value the caller logs. */
+export function droppedPaneZones(
+  carrier: DeclarationCarrier,
+  zones: readonly string[],
+): readonly { readonly module: string; readonly paneId: string; readonly zone: string }[] {
+  const raw = carrier.capabilities?.panes
+  if (!Array.isArray(raw)) return []
+  const out: { module: string; paneId: string; zone: string }[] = []
+  for (const value of raw) {
+    if (value === null || typeof value !== 'object') continue
+    const held = value as PaneDeclaration
+    if (typeof held.paneId !== 'string' || held.paneId === '') continue
+    if (typeof held.zone !== 'string' || held.zone === '') continue
+    if (zones.includes(held.zone)) continue
+    out.push({ module: carrier.name, paneId: held.paneId, zone: held.zone })
   }
   return out
 }
@@ -233,7 +264,7 @@ const groupIds = (raw: readonly unknown[]): string[] => {
  *  empty one — so a consumer cannot read "declared nothing" as "declared an empty set"**; a member present as an empty
  *  array yields the declaration with no ids, which is the second reading kept distinct (`C-9`). A group's LABEL is the
  *  declaration's and never an entry's, so only its `id` crosses here. */
-export function declarationsOf(carrier: DeclarationCarrier): readonly Declaration[] {
+export function declarationsOf(carrier: DeclarationCarrier, zones?: readonly string[]): readonly Declaration[] {
   const capabilities = carrier.capabilities as DomainCapabilities | null | undefined
   if (capabilities === null || capabilities === undefined || typeof capabilities !== 'object') return []
   const moduleName = typeof carrier.name === 'string' ? carrier.name : ''
@@ -244,7 +275,7 @@ export function declarationsOf(carrier: DeclarationCarrier): readonly Declaratio
     out.push({ module: moduleName, domain, ids: toIds(raw as readonly unknown[]) })
   }
 
-  read('pane', capabilities.panes, paneIds)
+  read('pane', capabilities.panes, (raw) => paneIds(raw, zones))
   read('zone', capabilities.zones, zoneIds)
   read('group', capabilities.groups, groupIds)
   read('tool', capabilities.tools, stringIds)

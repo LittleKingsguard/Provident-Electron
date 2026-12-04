@@ -1,6 +1,6 @@
 # L3 — `declaration-registry`: the signature stubs L4 implements against
 
-- **Layer:** L3 · **Module:** `declaration-registry` · **Unit:** `modularity` (`U2`) · **Branch:** `main` · **Rev:** 2 — **ONE PROJECTION FROM A CARRIER, SO THE TWO REALMS CANNOT SPELL ONE DECLARATION TWO WAYS** (`ASM-DR-4`; `design.md` §2): §2 gains `DeclarationCarrier` and `declarationsOf`, and §3 gains the invariants they carry. **Rev 1 was NEW**: `design.md` rev 1 fixes the structure and `docs/L2/declaration-registry/interface.md` rev 1 the cells; this page fixes the declarations under them (`D-1`, brief §3)
+- **Layer:** L3 · **Module:** `declaration-registry` · **Unit:** `modularity` (`U2`) · **Branch:** `main` · **Rev:** 3 — **THE ZONE SET IS THE PROJECTION'S SECOND INPUT** (`D-434`): `declarationsOf(carrier, zones?)` drops a pane outside the composed set; `zoneIdsOf` and `droppedPaneZones` are exported. **Rev 2 — one projection from a carrier, so the two realms can**NOT SPELL ONE DECLARATION TWO WAYS** (`ASM-DR-4`; `design.md` §2): §2 gains `DeclarationCarrier` and `declarationsOf`, and §3 gains the invariants they carry. **Rev 1 was NEW**: `design.md` rev 1 fixes the structure and `docs/L2/declaration-registry/interface.md` rev 1 the cells; this page fixes the declarations under them (`D-1`, brief §3)
 - **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§6; `docs/L2/declaration-registry/interface.md` §2–§4; `src/shared/view-shape.ts`, `src/shared/types.ts` (`ModuleCapabilities`, `ModuleListEntry`), `src/renderer/module-client.ts`; `D-306`, `D-129`, `D-105` · **A stub is a DECLARATION and never a body** (D-3)
 - **Read order:** §1 the entry and the domains → §2 the construction and the queries → §3 the invariants
 
@@ -91,7 +91,9 @@ export interface DeclarationCarrier {
 /** ONE PROJECTION, so the two realms cannot spell one declaration two ways (`D-129`): each present domain becomes one
  *  `Declaration`, ids only, in the carrier's own order. A domain the carrier omits yields NO declaration — never an
  *  empty one — so a consumer cannot read "declared nothing" as "declared an empty set" (`C-9`). */
-export function declarationsOf(carrier: DeclarationCarrier): readonly Declaration[]
+export function declarationsOf(carrier: DeclarationCarrier, zones?: readonly string[]): readonly Declaration[]
+export function zoneIdsOf(capabilities: ModuleCapabilities | null | undefined): readonly string[]
+export function droppedPaneZones(carrier: DeclarationCarrier, zones: readonly string[]): readonly { module: string; paneId: string; zone: string }[]
 ```
 
 ## 3. The invariants a stub reader must not lose
@@ -107,5 +109,5 @@ export function declarationsOf(carrier: DeclarationCarrier): readonly Declaratio
 - **No `src/**` byte is declared here**: the registry's L4 is owed, and `OWED-4` fixes it to land with `S-7`…`S-10`/`S-18` (`D-3`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"declaration-registry","writes":[{"path":"docs/L3/declaration-registry/signatures.md","d":"D-306","why":"this page, rev 2 \u2014 its block now carries the landing's two paths: the registry file and its unit battery, declared by the L3 that designed them (P-4's L4 exception, E-3), with the page's own rev-2 reason unchanged"},{"path":"src/shared/registry/index.ts","d":"D-306","why":"`S-6` LANDED \u2014 the five domains, the composition (foundation first, duplicates refused by name with the set never halved), the five queries with their accessors, `declarationsOf` as the one projection, and the four owed domain members read structurally until S-8/U5 type them","by":"L4"},{"path":"tests/unit/declaration-registry/registry.test.ts","d":"D-306","why":"`S-6`'s unit battery, R-1\u2026R-6: the order, the duplicate refused with its subject and the set un-halved, the foundation equal to its literal, the queries total and equal to their accessors, `declarationsOf`'s present/omitted/empty distinction, and the two constructions agreeing","by":"L4"}]}
+{"unit":"modularity","layer":"L3","module":"declaration-registry","writes":[{"path":"docs/L3/declaration-registry/signatures.md","d":"D-434","why":"rev 3: declarationsOf zone set, zoneIdsOf and droppedPaneZones"}]}
 ```

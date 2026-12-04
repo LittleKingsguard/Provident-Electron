@@ -53,7 +53,7 @@ import {TITLE_BAR_OVERLAY_LIGHT, titleBarOverlayFor} from '../shared/title-bar.j
 // **THE DECLARATION REGISTRY, CONSTRUCTED AT THE BOOT AND READ BY THE TWO SEATS THAT NEED A COMPOSED SET** (`S-6`, `S-9`;
 // `docs/L3/declaration-registry/design.md` §2): the foundation's five literals are handed here, and the module half is the
 // census's own activated records through `declarationsOf` — the ONE projection both realms use (`ASM-DR-4`, `D-18`).
-import {createRegistry, declarationsOf, type DeclarationRegistry} from '../shared/registry/index.js'
+import {createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier, type DeclarationRegistry} from '../shared/registry/index.js'
 import {DECLARED_PANE_IDS, DECLARED_ZONE_IDS} from '../shared/view-shape.js'
 import {TOOL_GROUP_IDS} from '../shared/types.js'
 import {FOUNDATION_PLACEHOLDER_IDS} from '../shared/placeholders.js'
@@ -739,9 +739,23 @@ async function main(): Promise<void> {
    *  main's to compose empty (`C-4`), and each census record is a carrier whose `capabilities` the projection reads. **THE
    *  BOOT NAMES WHAT IT REFUSED** (`D-105`): a duplicate id is a value and is logged here, never thrown. */
   const groupCarriers = bootCensus.map((record) => ({ name: record.name, capabilities: record.capabilities ?? {} }))
+  /** **THE COMPOSED ZONE SET AT THIS INSTANT** (`D-433`): the foundation's four plus every carrier's own zones. A pane
+   *  outside it is dropped from the pane domain and NAMED; the stored declaration is untouched, so a later carrier's zone
+   *  seats it on the next composition. */
+  const zonesOf = (carriers: readonly DeclarationCarrier[]): string[] =>
+    [...DECLARED_ZONE_IDS, ...carriers.flatMap((carrier) => zoneIdsOf(carrier.capabilities))]
+  const paneZoneDrops = (carriers: readonly DeclarationCarrier[], zones: readonly string[]): void => {
+    for (const carrier of carriers) {
+      for (const drop of droppedPaneZones(carrier, zones)) {
+        console.warn(`[provident-main] pane '${drop.module}:${drop.paneId}' dropped — pane-zone-undeclared '${drop.zone}'`)
+      }
+    }
+  }
+  const bootZones = zonesOf(groupCarriers)
+  paneZoneDrops(groupCarriers, bootZones)
   const registry = createRegistry(
     { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: FOUNDATION_PLACEHOLDER_IDS },
-    groupCarriers.flatMap((carrier) => declarationsOf(carrier)),
+    groupCarriers.flatMap((carrier) => declarationsOf(carrier, bootZones)),
   ).registry
   moduleRegistry = registry
   /** **THE REGISTRY'S SOURCE** (`D-332`): a census change recomposes the registry over the LOADED rows and re-classifies
@@ -761,9 +775,12 @@ async function main(): Promise<void> {
     const rows = moduleSurface.status().loaded
       .map((name) => moduleSurface.get(name))
       .filter((record): record is ModuleRecord => record !== undefined)
+    const recomposedCarriers = rows.map((record) => ({ name: record.name, capabilities: record.capabilities ?? {} }))
+    const recomposedZones = zonesOf(recomposedCarriers)
+    paneZoneDrops(recomposedCarriers, recomposedZones)
     const rebuilt = createRegistry(
       { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: ProvidentMcpServer.ALL_TOOLS, placeholder: FOUNDATION_PLACEHOLDER_IDS },
-      rows.flatMap((record) => declarationsOf({ name: record.name, capabilities: record.capabilities ?? {} })),
+      recomposedCarriers.flatMap((carrier) => declarationsOf(carrier, recomposedZones)),
     )
     for (const refusal of rebuilt.refused) {
       console.warn(`[provident-main] declaration: '${refusal.subject}' refused — ${refusal.reason}`)
