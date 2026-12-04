@@ -8206,6 +8206,16 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,363 passed / 2 skipped of 3,365 over 217 files** (two new `it()`s: `MC-14`, `TB-6`); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (97 inputs); source **98**.
 
+## D-442 — `UR-05`: THE TOKEN SCAN IS ALREADY THE BRIDGE'S SPELLINGS, AND THE GUIDE'S BARE-`window` SENTENCE IS CORRECTED
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the downstream's `foundation-requests/unblock/UR-05` (P1).
+
+**THE CODE ALREADY HAS THE ASK'S SHAPE.** `HOST_API_TOKENS` refuses `window.provident`, `globalThis.provident`, `window["provident"]`, `window['provident']`, `ipcRenderer`, `contextBridge`, `ipcMain` and `webContents` — the bridge's spellings and the IPC names — and **never the bare word `window`** (`D-15`/`D-351`). **THE BROADER `window.` THE REQUEST ALSO NAMES IS REFUSED ON PURPOSE**: the client half is page code and may use its own DOM global (`window.addEventListener`), so a bare-member ban would refuse a lawful client half; the bridge spellings are what the scan can honestly name.
+
+**THE GUIDE WAS WRONG, AND IS CORRECTED.** `docs/guides/modules.md` §6 listed `window` among the tokens and did not say the scan is not a sandbox. It now names only the bridge/IPC spellings, says the bare word is lawful UI text and a client DOM global, and states the honest posture: a computed member or a dynamic `import()` evades a textual list, so the install gate is the control. **NO CODE MOVED**: the row is a documentation correction of a claim the tree already implemented.
+
+**THE READINGS AT THIS COMMIT:** docs only; boundary **10/10**; the last full suite is `D-440`/`D-441`'s **3,363 / 2 of 3,365 over 217 files**; demo `CURRENT` (97 inputs); source **98**.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-440","why":"D-441: the tabs row carries focus"},{"path":"src/main/main.ts","d":"D-440","why":"D-440: fullFrameOf at the ready site, partial fallback"},{"path":"src/renderer/extensions.ts","d":"D-440","why":"D-441: the absent tab door carries focus"},{"path":"src/renderer/module-channel-client.ts","d":"D-440","why":"D-440: merge a partial frame, replace a full one"},{"path":"src/renderer/tabs-door.ts","d":"D-440","why":"D-441: focus(key) find-or-open and activate"},{"path":"src/shared/module-contract.ts","d":"D-440","why":"D-440/D-441: RegistrationFrame.partial and TabsDoor.focus"},{"path":"strata/decisions.md","d":"D-440","why":"D-440/D-441 record the P0 pair"},{"path":"tests/integration/module-system/tabs-door.test.ts","d":"D-440","why":"D-441: TB-6"},{"path":"tests/unit/module-channel/client.test.ts","d":"D-440","why":"D-440: MC-14 and the ready-site source assertion"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-441","why":"the demo bundle is a build product of the renderer changes; rebuilt and CURRENT (97 inputs)"},{"path":"tests/gesture-session.test.ts","d":"D-440","why":"the P0 census: the sibling artifact list and the handler-body window move with the pair"},{"path":"tests/secure-exclusion.test.ts","d":"D-440","why":"the P0 census: the sibling artifact list and the handler-body window move with the pair"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-442","why":"\u00a76: the bridge spellings, the bare window, and not-a-sandbox"},{"path":"strata/decisions.md","d":"D-442","why":"D-442 records the UR-05 guide correction"}]}
 ```

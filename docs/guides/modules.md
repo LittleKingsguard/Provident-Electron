@@ -160,8 +160,12 @@ possible; the manifest review is the control.
 
 ## 6. What a module must never do
 
-- **Never name a host-API token**: `window`, `window.provident`, `ipcRenderer`, `contextBridge`, `ipcMain`,
-  `webContents` — the source is refused `host-api-token` at install.
+- **Never name the bridge's spellings**: `window.provident`, `globalThis.provident`, `window["provident"]`,
+  `ipcRenderer`, `contextBridge`, `ipcMain`, `webContents` — the source is refused `host-api-token` at install. **THE BARE
+  WORD `window` IS LAWFUL**: it is legitimate UI text (“Content-window template”) and a client half's own DOM global; the
+  scan refuses the bridge names, not the word. **AND THE SCAN IS NOT A SANDBOX**: a computed member, `globalThis['provident']`
+  or a dynamic `import()` evades any textual list, so the install gate is the control — the honest posture, not a false
+  boundary claim.
 - **Never keep a second record or a second store**: the store is the app's one instance (one per host), and the client
   half's `store` is the realm's.
 - **Never compose a URL at a service call** or an absolute path at a storage/dialogue call.
