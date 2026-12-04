@@ -94,7 +94,7 @@ agent gets the action.
 - **The bridge** carries **13** top-level members: `ready`, `onRequest`, `sendReply`, `notify`, `security`, `module`,
   `tabs`, `view`, `data`, `menu`, `channel`, `realm`, `key` (the last is the keyboard's one route).
 
-**A module author's surface — the sixteen `capabilities` members and the two ctx halves — is `docs/guides/modules.md`.**
+**A module author's surface — the sixteen `capabilities` members and the two ctx halves — is `docs/guides/modules.md`. One rule that is easy to miss: the EVENT BUS is the only inter-module channel (`ctx.emit`/`on`); `ctx.call` is request/response within the caller's own module, and another module's tool is `call-foreign` — there is no cross-module grant (`D-14`, `D-446`).**
 
 ### 1.2 The production foundation build — nothing to uninstall
 

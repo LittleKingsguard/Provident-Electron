@@ -71,7 +71,7 @@ live beside the operator's `menus` module.
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
 | `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation |
 | `log(line, detail?)` | the module's own evidence |
-| `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared` |
+| `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared`. **`ctx.call` NEVER LEAVES THE CALLER'S MODULE**: the event bus is the only inter-module channel (§3) |
 | `events` | `emit` / `on`, the same bus, on this half |
 | `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
@@ -172,6 +172,7 @@ possible; the manifest review is the control.
   half's `store` is the realm's.
 - **Never compose a URL at a service call** or an absolute path at a storage/dialogue call.
 - **Never bind a reserved or bare key**, or a key to a tool the manifest did not declare.
+- **Never call another module's tool**: `ctx.call` is the caller's own; the event bus is the inter-module channel.
 - **Never hand-write DOM**: authored nodes are graph data; `css.style` takes CSS TEXT or an OBJECT, and since `0.6.2` both
   land.
 
