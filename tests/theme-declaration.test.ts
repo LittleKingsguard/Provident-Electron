@@ -861,8 +861,17 @@ describe('D-97 · the appearance act, from the authored control to the crossing 
     const bodyRule = rules.find((rule) => rule.selector === 'body')
     expect(bodyRule, 'the page declares a `body` rule').toBeTruthy()
     const body = (bodyRule as { declarations: Map<string, string> }).declarations
-    const ink = body.get('color')
-    const paper = body.get('background')
+    // **THE TOKEN SET IS PUBLISHED** (`D-425`): the body paints through `var(--provident-ink)`/`var(--provident-surface)`, and
+    // the values stand on the `:root` rule. The row resolves the ONE indirection so the contrast it measures is the page's, and
+    // it reads the indirection as the contract it is (a literal here would be a second authority beside the tokens).
+    const root = (rootRule as { declarations: Map<string, string> }).declarations
+    const resolve = (value: string | undefined): string | undefined => {
+      const match = value === undefined ? null : /^var\((--provident-[a-z-]+)\)$/.exec(value.trim())
+      return match === null ? value : root.get(match[1] as string)
+    }
+    const ink = resolve(body.get('color'))
+    const paper = resolve(body.get('background'))
+    expect([body.get('color'), body.get('background')].every((value) => value !== undefined && /^var\(--provident-(ink|surface)\)$/.test(value.trim())), 'the body paints through the published tokens, never a literal').toBe(true)
     expect(ink, 'the body sets an explicit text colour, which every unset element inherits').toBeTruthy()
     expect(paper, 'over the light background the design is painted on').toBeTruthy()
     const rgb = (hex: string): [number, number, number] => {
