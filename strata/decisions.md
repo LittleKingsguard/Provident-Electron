@@ -8142,6 +8142,32 @@ declared orientation) plus a class decision, and a local patch would be a second
 
 **THE READINGS AT THIS COMMIT:** `npm test` **3,359 passed / 2 skipped of 3,361 over 216 files** (three new `it()`s: `RG-1`–`RG-3`); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (97 inputs); source **98**. **THE LAST UNIT OF THE REGISTER IS CLOSED.**
 
+## D-438 — THE GUIDES ARE RE-GRAINED FOR THE A–F STRETCH: THE MODULE AUTHOR'S SIXTEEN CAPABILITIES, AND THE FORK'S AGENT SURFACE
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's *"Update the guide docs for the new changes."*
+
+**`docs/guides/modules.md` IS RE-WRITTEN TO THE HEAD.** The old page described five main keys, five client keys and one
+capability (`services`). It now states the **eight main keys** (`store`, `declare`, `tool`, `service`, `storage`,
+`dialogue`, `events`, `log`) and the **nine client keys** (`store`, `onDelivery`, `action`, `graph`, `log`, `call`,
+`events`, `tabs`, `storage`); a **sixteen-member `capabilities` table**; and one paragraph each for **storage** (main and
+client, the same table, the jail/bounds, no quota), **families** (`durable`, the realm store, the agent reads and may not
+write), **styles and the four tokens**, **keys** (the grammar, the reserved set, the own-tool rule, no agent key), **panes
+and zones** (the composition drop `pane-zone-undeclared`), **dialogues** (file/save/directory and their verbs) and
+**settings**. Services keeps its landed rules and now says the seventh group and the client route are **refused**
+(`D-430`), not deferred. The refusal vocabulary is complete to the head, and the parity rule is stated.
+
+**`docs/guides/forking.md` GAINS THE NEW SURFACE.** §1's record-family introduction says five FOUNDATION families and adds
+the **module's own family** (`capabilities.families[]`, `durable`, the agent's read-only view). A new **§1.1** states the
+parity rule (`D-431`), the agent's tools (`provident.data.rollback`, `provident.window`, the module tools), the keyboard
+(`D-436`: four foundation keys, module `capabilities.keys[]`, no agent key), the read-only register (`D-437`) and the
+**13-member bridge** (whose `key` is the THIRTEENTH top-level member — `D-436`'s parenthetical called it the twelfth; the tests' count of 13 is the authority). §8.4 gains the **module pane's zone** closure (`D-434`): a pane outside the composed zone set is
+dropped and named at the composition, not the view record's closed-id refusal.
+
+**WHAT THIS ROW DOES NOT DO.** It changes no code and no ruling: the guides are a reading of the head, and where they and
+the design pages disagree the design pages win (the guides say so themselves). **The readings**: a documentation change, so
+the boundary battery is the leg (`D-341`) — **10/10**; the last full suite is `D-437`'s **3,359 / 2 of 3,361 over 216
+files**; demo `CURRENT` (97 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/L1/central-data-management.md","d":"D-437","why":"D-437: rev 9; ASM-12 and \u00a76 say the register stands"},{"path":"docs/L2/central-data/interface.md","d":"D-437","why":"D-437: rev 21 \u00a77: a reading, not a push"},{"path":"src/renderer/renderer.ts","d":"D-437","why":"D-437: the register boot fill"},{"path":"src/renderer/secure-panels.ts","d":"D-437","why":"D-437: the register nodes, the two handler bodies and refreshRegister"},{"path":"strata/decisions.md","d":"D-437","why":"D-437 records the register and RG-1..RG-3"},{"path":"tests/integration/secure-panels/register.test.ts","d":"D-437","why":"D-437: NEW \u2014 RG-1..RG-3"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-437","why":"the demo bundle is a build product of the renderer changes; rebuilt and CURRENT (97 inputs)"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/forking.md","d":"D-438","why":"D-438: \u00a71.1 the agent surface/keyboard/register/13-member bridge, the module family and pane-zone notes"},{"path":"docs/guides/modules.md","d":"D-438","why":"D-438: the module author guide to the head (16 capabilities, 8/9 ctx keys, every new door)"},{"path":"strata/decisions.md","d":"D-438","why":"D-438 records the guide re-grain"}]}
 ```

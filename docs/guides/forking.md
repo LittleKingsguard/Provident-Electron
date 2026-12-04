@@ -52,8 +52,8 @@ HTML is a view read off the live DOM and re-emitted on demand (`src/renderer/run
 *paint* is a `state-slice` op through `runtime.applyCommand`, and a *record* read or write goes over the preload data
 route (`window.provident.data`) or, from an agent, `provident.data.read` / `provident.data.write`.
 
-**The record families.** Five, and their tiers are the corpus's, not a preference (`strata/brief.md` §2, D-91, D-87,
-D-97, D-98, D-145):
+**The record families.** Five FOUNDATION families, and a module may declare its own; their tiers are the corpus's, not a
+preference (`strata/brief.md` §2, D-91, D-87, D-97, D-98, D-145):
 
 | Family | Tier | What it is |
 |---|---|---|
@@ -68,6 +68,33 @@ The view record's four families are read by **one** channel (`IPC_VIEW_READ`) an
 **A family of your own — its address, the two lists it belongs in, the delivery it rides and what each half of that
 delivery is handed — is §2.5. A change source that is NOT the record is §3.4**, and both are written from what this
 tree already does rather than from a proposed extension.
+
+**A MODULE'S OWN FAMILY IS A SIXTH KIND** (`capabilities.families[] = [{root, record?, durable?}]`, `D-405`): the host
+mints `[root]` with one repair in the REALM store, and the module writes it with `ctx.store`. `durable: true` asks for a
+`file` family, lawful only where the register is `file`; a host that cannot place it **skips and names** the family rather
+than minting a `mem` one (`D-423`). **The agent READS a module family and may not write it** (`D-422`).
+
+### 1.1 The agent surface, the keyboard and the register
+
+**THE PARITY RULE** (`D-431`): every operator-visible **provident** feature has an agent act in a gated MCP group. The
+**settings/security overlay is the one sanctioned exception** (an agent cannot grant itself a capability); native content
+roles and the shell chrome are outside the rule, and the refused menu roles are not features. A key is never the act: the
+agent gets the action.
+
+- **The agent's tools** are `provident.*` (31 in `ALL_TOOLS`), the six `provident.data.*` (including `provident.data.rollback`),
+  `provident.window` (the four non-destructive view acts: `resetzoom`, `zoomin`, `zoomout`, `togglefullscreen`), the focus
+  acts, and every `module:<name>.<tool>` a loaded module publishes. **`provident.data.rollback {cursor}`** reverses one
+  committed change by the cursor `data.journal` returned; the undo is itself a `kind:'rollback'` window entry.
+- **The keyboard** (`D-436`): `Ctrl+0`, `Ctrl+=`, `Ctrl+-` and `F11` are the four foundation keys; a module may declare
+  `capabilities.keys[] = {key, tool}` so a chord fires one of its OWN tools. **An agent has no key press** — it calls
+  `module:<name>.<tool>` (under the `module`+`code` gate) or `provident.window`. The `key` bridge member is the thirteenth;
+  the renderer's listener is the only real key source (`event.isTrusted` is required).
+- **The read-only register** (`D-437`) is the debug pane's `data.list` + `data.read` view; it lists the profile's paths,
+  reads one address, and never writes. The history view beside it carries the one undo.
+- **The bridge** carries **13** top-level members: `ready`, `onRequest`, `sendReply`, `notify`, `security`, `module`,
+  `tabs`, `view`, `data`, `menu`, `channel`, `realm`, `key` (the last is the keyboard's one route).
+
+**A module author's surface — the sixteen `capabilities` members and the two ctx halves — is `docs/guides/modules.md`.**
 
 ---
 
@@ -980,6 +1007,11 @@ an outside writer free to mint the id (`DECLARED_PANE_IDS`, `DECLARED_ZONE_IDS`;
 
 **Instead.** Declare the id where the record can see it — §2.4's five places — or, if the pane is yours, use a declared
 one. Nothing else will make `['panes', 'pane-notes', 'width']` land.
+
+**AND THE MODULE PANE'S `zone` IS A DIFFERENT CLOSURE** (`D-434`): a `capabilities.panes[]` entry whose `zone` is outside
+the composed set (the foundation's four plus the loaded modules' zones) is **dropped and named `pane-zone-undeclared`** at
+the composition, and the module still installs; a later carrier's zone seats the pane on the next composition. The view
+record's closed-id refusals above are the OUTSIDE writer's; the module pane's zone is the DECLARATION's.
 
 ### 8.5 `commitPane` with a status-only change
 

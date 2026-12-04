@@ -1,9 +1,9 @@
-# Writing a module — the contract, the two halves, and a declared service
+# Writing a module — the contract, the two halves, and the declared capabilities
 
 **What this is.** The implementer's guide to the module surface this app runs today: one JSON manifest, two optional
-halves, and the ctx each half is handed. It is a GUIDE and not an authority — the contract is `src/shared/module-contract.ts`
-and its design is `docs/L2/module-system/` and `docs/L3/module-system/` (`docs/L2/module-system/services.md` for the
-capability this page's last section shows). Where the two disagree, the code and the design pages win.
+halves, the ctx each half is handed, and the sixteen members a manifest may declare. It is a GUIDE and not an authority —
+the contract is `src/shared/module-contract.ts`, its design is `docs/L2/module-system/` and `docs/L3/module-system/`, and
+where the two disagree the code and the design pages win.
 
 ## 1. What a module is
 
@@ -18,33 +18,44 @@ app, no bridge route, no second store.
   "version": "1.0.0",
   "requires": { "modules": [], "app": "0.1.0" },
   "capabilities": {
-    "tools": ["add"],
+    "tools": ["add", "export"],
     "listeners": [{ "address": ["notes"], "main": "function (address) { return { seen: address } }", "client": "note" }],
+    "storage": [{ "name": "data" }],
+    "families": [{ "root": "notes", "record": { "items": [] }, "durable": true }],
+    "styles": [{ "id": "notes-sheet", "text": ".notes-row { color: var(--provident-ink) }" }],
+    "keys": [{ "key": "Ctrl+Shift+N", "tool": "add" }],
+    "dialogues": [{ "name": "export", "kind": "save" }],
     "services": [{ "name": "wiki", "endpoint": "https://wiki.example/api", "methods": ["GET"] }]
   },
-  "entry": "function (ctx) { ctx.declare({ kind: 'listener', address: ['notes'], main: function (address) { return { seen: address } } }); ctx.tool('add', function (args) { return { ok: true, args: args } }) }",
+  "entry": "function (ctx) { ctx.tool('add', function (args) { return { ok: true, args: args } }); ctx.tool('export', function () { return ctx.dialogue('export').open() }) }",
   "client": "function (ctx) { ctx.onDelivery('note', function (entry) { ctx.log('note', entry.outcome) }) }"
 }
 ```
 
-**Version ranges are comparison-only** (`satisfies`, `src/main/modules/resolver.ts`): `>`, `>=`, `<`, `<=`, `=` or an exact `x.y.z` — **a caret or a tilde is not a range here**, and an unsupported spelling reads as *unsatisfied*, so a manifest written with `^0.1.0` never activates. **The install gate.** `module.install`/`module.update` require the **`module` and `code`** groups: a module carries
-executable code and is trusted-equivalent to `code`. The declaration is checked in BOTH directions at activation — a
-declared tool the entry did not register is `declaration-overstated`, a registration the manifest did not declare is
-`declaration-undeclared` — and nothing reaches the store before that comparison.
+**Version ranges are comparison-only** (`satisfies`, `src/main/modules/resolver.ts`): `>`, `>=`, `<`, `<=`, `=` or an
+exact `x.y.z` — **a caret or a tilde is not a range here**, and an unsupported spelling reads as *unsatisfied*, so a
+manifest written with `^0.1.0` never activates. **The install gate.** `module.install`/`module.update` require the
+**`module` and `code`** groups: a module carries executable code and is trusted-equivalent to `code`. The declaration is
+checked in BOTH directions at activation — a declared tool the entry did not register is `declaration-overstated`, a
+registration the manifest did not declare is `declaration-undeclared` — and nothing reaches the store before that
+comparison.
 
 ## 2. The two ctxs — exact key sets
 
-**Main half** (`MainHalfCtx`, five keys):
+**Main half** (`MainHalfCtx`, eight keys):
 
 | Key | What it is |
 |---|---|
 | `store` | the full store surface, but **every verb refuses `reentrant-call`**: the channel owns every write turn |
 | `declare({kind:'listener', address, main?, client?})` | a listener at run time; `main` is a function-STRING or the live function the entry already holds |
 | `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn |
-| `service(name)` | a handle for a **declared** service (`§5`) — the call names a relative path, never a URL |
+| `service(name)` | a handle for a **declared** service (§5) — the call names a relative path, never a URL |
+| `storage(name)` | a handle for a **declared** storage root (§4) — the path is relative, never absolute |
+| `dialogue(name)` | a handle for a **declared** host dialogue (§4) — `open`, and the verb its kind carries |
+| `events` | `emit(name, data)` / `on(name, fn)`: the module-to-module bus, namespaced to this module |
 | `log(line, detail?)` | the module's own evidence, contained per module |
 
-**Client half** (`ClientHalfCtx`, five keys):
+**Client half** (`ClientHalfCtx`, nine keys):
 
 | Key | What it is |
 |---|---|
@@ -53,26 +64,64 @@ declared tool the entry did not register is `declaration-overstated`, a registra
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
 | `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation |
 | `log(line, detail?)` | the module's own evidence |
+| `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared` |
+| `events` | `emit` / `on`, the same bus, on this half |
+| `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates, `close(key)` for one it opened; a foreign key is `tabs-foreign`, no reorder and no activation member exists |
+| `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 
-## 3. Tools, listeners, and the wire
+## 3. The declaration set
 
-- **A tool** is published as `module:<name>.<tool>` — the name must not contain `.` or `:`. The foundation's own
-  `provident.` namespace is refused (`foundation-tool`).
-- **A listener declaration** names ONE address and up to two halves: `main` (a function-STRING, compiled in main) and
-  `client` (the realm listener's name). A declaration with no `main` is the `passthrough` arm — lawful, and the entry
-  carries the address.
-- **The wire** sends ONE message per write turn. Each entry is one of five arms: `return` (the settled value — a
-  synchronous return crosses too, since `2.1.2`), `passthrough`, `empty` (the `undefined`-returner's silence), `threw`
-  (`main-half-threw`), `refused` (`not-transport-safe`).
+| Member | What it declares | The guide's page |
+|---|---|---|
+| `tools` | `module:<name>.<tool>` names the entry registers | §1, §3 |
+| `listeners` | one address and up to two halves | §3 |
+| `groups` | the module's own group id/label and the tools it admits | `docs/L2/mcp-surface/interface.md` |
+| `panes` | `{paneId, head, body, zone?, width?, height?, constraints?, listeners?}` | §4 |
+| `keys` | `{key, tool}`: a chord fires one of the module's own tools | §4 |
+| `zones` | `{zoneId, size, axis?}` inside the stage | §4 |
+| `templates` | a tab template `{key, stage, label, target, constraint?, listener?}` the client door instantiates | §2 |
+| `services` | a declared external endpoint and its method allow-list | §5 |
+| `storage` | a declared durable root | §4 |
+| `dialogues` | `{name, kind:'file'|'save'|'directory'}`: the host's picker | §4 |
+| `settings` | `{id, label}`: one section on the settings surface | §4 |
+| `styles` | `{id, text}`: one CSS sheet the host composes | §4 |
+| `families` | `{root, record?, durable?}`: a record family the host mints | §4 |
+| `placeholders` | ids the module fills in the secure overlay's isolated graph | `docs/L2/secure-panels/interface.md` |
+| `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
+| `requests` | the tools a CLIENT half may `ctx.call` | §2 |
 
-## 4. What a module must never do
+## 4. The declared capabilities, one paragraph each
 
-- **Never name a host-API token**: `window`, `window.provident`, `ipcRenderer`, `contextBridge`, `ipcMain`,
-  `webContents` — the source is refused `host-api-token` at install.
-- **Never keep a second record or a second store**: the store is the app's one instance (one per host), and the client
-  half's `store` is the realm's.
-- **Never compose a URL at a service call** — see §5.
-- **`css.style` takes CSS TEXT or an OBJECT, and since `0.6.2` both land** (`AN-51` answered): the object used to answer `applied` and write an EMPTY attribute (`D-203`); the engine now serialises it at the css state boundary, so `{ display: 'block' }` and `'display: block'` reach the same attribute — a string is byte-identical and is what this app's paints write.
+- **Storage.** `ctx.storage(name)` names a root the manifest declared; the host places `<userData>/modules/<module>/<name>`,
+  jails every relative path (segment grammar, depth, symlink containment), bounds the body at 1 MiB and the listing at
+  10 000, and answers a refusal by name. The four verbs are `read`, `write`, `list`, `remove`; an absent file answers
+  `text: null` and a missing removal `removed: false`. **The client half reaches the same table** (`D-426`): the verbs are
+  broker requests, so the host keeps the jail and the grant, and a deactivated module answers `storage-withdrawn`. **No
+  per-root quota** (`D-424`): the disk policy is the bound.
+- **Families.** `{root, record?, durable?}`: the host mints `[root]` with one repair, at `mem` by default beside `zones`;
+  `durable: true` asks for `file`, lawful only where the register is `file`, and a host that cannot place it **skips and
+  names** the family rather than minting a `mem` one (`D-423`). The family lives in the REALM store (the one a client half
+  writes with `ctx.store`). **The agent READS a family and may not write it** (`D-422`): `provident.data.read` answers the
+  family; `write`/`delete` answer `read-only`.
+- **Styles and the token set.** `{id, text}` is CSS the host composes into one `<style>` node per sheet, per activation.
+  The foundation publishes four custom properties — `--provident-surface`, `--provident-card`, `--provident-line`,
+  `--provident-ink` — on `:root` and redefined by the dark arm; **an imported theme is a declared sheet that sets the four
+  in both arms** (`D-425`). There is no client-side style route: the sheet is the census's.
+- **Keys.** `{key, tool}`: the chord is canonicalized (one modifier order, letters upper-cased, `Ctrl++` = `Ctrl+=`), must
+  be modified or a function key, must not be a **reserved** chord (the foundation's four `Ctrl+0`/`Ctrl+=`/`Ctrl+-`/`F11`,
+  the shell/destructive roles, the content roles), and `tool` must be one of the module's OWN declared tools. A bad key is
+  **dropped and named** and the module still installs. **The agent has no key press**: its equivalent is the action —
+  `module:<name>.<tool>` (under the `module`+`code` gate) or `provident.window` (`D-432`, `D-436`).
+- **Panes and zones.** A pane declares three node ids (`paneId`, `head`, `body`) and optionally a `zone`; the renderer's
+  map answers the node id, the container's authored `props.pane` makes it answerable. **A pane whose `zone` is outside the
+  composed set is dropped and named `pane-zone-undeclared`** at the composition, and a later carrier's zone seats it on
+  the next composition (`D-434`). A zone declares `{zoneId, size, axis?}`: `horizontal` arranges panes side by side.
+- **Dialogues.** `{name, kind}`: `file` picks files and the handle **reads** them; `save` picks one path and the handle
+  **writes** the operator's chosen path; `directory` picks one directory as a ROOT and the handle **lists** a relative
+  path inside it. The operator's pick is the grant; a path outside it is refused, never followed (`D-413`, `D-420`,
+  `D-421`).
+- **Settings.** `{id, label}`: one framed section on the settings surface, filled by the module's own authored nodes
+  (`D-408`).
 
 ## 5. A declared service — connecting to an external app
 
@@ -80,15 +129,10 @@ declared tool the entry did not register is `declaration-overstated`, a registra
 services, the host resolves them, and no foundation edit is needed to add a connection.
 
 ```json
-"capabilities": {
-  "services": [
-    { "name": "wiki", "endpoint": "https://wiki.example/api", "methods": ["GET", "POST"] }
-  ]
-}
+"capabilities": { "services": [{ "name": "wiki", "endpoint": "https://wiki.example/api", "methods": ["GET", "POST"] }] }
 ```
 
 ```js
-// the main half
 ctx.service('wiki').request({ method: 'GET', path: '/pages/home' }).then(function (answer) {
   if (answer.status === 'answered') ctx.log('wiki', { code: answer.code, body: answer.body })
   else ctx.log('wiki', answer.reason)          // a Refusal, by name
@@ -103,18 +147,31 @@ ctx.service('wiki').request({ method: 'GET', path: '/pages/home' }).then(functio
 | **Two bounds** | one 10-second timeout (`service-timeout`) and a 1 MiB answer body (`service-body-refused`); a non-2xx is an **answer** (`code`), the caller's to read |
 | **One inverse** | one aborter per activation, aborted first at deactivate; an in-flight request answers `service-aborted` |
 
-**Admission refuses a declaration by name**: `service-malformed` (no name, a bad name, a duplicate, an unparseable
-endpoint, a method outside the closed `GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`) and `service-endpoint-refused` (a scheme
-or host the door will not reach).
+**Admission refuses a declaration by name**: `service-malformed` and `service-endpoint-refused`. **And the two refusals a
+fork should know** (`D-430`): there is **no `service` gate group** (the capability is reachable only from an entry, which
+`module`+`code` already gate) and **no client-half service route** (egress stays where the process and the aborter are; a
+client half calls its own main tool through `ctx.call`). The door is **not a sandbox**: an undeclared `fetch` remains
+possible; the manifest review is the control.
 
-**And the caveats, plainly.** The door is the **main half's** only — the client half has no service route yet. It is
-**not a sandbox**: the install gate already trusts the module's code, and an undeclared `fetch` remains possible; the
-manifest review is the control, exactly as it is for code. The capability is gated by `module`+`code`; a dedicated
-`service` group is a policy refinement not yet landed.
+## 6. What a module must never do
 
-## 6. The refusal vocabulary a module author meets
+- **Never name a host-API token**: `window`, `window.provident`, `ipcRenderer`, `contextBridge`, `ipcMain`,
+  `webContents` — the source is refused `host-api-token` at install.
+- **Never keep a second record or a second store**: the store is the app's one instance (one per host), and the client
+  half's `store` is the realm's.
+- **Never compose a URL at a service call** or an absolute path at a storage/dialogue call.
+- **Never bind a reserved or bare key**, or a key to a tool the manifest did not declare.
+- **Never hand-write DOM**: authored nodes are graph data; `css.style` takes CSS TEXT or an OBJECT, and since `0.6.2` both
+  land.
 
-`host-api-token`, `declaration-overstated`, `declaration-undeclared`, `foundation-tool`, `tool-unknown`,
-`handler-threw`, `entry-malformed`, `entry-threw`, `dependency-cycle`, `dependency-unsatisfied`,
-`application-version-unsatisfied`, `reentrant-call`, `client-registration-refused`, and the nine `service-*` names above.
-**Every refusal is a VALUE naming its subject** — a module never catches a throw to learn what happened.
+## 7. The refusal vocabulary a module author meets
+
+`host-api-token`, `declaration-overstated`, `declaration-undeclared`, `foundation-tool`, `tool-unknown`, `handler-threw`,
+`entry-malformed`, `entry-threw`, `dependency-cycle`, `dependency-unsatisfied`, `application-version-unsatisfied`,
+`reentrant-call`, `client-registration-refused`; the `service-*` names (§5); `storage-malformed`, `storage-unknown`, `storage-unavailable`,
+`storage-path-refused`, `storage-body-refused`, `storage-limit-refused`, `storage-withdrawn`, `storage-failed`;
+`dialogue-malformed`, `dialogue-unknown`, `dialogue-unavailable`, `dialogue-kind-refused`, `dialogue-limit-refused`, `dialogue-path-refused`, `dialogue-body-refused`, `dialogue-failed`, `dialogue-withdrawn`; `key-malformed`,
+`key-reserved`, `key-tool-undeclared`, `key-duplicate`, `key-inactive`; `pane-zone-undeclared`; `tabs-foreign`, `tabs-unknown`,
+`tabs-unavailable`; `call-foreign`, `call-undeclared`, `call-unavailable`; `family-malformed`, `style-malformed`,
+`settings-malformed`. **Every refusal is a VALUE naming its subject** — a module never catches a throw to learn what
+happened.
