@@ -108,7 +108,15 @@ nothing to uninstall**. `npm run start:foundation` builds and launches it.
 **THE SOURCE STAYS.** The sample is authored, tested and useful; the normal `npm run build` still ships it for development,
 and `src/modules/demo` is not deleted. **THE ENVELOPE IS NOT A MODULE**: `src/shared/demo-envelope.ts` is the app's authored
 page, which a downstream replaces (the fork guide's §2–§7 are that page's material); the foundation build leaves it in place
-and the demo module's contribution is what leaves the bundle. **AN EXISTING PROFILE IS THE OPERATOR'S**: the seed never
+and the demo module's contribution is what leaves the bundle. **The app census descriptor.** An app may place `app.modules.json` at its root to own the deployment set:
+`{"schema":"app-modules/1","modulesDir":"./modules","disable":["demo"],"update":"on-change"}`. `modulesDir` defaults to
+`dist/modules`; a path outside the app root is refused `app-modules-path-refused` and the default stands. `disable` marks
+the named SHIPPED modules disabled **on a fresh profile only** — a later operator re-enable is never overridden.
+`update:"on-change"` re-seeds a standing artifact when its version or source differs; `"never"` keeps the forward-only
+skip. A malformed descriptor is named and the boot continues (`D-448`). **An operator's disabled row is never re-seeded
+over**, whatever the descriptor or artifact says.
+
+**AN EXISTING PROFILE IS THE OPERATOR'S**: the seed never
 removes a row the operator holds (`D-16`, `D-352`), so a profile that already installed the sample keeps it until the
 operator removes it; a downstream's fresh profile has none. **THE FOUNDATION APP'S UI** is the shell and the `menus` pane
 with the stage empty until the fork authors its own envelope and modules.

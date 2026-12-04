@@ -32,7 +32,7 @@ import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
-import {readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
+import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
@@ -737,15 +737,33 @@ async function main(): Promise<void> {
   // profile does not already hold it. **IDEMPOTENT BY NAME**: a standing row is skipped, so a disabled or updated module is
   // never re-seeded over. A malformed artifact is NAMED and the boot continues (`D-105`).
   {
-    const moduleDir = new URL('../modules', import.meta.url)
-    const artifacts = readModuleArtifacts(moduleDir.pathname)
-    const seeded = seedModuleCensus(moduleSurface, artifacts)
+    // **THE APP-OWNED DESCRIPTOR IS READ HERE, BEFORE THE SEED** (`UR-06`, `D-448`): `app.modules.json` may name
+    // `modulesDir`, mark shipped rows `disable`d on a FRESH profile only, and choose `update: never|on-change`. A
+    // malformed descriptor is NAMED and the boot continues with the default directory; a path outside the app root is
+    // `app-modules-path-refused` and the default stands. The descriptor is deployment config, never a module capability.
+    // **THE APP ROOT IS THE BUNDLE'S OWN, NOT `app.getAppPath()`**: this entry is spawned as
+    // `electron dist/main/main.mjs` by the Electron battery, and Electron reports the SCRIPT's directory as the app path in
+    // that shape. The package root is two directories above this artifact (`dist/main` -> the package), the same root the
+    // old `new URL('../modules', import.meta.url)` reached for `dist/modules`. The descriptor lives at that root.
+    const appRoot = fileURLToPath(new URL('../../', import.meta.url))
+    const census = appCensusFrom(appRoot)
+    for (const refusal of census.refusals) {
+      console.error(`[provident-main] app census: '${refusal.name}' refused — ${refusal.reason}`)
+    }
+    const artifacts = readModuleArtifacts(census.directory)
+    const freshProfile = moduleSurface.list().length === 0
+    const seeded = seedModuleCensus(moduleSurface, artifacts, {
+      update: census.descriptor.update,
+      disable: census.descriptor.disable,
+      fresh: freshProfile,
+    })
     for (const refusal of seeded.refused) {
       console.error(`[provident-main] module seed: '${refusal.name}' refused — ${refusal.reason}`)
     }
     if (seeded.seeded.length > 0) console.error(`[provident-main] module seed: ${seeded.seeded.join(', ')}`)
     // **AN UPDATED ARTIFACT IS NAMED TOO** (`D-16`, `D-352`): a changed module is replaced in place, so the boot says so.
     if (seeded.updated.length > 0) console.error(`[provident-main] module seed: updated ${seeded.updated.join(', ')}`)
+    if (seeded.disabled.length > 0) console.error(`[provident-main] module seed: disabled on a fresh profile — ${seeded.disabled.join(', ')}`)
   }
   const bootCensus = moduleSurface.status().loaded
     .map((name) => moduleSurface.get(name))

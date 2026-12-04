@@ -160,7 +160,8 @@
         "tests/module-e2e.test.ts",
         "tests/module-transform.test.ts",
         "tests/module-queue.test.ts",
-        "tests/module-image.test.ts"
+        "tests/module-image.test.ts",
+        "tests/integration/module-system/app-census.test.ts"
       ],
       "endpoints": 24
     },
