@@ -11,7 +11,6 @@ The pane's **arrangement** was this unit's whole question at L2: whether the six
 Not fixed here, and deliberately: any signature, any `as const` or cast, the `data` label's wording, and the edit's order — those are L3's (`examiner.md` §4, D-3). Not performed here: no patch, no implementation, no map edit, no ledger edit (§8, D-3, D-7).
 
 ## 1. The decision at rev 10: the roster is the group registry's projection; and what §1–§3 chose before it
-
 - **THE PANE AUTHORS ONE TOGGLE ROW PER COMPOSED GROUP, AND OWNS NO SET**: the ids are `registry.declaredGroups()`, the order the composition's (foundation first, then registration), and the label its DECLARER's — the foundation's `FOUNDATION_GROUPS` pair or the declaring module's `capabilities.groups[].label` (`C-4`, `C-9`; `src/renderer/secure-panels.ts`'s `paneEnvelope`/`groupRoster`). **AND THE PANE'S ISOLATED GRAPH HAS A SECOND CONTRIBUTION POINT BESIDE THE ROSTER** (`S-21`, `C-8`): a module's nodes enter where `paneEnvelope` builds the isolated document — and, after boot, through `fillPlaceholders`, which re-composes the whole accumulated set — with the declared `PLACEHOLDER_IDS` as the parent the contribution names. **The roster paints GROUPS and the placeholders carry CONTENT**: one pane, one graph, two declared points and no second instance (`D-335`; `docs/L3/secure-panels/placeholder-contribution.md` §2–§3, `ASM-PC-1`…`ASM-PC-4`).
 - **THE NET IS RUNTIME AND SET-EQUALITY** (`S-10`, `M-10`): `GROUP_LABELS`' `Record<ToolGroup, string>` bound the roster to the gate's union on `npm run typecheck`, and with `ToolGroup` a `string` that annotation is `Record<string, string>` and binds nothing — so a row compares the registry's declared groups to the envelope's authored `data-group`s AS SETS, red by name in both directions (§7).
 
@@ -115,6 +114,7 @@ Not fixed here, and deliberately: any signature, any `as const` or cast, the `da
 | `tests/integration/secure-panels/persistence.test.ts` | the grant as bytes, and the `security.get` answer's five members (`['enabled','exclusion','pane','read','token']`) | no — the answer it pins is `security`'s, never `view`'s |
 | `tests/secure-panels.test.ts` | a `window.provident.security` fake alone, and the authored control set it drives | no |
 | `tests/debug-panel.test.ts` | a noop `window.provident.security` bridge, and the pane graph's `#status` node | no |
+| `tests/integration/secure-panels/register.test.ts` | **the read-only register** (`D-437`): its nodes, `data.list`'s paths one JSON array per line, a refusal's word, and the two handler bodies' `d.list`/`d.read` with no write | no |
 | `tests/blind-renderer-debug.test.ts` | the same fake, the census/digest rows, and `debugText()`'s preview | no |
 | `tests/module-pane.test.ts` | `window.provident.module` and the module store's bytes | no |
 | `tests/isolation-adversarial.test.ts` · `tests/isolation-adv-d.test.ts` · `tests/isolation-adversarial-e2e.test.ts` | the pane's own graph: an isolated panes-style scope from `provident-ssr` (the first), no `provident` or bridge occurrence at all (the second), a `window.provident.security` fake (the third) | no — none of the three builds a bridge literal or reads a declaration |
@@ -146,5 +146,5 @@ Not fixed here, and deliberately: any signature, any `as const` or cast, the `da
 | ASM-L2-15 | this half carries the drag pair although its OWN crossing gains no store route for it, because the two halves are one **declaration** and the declaration is shared even when the store is not — so the pair's text is the preload's, transcribed here, and the pane asks it nowhere (§4; D-132, D-112) | leaving this half at five on the reading that the pane calls no `view` route, which would land a shared declaration disagreeing with its twin — the half-widening the crossing comparison reds, and a member the preload serves that one file of the tree cannot state (§8 `R-9`; D-142) |
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"secure-panels","writes":[{"path":"docs/L2/secure-panels/interface.md","d":"D-306","why":"rev 11 - the placeholder contribution point named beside the roster's: paneEnvelope's merge and fillPlaceholders' second instant"}]}
+{"unit":"modularity","layer":"L2","module":"secure-panels","writes":[{"path":"docs/L2/secure-panels/interface.md","d":"D-437","why":"the read-only register row joins the battery table"}]}
 ```

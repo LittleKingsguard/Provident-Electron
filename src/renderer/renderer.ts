@@ -2482,6 +2482,9 @@ async function main(): Promise<void> {
     // not carry (`D-104`'s rule, and the five `data.*` routes' no-second-signal decision).
     if (bridge?.data !== undefined) {
       void bridge.data.journal({}).then((answer) => panels?.refreshHistory(answer)).catch(() => undefined)
+      // **AND THE READ-ONLY REGISTER'S ONE STATED FILL** (`D-430`, `D-437`): the profile's paths, read once at the boot and
+      // re-read by the pane's own Refresh; a later write catches up on demand, because the crossing carries no data push.
+      void bridge.data.list({}).then((answer) => panels?.refreshRegister(answer)).catch(() => undefined)
     }
   }
 

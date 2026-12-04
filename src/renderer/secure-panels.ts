@@ -371,6 +371,46 @@ const HISTORY_UNDO_BODY = `function (ctx) {
   });
 }`
 
+/** **THE READ-ONLY REGISTER'S TWO ACTS** (`D-430`, `D-437`): the debug pane lists the profile's paths and reads ONE
+ *  address, through the same `window.provident.data` the history view uses. **NOTHING HERE WRITES, DELETES OR UNDOES**:
+ *  the register is a reading, and the one reversal is the history view's `rollback`. **THE PATH IS A JSON ARRAY** (the
+ *  data surface's own `DataPath`), and a malformed one is a sentence in the panel, never a call. */
+const REGISTER_APPLY_OF = `function (ctx, id, text) {
+  var all = ctx.tree.allNodes();
+  var view = all.find(function (n) { return n && n.props && n.props.id === id; });
+  if (!view) return;
+  try { ctx.clientAPI.apply(view.id, [{ targetProp: 'content', mode: 'replace', value: text }]); } catch (e) { void e; }
+}`
+const REGISTER_REFRESH_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d) return;
+  var apply = ${REGISTER_APPLY_OF};
+  d.list({}).then(function (answer) {
+    var paths = answer && answer.paths ? answer.paths : [];
+    apply(ctx, 'data-register-list', paths.length ? paths.map(function (path) { return JSON.stringify(path); }).join('\\n') : '(the profile holds no row)');
+  });
+}`
+const REGISTER_READ_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d) return;
+  var apply = ${REGISTER_APPLY_OF};
+  var all = ctx.tree.allNodes();
+  var input = all.find(function (n) { return n && n.props && n.props.id === 'data-register-path'; });
+  var raw = input && input.props ? String(input.props['value'] == null ? '' : input.props['value']) : '';
+  // **THE LIST IS THE SECOND SOURCE OF THE PATH** (D-437): an empty field reads the FIRST listed address, so the common
+  // drill-down costs no typing; a typed JSON array still wins when the field carries one.
+  if (raw === '') {
+    var list = all.find(function (n) { return n && n.props && n.props.id === 'data-register-list'; });
+    raw = list && typeof list.content === 'string' ? String(list.content).split('\\n')[0] : '';
+  }
+  var path;
+  try { path = JSON.parse(raw); } catch (e) { apply(ctx, 'data-register-value', 'a path is a JSON array, e.g. ["tabs"]'); return; }
+  if (!Array.isArray(path)) { apply(ctx, 'data-register-value', 'a path is a JSON array, e.g. ["tabs"]'); return; }
+  d.read({ path: path }).then(function (answer) {
+    apply(ctx, 'data-register-value', JSON.stringify(answer, null, 2));
+  });
+}`
+
 // §2.4 item 2 / PAR-10 — THE EXCLUSION TOGGLE'S HANDLER BODY, in the SAME function-STRING form
 // as its four landed siblings above and with the SAME `!s` early-return guard: the bridge absent
 // ⇒ an early return, never a throw. It is STATELESS: the CURRENT state is read from the node's
@@ -586,6 +626,27 @@ function paneEnvelope(roster: readonly GroupRow[], sections: readonly SettingsSe
                   },
                 ],
               },
+              // **THE READ-ONLY REGISTER** (`D-430`, `D-437`): the profile's paths and one address's reading, in the landed
+              // `group-row`/`token-row` shapes. The controls are the two `data.*` reads; no write, no delete, no undo.
+              {
+                type: 'div',
+                props: { id: 'data-register' },
+                css: { classes: ['group-row'] },
+                children: [
+                  { type: 'label', content: 'Data register — read-only (the profile\'s paths)' },
+                  { type: 'div', props: { id: 'data-register-list' }, css: { classes: ['hint'] }, content: '(no reading yet)' },
+                  {
+                    type: 'div',
+                    css: { classes: ['token-row'] },
+                    children: [
+                      { type: 'input', props: { id: 'data-register-path', placeholder: '[\\"tabs\\"]' } },
+                      { type: 'button', props: { id: 'data-register-read' }, css: { classes: ['btn'] }, content: 'Read', handlers: [{ name: 'data-register-read', event: 'click', body: REGISTER_READ_BODY }] },
+                      { type: 'button', props: { id: 'data-register-refresh' }, css: { classes: ['btn'] }, content: 'Refresh', handlers: [{ name: 'data-register-refresh', event: 'click', body: REGISTER_REFRESH_BODY }] },
+                    ],
+                  },
+                  { type: 'div', props: { id: 'data-register-value' }, css: { classes: ['hint'] }, content: '(no reading yet)' },
+                ],
+              },
             ],
           },
           // ---- Module management pane (U8) --------------------------------
@@ -670,6 +731,11 @@ export class SecurePanels {
   /** **THE CHANGE WINDOW'S LAST READING** (`D-427`): a list the renderer fills at boot and every call re-reads; the view paints
    *  it through the debug pane's own node and asks nothing at request time (`D-104`'s rule). */
   private historyText = '(no reading yet)'
+
+  /** **THE REGISTER'S LAST READING** (`D-430`, `D-437`): the profile's paths, painted through the debug pane's own node. */
+  private registerText = '(no reading yet)'
+  /** The first listed path, painted into the field so the Read has a target before anyone types. */
+  private registerFirst = ''
   /** **THE TWO APP-STATE LINES, AND THEY ARE FILLED BY A DELIVERY AND NEVER BY A READ OF THIS PANE** (`D-104`; the user's
    *  rule, *"the renderer does not ask state, it listens"*). Until this pass `refresh()` read them out of
    *  `window.provident.module.get()` on every boot, every authored click and every `dispatch()` seam — an on-demand ask at
@@ -934,6 +1000,19 @@ export class SecurePanels {
     return { status, applied: status === 'applied' }
   }
 
+  /** **THE REGISTER'S TURN** (`D-430`, `D-437`): the renderer's one stated boot fill of `data.list`, and the pane's own
+   *  Refresh re-reads the surface. A refusal paints the reason's word and never a fabricated list. */
+  refreshRegister(answer: DataListAnswer): void {
+    this.registerText = 'paths' in answer && Array.isArray(answer.paths)
+      ? answer.paths.length === 0
+        ? '(the profile holds no row)'
+        : answer.paths.map((path) => JSON.stringify(path)).join('\n')
+      : '(refused: the register did not answer)'
+    this.registerFirst = 'paths' in answer && Array.isArray(answer.paths) && answer.paths.length > 0 ? JSON.stringify(answer.paths[0]) : ''
+    this.syncConfig()
+    this.render()
+  }
+
   /** **THE HISTORY VIEW'S TURN** (`D-427`): the renderer's ONE stated boot fill of the change window. A refusal paints the
    *  reason's word and never a fabricated list. The pane's own Refresh and Undo controls re-read the surface themselves, so a
    *  view opened after an agent's write catches up on demand rather than through a push the crossing does not carry. */
@@ -1099,6 +1178,10 @@ export class SecurePanels {
         }
       } else if (id === 'journal-length-input') {
         mutation.push({ targetProp: 'props.value', mode: 'replace', value: this.cfg.maxJournalLength ?? '' })
+      } else if (id === 'data-register-path') {
+        mutation.push({ targetProp: 'props.value', mode: 'replace', value: this.registerFirst })
+      } else if (id === 'data-register-list') {
+        mutation.push({ targetProp: 'content', value: this.registerText })
       } else if (id === 'data-history-list') {
         mutation.push({ targetProp: 'content', value: this.historyText })
       } else if (id === 'module-status') {

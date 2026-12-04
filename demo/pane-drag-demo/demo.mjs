@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 97
-// @body-sha256 ad99068be96fe6a6ca69358fe927ff9158eff1dd56333ca9a0b05903d0ecc6e1
+// @body-sha256 a8c426e0612b2986815e9bdfb7e71aa3f13b82f79eef797c023173d23143a029
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -73,9 +73,9 @@
 // @source 533aaedd758f6a9b9394d088f55bd51385bcfde7778d392b4af13db32868e97e src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source cafc77a256a0a8e63e616405639d85905b1f59314b735b89be71595a4e6b6262 src/renderer/renderer.ts
+// @source 84d879261844e9058648577fa555941e1fcf7fb3b950e9fde1f414247d740ad6 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source 634b7dd892e3bd5ac279690a9ace6fc2c0f0e14da869d6111b968db546c01229 src/renderer/secure-panels.ts
+// @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source 48f1102442e99bb449ed870c8c94361ce708a027e22cb961a15aa21ed34f3975 src/renderer/tabs-door.ts
@@ -4595,6 +4595,41 @@ var HISTORY_UNDO_BODY = `function (ctx) {
   }).then(function (answer) {
     if (!answer) return;
     apply(ctx, textOf(answer.entries || []));
+  });
+}`;
+var REGISTER_APPLY_OF = `function (ctx, id, text) {
+  var all = ctx.tree.allNodes();
+  var view = all.find(function (n) { return n && n.props && n.props.id === id; });
+  if (!view) return;
+  try { ctx.clientAPI.apply(view.id, [{ targetProp: 'content', mode: 'replace', value: text }]); } catch (e) { void e; }
+}`;
+var REGISTER_REFRESH_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d) return;
+  var apply = ${REGISTER_APPLY_OF};
+  d.list({}).then(function (answer) {
+    var paths = answer && answer.paths ? answer.paths : [];
+    apply(ctx, 'data-register-list', paths.length ? paths.map(function (path) { return JSON.stringify(path); }).join('\\n') : '(the profile holds no row)');
+  });
+}`;
+var REGISTER_READ_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d) return;
+  var apply = ${REGISTER_APPLY_OF};
+  var all = ctx.tree.allNodes();
+  var input = all.find(function (n) { return n && n.props && n.props.id === 'data-register-path'; });
+  var raw = input && input.props ? String(input.props['value'] == null ? '' : input.props['value']) : '';
+  // **THE LIST IS THE SECOND SOURCE OF THE PATH** (D-437): an empty field reads the FIRST listed address, so the common
+  // drill-down costs no typing; a typed JSON array still wins when the field carries one.
+  if (raw === '') {
+    var list = all.find(function (n) { return n && n.props && n.props.id === 'data-register-list'; });
+    raw = list && typeof list.content === 'string' ? String(list.content).split('\\n')[0] : '';
+  }
+  var path;
+  try { path = JSON.parse(raw); } catch (e) { apply(ctx, 'data-register-value', 'a path is a JSON array, e.g. ["tabs"]'); return; }
+  if (!Array.isArray(path)) { apply(ctx, 'data-register-value', 'a path is a JSON array, e.g. ["tabs"]'); return; }
+  d.read({ path: path }).then(function (answer) {
+    apply(ctx, 'data-register-value', JSON.stringify(answer, null, 2));
   });
 }`;
 
