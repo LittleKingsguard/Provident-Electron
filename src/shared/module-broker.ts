@@ -149,6 +149,9 @@ export const BROKER_EVENTS = {
   turn: 'provident.turn',
   registration: 'provident.registration',
   store: 'provident.store',
+  /** **THE CLIENT STORAGE ACT'S ROUTE** (`C-18`, `D-426`): a client half's `ctx.storage` request is an event, executed by the
+   *  main side against the module's OWN live table, answered on `replyTo`. No second invocation path and no request kind. */
+  storage: 'provident.storage',
   delivery: 'provident.delivery',
   log: 'provident.log',
 } as const

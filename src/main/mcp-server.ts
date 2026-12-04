@@ -992,6 +992,7 @@ export class ProvidentMcpServer {
     'provident.data.delete',
     'provident.data.list',
     'provident.data.journal',
+    'provident.data.rollback',
   ]
 
   /** **THE PUBLISHED SET AT THIS INSTANT** (`docs/L2/mcp-surface/interface.md` §10; `docs/L3/mcp-surface/
@@ -1653,6 +1654,17 @@ export class ProvidentMcpServer {
           'List the addresses that hold a row in the profile or the renderer store, sorted by their JSON text, with count. An omitted prefix lists the whole profile; a supplied one narrows to the row paths beneath it. A branch is never reported as a row.',
         members: { prefix: z.unknown().optional().describe('The address to list beneath: a dense array of string keys and non-negative indices; omit it for the whole profile'), host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the default) or 'realm' (the renderer's store)") },
         run: (surface, args) => surface.list(args),
+      },
+      {
+        name: 'provident.data.rollback',
+        title: 'Undo one committed change of the profile data register',
+        description:
+          'Undo ONE committed change by the window cursor `provident.data.journal` returned (host:"realm" answers read-only). The store\'s own rollback restores the addressed subtree to the state it stood at before that act, at the act\'s own tier, and answers status:"rolled-back" with the op ids it undid and the state the subtree now holds. A cursor below the retained floor (or one this process never minted) is refused `cursor-unknown` with the window\'s floor and through. The undo is itself a change and appears in the journal with kind:"rollback".',
+        members: {
+          cursor: z.unknown().optional().describe('The window cursor of the change to undo: the `cursor` a write or delete answered, or an entry `provident.data.journal` served'),
+          host: z.enum(['profile', 'realm']).optional().describe("Which store answers: 'profile' (the app's durable profile, the default) or 'realm' (the renderer's store; read-only in Stage 0)"),
+        },
+        run: (surface, args) => surface.rollback(args),
       },
       {
         name: 'provident.data.journal',

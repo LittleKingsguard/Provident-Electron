@@ -8,7 +8,7 @@
 // routes and their count is pinned at five (`bridge-route.test.ts` `BR-9`); this file's names carry the realm
 // vocabulary, so the pin is unmoved by construction rather than by permission.
 
-import type { DataDeclaredRoot, DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataWriteAnswer } from '../main/data/index.js'
+import type { DataDeclaredRoot, DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from '../main/data/index.js'
 
 /** Main → renderer: one realm read/list/journal request, id-minted by the caller. */
 export const IPC_REALM_DATA_REQUEST = 'provident:realm:data:request'
@@ -40,9 +40,9 @@ export const IPC_REALM_TABS_REPLY = 'provident:realm:tabs:reply'
 /** **THE FIVE VERBS THE REALM ARM ANSWERS FROM `D-359`** (`D-358` shape A, Stage 1): `read`/`list`/`journal` and the two
  *  mutating verbs — with the realm surface's `writableRoots` still refusing `panes`/`tabs`, so a write the renderer does
  *  not own answers `read-only` at the surface and not on this side of the pair. */
-export type RealmDataVerb = 'read' | 'write' | 'delete' | 'list' | 'journal'
+export type RealmDataVerb = 'read' | 'write' | 'delete' | 'list' | 'journal' | 'rollback'
 
-export type RealmDataAnswer = DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer
+export type RealmDataAnswer = DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer | DataRollbackAnswer
 
 /** **ONE FORWARDED READ** (`D-355`): the caller's argument object UNTOUCHED, the id the reply matches, and the
  *  declared roots the renderer's surface instance is constructed with. The roots cross rather than being re-spelled

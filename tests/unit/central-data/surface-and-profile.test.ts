@@ -42,27 +42,33 @@ afterEach(() => {
 })
 
 describe('the declared surface', () => {
-  it('names the five tools in their declared order', () => {
+  it('names the six tools in their declared order', () => {
     expect(DATA_TOOL_NAMES).toEqual([
       'provident.data.read',
       'provident.data.write',
       'provident.data.delete',
       'provident.data.list',
       'provident.data.journal',
+      // **THE DECLARED UNDO** (`D-427`): the sixth tool, appended in the order the surface declares.
+      'provident.data.rollback',
     ])
   })
 
-  it('answers the five operations of the declared type', () => {
+  it('answers the six operations of the declared type', () => {
     const surface: DataSurface = surfaceAt(newProfileDir())
-    for (const name of ['read', 'write', 'delete', 'list', 'journal'] as const) {
+    for (const name of ['read', 'write', 'delete', 'list', 'journal', 'rollback'] as const) {
       expect(typeof surface[name]).toBe('function')
     }
   })
 
-  it('nothing reverses: no reversal member on the surface and no such word in an answer', () => {
-    const forbidden = /undo|rollback|replay|revert|inverse/i
+  it('the ONE reversal is the declared rollback, and no answer carries a reversal word', () => {
+    // **RE-GRAINED AT `D-427`**: the row used to assert that nothing reverses (`D-12`); the ruling admits one undo, so
+    // the row now asserts that it is the ONLY reversal — one member named `rollback`, and no answer carries one of the
+    // other words. The falsifier is still real: an `undo`/`replay`/`revert`/`inverse` member or answer reds it.
+    const forbidden = /undo|replay|revert|inverse/i
     const surface = surfaceAt(newProfileDir())
     expect(Object.keys(surface).filter((name: string) => forbidden.test(name))).toEqual([])
+    expect(typeof surface.rollback, 'and the declared undo IS on the surface (`D-427`)').toBe('function')
     expect(DATA_TOOL_NAMES.filter((name: string) => forbidden.test(name))).toEqual([])
     const answers: unknown[] = [
       surface.list({}),

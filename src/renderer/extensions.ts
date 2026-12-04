@@ -22,6 +22,7 @@ import type {
   DeliveryHandle,
   GraphContribution,
   Refusal,
+  StorageHandle,
   TabsActAnswer,
   TabsDoor,
   TabsListAnswer,
@@ -46,6 +47,10 @@ export interface ClientHalfDeps {
   /** **THE TAB DOOR** (`C-22`, `D-409`): the realm record and the caller's own template keys. Absent answers
    *  `tabs-unavailable` on every member, which is an absence and never an inert door (`D-129`). */
   readonly tabsFor?: (module: string) => TabsDoor
+  /** **THE STORAGE DOOR, OVER THE BROKER** (`C-18`, `D-426`): `storage(name)` answers the module's own declared root through
+   *  the wire. Absent answers `storage-unavailable` on every verb — a fixture with no main half is lawful, and the refusal
+   *  names the missing door rather than handing back an inert member. */
+  readonly storageFor?: (module: string) => (name: string) => StorageHandle
 }
 
 /** **THE ABSENT TAB DOOR** (`C-22`): a realm with no record still resolves the member and refuses every verb by name — a
@@ -149,6 +154,7 @@ export class CapabilityRouter {
       call: this.callFor(module),
       events: this.eventsFor(module),
       tabs: this.deps.tabsFor?.(module) ?? unavailableTabs(),
+      storage: this.storageFor(module),
     }
     if (typeof entry === 'string') {
       let run: (passed: ClientHalfCtx) => void
@@ -256,6 +262,12 @@ export class CapabilityRouter {
     })
   }
 
+  /** **THE STORAGE DOOR** (`D-426`): the wire's own per-module door where the broker stands, else a named refusal. */
+  private storageFor(module: string): (name: string) => StorageHandle {
+    if (this.deps.storageFor !== undefined) return this.deps.storageFor(module)
+    return unavailableStorage()
+  }
+
   /** **THE MODULE'S EVENT SURFACE** (`D-375`): the broker's `emit`/`on` where it stands, else the named absence. */
   private eventsFor(module: string): ModuleEvents {
     if (this.deps.eventsFor !== undefined) return this.deps.eventsFor(module)
@@ -291,6 +303,23 @@ function evaluate(source: string): (ctx: ClientHalfCtx) => void {
   const factory: unknown = new Function(`"use strict"; return (${source});`)()
   if (typeof factory !== 'function') throw new Error('the delivered client source is not a function')
   return factory as (ctx: ClientHalfCtx) => void
+}
+
+/** **THE ABSENT STORAGE DOOR** (`C-18`, `D-426`): a realm with no main half resolves every name and refuses every verb
+ *  `storage-unavailable`, as a RESOLVED value — an absence, never an inert member (`D-129`). */
+function unavailableStorage(): (name: string) => StorageHandle {
+  const refuse = (verb: string, root: string): Refusal => ({
+    status: 'refused',
+    reason: 'storage-unavailable',
+    subject: `${root}:${verb}`,
+    message: `this realm holds no storage host, so \`${verb}\` on '${root}' places nothing`,
+  })
+  return (name) => ({
+    read: (path) => Promise.resolve(refuse('read', name)) as Promise<never>,
+    write: (path, text) => Promise.resolve(refuse('write', name)) as Promise<never>,
+    list: (path) => Promise.resolve(refuse('list', name)) as Promise<never>,
+    remove: (path) => Promise.resolve(refuse('remove', name)) as Promise<never>,
+  }) as StorageHandle
 }
 
 /** No writer handed in: EVERY data verb answers the named refusal `no-store-host`, as a RESOLVED value (`D-105`). */

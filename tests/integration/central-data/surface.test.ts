@@ -219,10 +219,13 @@ describe('central-data · the five operations through createDataSurface', () => 
     expect(afterOne.entries).toEqual([{ cursor: 2, kind: 'delete', path: ['alpha'], changedTo: 'absent' }])
     expect(afterOne.count).toBe(1)
     const blob = JSON.stringify([all, afterOne])
-    expect(/undo|rollback|replay|revert|inverse|restore/i.test(blob), 'D-12 — no answer carries a reversal').toBe(false)
-    for (const member of ['undo', 'rollback', 'replay', 'revert', 'inverse']) {
-      expect((s as unknown as Record<string, unknown>)[member], `D-12 — no reversal entry point stands on this surface: ${member}`).toBeUndefined()
+    expect(/undo|replay|revert|inverse|restore/i.test(blob), 'D-12 — no answer carries a SECOND reversal').toBe(false)
+    for (const member of ['undo', 'replay', 'revert', 'inverse']) {
+      expect((s as unknown as Record<string, unknown>)[member], `D-12 — no second reversal entry point stands on this surface: ${member}`).toBeUndefined()
     }
+    // **THE ONE DECLARED UNDO IS THE EXCEPTION** (`D-427`): the surface carries `rollback`, and the row above still refuses
+    // every OTHER reversal spelling.
+    expect(typeof (s as unknown as Record<string, unknown>).rollback, 'the one declared undo stands').toBe('function')
   })
 
   it('a stale cursor is driven → refused cursor-unknown, with the window\'s own floor and through read through the DECLARED ledger members', () => {

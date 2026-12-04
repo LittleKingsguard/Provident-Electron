@@ -23,6 +23,7 @@ export type {
   DataListAnswer,
   DataJournalEntry,
   DataJournalAnswer,
+  DataRollbackAnswer,
   DataDeclaredRoot,
   DataReading,
   DataStoreVerbs,
@@ -56,6 +57,7 @@ import type {
   DataReadAnswer,
   DataDeleteAnswer,
   DataJournalAnswer,
+  DataRollbackAnswer,
   DataListAnswer,
   DataDeclaredRoot,
   DataRealmPort,
@@ -101,9 +103,9 @@ export function createDataRouter(options: {
   realmRoots?: readonly DataDeclaredRoot[]
 }): DataRouter {
   const dispatch = async (
-    verb: 'read' | 'write' | 'delete' | 'list' | 'journal',
+    verb: 'read' | 'write' | 'delete' | 'list' | 'journal' | 'rollback',
     args: unknown,
-  ): Promise<DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer> => {
+  ): Promise<DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer | DataRollbackAnswer> => {
     const parsed = parseHost(args)
     if (!parsed.ok) return parsed.ledger
     if (parsed.host === 'profile') return options.profile[verb](args)
@@ -119,5 +121,6 @@ export function createDataRouter(options: {
     delete: (args) => dispatch('delete', args) as Promise<DataDeleteAnswer>,
     list: (args) => dispatch('list', args) as Promise<DataListAnswer>,
     journal: (args) => dispatch('journal', args) as Promise<DataJournalAnswer>,
+    rollback: (args) => dispatch('rollback', args) as Promise<DataRollbackAnswer>,
   }
 }

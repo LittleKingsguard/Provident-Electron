@@ -52,6 +52,25 @@ export interface StoreAnswer {
   readonly answer: unknown
 }
 
+/** **THE CLIENT STORAGE ACT'S FOUR VERBS** (`C-18`, `D-426`): the storage handle's own vocabulary, and no fifth — a client
+ *  half reaches its module's declared roots through the SAME table the main half holds. */
+export type ClientStorageVerb = 'read' | 'write' | 'list' | 'remove'
+
+/** **THE CLIENT ACT'S STORAGE PAYLOAD** (`D-426`): the caller (so the main side answers its OWN module's table), the
+ *  declared root NAME, the verb and its arguments. The request's identity is the event's `span` and its answer name is
+ *  `replyTo`, exactly as `StoreRequest`'s. **NO PATH IS COMPOSED HERE**: the handle's relative path rides `args`. */
+export interface StorageRequest {
+  readonly module?: string
+  readonly root: string
+  readonly verb: ClientStorageVerb
+  readonly args: readonly unknown[]
+}
+
+/** The storage answer event's payload, on the name `replyTo` named — the handle's own answer, verbatim. */
+export interface StorageAnswer {
+  readonly answer: unknown
+}
+
 /** ONE transport seam, symmetric (`D-368`): an event either leaves this side or arrives from the other. `S-12`'s one
  *  member carries both ends, and no second member exists. */
 export interface ChannelTransport {

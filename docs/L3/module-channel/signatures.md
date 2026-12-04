@@ -27,7 +27,7 @@ export interface Subscription { name: string; owner: { kind: 'foundation' } | { 
 export interface DeliveryPolicy { timeoutMs?: number; retries?: number; retryIntervalMs?: number; once?: boolean; priority?: number }
 export interface ConstraintDeclaration { id: string; target: string; after?: string; transform?: string; onMissing?: 'block' | 'fire'; onFailure?: 'block' | 'fire' }
 export interface RequestDeclaration { tool: string; retryable?: boolean }
-export const BROKER_EVENTS: { turn: string; registration: string; store: string; delivery: string; log: string }
+export const BROKER_EVENTS: { turn: string; registration: string; store: string; storage: string; delivery: string; log: string }
 export function readDeliveryPolicy(value: unknown): DeliveryPolicy | undefined
 export function readConstraintDeclaration(value: unknown): ConstraintDeclaration | undefined
 export function readRequestDeclaration(value: unknown): RequestDeclaration | undefined
@@ -122,5 +122,5 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
 - **No `src/**` byte is declared here**: the three file groups, the boot's one-facade pass and the two cross-seat edits (`RefusalName`, `fire`) are L4's and their seats' (D-3, `D-301`/`D-302`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-377","why":"rev 6 - Stage 6: eventsFor on the realm client"}]}
+{"unit":"modularity","layer":"L3","module":"module-channel","writes":[{"path":"docs/L3/module-channel/signatures.md","d":"D-426","why":"BROKER_EVENTS carries storage"}]}
 ```

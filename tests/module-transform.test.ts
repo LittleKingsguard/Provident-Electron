@@ -89,7 +89,7 @@ describe('U6 — the fragment transform is retired; the ordered contribution rep
     })
     expect(router.contributions()).toEqual([])
     // there is no member a no-op transform could hide behind: the key set is exactly §3's five.
-    expect(Object.keys(ctx()).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store', 'tabs'])
+    expect(Object.keys(ctx()).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'storage', 'store', 'tabs'])
     expect((router as unknown as Record<string, unknown>).applyTransforms).toBeUndefined()
   })
 

@@ -221,6 +221,21 @@ export function parseJournal(args: unknown): Parsed<{ from: number }> {
   return { ok: true, value: { from: cursor } }
 }
 
+/** **THE UNDO'S ONE MEMBER** (`D-427`): a REQUIRED cursor and the widened route's `host`. The cursor is the public handle
+ *  the window minted; the surface maps it to the store's op id, so no store-internal id is ever a caller's to spell. */
+export function parseRollback(args: unknown): Parsed<{ cursor: number }> {
+  const own = members('provident.data.rollback', args, ['cursor', 'host'])
+  if (!own.ok) return own
+  const host = parseHost(own.carried)
+  if (!host.ok) return host
+  if (!carries(own.carried, 'cursor')) return malformed("the member 'cursor' is required (the window cursor of the change to undo)")
+  const cursor = own.carried.cursor
+  if (typeof cursor !== 'number' || !Number.isSafeInteger(cursor) || cursor < 0) {
+    return malformed("the member 'cursor' is outside the cursor domain (a non-negative integer)")
+  }
+  return { ok: true, value: { cursor } }
+}
+
 /** A volatile spelling: the FIRST segment begins `mem.`, `temp.` or `secure.` (D-13). */
 export function isVolatile(path: DataPath): boolean {
   const first = path.length > 0 ? path[0] : undefined

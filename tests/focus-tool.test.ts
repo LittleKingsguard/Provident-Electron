@@ -113,7 +113,7 @@ const RPC_METHOD_CENSUS: Record<RpcMethod, true> = {
   'code.get': true, 'code.set': true, 'code.create': true, 'code.delete': true,
   'code.validate': true, 'code.load': true, 'code.loadBatch': true, journal: true,
   'module.install': true, 'module.update': true, 'module.list': true, focus: true,
-  'data.read': true, 'data.write': true, 'data.delete': true, 'data.list': true, 'data.journal': true,
+  'data.read': true, 'data.write': true, 'data.delete': true, 'data.list': true, 'data.journal': true, 'data.rollback': true,
     // **THE DOM-FOCUS ACT OF D-417**: a method, and the map is total over RpcMethod.
     focusNode: true,
 }
@@ -893,12 +893,12 @@ describe('§5.2 item 4 — the census as a list: counts (duplicate checks) besid
   it('C-a/E-a `ALL_TOOLS`: the COUNT 29 beside the name-set equality', () => {
     const live = ProvidentMcpServer.ALL_TOOLS
     expect([...live].sort(), 'E-a — the load-bearing half: name-set equality including `provident.focus`.').toEqual([...EXPECTED_ALL_TOOLS].sort())
-    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (29 at D-417).').toBe(29)
+    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (30 at D-427).').toBe(30)
     expect(live, 'E-a — the NAME, not the count, is what pins the invariant.').toContain(TOOL_NAME)
   })
 
   it("C-b/E-b `RpcMethod`: the COUNT 27 beside the union's name-set equality (the TYPE WALL)", () => {
-    expect(Object.keys(RPC_METHOD_CENSUS).length, 'C-b — the count, beside the name-set equality.').toBe(28)
+    expect(Object.keys(RPC_METHOD_CENSUS).length, 'C-b — the count, beside the name-set equality.').toBe(29)
     expect(Object.keys(RPC_METHOD_CENSUS), "E-b — 'focus' IS a member of the exhaustive record.").toContain(METHOD)
     expect(liveRpcMethods(), `E-b — the union in the source carries '${METHOD}' (name, not count).`).toContain(METHOD)
   })

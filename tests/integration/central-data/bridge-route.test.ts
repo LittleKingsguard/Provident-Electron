@@ -329,13 +329,13 @@ describe('central-data · the five `data.*` bridge routes (D-112)', () => {
       expect(/\bregister\s*\(/.test(code), `src/main/data/${file} calls no \`register(\``).toBe(false)
       expect(/\bipcMain\b|\bipcRenderer\b|\bwebContents\b/.test(code), `src/main/data/${file} reaches no channel`).toBe(false)
     }
-    // (ii) NO SIXTH CHANNEL AND NO DELIVERY — the five names are requests, and the crossings' sixth name has no twin here.
+    // (ii) SIX CHANNELS AND NO DELIVERY — every name is a request, and the sixth (`data.rollback`, `D-427`) is a request too.
     const dataChannels = Object.entries(sharedTypes)
       .filter(([name, value]) => name.startsWith('IPC_DATA_') && typeof value === 'string')
       .map(([, value]) => value as string)
       .sort()
-    expect(dataChannels, 'five `data` channels, each a REQUEST — no `provident:data:changed` beside them').toEqual([
-      'provident:data:delete', 'provident:data:journal', 'provident:data:list', 'provident:data:read', 'provident:data:write',
+    expect(dataChannels, 'six `data` channels, each a REQUEST — no `provident:data:changed` beside them').toEqual([
+      'provident:data:delete', 'provident:data:journal', 'provident:data:list', 'provident:data:read', 'provident:data:rollback', 'provident:data:write',
     ])
     // AND THE CONTROL — the instrument CAN see a delivery, so the five above are not a pattern that matches nothing.
     expect(dataChannels.some((name) => /changed/.test(name)), 'no `data` channel is a push').toBe(false)

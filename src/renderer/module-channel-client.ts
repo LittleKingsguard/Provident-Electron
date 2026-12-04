@@ -3,11 +3,11 @@
 // dependency is one row (`after` XOR `transform`), the turn is fired in the graph's order (the message's order where no
 // edge says otherwise), a blocked/skipped entry is a RECORD, a transformer is a STEP that may replace the target's data,
 // and the graph is global — so a required module's edge is ordered exactly as an own one.
-import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, RegistrationFrame, StoreSurface } from '../shared/module-contract.js'
+import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, RegistrationFrame, StorageHandle, StoreSurface } from '../shared/module-contract.js'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy, ModuleEvents } from '../shared/module-broker.js'
 import { BROKER_EVENTS, BROKER_LIMITS, emittedEventName, handleOwner, subscribedEventName, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
-import type { ChannelEntry, ChannelTransport, ClientStoreVerb, StoreAnswer, TurnData } from '../shared/module-channels.js'
+import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb, StorageAnswer, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
   readonly transport: ChannelTransport
@@ -26,6 +26,8 @@ export interface ModuleChannelClientOptions {
 export interface ModuleChannelClient {
   readonly store: ClientStoreSurface
   storeFor(module: string): ClientStoreSurface
+  /** **THE MODULE'S OWN STORAGE DOOR** (`D-426`): `storage(name)` answers the handle whose four verbs ride the wire. */
+  storageFor(module: string): (name: string) => StorageHandle
   logFor(module: string): (line: string, detail?: unknown) => void
   callFor(module: string): (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
   /** **THE MODULE-TO-MODULE BUS** (`D-375`): emit namespaced, listen to any `module:*`. */
@@ -99,6 +101,35 @@ function eventStore(router: ReturnType<typeof createBrokerRouter>, module: strin
   for (const verb of dataVerbs) surface[verb] = ask(verb)
   for (const verb of registrationVerbs) surface[verb] = () => Promise.resolve(registration(verb))
   return surface as unknown as ClientStoreSurface
+}
+
+/** **THE CLIENT'S STORAGE DOOR OVER THE BROKER** (`D-426`): each verb is one `provident.storage` request carrying the caller
+ *  and the declared root NAME, answered on a per-request reply name. The handle is the main table's own async shape, so a
+ *  client half's code is the same code its main half would write. */
+function eventStorage(router: ReturnType<typeof createBrokerRouter>, module: string): (name: string) => StorageHandle {
+  let id = 0
+  const ask = (root: string, verb: ClientStorageVerb) => (...args: readonly unknown[]): Promise<unknown> => new Promise((resolve) => {
+    const span = `storage-${(id += 1)}`
+    const reply = `${span}:reply`
+    const off = router.subscribe(reply, (event: BrokerEvent) => {
+      off()
+      const answer = event.data as StorageAnswer | undefined
+      resolve(answer?.answer)
+    }, 'reply')
+    router.dispatch({
+      name: BROKER_EVENTS.storage,
+      span,
+      from: 'realm',
+      data: { module, root, verb, args },
+      replyTo: reply,
+    })
+  })
+  return (name) => ({
+    read: ask(name, 'read') as StorageHandle['read'],
+    write: ask(name, 'write') as StorageHandle['write'],
+    list: ask(name, 'list') as StorageHandle['list'],
+    remove: ask(name, 'remove') as StorageHandle['remove'],
+  })
 }
 
 function directStore(store: StoreSurface): ClientStoreSurface {
@@ -370,6 +401,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     store: options.store === undefined ? eventStore(router, undefined) : directStore(options.store),
     storeFor(module) {
       return options.store === undefined ? eventStore(router, module) : directStore(options.store)
+    },
+    storageFor(module) {
+      return eventStorage(router, module)
     },
     logFor(module) {
       return (line, detail) => {

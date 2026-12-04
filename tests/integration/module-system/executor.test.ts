@@ -222,15 +222,15 @@ describe('module-system — U1: the contract, the two halves, admission, the res
       .toEqual(Object.keys(asObject(beta) ?? {}).sort())
   })
 
-  it('I-2 — S-1/S-2b: the CLIENT half\'s ctx is exactly five members, driven through the realm half\'s own router (§3)', () => {
+  it('I-2 — S-1/S-2b: the CLIENT half\'s ctx is exactly nine members, driven through the realm half\'s own router (§3)', () => {
     // THIS ARM NEEDS NO ABSENT FILE: `src/renderer/extensions.ts` IS the realm half's home at this head, and
     // it is the surface `S-2b` REPLACES rather than extends. So it reds on the TREE, not on a prerequisite.
     const router = new CapabilityRouter()
     const seen: string[][] = []
     router.registerModule('ctx-probe', (ctx) => { seen.push(Object.keys(ctx).sort()) })
     expect(seen.length, 'the router hands its entry one ctx, once').toBe(1)
-    expect(seen[0], '§3 — the client ctx is EXACTLY {store, onDelivery, action, graph, log, call, events, tabs} and carries no inert member')
-      .toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store', 'tabs'])
+    expect(seen[0], '§3 — the client ctx is EXACTLY {store, onDelivery, action, graph, log, call, events, tabs, storage} and carries no inert member')
+      .toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'storage', 'store', 'tabs'])
     for (const retired of ['captureView', 'onRender', 'emit', 'transform', 'uploadQueue', 'fetch']) {
       expect(seen[0], `§3 — the replaced \`ModuleCtx\`'s \`${retired}\` retires rather than being re-pointed (L1 §7 OWED-1 items 8/9)`).not.toContain(retired)
     }

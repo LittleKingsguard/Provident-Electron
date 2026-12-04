@@ -369,7 +369,7 @@ describe('settings-carrier-retirement · the retirement’s absences, the census
     }
 
     const members = rpcMembers()
-    expect(members.length, 'the `RpcMethod` union is read as a DECLARATION (it is a type and erases at build), and it is the 28 members the tree answers').toBe(28)
+    expect(members.length, 'the `RpcMethod` union is read as a DECLARATION (it is a type and erases at build), and it is the 29 members the tree answers').toBe(29)
     for (const member of members) {
       for (const forbidden of FORBIDDEN_IN_NAMES) {
         expect(member.includes(forbidden), `no RpcMethod member reaches an operator address: ${member} / ${forbidden}`).toBe(false)

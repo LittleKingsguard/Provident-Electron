@@ -1,10 +1,9 @@
 # L3 — `module-system`: the signature stubs L4 implements against
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Rev:** 4 — **REV 4 ADDS THE DOOR'S STUBS AND MOVES NO OTHER DECLARATION**: `docs/L2/module-system/interface.md` rev 3 declares `invoke(toolName, args)` the executor's FIFTH member (§11, `ASM-MS-4`), so §1's `ModuleExecutor` gains `invoke(toolName: string, args: unknown): unknown` and its docblock now names that member `L2` §11's FIFTH, the door; `RefusalName` gains the door's two names, `InvocationRefusal` states them as the door's TWO answer shapes (each a VALUE naming its subject — `tool-unknown` for a name that does not stand, `handler-threw` for a body that threw), and `ModuleHost`'s docblock says *four members and NO fifth*, which is the rejection `ASM-MS-4` files; §2's `ActiveRecord` gains the `handlers` map the door reads, which is exactly why the PUBLIC `Activation` never carries a tool handler (§4); and §4 gains the door's invariant, which NAMES the two `src/` docblocks that still read *"no fifth"* as L4's edit and writes no `src/**` byte here. **REV 3 MOVED NO STUB**, its §4 saying which half was the defect (a battery helper's arity, and no declaration below); rev 2 aligned the stubs with the examiner's findings and re-decided nothing beyond them: `toolName` separated from the declaration mint (F4), every refusal carrying its `subject` (F1), `Registrations` the shape the activation feeds (F8), and the invariant section stating ONE inverse and the REGISTERED passthrough (F2, F13). Derived from `docs/L3/module-system/design.md` rev 4 under `docs/L2/module-system/interface.md` rev 3 (`D-1`, brief §3)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Rev:** 5 — **THE CLIENT CTX CARRIES `storage`** (`D-426`): the block is nine keys, the ninth the broker-request storage door. **Rev 4 adds the door's stubs and moves no other declaration**: `docs/L2/module-system/interface.md` rev 3 declares `invoke(toolName, args)` the executor's FIFTH member (§11, `ASM-MS-4`), so §1's `ModuleExecutor` gains `invoke(toolName: string, args: unknown): unknown` and its docblock now names that member `L2` §11's FIFTH, the door; `RefusalName` gains the door's two names, `InvocationRefusal` states them as the door's TWO answer shapes (each a VALUE naming its subject — `tool-unknown` for a name that does not stand, `handler-threw` for a body that threw), and `ModuleHost`'s docblock says *four members and NO fifth*, which is the rejection `ASM-MS-4` files; §2's `ActiveRecord` gains the `handlers` map the door reads, which is exactly why the PUBLIC `Activation` never carries a tool handler (§4); and §4 gains the door's invariant, which NAMES the two `src/` docblocks that still read *"no fifth"* as L4's edit and writes no `src/**` byte here. **REV 3 MOVED NO STUB**, its §4 saying which half was the defect (a battery helper's arity, and no declaration below); rev 2 aligned the stubs with the examiner's findings and re-decided nothing beyond them: `toolName` separated from the declaration mint (F4), every refusal carrying its `subject` (F1), `Registrations` the shape the activation feeds (F8), and the invariant section stating ONE inverse and the REGISTERED passthrough (F2, F13). Derived from `docs/L3/module-system/design.md` rev 4 under `docs/L2/module-system/interface.md` rev 3 (`D-1`, brief §3)
 - **Ceiling:** 150 lines, replaced and never appended (D-1, D-2) · **Inputs:** `design.md` §1–§8, `L2` §1–§14, `L1` §3 `S-5`, §4 `C-3`/`C-10`/`C-11`/`C-12`/`C-15`/`C-16`, `D-312`, and the three measured type homes — `src/shared/types.ts` (`ModuleCapabilities`, `ModuleDependency`), `node_modules/provident-storeroom/index.d.ts` (`StoreInstance`, fifteen members; `unlisten`'s withdrawal clause; `removeListener`'s throw) and `src/main/modules/admission.ts` (`Registrations`, whose `handlers` the door reads at the turn). **A stub is a DECLARATION and never a body**: every `declare` below is L4's to fill (`D-3`). Read order: §1 the contract → §2 the executor's internals → §3 the realm half → §4 the invariants a reader must not lose
 
 ## 1. `src/shared/module-contract.ts` — the contract's declared surface
-
 ```ts
 import type { ModuleCapabilities, ModuleDependency } from './types.js'        // IMPORTED, never re-spelled
 import type { Address, CommitCarrier, Constraint, ConstraintIdentity, ConstraintPair, DeleteRecord,
@@ -52,7 +51,7 @@ export interface MainHalfCtx {                        // EXACTLY six keys (the f
   log(line: string, detail?: unknown): void
   events: ModuleEvents                                // `D-375`: emit namespaced / on any module:*
 }
-export interface ClientHalfCtx {                      // EXACTLY seven keys (the sixth is the call, the seventh the event bus)
+export interface ClientHalfCtx {                      // EXACTLY nine keys (the sixth is the call, the seventh the event bus, the eighth the tabs, the ninth storage)
   readonly store: ClientStoreSurface                   // ASYNC: a verb is an e2e REQUEST the channel executes (D-311)
   onDelivery(listener: string, fn: (entry: ChannelEntry) => void): DeliveryHandle
   action(name: string, fn: (ctx: never, ...args: unknown[]) => unknown): void
@@ -60,6 +59,8 @@ export interface ClientHalfCtx {                      // EXACTLY seven keys (the
   log(line: string, detail?: unknown): void
   call(tool: string, args?: unknown, policy?: CallPolicy): Promise<CallAnswer>  // the caller's OWN declared tool (`D-371`/`D-372`)
   events: ModuleEvents                                // `D-375`: emit namespaced / on any module:*
+  tabs: TabsDoor                                     // `D-409`: the realm's tab record through the caller's own templates
+  storage(name: string): StorageHandle                // `D-426`: the four verbs ride `provident.storage` to the main table
 }
 export interface GraphContribution { readonly parent: string; readonly nodes: readonly Readonly<Record<string, unknown>>[] }
 export type ModuleDelivery = { readonly kind: 'source'; readonly source: string }    // ONE loader's two arms, closed (L2 §2)
@@ -87,7 +88,6 @@ export declare function appVersion(): string                                 // 
 export declare function createModuleExecutor(host: ModuleHost): ModuleExecutor
 ```
 ## 2. `src/main/modules/` — the internals `index.ts` composes, and nothing else imports
-
 ```ts
 // loader.ts — both arms to ONE shape; `text` is what a crossing quotes, never a re-serialisation
 export interface LoadedModule extends ModuleSource { readonly text: string }
@@ -146,5 +146,5 @@ export declare class CapabilityRouter {
 - **A STUB HERE IS A DECLARATION, AND THE BATTERY IS NEVER A CONTRACT AGAINST IT** — a row's own local helpers (`manifestOf`, `fromSource`, `install`, …) belong to `tests/unit/module-system/executor.test.ts` and to nothing on this page: an argument list there that does not match that helper is the ROW's defect, corrected in the row with its subject, its assertions and its line count unmoved; only a stub whose MEMBER, name, arity or type the design fixes wrongly makes the *stub* the defect, and then the stub is re-grained here and the row left alone (rev 3, `D-306`).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-377","why":"the two ctx rows carry the event bus key"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/signatures.md","d":"D-426","why":"the ClientHalfCtx block is nine keys with storage"}]}
 ```

@@ -234,6 +234,7 @@ const cannedDataSurface = {
   delete: () => ({}),
   list: () => ({}),
   journal: () => ({}),
+  rollback: () => ({}),
 } as unknown as DataSurfaceSeat
 
 interface Live {

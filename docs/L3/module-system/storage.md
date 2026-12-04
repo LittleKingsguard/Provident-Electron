@@ -1,6 +1,6 @@
 # L3 — `module-system` (storage): the table, the jail, and the two reads that keep a path inside its root
 
-- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE STRUCTURE `C-18` ORDERS** (`D-403`; the design is `docs/L2/module-system/storage.md` rev 1)
+- **Layer:** L3 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE CLIENT ROUTE** (`D-426`): `src/renderer/module-channel-client.ts`'s `eventStorage` dispatches one `provident.storage` event per verb on a per-request `replyTo`, and `src/main/module-channel/index.ts` executes it against `storageFor(module)` — the executor's live table read by name. **The table, its gate and its guard do not move.** **Rev 1 — the structure `C-18` orders** (`D-403`; the design is `docs/L2/module-system/storage.md` rev 1)
 - **Inputs:** `docs/L1/modularity-rows.md` §4 `C-18`, `docs/L2/module-system/storage.md` §1–§8, `src/shared/module-contract.ts`'s `StorageHandle`, and `src/main/modules/services.ts` (the door this one is the sibling of)
 - **Write scope:** `docs/L3/module-system/` (brief §3); `src/**` read-only at this layer (D-3) · **Status:** LANDED — the table, the admission, the activation wiring and the battery are on the tree.
 
@@ -84,5 +84,5 @@ drives the REAL table against a REAL temporary directory** — no mock of the fs
   reach the disk if the name matched a directory).
 
 ```boundary-declared
-{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/storage.md","d":"D-403","why":"NEW - the storage door's structure: the table, jail, contained, the two reads per verb, the wiring, the layout and the battery"}]}
+{"unit":"modularity","layer":"L3","module":"module-system","writes":[{"path":"docs/L3/module-system/storage.md","d":"D-426","why":"rev 2: the client route, eventStorage and storageFor"}]}
 ```

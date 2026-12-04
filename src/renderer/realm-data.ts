@@ -52,7 +52,9 @@ export function createRealmDataAnswerer(store: RealmDataStore): (request: RealmD
             ? surface.delete(request.args)
             : request.verb === 'list'
               ? surface.list(request.args)
-              : surface.journal(request.args)
+              : request.verb === 'journal'
+                ? surface.journal(request.args)
+                : surface.rollback(request.args)
     return { id: request.id, answer }
   }
 }

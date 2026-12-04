@@ -44,7 +44,7 @@
 // the seam's one reader, and an `[]` there means the refusal was composed before any pass ran — so the two arms now
 // speak ONE vocabulary with two different members' provenance, which is what `D-103`'s asymmetry was named for.
 
-import { parseDelete, parseJournal, parseList, parseRead, parseWrite, pathText } from './args.js'
+import { parseDelete, parseJournal, parseList, parseRead, parseRollback, parseWrite, pathText } from './args.js'
 import { createJournal } from './journal.js'
 import { readOutcome, refusalLedger, sentence } from './mapper.js'
 import type {
@@ -58,6 +58,7 @@ import type {
   DataReadAnswer,
   DataReadNode,
   DataReading,
+  DataRollbackAnswer,
   DataStoreVerbs,
   DataSurface,
   DataSurfaceCoreOptions,
@@ -219,6 +220,12 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
   const readLog: CommitLog | null = options.commitLog ?? null
   const window = once(() => createJournal(options.journalLength))
   const declared = once(() => declaredRootTable(options.declaredRoots))
+  /** **THE STORE'S OWN OP ID, READ OFF AN ACT'S RECORD** (`D-427`): the undo's one private handle. A record that carries
+   *  none (a delete of nothing, a store arm that answered without one) yields `null`, and the entry can never be undone. */
+  const opIdOf = (record: unknown): string | null => {
+    const opId = (record as { readonly op?: { readonly opId?: unknown } | null } | null)?.op?.opId
+    return typeof opId === 'string' && opId !== '' ? opId : null
+  }
   const readOnly = options.readOnly === true
   const writableRoots = options.writableRoots === undefined ? null : new Set(options.writableRoots)
 
@@ -297,7 +304,7 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
         return {
           status: 'committed',
           path: copy(path),
-          cursor: window().append('write', path, 'present'),
+          cursor: window().append('write', path, 'present', opIdOf(record)),
           repaired: passRepaired(log),
           log,
         }
@@ -339,7 +346,7 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
       try {
         const record = store.delete(path, tier)
         const removed = record.tiers.length > 0
-        const cursor = removed ? window().append('delete', path, 'absent') : null
+        const cursor = removed ? window().append('delete', path, 'absent', opIdOf(record)) : null
         // **A `delete` RUNS A PASS OF ITS OWN KIND, SO IT ANSWERS ONE TOO** (`D-103`; `guide §5.3`). The tab
         // record's root pair re-mints the record INSIDE this delete — measured at `1.9.1`, `removed:false` while
         // `read(['tabs'])` served the record the repair wrote — so `repaired:true` beside `removed:false` is the
@@ -425,5 +432,41 @@ export function createDataSurface(options: DataSurfaceCoreOptions): DataSurface 
     }
   }
 
-  return { read, write, delete: remove, list, journal: journalWindow }
+  /** **THE UNDO** (`D-427`): a cursor the window still holds names the store op the act committed, and the store's own
+   *  `rollback` reverses it. **THE CURSOR IS THE ONLY PUBLIC HANDLE** — the op id never leaves this process as a caller's
+   *  argument — and a cursor below the retained floor (or never minted) is `cursor-unknown` with the window's own bounds,
+   *  exactly as `journal`'s. The rollback is itself a change, so the window records it and the history view can show it. */
+  function rollback(args: unknown): DataRollbackAnswer {
+    try {
+      const parsed = parseRollback(args)
+      if (!parsed.ok) return parsed.ledger
+      const cursor = parsed.value.cursor
+      const retained = window().window(0)
+      const entry = window().entryOf(cursor)
+      const opId = window().opFor(cursor)
+      if (entry === null || opId === null) {
+        const bounds = retained.ok ? { floor: retained.floor, through: retained.through } : { floor: retained.floor, through: retained.through }
+        return { status: 'refused', reason: 'cursor-unknown', message: sentence('cursor-unknown'), ...bounds }
+      }
+      if (readOnly || !writableAt(entry.path)) return readOnlyLedger()
+      const reading = port().probe()
+      if (reading.kind === 'unreachable') return reading.ledger
+      const store = port().store()
+      const record = store.rollback(opId)
+      const cursorAfter = window().append('rollback', entry.path, 'restored', record.opId)
+      return {
+        status: 'rolled-back',
+        cursor,
+        opId: record.opId,
+        path: copy(entry.path),
+        undoneOps: [...record.undoneOps],
+        restoredTo: record.restoredTo,
+        cursorAfter,
+      }
+    } catch (caught) {
+      return refusalLedger(caught, undefined, readLog ?? undefined)
+    }
+  }
+
+  return { read, write, delete: remove, list, journal: journalWindow, rollback }
 }

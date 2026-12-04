@@ -222,10 +222,11 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'provident.data.delete',
       'provident.data.list',
       'provident.data.journal',
+      'provident.data.rollback',
     ]
     // S1 — SET equality against the named list (the load-bearing half, AF-9).
     expect([...ProvidentMcpServer.ALL_TOOLS].sort()).toEqual([...PINNED_TOOL_SET].sort())
-    expect(new Set(PINNED_TOOL_SET).size, 'the pinned list itself must not carry a duplicate').toBe(29)
+    expect(new Set(PINNED_TOOL_SET).size, 'the pinned list itself must not carry a duplicate').toBe(30)
     // S2 — no duplicate tool name in the live set.
     expect(new Set(ProvidentMcpServer.ALL_TOOLS).size, 'no duplicate tool name').toBe(ProvidentMcpServer.ALL_TOOLS.length)
 
@@ -272,6 +273,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'provident.data.delete': 'data',
       'provident.data.list': 'data',
       'provident.data.journal': 'data',
+      'provident.data.rollback': 'data',
     }
     // The two halves must describe the SAME set — otherwise set equality above
     // would be satisfied by a map that silently lacks a tool.
@@ -318,10 +320,11 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'data.delete': true,
       'data.list': true,
       'data.journal': true,
+      'data.rollback': true,
     // **`D-417`'s DOM-FOCUS ACT**: a method, and the map is total over `RpcMethod`.
     focusNode: true,
     }
-    expect(Object.keys(RPC_METHOD_CENSUS).length).toBe(28)
+    expect(Object.keys(RPC_METHOD_CENSUS).length).toBe(29)
     expect(Object.keys(RPC_METHOD_CENSUS)).toContain('module.install')
   })
 

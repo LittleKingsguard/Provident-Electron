@@ -245,7 +245,7 @@ export const FOUNDATION_GROUPS: readonly FoundationGroup[] = [
   { id: 'graph', label: 'graph (load, op, export, validate, teardown)' },
   { id: 'code', label: 'code (code.set/create/delete/load — evaluates handler bodies)' },
   { id: 'module', label: 'module (module.install/update/list + module:<name>.<tool> extensions — trusted-equivalent to code)' },
-  { id: 'data', label: 'data (data.read/write/delete/list/journal — the central store)' },
+  { id: 'data', label: 'data (data.read/write/delete/list/journal/rollback — the central store, and undo)' },
 ]
 
 /** The six ids, unmoved in membership, order and use — the foundation's contribution to the registry and the gate's
@@ -579,6 +579,7 @@ export type RpcMethod =
   | 'data.delete'
   | 'data.list'
   | 'data.journal'
+  | 'data.rollback'
 
 /** The tab record's one row, as it crosses the bridge (D-63; `docs/L2/store-tabs-record/interface.md` §2).
  *  **IT IS THE RECORD'S MEMBER AND NOT A PATH LEAF** (`D-93`): the record stands at `['tabs']` on the normal crossing as
@@ -676,3 +677,6 @@ export const IPC_DATA_WRITE = 'provident:data:write'
 export const IPC_DATA_DELETE = 'provident:data:delete'
 export const IPC_DATA_LIST = 'provident:data:list'
 export const IPC_DATA_JOURNAL = 'provident:data:journal'
+/** **THE UNDO'S ROUTE** (`D-427`): the sixth `provident:data:*` channel — the operator's authored history view calls it,
+ *  exactly as it calls the other five. It is an `RpcMethod` (`data.rollback`) and it returns the surface's answer. */
+export const IPC_DATA_ROLLBACK = 'provident:data:rollback'

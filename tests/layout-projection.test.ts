@@ -3143,12 +3143,12 @@ describe('R — §3.4/§3.5 the static + existence rows', () => {
     const pinnedNames = [...setBody.matchAll(/'([^'\n]+)'/g)].map((m) => m[1])
     expect(
       pinnedNames.length,
-      'R-21: the sibling census pins the 29 tool NAMES (a SET assertion — a new or removed seam fails it BY NAME)',
-    ).toBe(29)
+      'R-21: the sibling census pins the 30 tool NAMES (a SET assertion — a new or removed seam fails it BY NAME)',
+    ).toBe(30)
     expect(
       new Set(pinnedNames).size,
       'R-21: the pinned tool names are distinct (a set, not a bag)',
-    ).toBe(29)
+    ).toBe(30)
     const code = stripComments(moduleSource('R-21 the module must add no seam'))
     expectNoStaticHits(
       code,

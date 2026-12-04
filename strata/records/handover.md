@@ -1,4 +1,4 @@
-# handover — 2026-12-03 (rev 146): under its 60-line ceiling; **`AN-52` is answered at `2.2.1` and integrated (`D-428`) — the construction adoption fires, the pins move, and the workaround retires; the client storage route (`D-426`) and undo (`D-427`) are the last two units**
+# handover — 2026-12-03 (rev 148): under its 60-line ceiling; **F landed (`D-427`) — `provident.data.rollback` and the debug pane's provident-authored history view are the one declared undo, on both surfaces; the six rulings A–F and the `AN-52` answer are all closed**
 
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 
-**Next, in order:** **`AN-52` IS ANSWERED AND INTEGRATED** (`D-428`: `2.2.1`, `cfg.listeners` adopted, the workaround retired) beside A/B/C/E (`D-422`–`D-425`); the last two units are **D's client storage route** (`D-426`: a broker-executed storage request, realm→main, the host keeping the jail — a ninth client key) and **F's undo with UI/MCP parity** (`D-427`: a rollback route, a provident-authored history view, and the agent's matching act with the full census sweep in one commit); no upstream ask remains.
+**Next, in order:** **EVERY RULING IS LANDED** — A/B/C/E (`D-422`–`D-425`), `AN-52` (`D-428`), D (`D-426`) and F (`D-427`) — and no upstream ask remains. **No unit of the register is open**; the residuals the corpus still names are the named deferrals inside landed rows (`D-12`'s rendered register beyond the history view, `AN-53`'s module-zone axis) and the operator's own next act.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-428","why":"rev 146: AN-52 answered and integrated; the last two units remain"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-427","why":"rev 148: F landed; the six rulings A-F and AN-52 are all closed"}]}
 ```

@@ -69,7 +69,7 @@ const RECORD_ADDRESS = 'operator-settings'
 const VOLATILE_ADDRESS = 'operator-exclusion'
 
 /** The five bridge route spellings — `src/shared/types.ts:282-286`, read as data (`ISO-3`, `RQ-1`). */
-const DATA_ROUTES = ['data.read', 'data.write', 'data.delete', 'data.list', 'data.journal'] as const
+const DATA_ROUTES = ['data.read', 'data.write', 'data.delete', 'data.list', 'data.journal', 'data.rollback'] as const
 
 /** The 27 `RpcMethod` members as filed at `0eca66b` (`src/shared/types.ts:259-286`). */
 const RPC_METHODS = [
@@ -77,7 +77,7 @@ const RPC_METHODS = [
   'validate', 'teardown', 'code.get', 'code.set', 'code.create', 'code.delete', 'code.validate',
   'code.load', 'code.loadBatch', 'journal', 'module.install', 'module.update', 'module.list',
   'focus',
-  'focusNode', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal',
+  'focusNode', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal', 'data.rollback',
 ] as const
 
 /** The seven `MUTATING_METHODS` as filed (`src/renderer/renderer.ts:829`). */
@@ -370,7 +370,7 @@ describe('security-store-storeroom · the isolation absences (D-18, L1 §6)', ()
     const block = /export type RpcMethod =([\s\S]*?)\n\n/.exec(types)
     expect(block, 'src/shared/types.ts declares the RpcMethod union').not.toBeNull()
     const members = [...(block?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1])
-    expect(members, 'the union is 28 members and its order is the filed one').toEqual([...RPC_METHODS])
+    expect(members, 'the union is 29 members and its order is the filed one').toEqual([...RPC_METHODS])
 
     // LIMB ONE — LIVE. Every name the server can register is a member of the union or one of the
     // four read tools whose tool spelling differs from its method spelling. This is the limb that

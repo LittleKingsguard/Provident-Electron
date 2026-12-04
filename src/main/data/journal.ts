@@ -12,7 +12,12 @@ import { DEFAULT_JOURNAL_LENGTH } from '../../shared/store-defaults.js'
 import type { DataJournalEntry, DataPath } from './types.js'
 
 export type ChangeJournal = {
-  append(kind: 'write' | 'delete', path: DataPath, changedTo: 'present' | 'absent'): number
+  append(kind: 'write' | 'delete' | 'rollback', path: DataPath, changedTo: 'present' | 'absent' | 'restored', opId: string | null): number
+  /** **THE CURSOR'S STORE OP, INTERNAL TO THIS PROCESS** (`D-427`): the public window carries no op id, and the undo is the
+     *  only reader. `null` is a cursor this window never minted (or one that fell out of it). */
+  opFor(cursor: number): string | null
+  /** The PUBLIC entry a cursor minted, so the undo can name the path it reverses and judge the root it lives under. */
+  entryOf(cursor: number): DataJournalEntry | null
   window(
     from: number,
   ):
@@ -29,21 +34,36 @@ function lengthOf(length: unknown): number {
 export function createJournal(length: unknown): ChangeJournal {
   const retained = lengthOf(length)
   const entries: DataJournalEntry[] = []
+  /** The cursor's store op, held beside the public entry and never carried in it (`D-427`). */
+  const ops = new Map<number, string>()
   /** The last minted cursor; `0` before the first committed change. */
   let through = 0
   /** The highest cursor that fell out of the window; `0` while nothing has. */
   let floor = 0
 
   return {
-    append(kind, path, changedTo) {
+    append(kind, path, changedTo, opId) {
       through += 1
       // The path is a FRESH copy, so nothing in the window aliases a caller's array (G10).
       entries.push({ cursor: through, kind, path: [...path], changedTo })
+      if (opId !== null) ops.set(through, opId)
       while (entries.length > retained) {
         const dropped = entries.shift()
-        if (dropped !== undefined) floor = dropped.cursor
+        if (dropped !== undefined) {
+          floor = dropped.cursor
+          ops.delete(dropped.cursor)
+        }
       }
       return through
+    },
+
+    opFor(cursor) {
+      return ops.get(cursor) ?? null
+    },
+
+    entryOf(cursor) {
+      const held = entries.find((entry) => entry.cursor === cursor)
+      return held === undefined ? null : { cursor: held.cursor, kind: held.kind, path: [...held.path], changedTo: held.changedTo }
     },
 
     window(from) {

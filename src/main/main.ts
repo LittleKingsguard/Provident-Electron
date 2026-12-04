@@ -6,7 +6,7 @@ import {app, BrowserWindow, dialog, ipcMain, Menu} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
-import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, type RpcReply, type NotifyPayload} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
 import {createSettingsSurface} from './settings-surface/index.js'
@@ -433,6 +433,9 @@ async function main(): Promise<void> {
     // admitted `requests` are the names a page may reach. Both are read at the call, never captured from a listing.
     invoke: (toolName, args) => modulePort.invoke(toolName, args),
     requests: (name) => (moduleSurface.get(name)?.capabilities?.requests ?? []).map((request) => request.tool),
+    // **THE CLIENT HALF'S STORAGE ROUTE ANSWERS FROM THE SAME TABLE ITS MAIN HALF HOLDS** (`C-18`, `D-426`): the executor's
+    // live record is read by name at the call, so no second table stands and a module that was deactivated has none.
+    storageFor: (name) => modulePort.storageOf(name),
     // **THE BROKER JOURNAL FOLLOWS THE ONE `maxJournalLength` BUDGET** (`D-376`): the same setting the renderer's
     // secure-panels journal reads; a later set re-sizes it at the setter below.
     journalLimit: settingsSurface.read().maxJournalLength,
@@ -954,6 +957,9 @@ async function main(): Promise<void> {
   ipcMain.handle(IPC_DATA_DELETE, (_event, args: unknown) => dataSurface.delete(args))
   ipcMain.handle(IPC_DATA_LIST, (_event, args: unknown) => dataSurface.list(args))
   ipcMain.handle(IPC_DATA_JOURNAL, (_event, args: unknown) => dataSurface.journal(args))
+  // **THE UNDO'S SIXTH CHANNEL** (`D-427`): the operator's authored history view calls it; the surface answers, and the
+  // handler composes nothing.
+  ipcMain.handle(IPC_DATA_ROLLBACK, (_event, args: unknown) => dataSurface.rollback(args))
   // **THE REALM IMAGE PAIR** (`D-354` §2a; `D-357`): the profile holds the renderer store's whole image at the reserved
   // record `['realm']`. The read answers the literal or `null`; the save answers the store's own `{success, message}`.
   // Neither handler inspects a frame, exactly as the five `data.*` sites beside them (`BR-10`'s sibling rule).

@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 96
-// @body-sha256 56568ef04a622ce56f555ffc667164038d4151ea5b78774d69284de356bb8688
+// @body-sha256 caf5ba7cbb8124c5a0e8b37d7eb4c1fdce25a1285b4321b121ea4d4fed96e2d8
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -56,10 +56,10 @@
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
 // @source 7d86148c71115048a8f5d5efef5dd76d6425dc978785bb3e6e5a8b88aa486a57 package.json
-// @source 8d68e841d5eaa10240b9bac13947a1b83b5a41f9d15a5edcfb63854fc52c1754 src/main/data/args.ts
-// @source 9696d3c56973881a348b8b114a813fc2e8392e46db9313898a0f2b880b312dc2 src/main/data/journal.ts
+// @source 1063850e0da01be31b17ac4333deb79f928c592935e433a51f4af959cbf5b889 src/main/data/args.ts
+// @source 06035289c9c2291a5b56ca8a421cc943a81682b32ee6bbc2a417294ba1270e8a src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
-// @source e0f09e87fefb5fe74c2b609b73a67ca406ed4e0174e4f1e7375518351a63a5bf src/main/data/surface.ts
+// @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
 // @source 9a1b4125db27b9cd89ada6382d7f22a61f895a71d806d7412b228297a0062e8b src/main/modules/activation.ts
 // @source 3126c333591430c67544de16623e0794c6d08743e3e83a534199f2aa3e11d011 src/main/modules/admission.ts
 // @source bdbf2fe18d11e5e9cf3f2ce11ddd8950271fc95dab34f17e02072fca480b9029 src/main/modules/handles.ts
@@ -67,15 +67,15 @@
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
 // @source f39ceeddd2a03eb9ab5be5976dfabab349198a9f81955e67e17ffa95581d4ac9 src/main/view-record/index.ts
 // @source cb6d4294f610573a68d1fcb78655c897238ef80752cdbe353fe9427be412d741 src/main/view-surface/index.ts
-// @source 77abebf3722aed584b9ba168ce5290a3d8572caae7fd866f8fdca54a9b51c5a5 src/renderer/extensions.ts
-// @source 16a511627a4b738eacb1b75ffdfc0c66fa5e8cd183e33366009f25f9c3f3ba87 src/renderer/module-channel-client.ts
+// @source 3ac2f80fe45100dba9da08b1b75c9aadf7f93bb07fc60f11d9580cbf9d80b838 src/renderer/extensions.ts
+// @source 9f6940b3d69230d600e2e2defb075c86e635c4fc098719301340783aa3d6d28b src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
-// @source 0a040d93b6ce148b68e35f2afba0f1f248d9dcd636096afb1753c456a764fe04 src/renderer/realm-data.ts
+// @source 533aaedd758f6a9b9394d088f55bd51385bcfde7778d392b4af13db32868e97e src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source 9c30370de1388034722d3fc6d39454e0b5232f9eba869523315db36241381de6 src/renderer/renderer.ts
+// @source ed7d9aade3d40bb0a3d1796a4d66deb79f26e28bc268347ecdc6c43fe74a73c4 src/renderer/renderer.ts
 // @source ea31a33e63da664fc535f3c5e603b5aae9038d0180602c0ffe8644012cd41735 src/renderer/runtime.ts
-// @source 5302e8e5a7dd1f53c6ec7d902482024a053bc51e1263ada6234a9aeaf7dc3b00 src/renderer/secure-panels.ts
+// @source 7ac45d1d11f39b136e77e25223bd91817aeb5e0dd2871fa49bd228ead6c4184c src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source 48f1102442e99bb449ed870c8c94361ce708a027e22cb961a15aa21ed34f3975 src/renderer/tabs-door.ts
@@ -89,8 +89,8 @@
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
-// @source b93232bafc29213b57aa44a0b3754a80659cadeb85eb20558420534fd8b6f685 src/shared/module-broker.ts
-// @source 54810445c01b14bba1601c56d7c905389df032b2481c844ae6d699a8d152fe5f src/shared/module-contract.ts
+// @source 7220fb8e623f34fd9fca25fb50c981c58bfe2150eeda29c0d2b408117ed7db2d src/shared/module-broker.ts
+// @source 513cf41fa735c0de96477c88b96bf05c024af0d4601d3a2a3d6921698adec2a0 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source e9b036d8cc643a8953e22c01856fcacdf35ff7e74c6e0198c42097318ba96693 src/shared/registry/index.ts
@@ -102,7 +102,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 72d310b9b73cdfbac161693f5df5f2311518d21b6d56cd5e35592ee0bbb0c1c3 src/shared/types.ts
+// @source ca21a098d16360e58b13bb35891feda64b24e1a8854e7797fcaeecfc0a4145dd src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
@@ -4520,7 +4520,7 @@ var FOUNDATION_GROUPS = [
   { id: "graph", label: "graph (load, op, export, validate, teardown)" },
   { id: "code", label: "code (code.set/create/delete/load \u2014 evaluates handler bodies)" },
   { id: "module", label: "module (module.install/update/list + module:<name>.<tool> extensions \u2014 trusted-equivalent to code)" },
-  { id: "data", label: "data (data.read/write/delete/list/journal \u2014 the central store)" }
+  { id: "data", label: "data (data.read/write/delete/list/journal/rollback \u2014 the central store, and undo)" }
 ];
 var TOOL_GROUP_IDS = FOUNDATION_GROUPS.map((group) => group.id);
 
@@ -4530,6 +4530,48 @@ var SERVICE_BODY_LIMIT = 1024 * 1024;
 // src/main/tabs-record/index.ts
 var TABS_ORDER_ADDRESS = ["tabs", "order"];
 var ORDER_SEAT_KEY = TABS_ORDER_ADDRESS[1];
+
+// src/renderer/secure-panels.ts
+var HISTORY_LIST_MAX = 8;
+var HISTORY_TEXT_OF = `function (entries) {
+  if (!entries || !entries.length) return '(no committed changes this process)';
+  return entries.slice().reverse().slice(0, ${String(HISTORY_LIST_MAX)}).map(function (e) {
+    return e.cursor + ' \xB7 ' + e.kind + ' ' + JSON.stringify(e.path) + ' \u2192 ' + e.changedTo;
+  }).join('\\n');
+}`;
+var HISTORY_APPLY_OF = `function (ctx, text) {
+  var all = ctx.tree.allNodes();
+  var view = all.find(function (n) { return n && n.props && n.props.id === 'data-history-list'; });
+  if (!view) return;
+  try { ctx.clientAPI.apply(view.id, [{ targetProp: 'content', mode: 'replace', value: text }]); } catch (e) { void e; }
+}`;
+var HISTORY_REFRESH_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d) return;
+  var textOf = ${HISTORY_TEXT_OF};
+  var apply = ${HISTORY_APPLY_OF};
+  d.journal({}).then(function (answer) {
+    var entries = answer && answer.entries ? answer.entries : [];
+    apply(ctx, textOf(entries));
+  });
+}`;
+var HISTORY_UNDO_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d || typeof d.rollback !== 'function') return;
+  var textOf = ${HISTORY_TEXT_OF};
+  var apply = ${HISTORY_APPLY_OF};
+  d.journal({}).then(function (answer) {
+    var entries = answer && answer.entries ? answer.entries : [];
+    if (!entries.length) return null;
+    return d.rollback({ cursor: entries[entries.length - 1].cursor });
+  }).then(function (rolled) {
+    if (!rolled) return null;
+    return d.journal({});
+  }).then(function (answer) {
+    if (!answer) return;
+    apply(ctx, textOf(answer.entries || []));
+  });
+}`;
 
 // src/shared/registry/index.ts
 var EMPTY_ENTRIES = Object.freeze([]);
@@ -4555,6 +4597,8 @@ function dataRoute(verb, payload) {
       return member.list(payload);
     case "journal":
       return member.journal(payload);
+    case "rollback":
+      return member.rollback(payload);
   }
 }
 if (false) {

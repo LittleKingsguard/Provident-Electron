@@ -53,7 +53,7 @@ describe('CapabilityRouter — ONE frame in, ONE five-member ctx out (L2 §3, D-
   it('1. the ctx handed a client half is EXACTLY seven members — and none of the seven retired ones (Stage 2 adds `call`, `D-371`)', () => {
     const { ctx } = capture()
     const handed = ctx()
-    expect(Object.keys(handed).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'store', 'tabs'])
+    expect(Object.keys(handed).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'onDelivery', 'storage', 'store', 'tabs'])
     for (const member of RETIRED) expect(member in handed).toBe(false)
     expect(typeof handed.store).toBe('object')
     for (const member of ['onDelivery', 'action', 'graph', 'log', 'call'] as const) expect(typeof handed[member]).toBe('function')

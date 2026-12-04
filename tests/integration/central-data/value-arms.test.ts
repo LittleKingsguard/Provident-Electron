@@ -219,15 +219,18 @@ describe('the value arms — a declaration that cannot be subverted by any calle
     for (const verb of ['store.write(', 'store.delete(', 'store.read(', 'store.readLiteral(', 'store.readTiered(']) {
       expect(code.includes(verb), `the surface calls the store's own verb: ${verb}`).toBe(true)
     }
-    for (const forbidden of ['addConstraint(', 'constraintOn(', 'constraintOff(', 'rollback(', 'storeCreate(']) {
+    for (const forbidden of ['addConstraint(', 'constraintOn(', 'constraintOff(', 'storeCreate(']) {
       expect(code.includes(forbidden), `and never composes one of its own: ${forbidden}`).toBe(false)
       expect(store.includes(forbidden), `nor does the port it drives: ${forbidden}`).toBe(false)
     }
-    // THE CONTROL THAT KEEPS THE ELISION HONEST: the raw bytes DO carry one of those names in prose — the comment that
-    // says the store's own `rollback` has already run — so the absence above is the elision's work and not a silent file.
+    // **THE ONE DECLARED UNDO IS THE STORE'S OWN** (`D-427`): `surface.ts` calls `store.rollback(` and composes no reversal of
+    // its own; the cursor→op map is `journal.ts`'s and the store executes the act.
+    expect(code.includes('store.rollback('), 'the surface calls the store\'s own undo').toBe(true)
+    // THE CONTROL THAT KEEPS THE ELISION HONEST: the raw bytes DO carry a prose-only token — the citation `behaviour.md`
+    // lives in comments and never in code — so the absences above are the elision's work and not a silent file.
     const raw = sourceOf('src/main/data/surface.ts')
-    expect(raw.includes('rollback'), 'the control: a name from the forbidden set stands in the surface\'s own prose').toBe(true)
-    expect(code.includes('rollback'), 'and the elision is what removes it').toBe(false)
+    expect(raw.includes('behaviour.md'), 'the control: a prose-only token stands in the surface\'s own bytes').toBe(true)
+    expect(code.includes('behaviour.md'), 'and the elision is what removes it').toBe(false)
     // **AND IT CANNOT REACH THE SECURE CROSSING AT ALL** (`D-80`): a `data.write` at `['operator-settings']` lands a root
     // in the PROFILE and leaves the operator instance's own record file untouched, so the three secure families' arm is
     // driven at their own store below rather than pretended here.

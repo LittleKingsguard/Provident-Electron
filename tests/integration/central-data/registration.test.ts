@@ -114,7 +114,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     try {
       const names = await listed(client)
       expect(names).toEqual(DEFAULT_EIGHT)
-      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 29 but the default gate still lists nine').toBe(9)
+      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 30 but the default gate still lists nine').toBe(9)
       for (const name of DATA_TOOL_NAMES) {
         expect(names.includes(name), `a disabled group's tools are ABSENT from tools/list, never present-and-refusing: ${name}`).toBe(false)
       }
@@ -123,12 +123,12 @@ describe('central-data · the group, the gate and the registration surface', () 
     }
   })
 
-  it('with [read,dispatch,data] → tools/list holds thirteen names and all five data tools answer a declared status', async () => {
+  it('with [read,dispatch,data] → tools/list holds fifteen names and all six data tools answer a declared status', async () => {
     const dataSurface = surfaceAt()
     const { client, close } = await live(['read', 'dispatch', 'data'], dataSurface)
     try {
       const names = await listed(client)
-      expect(names.length, 'interface §4 — with `data` enabled the listed set is fourteen').toBe(14)
+      expect(names.length, 'interface §4 — with `data` enabled the listed set is fifteen').toBe(15)
       expect(names).toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       // interface §4 — the group is TOOLS ONLY: `ALL_RESOURCES` stays at its three (two fixed
       // URIs + one template), with no `mcp://provident/data/…` mirror, so the resource seam is
@@ -152,6 +152,15 @@ describe('central-data · the group, the gate and the registration surface', () 
       expect({ status: journal.answer.status, count: journal.answer.count }).toEqual({ status: 'read', count: 1 })
       const removed = await call(client, 'provident.data.delete', { path: ['alpha'] })
       expect(removed.answer).toMatchObject({ status: 'committed', path: ['alpha'], removed: true })
+      // **AND THE SIXTH TOOL REVERSES IT** (`D-427`): the delete's own cursor is the public handle, and the row the delete
+      // removed stands again. This is the agent-visible arm of the same act the operator's history view carries.
+      const rolledBack = await call(client, 'provident.data.rollback', { cursor: (removed.answer as { cursor?: number }).cursor })
+      expect(rolledBack.answer, 'the undo answers the store\'s own record, by the cursor the delete minted').toMatchObject({
+        status: 'rolled-back', cursor: 2, path: ['alpha'],
+      })
+      expect((await call(client, 'provident.data.read', { path: ['alpha'] })).answer, 'and the deleted row is restored').toMatchObject({
+        status: 'read', kind: 'row', path: ['alpha'], value: { _tier: 'file', value: 'x' },
+      })
     } finally {
       await close()
     }

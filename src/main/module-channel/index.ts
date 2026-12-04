@@ -2,11 +2,11 @@
 // else (`docs/L3/module-channel/design.md` §1). **STAGE 1 (`D-370`) MAKES IT A BROKER**: the writer emits `provident.turn`,
 // the registration is an event, the client's store act is `provident.store` with `replyTo`, and the router decides what
 // stays local and what crosses by the peer's advertised subscriptions (`D-368`).
-import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StoreSurface } from '../../shared/module-contract.js'
+import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StorageTable, StoreSurface } from '../../shared/module-contract.js'
 import type { BrokerEvent, BrokerOutcome, JournalPage, JournalQuery, ModuleEvents } from '../../shared/module-broker.js'
 import { BROKER_EVENTS, emittedEventName, handleOwner, isPortable, subscribedEventName } from '../../shared/module-broker.js'
 import { createBrokerRouter, type RouterRecord } from '../../shared/broker-router.js'
-import type { ChannelTransport, StoreAnswer, StoreRequest } from '../../shared/module-channels.js'
+import type { ChannelTransport, ClientStorageVerb, StorageAnswer, StorageRequest, StoreAnswer, StoreRequest } from '../../shared/module-channels.js'
 import { createStoreFacade, type BindingRecord } from './facade.js'
 import { attemptOf, createBrokerJournal, moduleOf } from './journal.js'
 import { createChannelWriter } from './writer.js'
@@ -22,6 +22,9 @@ export interface ModuleChannelOptions {
   readonly invoke?: (toolName: string, args: unknown) => unknown
   /** The declared page-callable tools of a module, for the door's own allow-list check. */
   readonly requests?: (module: string) => readonly string[]
+  /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the client half's `ctx.storage` is executed against the SAME
+   *  per-activation table the main half holds. Absent answers `storage-unavailable` — a node fixture is lawful. */
+  readonly storageFor?: (module: string) => StorageTable | undefined
 }
 export interface ModuleChannel {
   /** The fifteen-member surface every consumer of the app's store is handed (`design.md` §3). */
@@ -40,6 +43,8 @@ export interface ModuleChannel {
   /** **THE TOOL SUBSCRIPTIONS FOLLOW THE ACTIVATION SET** (`D-371`): one subscription per published tool, and no stale one. */
   syncTools(tools: readonly string[]): void
 }
+
+const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error)
 
 export function createModuleChannel(options: ModuleChannelOptions): ModuleChannel {
   const records = new Map<string, BindingRecord>()
@@ -91,6 +96,42 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
       router.dispatch({ name: replyName, span: event.span, from: 'main', data: answer })
     })
   }, 'store')
+
+  // **THE CLIENT HALF'S STORAGE ACT** (`C-18`, `D-426`): one subscription, executed against the caller's OWN live table —
+  // the same one its main half's `ctx.storage` answers from — and answered on the event's `replyTo` name. **THE GRANT AND
+  // THE JAIL DO NOT MOVE**: the table's handle is the authority; this route only carries the call, and a module the main
+  // side no longer holds has no table, so it answers `storage-unavailable` rather than an inert handle.
+  const storageVerbs: ReadonlySet<string> = new Set<ClientStorageVerb>(['read', 'write', 'list', 'remove'])
+  router.subscribe(BROKER_EVENTS.storage, (event) => {
+    const request = event.data as StorageRequest | undefined
+    const replyName = event.replyTo ?? `${BROKER_EVENTS.storage}:reply`
+    const answer = (value: unknown): void => {
+      const payload: StorageAnswer = { answer: value }
+      router.dispatch({ name: replyName, span: event.span, from: 'main', data: payload })
+    }
+    if (request === undefined || typeof request !== 'object' || typeof request.root !== 'string' || !storageVerbs.has(request.verb)) {
+      answer(refusal('storage-malformed', `${BROKER_EVENTS.storage}`, 'a storage request names a module, a declared root, one of the four verbs and its args'))
+      return
+    }
+    const module = typeof request.module === 'string' ? request.module : ''
+    const table = module === '' ? undefined : options.storageFor?.(module)
+    if (table === undefined) {
+      answer(refusal('storage-unavailable', request.root, `no storage table stands for '${module}', so '${request.root}' places nothing`))
+      return
+    }
+    try {
+      const handle = table.handle(request.root)
+      const verb = request.verb
+      const args = request.args
+      const value = verb === 'read' ? handle.read(args[0] as string)
+        : verb === 'write' ? handle.write(args[0] as string, args[1] as string)
+          : verb === 'list' ? handle.list(args[0] as string | undefined)
+            : handle.remove(args[0] as string)
+      void Promise.resolve(value).then(answer, (error: unknown) => answer(refusal('storage-failed', request.root, messageOf(error))))
+    } catch (error) {
+      answer(refusal('storage-failed', request.root, messageOf(error)))
+    }
+  }, 'storage')
 
   // The realm's reports are delivered here so the journal records them; the handlers do nothing else (the record is the
   // subscription's own effect, composed in `onRecord`).

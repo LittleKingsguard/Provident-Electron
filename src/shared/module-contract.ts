@@ -306,7 +306,8 @@ export interface MainHalfCtx {
   log(line: string, detail?: unknown): void
 }
 
-/** **EXACTLY SEVEN KEYS** (`L2` §3, `ASM-MS-1`; the sixth is the call `D-371`, the seventh the module event surface `D-375`). */
+/** **EXACTLY NINE KEYS** (`L2` §3, `ASM-MS-1`; the sixth is the call `D-371`, the seventh the module event surface `D-375`,
+ *  the eighth the tab door `D-409`, the ninth the storage door `D-426`). */
 export interface ClientHalfCtx {
   /** A verb is an e2e REQUEST the channel executes, so its answer is a Promise and the channel owns the turn (`D-311`). */
   readonly store: ClientStoreSurface
@@ -324,6 +325,11 @@ export interface ClientHalfCtx {
   /** **THE TAB DOOR** (`C-22`, `D-409`): the realm's tab record, read by a module and composed only through the module's OWN
    *  declared templates — a foreign key is `tabs-foreign`, and no reorder position exists. */
   tabs: TabsDoor
+  /** **THE STORAGE DOOR, ON THIS HALF** (`C-18`, `D-426`): `storage(name)` answers a handle for a DECLARED root, and a name
+   *  the manifest did not declare answers `storage-unknown` AT THE CALL. **THE VERBS ARE REQUESTS**: each rides
+   *  `provident.storage` to the main side, which executes it against the SAME per-activation table the module's main half
+   *  holds — the host keeps the jail, the bounds and the grant, and a withdrawn activation answers `storage-withdrawn`. */
+  storage(name: string): StorageHandle
 }
 
 /** **ONE CALL'S ANSWER** (`D-367`): a value, or the `Refusal` arm by name — never a throw and never an `undefined`. */
@@ -432,7 +438,9 @@ export interface ModuleHost {
 
 /** `L2` §11's FIVE doors: `install`, `deactivate`, `activations` and `invoke` — THE DOOR, the ONE route by
  *  which the transport reaches a `module:<name>.<tool>` handler, answering that handler's own value
- *  VERBATIM or an `InvocationRefusal` (`ASM-MS-4`, `D-105`). */
+ *  VERBATIM or an `InvocationRefusal` (`ASM-MS-4`, `D-105`). **AND `storageOf` IS THE SIXTH, AND IT IS A READ**
+ *  (`C-18`, `D-426`): the channel's client-storage route asks the executor for the module's LIVE table so the two halves'
+ *  `ctx.storage` answer from one authority — no second table, no path and no grant composed here. */
 export interface ModuleExecutor {
   install(delivery: ModuleDelivery): readonly ModuleVerdict[]
   deactivate(name: string): DeactivationVerdict
@@ -449,6 +457,9 @@ export interface ModuleExecutor {
   /** **THE ADMITTED-BUT-INACTIVE NAMES** (`D-337`, `AN-42`): modules the executor holds whose co-effects are unsatisfied.
    *  Installed, unpublished, and PAINTED as such by the roster — a projection of the same two sets, never a second state. */
   inactive(): readonly string[]
+  /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the per-activation table the module's MAIN half holds, read by
+   *  name. A module that is not active answers `undefined`, never a table a listing remembered. */
+  storageOf(module: string): StorageTable | undefined
 }
 
 /** The DECLARATION's handle, `module:<name>#<key>`, disjoint from constraint ids (`C-3`, `D-310`). */

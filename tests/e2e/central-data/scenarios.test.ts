@@ -212,7 +212,7 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     }
   })
 
-  it('S-2 · the group is a decision, not a default: off the five are absent rather than present-and-refusing; with data, fourteen names and all five answer', async () => {
+  it('S-2 · the group is a decision, not a default: off the five are absent rather than present-and-refusing; with data, fifteen names and all six answer', async () => {
     const off = await live(['read', 'dispatch'], surfaceAt())
     try {
       const attempt = await call(off.client, 'provident.data.list', {})
@@ -224,13 +224,18 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     const on = await live(['read', 'dispatch', 'data'], surfaceAt())
     try {
       const names = await listed(on.client)
-      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is fourteen').toBe(14)
+      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is fifteen').toBe(15)
       expect(names, 'the eight default names plus the five data tools, and nothing else').toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
-      for (const name of DATA_TOOL_NAMES) {
+      for (const name of DATA_TOOL_NAMES.filter((entry) => entry !== 'provident.data.rollback')) {
         const answered = await call(on.client, name, DECLARED_CALL[name])
         expect(answered.isError, `${name} answers on its own channel`).toBe(false)
         expect(['read', 'absent', 'committed'], `${name} answers one of the declared statuses (interface.md §3)`).toContain(answered.answer.status)
       }
+      // **THE SIXTH ANSWERS ITS OWN DECLARED REFUSAL** (`D-427`): no change stands in this fresh window, so the undo names
+      // the cursor it cannot reach rather than inventing a status.
+      const undone = await call(on.client, 'provident.data.rollback', { cursor: 99 })
+      expect(undone.isError, 'the undo answers on its own channel too').toBe(false)
+      expect(undone.answer, 'and a cursor this process never minted is `cursor-unknown`').toMatchObject({ status: 'refused', reason: 'cursor-unknown' })
     } finally { await on.close() }
   })
 
@@ -351,8 +356,10 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     if (written.status === 'committed') expect(entries[0].cursor, 'the first entry carries the cursor the write answered').toBe(written.cursor)
     expect(journal.count, 'count is the number of entries, and no value rides a journal entry').toBe(2)
     // D-12 — nothing on this surface reverses: no tool name and no data tool name offers one.
-    const reversal = /(undo|rollback|replay|revert|inverse|reverse)/i
-    for (const name of [...ProvidentMcpServer.ALL_TOOLS, ...DATA_TOOL_NAMES]) expect(reversal.test(name), `no tool offers a reversal of a committed change: ${name}`).toBe(false)
+    const reversal = /(undo|replay|revert|inverse|reverse)/i
+    for (const name of [...ProvidentMcpServer.ALL_TOOLS, ...DATA_TOOL_NAMES]) expect(reversal.test(name), `no SECOND reversal is offered: ${name}`).toBe(false)
+    // **THE ONE DECLARED REVERSAL IS `rollback`** (`D-427`): the sixth data tool, and the only reversal the surface names.
+    expect(ProvidentMcpServer.ALL_TOOLS, 'the one reversal is the declared rollback').toContain('provident.data.rollback')
   })
 
   it('S-8 · volatile keys never persist: all four tier spellings are driven, the three volatile ones are refused, and the file carries none', () => {

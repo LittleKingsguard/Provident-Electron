@@ -57,7 +57,7 @@ import type { SecurityShape } from './security-client.js'
 // **THE `data` ROUTES' ANSWER SHAPES — TYPE-ONLY**, on the `SecurityWriteReceipt` and `ViewPaneGeometry` precedent above:
 // `D-112` answers five routes over the boot's one profile store and this half declares what they answer rather than a
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
-import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataWriteAnswer } from '../main/data/index.js'
+import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from '../main/data/index.js'
 import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmTabsReply, RealmTabsRequest, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
 
 declare global {
@@ -156,6 +156,7 @@ declare global {
         delete(args: unknown): Promise<DataDeleteAnswer>
         list(args: unknown): Promise<DataListAnswer>
         journal(args: unknown): Promise<DataJournalAnswer>
+        rollback(args: unknown): Promise<DataRollbackAnswer>
       },
       /** **THE REALM MEMBER'S LOCKSTEP HALF** (`D-355`, `D-357`): the image pair and the main→renderer data pair. It
        *  carries no change push and decides nothing; the renderer's realm surface answers the request. A
@@ -319,6 +320,51 @@ const JOURNAL_LENGTH_BODY = `function (ctx) {
   var num = val ? parseInt(val, 10) : NaN;
   if (isNaN(num) || num <= 0) s.set({ maxJournalLength: null });
   else s.set({ maxJournalLength: num });
+}`
+
+/** **THE HISTORY VIEW'S READ, AND ITS UNDO** (`D-427`): the debug pane carries one list of the change window and two controls.
+ *  **BOTH BODIES READ THE WINDOW FROM THE SURFACE ITSELF** — the undo names the window's newest cursor and never a remembered
+ *  one, and after either act the list is re-read and applied through `ctx.clientAPI`, so the view is the window's own answer.
+ *  The pane reaches `window.provident.data` exactly as its four landed siblings reach `window.provident.security`. */
+const HISTORY_LIST_MAX = 8
+const HISTORY_TEXT_OF = `function (entries) {
+  if (!entries || !entries.length) return '(no committed changes this process)';
+  return entries.slice().reverse().slice(0, ${String(HISTORY_LIST_MAX)}).map(function (e) {
+    return e.cursor + ' · ' + e.kind + ' ' + JSON.stringify(e.path) + ' → ' + e.changedTo;
+  }).join('\\n');
+}`
+const HISTORY_APPLY_OF = `function (ctx, text) {
+  var all = ctx.tree.allNodes();
+  var view = all.find(function (n) { return n && n.props && n.props.id === 'data-history-list'; });
+  if (!view) return;
+  try { ctx.clientAPI.apply(view.id, [{ targetProp: 'content', mode: 'replace', value: text }]); } catch (e) { void e; }
+}`
+const HISTORY_REFRESH_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d) return;
+  var textOf = ${HISTORY_TEXT_OF};
+  var apply = ${HISTORY_APPLY_OF};
+  d.journal({}).then(function (answer) {
+    var entries = answer && answer.entries ? answer.entries : [];
+    apply(ctx, textOf(entries));
+  });
+}`
+const HISTORY_UNDO_BODY = `function (ctx) {
+  var d = window && window.provident && window.provident.data;
+  if (!d || typeof d.rollback !== 'function') return;
+  var textOf = ${HISTORY_TEXT_OF};
+  var apply = ${HISTORY_APPLY_OF};
+  d.journal({}).then(function (answer) {
+    var entries = answer && answer.entries ? answer.entries : [];
+    if (!entries.length) return null;
+    return d.rollback({ cursor: entries[entries.length - 1].cursor });
+  }).then(function (rolled) {
+    if (!rolled) return null;
+    return d.journal({});
+  }).then(function (answer) {
+    if (!answer) return;
+    apply(ctx, textOf(answer.entries || []));
+  });
 }`
 
 // §2.4 item 2 / PAR-10 — THE EXCLUSION TOGGLE'S HANDLER BODY, in the SAME function-STRING form
@@ -516,6 +562,26 @@ function paneEnvelope(roster: readonly GroupRow[], sections: readonly SettingsSe
             children: [
               { type: 'h2', content: 'Debug / agent visibility' },
               { type: 'div', props: { id: 'status' }, content: 'booting…' },
+              // **THE CHANGE WINDOW AND ITS UNDO** (`D-427`): the profile register's committed changes, newest first, and the
+              // one act that reverses the newest. The nodes are authored provident data in the landed `group-row`/`token-row`
+              // shapes, so the view adds no class, no sheet rule and no DOM outside this envelope.
+              {
+                type: 'div',
+                props: { id: 'data-history' },
+                css: { classes: ['group-row'] },
+                children: [
+                  { type: 'label', content: 'Data register — committed changes in this process (newest first)' },
+                  { type: 'div', props: { id: 'data-history-list' }, css: { classes: ['hint'] }, content: '(no reading yet)' },
+                  {
+                    type: 'div',
+                    css: { classes: ['token-row'] },
+                    children: [
+                      { type: 'button', props: { id: 'history-undo' }, css: { classes: ['btn'] }, content: 'Undo last change', handlers: [{ name: 'history-undo', event: 'click', body: HISTORY_UNDO_BODY }] },
+                      { type: 'button', props: { id: 'history-refresh' }, css: { classes: ['btn'] }, content: 'Refresh', handlers: [{ name: 'history-refresh', event: 'click', body: HISTORY_REFRESH_BODY }] },
+                    ],
+                  },
+                ],
+              },
             ],
           },
           // ---- Module management pane (U8) --------------------------------
@@ -596,6 +662,10 @@ export class SecurePanels {
     read: Tier4ClosedRefusal | null | undefined
   } = { token: null, enabled: null, read: null }
   private debugValue = 'booting…'
+
+  /** **THE CHANGE WINDOW'S LAST READING** (`D-427`): a list the renderer fills at boot and every call re-reads; the view paints
+   *  it through the debug pane's own node and asks nothing at request time (`D-104`'s rule). */
+  private historyText = '(no reading yet)'
   /** **THE TWO APP-STATE LINES, AND THEY ARE FILLED BY A DELIVERY AND NEVER BY A READ OF THIS PANE** (`D-104`; the user's
    *  rule, *"the renderer does not ask state, it listens"*). Until this pass `refresh()` read them out of
    *  `window.provident.module.get()` on every boot, every authored click and every `dispatch()` seam — an on-demand ask at
@@ -860,6 +930,20 @@ export class SecurePanels {
     return { status, applied: status === 'applied' }
   }
 
+  /** **THE HISTORY VIEW'S TURN** (`D-427`): the renderer's ONE stated boot fill of the change window. A refusal paints the
+   *  reason's word and never a fabricated list. The pane's own Refresh and Undo controls re-read the surface themselves, so a
+   *  view opened after an agent's write catches up on demand rather than through a push the crossing does not carry. */
+  refreshHistory(answer: DataJournalAnswer): void {
+    this.historyText = 'entries' in answer && Array.isArray(answer.entries)
+      ? answer.entries.length === 0
+        ? '(no committed changes this process)'
+        : answer.entries.slice().reverse().slice(0, HISTORY_LIST_MAX).map((entry) =>
+          `${String(entry.cursor)} · ${entry.kind} ${JSON.stringify(entry.path)} → ${entry.changedTo}`).join('\n')
+      : '(refused: the change window did not answer)'
+    this.syncConfig()
+    this.render()
+  }
+
   /** The Debug pane's live agent-visibility line: set from the APP runtime's
    *  census + SSR preview. Written into the pane graph's `#status` node (its
    *  own isolated graph — never the app graph). */
@@ -1011,6 +1095,8 @@ export class SecurePanels {
         }
       } else if (id === 'journal-length-input') {
         mutation.push({ targetProp: 'props.value', mode: 'replace', value: this.cfg.maxJournalLength ?? '' })
+      } else if (id === 'data-history-list') {
+        mutation.push({ targetProp: 'content', value: this.historyText })
       } else if (id === 'module-status') {
         mutation.push({ targetProp: 'content', value: this.moduleStatus })
       } else if (id === 'module-list') {

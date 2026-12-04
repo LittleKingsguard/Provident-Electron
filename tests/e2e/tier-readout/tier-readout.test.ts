@@ -1224,10 +1224,10 @@ describe('tier-readout — `data.read` answers each node\'s own `_tier` (D-133, 
       ).toEqual({ _tier: 'file', value: 'x' })
       expect(
         arr(memberOf(framed, 'members')).map(String).sort(),
-        `T-6 — and the route's own member set is the five D-112 landed — ['delete','journal','list','read','write'] — with NO ` +
-          `sixth member minted for the tier: the tier is the DELIVERY's, so no client member is invented for it. ` +
+        `T-6 — and the route's own member set is the six the tree lands — ['delete','journal','list','read','rollback','write'] — ` +
+          `with NO tier member minted: the tier is the DELIVERY's, and the sixth is the declared undo (D-427). ` +
           `Framed answer: ${textOf(driven.answer)}`,
-      ).toEqual(['delete', 'journal', 'list', 'read', 'write'])
+      ).toEqual(['delete', 'journal', 'list', 'read', 'rollback', 'write'])
     }, { driver: true })
   }, ROW_MS)
 

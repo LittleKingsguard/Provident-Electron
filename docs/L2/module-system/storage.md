@@ -1,9 +1,9 @@
 # L2 — `module-system` (storage): one declared durable root, and the host owns every byte of the path
 
-- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 1 — **THE CAPABILITY LANDS** (`C-18`, `D-403`): the downstream's `D-2` BLOCKER (*"a module cannot persist a file"*) answered with the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
+- **Layer:** L2 · **Module:** `module-system` · **Unit:** `modularity` · **Branch:** `main` · **Rev:** 2 — **THE CLIENT ROUTE LANDS** (`D-426`): `ClientHalfCtx.storage(name)` answers the same handle over the broker, each verb a `provident.storage` request the main side executes against the module's own live table; a module with no table answers `storage-unavailable`, and the jail, the bounds and the grant do not move. **Rev 1 — the capability lands** (`C-18`, `D-403`): the downstream's `D-2` BLOCKER (*"a module cannot persist a file"*) answered with the `C-17` pattern — declaration as allow-list, host owns the substrate, inverse at deactivate
 - **Ceiling:** 150 lines (class max); replaced, never appended (D-1, D-2) · **Citations:** a site and never an offset (D-41)
 - **Write scope:** `docs/L2/module-system/` and `tests/integration/module-system/` (brief §3); `src/**` is read-only at this layer and neither package is ever modified (D-3, D-5)
-- **Status:** LANDED — the capability, the admission, the table, the wiring and the battery are on the tree; the client route and a per-root quota are deferred by name, not implied.
+- **Status:** LANDED — the capability, the admission, the table, the wiring, the client route and the battery are on the tree; a per-root quota is refused by ruling (`D-424`).
 
 ## 1. The intent, and the one rule it fixes
 
@@ -34,6 +34,7 @@
 | `remove(path)` | `{status:'answered', removed}` — **`false` for one that was not there** |
 
 - **A NAME THE MANIFEST DOES NOT CARRY answers `storage-unknown` at the call, on every verb**, before any path or fs call.
+- **THE CLIENT HALF REACHES THE SAME TABLE** (`D-426`): `ClientHalfCtx.storage(name)` answers a `StorageHandle` whose four verbs are `provident.storage` requests carrying the caller, the root NAME, the verb and its args; the main side resolves the caller's OWN live table from the executor and runs the verb, answering on `replyTo`. **A MODULE WITH NO LIVE TABLE ANSWERS `storage-unavailable`**, a bad request `storage-malformed`, and the jail, the bounds and the grant are the table's, not the route's.
 - **A HOST THAT PLACED NO ROOT answers `storage-unavailable`**, and still resolves the declared names: an absence, never an inert member (`D-129`). That is what keeps a node fixture lawful without pretending it has a disk — the pure arm is `src/shared/storage-door.ts`'s, so the activation graph carries no filesystem.
 
 ## 4. The jail and the bounds
@@ -71,5 +72,5 @@
 - **`ASM-MS-ST4` — the inverse closes the ACCESS and keeps the data.** Rejected: deleting a module's files at deactivate, which would make the capability a scratch space and lose exactly what it exists to keep.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/storage.md","d":"D-424","why":"the quota ruling: no per-root figure, the disk policy is the bound"}]}
+{"unit":"modularity","layer":"L2","module":"module-system","writes":[{"path":"docs/L2/module-system/storage.md","d":"D-426","why":"rev 2: the client route and the one table"}]}
 ```

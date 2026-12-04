@@ -4,7 +4,7 @@
 // and replies flow renderer → main (send). Exposed as a minimal `provident`
 // surface (no Node objects leak into the page).
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry } from '../shared/types.js'
+import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry } from '../shared/types.js'
 // ⟶ **`STORE_FILE_GET` AND `STORE_FILE_PUT` LEAVE THIS IMPORT** (`D-93`): the `store` member they served is deleted with
 // the renderer's frozen graph store, so the preload reaches the channel file for the secure crossing's two channels and,
 // from `D-181`'s menus route, the role route's one beside them — THREE specifiers off a file that carries three
@@ -21,7 +21,7 @@ import type { Tier4ClosedRefusal, Tier4WriteAnswer } from './settings-surface/in
 // **THE `data` ROUTES' ANSWER SHAPES ARE THE MODULE'S OWN, TYPE-ONLY** (`D-112`): the adapter that answers them lives in
 // `src/main/data/` and this file declares what it answers rather than a second spelling of it (D-53). A type import is
 // erased at build, so nothing of the main process reaches the page through these five names.
-import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataWriteAnswer } from './data/index.js'
+import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from './data/index.js'
 // **THE REALM DATA PAIR AND THE IMAGE PAIR** (`D-355`, `D-354` §2a; `D-357`): four channels, and the request/reply types
 // are the module's own — this file forwards them and decides nothing.
 import {
@@ -163,6 +163,7 @@ export interface ProvidentBridge {
     delete(args: unknown): Promise<DataDeleteAnswer>
     list(args: unknown): Promise<DataListAnswer>
     journal(args: unknown): Promise<DataJournalAnswer>
+    rollback(args: unknown): Promise<DataRollbackAnswer>
   },
   /** **THE RENDERER'S REALM DATA MEMBER — THE TWELFTH** (`D-355`, `D-357`): the image the realm store hydrates from
    *  and saves back through (`readImage`/`saveImage`), and the main→renderer request arm the widened `data.*` uses
@@ -486,6 +487,9 @@ const bridge: ProvidentBridge = {
     },
     journal(args: unknown): Promise<DataJournalAnswer> {
       return ipcRenderer.invoke(IPC_DATA_JOURNAL, args)
+    },
+    rollback(args: unknown): Promise<DataRollbackAnswer> {
+      return ipcRenderer.invoke(IPC_DATA_ROLLBACK, args)
     },
   },
   // **THE REALM MEMBER'S FOUR ROUTES** (`D-355`, `D-357`): the image pair is two `invoke`s; the data pair is a

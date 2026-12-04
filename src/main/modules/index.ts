@@ -8,6 +8,7 @@
 // value rather than run (`L2` §11, `ASM-MS-4`, `D-105`). The host gains NO fifth member: the door is what
 // the executor ANSWERS, and the host is only what it is GIVEN.
 import type {
+  StorageTable,
   Activation,
   CoeffectFacts,
   ModuleCoeffects,
@@ -385,6 +386,11 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   /** The ADMITTED modules whose co-effects are unsatisfied, in admission order (`D-337`). */
   const inactive = (): readonly string[] => admittedOrder.filter((name) => held.has(name) && !records.has(name))
 
+  /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the client half's request route executes against the table the
+   *  activation already holds, read by name at the call. A module that is not active answers `undefined` — the channel
+   *  turns that into `storage-unavailable`, never an inert handle. */
+  const storageOf = (module: string): StorageTable | undefined => records.get(module)?.storage
+
   const activations = (): readonly Activation[] =>
     order
       .filter((name) => records.has(name))
@@ -409,7 +415,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     return refuse('tool-unknown', toolName, `no activated handler publishes ${toolName}`)
   }
 
-  return { install, deactivate, activations, invoke, reclassify, inactive }
+  return { install, deactivate, activations, invoke, reclassify, inactive, storageOf }
 }
 
 /** The door's two answers, each a VALUE that names its subject and throws nothing (`L2` §11, `D-105`). */

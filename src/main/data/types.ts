@@ -131,13 +131,31 @@ export type DataListAnswer = { status: 'read'; prefix: DataPath | null; paths: r
 
 export interface DataJournalEntry {
   cursor: number
-  kind: 'write' | 'delete'
+  /** **THE THIRD KIND IS THE UNDO** (`D-427`): a rollback is a committed change like its siblings, and the window records it. */
+  kind: 'write' | 'delete' | 'rollback'
   path: DataPath
-  changedTo: 'present' | 'absent'
+  /** `restored` is the rollback's own word: the addressed subtree stands at an earlier state, not at a written/absent one. */
+  changedTo: 'present' | 'absent' | 'restored'
 }
 
 export type DataJournalAnswer =
   | { status: 'read'; from: number; through: number; floor: number; entries: readonly DataJournalEntry[]; count: number }
+  | DataLedger
+
+/** **THE UNDO'S ANSWER** (`D-427`): the cursor the caller named, the store's own record of what it undid and where the
+ *  subtree now stands, and the window entry the act minted. **THE `opId` IS THE STORE'S AND NOT THE CALLER'S**: the cursor
+ *  is the only public handle, and the surface maps it to the op inside this process. */
+export type DataRollbackAnswer =
+  | {
+      status: 'rolled-back'
+      cursor: number
+      opId: string
+      path: DataPath
+      undoneOps: readonly string[]
+      restoredTo: unknown
+      cursorAfter: number
+    }
+  | { status: 'refused'; reason: 'cursor-unknown'; message: string; floor: number; through: number }
   | DataLedger
 
 /**
@@ -240,7 +258,14 @@ export interface DataStoreVerbs {
   readLiteral(address: DataPath, tier?: DataTier): unknown
   readTiered(address: DataPath, tier?: DataTier): unknown
   write(address: DataPath, tier: DataTier, value: unknown): unknown
-  delete(address: DataPath, tier?: DataTier): { readonly tiers: readonly DataTier[] }
+  delete(address: DataPath, tier?: DataTier): {
+    readonly tiers: readonly DataTier[]
+    /** **THE ACT'S OWN JOURNAL RECORD** (`D-43` item 3): `null` where the delete removed nothing, so nothing was destroyed
+     *  and nothing can be undone. The undo route reads this op id and never re-derives one. */
+    readonly op?: { readonly opId?: string } | null
+  }
+  /** **THE ONE REVERSAL** (`D-427`): the store's own undo, addressed by the op id a write or delete landed. */
+  rollback(opId: string): { readonly opId: string; readonly undoneOps: readonly string[]; readonly restoredTo: unknown }
 }
 
 /**
@@ -266,10 +291,10 @@ export interface DataSurfaceCoreOptions {
  *  verb type excludes the mutating two because Stage 0 refuses those before the port is asked. */
 export interface DataRealmPort {
   request(
-    verb: 'read' | 'write' | 'delete' | 'list' | 'journal',
+    verb: 'read' | 'write' | 'delete' | 'list' | 'journal' | 'rollback',
     args: unknown,
     declaredRoots: readonly DataDeclaredRoot[],
-  ): Promise<DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer>
+  ): Promise<DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer | DataRollbackAnswer>
 }
 
 /**
@@ -284,6 +309,7 @@ export interface DataRouter {
   delete(args: unknown): Promise<DataDeleteAnswer>
   list(args: unknown): Promise<DataListAnswer>
   journal(args: unknown): Promise<DataJournalAnswer>
+  rollback(args: unknown): Promise<DataRollbackAnswer>
 }
 
 /** What the MCP server's `dataSurface` option accepts: the router in the app, a plain surface in a profile battery. */
@@ -295,17 +321,19 @@ export interface DataSurface {
   delete(args: unknown): DataDeleteAnswer
   list(args: unknown): DataListAnswer
   journal(args: unknown): DataJournalAnswer
+  rollback(args: unknown): DataRollbackAnswer
 }
 
 export type DataToolName =
   | 'provident.data.read' | 'provident.data.write' | 'provident.data.delete'
-  | 'provident.data.list' | 'provident.data.journal'
+  | 'provident.data.list' | 'provident.data.journal' | 'provident.data.rollback'
 
-/** The five tool names in `interface.md` §1's declared order (`signatures.md` §1). */
+/** The six tool names in `interface.md` §1's declared order (`signatures.md` §1), the sixth the declared undo (`D-427`). */
 export const DATA_TOOL_NAMES: readonly DataToolName[] = [
   'provident.data.read',
   'provident.data.write',
   'provident.data.delete',
   'provident.data.list',
   'provident.data.journal',
+  'provident.data.rollback',
 ]

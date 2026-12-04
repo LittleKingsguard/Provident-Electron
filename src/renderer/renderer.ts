@@ -1707,7 +1707,7 @@ export function startGutterAffordance (runtime: Runtime): {
  *  the claim being made (there is no store this realm can reach) and which is answered *before any store is consulted* in
  *  its declared sense too (`interface.md` §1); the sentence names the missing member, so a reader is told which half is
  *  absent. `bridge-route.test.ts` drives this arm beside the five. */
-function dataRoute(verb: 'read' | 'write' | 'delete' | 'list' | 'journal', payload: unknown): Promise<unknown> {
+function dataRoute(verb: 'read' | 'write' | 'delete' | 'list' | 'journal' | 'rollback', payload: unknown): Promise<unknown> {
   const member = typeof window === 'undefined' ? undefined : window.provident?.data
   if (member === undefined) {
     return Promise.resolve({
@@ -1722,6 +1722,7 @@ function dataRoute(verb: 'read' | 'write' | 'delete' | 'list' | 'journal', paylo
     case 'delete': return member.delete(payload)
     case 'list': return member.list(payload)
     case 'journal': return member.journal(payload)
+    case 'rollback': return member.rollback(payload)
   }
 }
 
@@ -1822,6 +1823,11 @@ export function handleRequest(runtime: Runtime, req: RpcRequest, notify: (p: { u
           break
         case 'data.journal':
           value = await dataRoute('journal', req.payload)
+          break
+        // **THE UNDO'S ROUTE** (`D-427`): the page names a window cursor and the profile surface reverses that change; the
+        // route composes nothing and, like the other five, joins no graph push.
+        case 'data.rollback':
+          value = await dataRoute('rollback', req.payload)
           break
         default:
           throw new Error(`unknown method: ${(req as { method: string }).method}`)
@@ -2458,6 +2464,13 @@ async function main(): Promise<void> {
     panels.refresh()
     // the Debug pane's live census + SSR preview, sourced from the APP graph
     panels.refreshDebug(runtime)
+    // **AND THE CHANGE WINDOW'S ONE STATED BOOT FILL** (`D-427`): the history view's first paint is a reading of the profile
+    // register's window, taken here and never at request time. The pane's own Refresh and Undo controls re-read the surface
+    // afterwards, so a view opened after an agent's write catches up on demand rather than through a push the crossing does
+    // not carry (`D-104`'s rule, and the five `data.*` routes' no-second-signal decision).
+    if (bridge?.data !== undefined) {
+      void bridge.data.journal({}).then((answer) => panels?.refreshHistory(answer)).catch(() => undefined)
+    }
   }
 
   /** **THE MODULE SHEETS, COMPOSED BY THE HOST** (`C-20`, `D-406`): one `style` node per declaration, contributed under the
@@ -2810,6 +2823,9 @@ async function main(): Promise<void> {
       // **EVERY REQUEST AND LOG LINE NAMES ITS MODULE** (Stage 1, `D-370`): the broker's per-module proxies sit under the
       // ambient surface, so a journal record can be filtered by the caller and a call's span joins its request.
       storeFor: (module) => moduleChannel.storeFor(module),
+      // **THE CLIENT HALF'S STORAGE DOOR** (`C-18`, `D-426`): the broker's per-module door, so a client half's declared root
+      // is the table its main half holds — never a renderer-side second table.
+      storageFor: (module) => moduleChannel.storageFor(module),
       // **THE CALL ROUTE REACHES THE SIXTH KEY** (`D-374`): the client ctx's `call` is the broker's, not the fallback.
       callFor: (module) => moduleChannel.callFor(module),
       // **THE EVENT BUS REACHES THE SEVENTH KEY** (`D-375`): `ctx.events` is the broker's, on the realm side.

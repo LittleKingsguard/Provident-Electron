@@ -41,12 +41,12 @@ const OPERATOR_FILE = 'provident-operator-settings.json'
 const RECORD_ADDRESS = 'operator-settings'
 const VOLATILE_ADDRESS = 'operator-exclusion'
 
-/** The 28 `RpcMethod` members as filed (`src/shared/types.ts:259-286`), the census `ISO-3` asserts. */
+/** The 29 `RpcMethod` members as filed (`src/shared/types.ts`), the census `ISO-3` asserts (`data.rollback`, `D-427`). */
 const RPC_METHODS = [
   'dispatch', 'renderedHtml', 'markdown', 'listTargets', 'nodeState', 'load', 'op', 'export',
   'validate', 'teardown', 'code.get', 'code.set', 'code.create', 'code.delete', 'code.validate',
   'code.load', 'code.loadBatch', 'journal', 'module.install', 'module.update', 'module.list',
-  'focus', 'focusNode', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal',
+  'focus', 'focusNode', 'data.read', 'data.write', 'data.delete', 'data.list', 'data.journal', 'data.rollback',
 ] as const
 
 /** The nine top-level `window.provident` members, in the SORTED order the row compares against — the set was read as
@@ -261,7 +261,7 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
     const block = /export type RpcMethod =([\s\S]*?)\n\n/.exec(types)
     expect(block, 'src/shared/types.ts declares the RpcMethod union').not.toBeNull()
     const members = [...(block?.[1] ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1])
-    expect(members, 'the union is the filed 28, so a member naming a security write is a finding here').toEqual([...RPC_METHODS])
+    expect(members, 'the union is the filed 29, so a member naming a security write is a finding here').toEqual([...RPC_METHODS])
 
     const toolNames = ProvidentMcpServer.ALL_TOOLS.map((name) => name.replace(/^provident\./, ''))
     const renderer = sourceOf('src/renderer/renderer.ts')

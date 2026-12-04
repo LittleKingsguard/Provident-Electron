@@ -51,6 +51,9 @@ const TOOL_GROUPS: Record<string, ToolGroup> = {
   'provident.data.delete': 'data',
   'provident.data.list': 'data',
   'provident.data.journal': 'data',
+  // **THE UNDO** (`D-427`): the sixth `data` tool, in the group its five siblings stand in — the undo moves the profile
+  // register exactly as their writes do, so the one agent grant that admits them admits it.
+  'provident.data.rollback': 'data',
   // R1 (mcp-resources-review.md) — the read-group resources. Keyed by
   // `resource:<uri>` so `toolAllowed` gates them with the `read` group. A
   // resource is registered ONLY when its group is allowed (never always-
