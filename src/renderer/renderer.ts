@@ -2225,7 +2225,15 @@ async function main(): Promise<void> {
   // ⟶ THE RUNTIME + FIRST ENVELOPE (`U-STORE-CORE`'s realm construction + G2 §2.9):
   // created and loaded ONLY AFTER the hand-off answered — a boot whose first envelope
   // loads before the Y-1 answer FAILS the starting-order gate (§2.9 consequence (1)).
-  const runtime = new Runtime({ mount, envelope: demoEnvelope(), maxJournalLength })
+  // **THE MIRROR HOLDER IS LATE-BOUND** (`D-461`): the runtime is constructed before the channel, so a displayed apply's
+  // `onApplyMirror` reads this holder; the channel is assigned once it stands. An inactive SSR twin makes it a no-op.
+  let mirrorApply: ((nodeId: string, mutations: unknown) => void) | null = null
+  const runtime = new Runtime({
+    mount,
+    envelope: demoEnvelope(),
+    maxJournalLength,
+    onApplyMirror: (nodeId, mutations) => mirrorApply?.(nodeId, mutations),
+  })
   // **STAGE 3'S COMPOSITE TABS CLIENT** (`D-361`): installed before the instrument and the authored controls take it.
   installCompositeTabsBridge(runtime)
   runtime.bootstrap()
@@ -2761,12 +2769,33 @@ async function main(): Promise<void> {
       })
     }
     let moduleRouter: CapabilityRouter | null = null
+    let emitRenderEvent: RenderEventSink | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,
       // **THE MODULE CLIENT HALF'S `ctx.store` IS THE RENDERER'S STORE** (`D-343`): the nine async data verbs and the
       // constraint reads are the realm store's, and the six registration verbs are refused by `createClientStore`'s
       // direct-store arm. The main-side store remains the channel's writer for the module MAIN halves.
       store: realmStore,
+      // **A MODEL EVENT RE-EMITS THE RENDER EVENT** (`D-461`): a module's `state-changed` (or any module-namespaced event)
+      // gets a fresh targeted pane/stage render event after the handler returns, so the paint has a guaranteed turn. Render
+      // events themselves are filtered, so the re-emission cannot loop.
+      onEvent: (event) => {
+        if (event.from !== 'realm' || typeof event.emitter !== 'string' || event.emitter === '') return
+        if (!event.name.startsWith('module:')) return
+        if (event.name.endsWith(`.${RENDER_EVENT_NAMES.pane}`) || event.name.endsWith(`.${RENDER_EVENT_NAMES.stage}`)) return
+        const emit = emitRenderEvent
+        if (emit === null) return
+        const module = event.emitter
+        for (const declaration of paneDeclarations) {
+          if (declaration.module !== module) continue
+          if (runtime.liveNodeHandle(declaration.pane.body) === null) continue
+          emit('pane', declaration.pane.paneId, declaration.pane.body)
+        }
+        for (const [template, nodeId] of heldStages) {
+          const owner = templateOwnerOf(template)
+          if (owner !== null && owner.owner === module) emit('stage', template, nodeId)
+        }
+      },
       evaluate: (frame) => {
         if (moduleRouter === null) return
         // ONE ANSWER, NOT A COUNT (`S-23`'s realm inverse, `D-318`): a repeated frame of the SAME text evaluates nothing and
@@ -2860,7 +2889,7 @@ async function main(): Promise<void> {
     // **THE RENDER EVENT SINK IS THE CHANNEL'S OWN** (`D-453`): the composition names a pane/template and a node, and the
     // owner resolution stays here where the declarations and the template owners stand. The event is module-targeted: only
     // the owner's `module:<name>.pane-rendered` / `.stage-rendered` subscription hears it.
-    setRenderEventSink((kind, template, nodeId) => {
+    emitRenderEvent = (kind, template, nodeId) => {
       if (kind === 'pane') {
         const declaration = paneDeclarations.find((entry) => entry.pane.paneId === template)
         if (declaration === undefined) return
@@ -2874,7 +2903,11 @@ async function main(): Promise<void> {
       moduleChannel.eventsFor(owner.owner).emit(RENDER_EVENT_NAMES.stage, {
         kind: 'stage', module: owner.owner, template, nodeId,
       } satisfies RenderNodeDescriptor)
-    })
+    }
+    setRenderEventSink(emitRenderEvent)
+    // **THE DISPLAYED APPLY MIRRORS ACROSS THE CHANNEL** (`D-461`): the renderer sends the same `(nodeId, mutations)` to the
+    // active main-side twin; the main channel's `renderFor` applies it. No channel, no mirror.
+    mirrorApply = (nodeId, mutations) => moduleChannel.mirrorRender(nodeId, mutations)
     // **THE RESOLVER THE MODULE'S CLIENT CTX DELEGATES TO** (`D-457`): it is installed in the current-renderer holder, so a
     // client instance evaluated by an older router still resolves the visible runtime's live nodes.
     const resolveCurrentNode: CurrentNodeResolver = (module, descriptor) => {

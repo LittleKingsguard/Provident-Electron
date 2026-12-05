@@ -26,6 +26,9 @@ export interface SsrHost {
   /** **WHEN ASKED, RENDER THE SAME GRAPH DOCUMENT** (`D-460`): a host consumer can load the composed document into the
    *  digital-twin runtime; the answer is the runtime's own census. */
   render(envelope: unknown): ReturnType<Runtime['loadEnvelope']>
+  /** **THE MIRROR'S APPLY** (`D-461`): the twin is not the displayed render, so this internal apply bypasses the displayed
+   *  handle's guard and drives the twin's own `applyCommand`. */
+  apply(nodeId: string, mutations: unknown): unknown
   /** Resolve a pane/stage descriptor to the live handle, or `null` when the descriptor is foreign or the node is absent. */
   nodeFor(module: string, descriptor: RenderNodeDescriptor): LiveNodeHandle | null
 }
@@ -43,12 +46,16 @@ export function createSsrHost(options: SsrHostOptions = {}): SsrHost {
   const runtime = new Runtime({
     mount: mountEl() as never,
     envelope: (options.envelope ?? rootOnlyEnvelope()) as never,
+    displayed: false,
     ...(options.maxJournalLength === undefined ? {} : { maxJournalLength: options.maxJournalLength }),
   })
   runtime.bootstrap()
   return {
     runtime,
     render: (envelope) => runtime.loadEnvelope(envelope as never),
+    apply: (nodeId, mutations) => runtime.applyCommand({
+      kind: 'state-slice', node: nodeId, mutation: Array.isArray(mutations) ? mutations : [mutations],
+    } as never),
     nodeFor: (module, descriptor) => {
       if (descriptor.module !== module) return null
       return runtime.liveNodeHandle(descriptor.nodeId)

@@ -70,6 +70,13 @@ export interface RuntimeOptions {
   /** THE ORDERED PRE-BUILD READER (`S-14`, `S-15`): the module-system resolver's answer, consumed ONCE at CONSTRUCTION
    *  and merged into the authored template BEFORE `translateLegacy` (`C-6`). The runtime sorts nothing. */
   contributions?: () => readonly GraphContribution[]
+  /** **WHETHER THIS RUNTIME IS THE DISPLAYED RENDER** (`D-461`): a live handle's `apply` refuses a runtime that is only a
+   *  digital twin or an SSR mirror, with a verbose error instead of a false `applied`. Default `true`; the headless SSR host
+   *  passes `false`. */
+  displayed?: boolean
+  /** **THE CROSS-CHANNEL MIRROR** (`D-461`): after a displayed `apply` lands, the host may mirror the same `(nodeId,
+   *  mutations)` to an active SSR twin. Absent is no mirror. */
+  onApplyMirror?: (nodeId: string, mutations: unknown) => void
 }
 
 /** What `withdraw` answers (`S-23`'s runtime half, `D-318`): the authored ids it removed, and whether the document moved. */
@@ -109,6 +116,8 @@ function copyContainers<T>(value: T, seen: WeakMap<object, unknown> = new WeakMa
 
 export class Runtime {
   private supervisor: Supervisor
+  private readonly displayed: boolean
+  private readonly mirrorApply: ((nodeId: string, mutations: unknown) => void) | undefined
   /** **THE ONE LIVE CLIENT SURFACE THE MODULE HANDLE EXPOSES** (`D-458`): stable for the runtime's life, its `apply`
    *  routes through `applyCommand` (apply + drain + render), and `getState` reads the current supervisor. */
   private liveClient: LiveNodeHandle['clientAPI'] | null = null
@@ -149,6 +158,8 @@ export class Runtime {
   constructor(opts: RuntimeOptions) {
     this.mount = opts.mount
     this.maxJournalLength = opts.maxJournalLength
+    this.displayed = opts.displayed !== false
+    this.mirrorApply = opts.onApplyMirror
     const composed = this.composeContributions(opts.envelope, opts.contributions)
     this.prebuildWarnings = composed.warnings
     // THE AUTHORED DOCUMENT (`D-317`, `ASM-PR-3`): the composed envelope the graph was derived from is also the
@@ -1548,9 +1559,34 @@ export class Runtime {
     const runtime = this
     this.liveClient = {
       apply: (nodeRef: string, mutation: unknown) => {
-        const node = runtime.resolveString(nodeRef) ?? nodeRef
+        const rejected = (code: string, message: string): unknown => ({ status: 'rejected', error: { code, message } })
+        if (!runtime.displayed) {
+          return rejected('not-displayed', 'this live handle belongs to an SSR/digital-twin runtime, not the displayed render; resolve the handle on the main-window client half')
+        }
+        const node = runtime.resolveString(nodeRef) ?? (typeof nodeRef === 'string' ? nodeRef : '')
+        const held = node === '' ? undefined : runtime.supervisor.getNode(node)
+        if (held === undefined || held.destroyed || !held.isInTree) {
+          return rejected('node-not-displayed', `the node '${String(nodeRef)}' does not stand in the displayed runtime; no render was attempted`)
+        }
         const mutations = Array.isArray(mutation) ? mutation : [mutation]
-        return runtime.applyCommand({ kind: 'state-slice', node, mutation: mutations } as never) as never
+        let answer: { readonly status?: string; readonly dirtied?: readonly string[] }
+        try {
+          answer = runtime.applyCommand({ kind: 'state-slice', node, mutation: mutations } as never)
+        } catch (error) {
+          return rejected('apply-threw', `the runtime refused the apply before rendering: ${error instanceof Error ? error.message : String(error)}`)
+        }
+        if (answer.status !== 'applied') {
+          return rejected('apply-not-applied', `the runtime answered '${String(answer.status)}' for '${node}'; the displayed graph was not rendered`)
+        }
+        if (!Array.isArray(answer.dirtied) || !answer.dirtied.includes(node)) {
+          return rejected('apply-not-rendered', `the apply answered 'applied' but did not dirty '${node}'; the displayed graph was not rendered`)
+        }
+        // **THE TWIN IS ADDRESSED BY THE AUTHORED ID, NOT THE RENDERER'S LIVE ID** (`D-461`): the main twin has its own
+        // node numbering, so the mirror carries the stable authored address the twin can resolve.
+        const live = held as unknown as { readonly css?: { readonly id?: unknown }; readonly props?: Readonly<Record<string, unknown>> }
+        const mirrorId = typeof live.css?.id === 'string' ? live.css.id : typeof live.props?.['id'] === 'string' ? live.props['id'] as string : node
+        runtime.mirrorApply?.(mirrorId, mutations)
+        return answer as never
       },
       getState: (nodeRef: string) => runtime.supervisor.handlerContext.clientAPI.getState(nodeRef),
     } as unknown as LiveNodeHandle['clientAPI']

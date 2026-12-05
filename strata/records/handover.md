@@ -1,13 +1,14 @@
-# handover — 2026-12-04 (rev 163): under its 60-line ceiling; **`D-460` lets the headless SSR host render the same graph document when asked; the two visible roots and the graph-diff apply stand**
+# handover — 2026-12-04 (rev 164): under its 60-line ceiling; **`D-461` makes `clientAPI` one singleton per graph: apply renders or refuses verbosely, and mirrors to an active SSR twin**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 ## The readings (clean tree, at the commit that writes this page)
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,392 passed / 2 skipped of 3,394 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-7`, and `SSR-1`..`SSR-3`.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,394 passed / 2 skipped of 3,396 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-9`, and `SSR-1`..`SSR-3`.
 ## What has landed
+- **THE SINGLETON APPLY AND SSR MIRROR** (`D-461`): one `clientAPI` per graph; `apply` renders or returns a verbose refusal and mirrors to an active twin; `RS-8`/`RS-9`.
 - **THE DIGITAL-TWIN SSR LOAD** (`D-460`): `SsrHost.render(envelope)` loads the same graph document; the lazy main host starts from `demoEnvelope()`; `SSR-3`.
 - **THE EVENT-PATH APPLY TURN** (`D-458`): the handle's `clientAPI.apply` routes through `Runtime.applyCommand`, so an apply from a corpus event commits and renders synchronously; one stable live surface per runtime. `RS-7`.
 - **THE CURRENT-RENDERER RESOLVER** (`D-457`): `ctx.node` delegates through a current-renderer holder, so an older client instance resolves the visible runtime and DOM; `RS-6`. The main host remains separate.
@@ -51,10 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
    `tests/integration/store-view-record/boundary.test.ts`); one live block per page. 2. **Every live boot holds the host-wide lock, and rows that assert facts about ONE process share ONE session** (`D-325`; `tests/e2e/harness/session.ts`); **for a CODE change the four legs are green only on a CLEAN
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
-
 **Next, in order:** **`UR-09`'s shape/constraints/placeholder** is designable as the family door's existing constraint with a declarative type map; the agent write stays refused (`D-422`). **`UR-08`, the native menu, `UR-05` and `UR-07b`–`f` are closed**; no authorized unblock item remains. **`UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.**
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-460","why":"rev 163: the digital-twin load"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-461","why":"rev 164: the singleton apply and SSR mirror"}]}
 ```

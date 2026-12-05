@@ -8464,6 +8464,25 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,392 passed / 2 skipped of 3,394 over 223 files** (the one `SSR-3` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
 
+## D-461 — ONE `clientAPI` SINGLETON PER GRAPH: AN APPLY RENDERS OR REFUSES VERBOSELY, AND MIRRORS TO AN ACTIVE SSR TWIN
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's request to wrap the clientAPI for SSR mirroring, keep it a singleton per graph, and never report a successful apply that did not render the displayed graph.
+
+**THE HANDLE.** `Runtime.liveClientSurface()` is the ONE `clientAPI` per runtime/graph; every `ctx.node` handle for that graph exposes the SAME object. Its `apply(nodeRef, mutations)` now:
+- refuses a runtime marked `displayed:false` (`not-displayed`) with a sentence saying to resolve on the main-window client half;
+- refuses a node that is absent, destroyed or not in tree (`node-not-displayed`);
+- catches an `applyCommand` throw (`apply-threw`);
+- refuses a non-`applied` answer (`apply-not-applied`) and an `applied` answer that did not dirty the target (`apply-not-rendered`);
+- on success renders through `applyCommand` (dirty compile + graph diff), then calls the runtime's `onApplyMirror`.
+
+**THE MIRROR.** The renderer's displayed apply calls `onApplyMirror`; the renderer main maps it to `ModuleChannelClient.mirrorRender`, which dispatches the foundation control event `provident.render` with `{nodeId, mutations}`. The main channel's `renderFor` calls `SsrHost.apply` **only while the lazy SSR host is active**; otherwise the mirror is a no-op. The twin uses `applyCommand` directly (it is `displayed:false`), so it renders the twin without pretending to be the visible window.
+
+**THE BOUNDARY.** The operator-pane graph is a separate root; it does not install this resolver or mirror. The main window is the displayed runtime. The main SSR host is the headless digital twin (`D-459`/`D-460`), not a third visible root.
+
+**THE ROWS.** `RS-8` applies on a `displayed:false` runtime and reads the verbose rejection; `RS-9` applies on a displayed runtime and asserts the same `(nodeId, mutations)` reaches the mirror. `RS-7` remains the displayed render proof; `RS-5` remains the singleton/stable-surface proof.
+
+**THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,394 passed / 2 skipped of 3,396 over 223 files** (the two new rows are the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-460","why":"D-460: the twin renders the same graph when asked"},{"path":"docs/guides/forking.md","d":"D-460","why":"D-460: ssrHost.render and the digital twin"},{"path":"docs/guides/modules.md","d":"D-460","why":"D-460: ssrHost.render and the digital twin"},{"path":"src/main/main.ts","d":"D-460","why":"D-460: the lazy main host starts from demoEnvelope"},{"path":"src/main/ssr-host.ts","d":"D-460","why":"D-460: SsrHost.render loads the same graph document"},{"path":"strata/decisions.md","d":"D-460","why":"D-460 records the digital-twin render"},{"path":"tests/integration/module-system/ssr-host.test.ts","d":"D-460","why":"D-460: SSR-3, the shared document in the twin"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-461","why":"D-461: singleton apply and mirror"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-461","why":"D-461: the bundle rebuilt for the runtime changes"},{"path":"docs/guides/forking.md","d":"D-461","why":"D-461: singleton apply and mirror"},{"path":"docs/guides/modules.md","d":"D-461","why":"D-461: singleton apply, verbose errors and mirror"},{"path":"src/main/main.ts","d":"D-461","why":"D-461: the active twin mirror"},{"path":"src/main/module-channel/index.ts","d":"D-461","why":"D-461: the main renderFor subscription"},{"path":"src/main/ssr-host.ts","d":"D-461","why":"D-461: SsrHost.apply and displayed:false"},{"path":"src/renderer/module-channel-client.ts","d":"D-461","why":"D-461: mirrorRender and the host onEvent observer"},{"path":"src/renderer/renderer.ts","d":"D-461","why":"D-461: the renderer mirror wiring and re-emit observer"},{"path":"src/renderer/runtime.ts","d":"D-461","why":"D-461: one clientAPI per graph, verbose apply refusal and mirror hook"},{"path":"src/shared/module-broker.ts","d":"D-461","why":"D-461: the provident.render mirror control event"},{"path":"strata/decisions.md","d":"D-461","why":"D-461 records the singleton apply and mirror"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-461","why":"D-461: RS-8/RS-9"},{"path":"tests/unit/module-broker/grammar.test.ts","d":"D-461","why":"D-461: G-7 adds provident.render to the control set"}]}
 ```

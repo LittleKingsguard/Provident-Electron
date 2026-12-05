@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`), current-runtime resolution (`D-457`) and event-path apply/render turn (`D-458`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`), current-runtime resolution (`D-457`), event-path apply/render turn (`D-458`) and the singleton/mirroring apply (`D-461`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -83,6 +83,19 @@ sandboxed from the `provident.*` MCP surface). The main-side SSR host is not a t
 resolves only that document; a renderer pane/stage descriptor does not cross processes. The event-path handles and applies
 stay on the main-window runtime; the operator-pane graph is not a target.
 
+## The singleton apply and the SSR mirror — landed at `D-461`
+
+`LiveNodeHandle.clientAPI` is **one singleton per graph**. `apply` either:
+
+- renders the displayed graph through `Runtime.applyCommand` and mirrors the same `(nodeId, mutations)` to an active SSR
+  twin; or
+- returns `{status:'rejected', error:{code, message}}` with a verbose reason when the runtime is not the displayed render,
+  the node is absent/not in tree, the apply is refused, or the target was not dirtied/rendered.
+
+It never reports `applied` for a graph that is not the displayed render. The mirror rides `ModuleChannelClient.mirrorRender`
+→ `provident.render` → the main channel's `renderFor` → `SsrHost.apply`, and is a no-op when no SSR host is active. `RS-8`
+drives the non-displayed rejection and `RS-9` the mirror.
+
 ## The event-path write/render turn — landed at `D-458`
 
 `ctx.node`'s handle now exposes **one stable live `clientAPI` surface per runtime**. Its `apply(nodeRef, mutations)` routes
@@ -124,5 +137,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-460","why":"the headless SSR host renders the same graph when asked"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-461","why":"the singleton apply and SSR mirror"}]}
 ```

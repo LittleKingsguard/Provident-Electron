@@ -23,8 +23,8 @@ const envelope = (): never => ({
   clientConfig: { runInstantiation: true, runRendering: true },
 } as never)
 
-const runtimeOf = (): Runtime => {
-  const runtime = new Runtime({ mount: mountEl() as never, envelope: envelope() })
+const runtimeOf = (options: { displayed?: boolean; onApplyMirror?: (nodeId: string, mutations: unknown) => void } = {}): Runtime => {
+  const runtime = new Runtime({ mount: mountEl() as never, envelope: envelope(), ...options })
   runtime.bootstrap()
   return runtime
 }
@@ -85,6 +85,33 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     } finally {
       setCurrentNodeResolver(null)
     }
+  })
+
+  it('RS-8 · A NON-DISPLAYED RUNTIME REJECTS WITH A VERBOSE ERROR, never a false applied', () => {
+    const runtime = runtimeOf({ displayed: false })
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' }, content: 'before' }] })
+    })
+    startModuleShape(runtime, router)
+    const handle = runtime.liveNodeHandle('alpha-body')
+    const answer = handle?.clientAPI.apply('alpha-body', [{ targetProp: 'content', mode: 'replace', value: 'x' }]) as { status?: string; error?: { message?: string } }
+    expect(answer.status, 'the twin does not claim a displayed render').toBe('rejected')
+    expect(answer.error?.message, 'and says why').toContain('not the displayed render')
+  })
+
+  it('RS-9 · A DISPLAYED APPLY MIRRORS THE SAME NODE AND MUTATIONS TO THE SSR CHANNEL', () => {
+    const mirrors: Array<{ nodeId: string; mutations: unknown }> = []
+    const runtime = runtimeOf({ onApplyMirror: (nodeId, mutations) => { mirrors.push({ nodeId, mutations }) } })
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' }, content: 'before' }] })
+    })
+    startModuleShape(runtime, router)
+    const handle = runtime.liveNodeHandle('alpha-body')
+    const mutations = [{ targetProp: 'content', mode: 'replace', value: 'mirrored' }]
+    handle?.clientAPI.apply('alpha-body', mutations)
+    expect(mirrors, 'the displayed apply mirrors the same pair under the authored address').toEqual([{ nodeId: 'alpha-body', mutations }])
   })
 
   it('RS-7 · THE HANDLE’S APPLY IS A RUNTIME WRITE/RENDER TURN, not a handler-turn queue', () => {

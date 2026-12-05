@@ -19,6 +19,10 @@ export interface ModuleChannelClientOptions {
   readonly store?: StoreSurface
   /** A clock for the record; absent is `Date.now` (tests inject one). */
   readonly now?: () => number
+  /** **THE HOST'S EVENT OBSERVER** (`D-461`): every event the realm router delivers or receives, in arrival order. The
+   *  renderer uses it to re-emit the targeted pane/stage render event after a module's model event, so the paint has a
+   *  guaranteed turn. It is a read-only observer; it never changes routing. */
+  readonly onEvent?: (event: BrokerEvent) => void
   /** **THE ONLY DELAY** (`D-372`): the retry interval and the timeout both await this, so a test drives a fake clock. */
   readonly defer?: (ms: number) => Promise<void>
 }
@@ -32,6 +36,9 @@ export interface ModuleChannelClient {
   callFor(module: string): (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
   /** **THE MODULE-TO-MODULE BUS** (`D-375`): emit namespaced, listen to any `module:*`. */
   eventsFor(module: string): ModuleEvents
+  /** **THE CROSS-CHANNEL RENDER MIRROR** (`D-461`): a displayed live apply hands the same `(nodeId, mutations)` to an
+   *  active SSR twin. Foundation control event; no module can emit or subscribe to it. */
+  mirrorRender(nodeId: string, mutations: unknown): void
   declarationsFor(module: string): RegistrationFrame | undefined
   /** **THE MODULE IS GONE** (`D-372`/`D-373`): a pending retry, timeout or constraint edge is dropped, `aborted`. */
   withdraw(module: string): void
@@ -142,7 +149,11 @@ function directStore(store: StoreSurface): ClientStoreSurface {
 export function createModuleChannelClient(options: ModuleChannelClientOptions): ModuleChannelClient {
   const now = options.now ?? (() => Date.now())
   const defer = options.defer ?? ((ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms)))
-  const router = createBrokerRouter({ side: 'realm', send: (event) => options.transport.send(event) })
+  const router = createBrokerRouter({
+    side: 'realm',
+    send: (event) => options.transport.send(event),
+    onRecord: (record) => options.onEvent?.(record.event),
+  })
   const declarations = new Map<string, RegistrationFrame>()
   const policies = new Map<string, DeliveryPolicy>()
   const constraints = new Map<string, readonly ConstraintDeclaration[]>()
@@ -414,6 +425,14 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
           data: { module, line, ...(detail === undefined ? {} : { detail }) },
         })
       }
+    },
+    mirrorRender(nodeId, mutations) {
+      router.dispatch({
+        name: BROKER_EVENTS.render,
+        span: `render-${(eventSeq += 1)}`,
+        from: 'realm',
+        data: { nodeId, mutations },
+      })
     },
     declarationsFor(module) {
       return declarations.get(module)

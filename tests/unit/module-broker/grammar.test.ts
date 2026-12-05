@@ -85,6 +85,7 @@ describe('the name table and the handle owner', () => {
       registration: 'provident.registration',
       store: 'provident.store',
       storage: 'provident.storage',
+      render: 'provident.render',
       delivery: 'provident.delivery',
       log: 'provident.log',
     })

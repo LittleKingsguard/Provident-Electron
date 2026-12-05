@@ -25,6 +25,9 @@ export interface ModuleChannelOptions {
   /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the client half's `ctx.storage` is executed against the SAME
    *  per-activation table the main half holds. Absent answers `storage-unavailable` — a node fixture is lawful. */
   readonly storageFor?: (module: string) => StorageTable | undefined
+  /** **THE SSR TWIN'S MIRROR APPLY** (`D-461`): a displayed renderer apply may send `{nodeId, mutations}`; the active
+   *  headless host applies it to the twin. Absent means no SSR twin is active. */
+  readonly renderFor?: (nodeId: string, mutations: unknown) => unknown
 }
 export interface ModuleChannel {
   /** The fifteen-member surface every consumer of the app's store is handed (`design.md` §3). */
@@ -135,6 +138,15 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
 
   // The realm's reports are delivered here so the journal records them; the handlers do nothing else (the record is the
   // subscription's own effect, composed in `onRecord`).
+  router.subscribe(BROKER_EVENTS.render, (event) => {
+    const data = event.data as { readonly nodeId?: unknown; readonly mutations?: unknown } | undefined
+    if (options.renderFor === undefined || typeof data?.nodeId !== 'string' || data.nodeId === '') return
+    try {
+      options.renderFor(data.nodeId, data.mutations)
+    } catch (error) {
+      console.error(`[provident-main] SSR mirror: '${data.nodeId}' refused — ${messageOf(error)}`)
+    }
+  }, 'render')
   router.subscribe(BROKER_EVENTS.delivery, () => undefined, 'delivery')
   router.subscribe(BROKER_EVENTS.log, () => undefined, 'log')
 

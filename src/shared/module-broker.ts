@@ -152,6 +152,9 @@ export const BROKER_EVENTS = {
   /** **THE CLIENT STORAGE ACT'S ROUTE** (`C-18`, `D-426`): a client half's `ctx.storage` request is an event, executed by the
    *  main side against the module's OWN live table, answered on `replyTo`. No second invocation path and no request kind. */
   storage: 'provident.storage',
+  /** **THE CROSS-CHANNEL RENDER MIRROR** (`D-461`): a displayed live apply may mirror `{nodeId, mutations}` to an active
+   *  SSR twin. It is a foundation control event; modules neither emit nor subscribe to it. */
+  render: 'provident.render',
   delivery: 'provident.delivery',
   log: 'provident.log',
 } as const

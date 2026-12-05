@@ -136,7 +136,9 @@ runtime on every read, and a client instance evaluated by an older router still 
 resolver, so a held handle survives later compositions and a corpus event in a later turn can paint with it. Its
 `clientAPI.apply` is the runtime's synchronous write/render turn (`D-458`), applied through `applyCommand` and re-emitted
 through the graph's diff renderer — not a full-page HTML replacement, and not a queued handler-turn write. Every handle for
-that runtime exposes the SAME live client surface. The renderer-side client half always has `ctx.node`; a main-side host with an SSR
+that graph exposes the SAME singleton `clientAPI`. `apply` either lands a render or returns a verbose `{status:'rejected',
+error:{message}}` — it never says `applied` for a node that is not in the displayed runtime. A displayed apply mirrors the
+same operation to an active main-side SSR twin (`D-461`). The renderer-side client half always has `ctx.node`; a main-side host with an SSR
 runtime supplies the same member through its host. **This app's main host now runs a lazy, root-only SSR runtime** (`D-454`), so a main-half module can resolve a node it placed there; a renderer pane/stage descriptor does not cross processes and answers `null`.
 
 **The render-path `structuredClone` is gone** (`D-455`): `ctx.graph` is registration-time authored provident VDOM, and the

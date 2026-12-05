@@ -453,6 +453,9 @@ async function main(): Promise<void> {
     },
   }
   ipcMain.on(IPC_CHANNEL_EVENT, (_event, envelope: BrokerEvent) => { channelIncoming?.(envelope) })
+  // **THE SSR TWIN IS LAZY, AND THE MIRROR ONLY RUNS WHILE IT IS ACTIVE** (`D-461`): a main-half `ctx.node` creates it; the
+  // channel then mirrors every displayed renderer apply into the twin. Before activation the mirror is a no-op.
+  let ssrHost: SsrHost | null = null
   const moduleChannel: ModuleChannel = createModuleChannel({
     store: centralStore,
     transport: moduleTransport,
@@ -464,6 +467,11 @@ async function main(): Promise<void> {
     // **THE CLIENT HALF'S STORAGE ROUTE ANSWERS FROM THE SAME TABLE ITS MAIN HALF HOLDS** (`C-18`, `D-426`): the executor's
     // live record is read by name at the call, so no second table stands and a module that was deactivated has none.
     storageFor: (name) => modulePort.storageOf(name),
+    // **THE DISPLAYED APPLY MIRRORS INTO THE ACTIVE SSR TWIN** (`D-461`): no host, no mirror.
+    renderFor: (nodeId, mutations) => {
+      if (ssrHost === null) return
+      ssrHost.apply(nodeId, mutations)
+    },
     // **THE BROKER JOURNAL FOLLOWS THE ONE `maxJournalLength` BUDGET** (`D-376`): the same setting the renderer's
     // secure-panels journal reads; a later set re-sizes it at the setter below.
     journalLimit: settingsSurface.read().maxJournalLength,
@@ -656,7 +664,6 @@ async function main(): Promise<void> {
   let publishDynamic: (() => void) | null = null
   // **THE MAIN-SIDE SSR HOST IS LAZY AND OPTIONAL** (`D-454`): a module's main half only pays for the shim + runtime when
   // it actually calls `ctx.node`; the host is a separate, root-only SSR document, never the renderer's graph.
-  let ssrHost: SsrHost | null = null
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
