@@ -6,9 +6,10 @@
 // **nothing about the demo is installed to uninstall**. **THE SOURCE IS UNTOUCHED**: the sample stays authored and tested;
 // it is the distribution's artifact set that leaves it out.
 //
-// THE VERDICT IS MEASURED AT THE END, NOT CLAIMED: the artifact directory is read back, the demo's absence and the menus
-// member's presence are BOTH required, and a missing or stale set fails the build by name. The normal build (`npm run
-// build`) is unchanged and still ships the sample.
+// THE VERDICT IS MEASURED AT THE END, NOT CLAIMED: the artifact directory is read back, the demo's absence and the two
+// FOUNDATION-OWNED members' presence (`menus` the operator surface, `workspace` the pane/zone management, `D-474`) are
+// required, and a missing or stale set fails the build by name. The normal build (`npm run build`) is unchanged and still
+// ships the sample.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -29,5 +30,8 @@ if (artifacts.includes('demo')) {
 }
 if (!artifacts.includes('menus')) {
   throw new Error('[build-foundation] the menus artifact is missing — the foundation set has no operator surface')
+}
+if (!artifacts.includes('workspace')) {
+  throw new Error('[build-foundation] the workspace artifact is missing — the foundation set has no pane/zone management')
 }
 console.log(`[build-foundation] artifact set: ${artifacts.join(', ')}`)

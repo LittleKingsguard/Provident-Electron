@@ -55,10 +55,13 @@ fails to compile answers `loaded:false` with `refusal.reason = 'entry-malformed'
 or a resolver name), so an agent need not read the boot's stderr. The stored census record carries no status, and a
 fresh install refused at the door still answers its verdict directly and writes no row (`D-315`).
 
-**The sample module.** `src/modules/demo` is the reference module: the stage pages, the gutter card, `pane-a` and
-`pane-inspector`. The normal `npm run build` ships it; **`npm run build:foundation` excludes it from `dist/modules`** so a
-downstream profile has nothing to uninstall (`D-439`). The source stays authored and tested; a downstream's own modules
-live beside the operator's `menus` module.
+**The sample module and the foundation's own modules.** `src/modules/demo` is the reference SAMPLE: the two terminal stage
+pages and their cards (counter, echo, appearance). **The pane/zone management is FOUNDATION TOOLING, not sample content**
+(`D-474`): `src/modules/workspace` authors the gutter pane, the inspector, the `gutter-zone` and the resizable target, and
+ships in **both** builds beside the operator's `menus` module. The normal `npm run build` ships the sample too;
+**`npm run build:foundation` excludes the sample from `dist/modules`** (`D-439`) and its verdict requires `menus` **and**
+`workspace` — so a downstream prebuild keeps its panes, zones and resize affordances with nothing of the demo to uninstall.
+The source stays authored and tested; a downstream's own modules live beside the foundation's two.
 
 ## 2. The two ctxs — exact key sets
 

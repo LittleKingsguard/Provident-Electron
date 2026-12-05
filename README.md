@@ -111,6 +111,11 @@ template's `stage` is a builder action called with no arguments that must answer
 executor when a module system stands, so a deployed module whose entry did not compile answers `loaded:false` with
 `entry-malformed` instead of silently disappearing behind a boot log (`D-463`).
 
+**The foundation's own modules.** `menus` is the operator surface and `workspace` is the pane/zone management (the gutter
+pane, the inspector, the gutter zone and the resizable target) — both ship in the foundation build. `workspace` is
+foundation tooling, not sample content: the normal build also ships the `demo` sample, and `npm run build:foundation`
+excludes only that sample.
+
 **Deployment set.** An app may place `app.modules.json` at its package root (`modulesDir`, `disable` on a fresh profile
 only, `update: never|on-change`); absent is today's `dist/modules` seed. The descriptor is deployment config, never a
 module capability. The implementer's guide is `docs/guides/modules.md`; the fork guide is `docs/guides/forking.md`; the

@@ -8698,6 +8698,27 @@ The executor resolves the scope from its `held` manifests at activation (the mai
 
 **SCOPE.** Documentation only (plus the one-line pointer in `docs/guides/forking.md`). No source, test or contract moved: the four legs stand at **`18bd1b4`** (suite **3,412 / 2 of 3,414**, 223 files; typecheck/typecheck:tests/build **0**; demo `CURRENT`, 100 inputs; source **102**). The boundary battery is re-run for this page's own block.
 
+## D-474 — PANE/ZONE MANAGEMENT IS FOUNDATION TOOLING: THE GUTTER PANE, THE INSPECTOR AND THE GUTTER ZONE MOVE OUT OF THE DEMO MODULE
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source:** the user's direction — *"The pane/zone management are part of the foundation tooling. That's why it's part of this project. Move it out of the demo code."* — after the foundation build (which excludes the demo) lost the resize/drag controls.
+
+**THE DEFECT THIS CLOSES.** `npm run build:foundation` excludes the sample module by design (`D-439`), but the sample was also the AUTHOR of the pane/zone management: `pane-a`, `pane-inspector`, the `gutter-zone`, the gutter card and the resizable target. A downstream prebuild therefore had no panes to drag and no gutter/zone resize affordance — the shell's `startGutterAffordance` attaches to authored targets, and the targets were the demo's. The foundation's UI looked broken because the foundation was missing its own tooling.
+
+**THE MOVE.** A new foundation-owned module, `src/modules/workspace`, authors:
+- the **panes** `pane-a` (zone `gutter-zone`, head `gutter-head`, body `gutter-body`) and `pane-inspector` (zone `top`);
+- the **zone** `gutter-zone` (`size: 100`, `axis: 'horizontal'`), so the card lays its panes side by side;
+- the **gutter card** (a STAGE child, not one of the sample's pages), the resizable `gutter-target`, the gutter status and the inspector's title/body content. The host still composes every pane's chrome (`composePaneTemplates`: grip, four drops, collapse, strip) and the shell still owns the affordance/strips/gesture routes; the module declares the panes and the zone and states no chrome.
+
+The **demo module** keeps the sample content only: the two terminal stage pages and their cards (counter, echo, appearance). It declares no pane and no zone, and its header says so.
+
+**THE DISTRIBUTION.** `scripts/build-foundation.mjs` now requires **both** `menus` and `workspace` (and still refuses a present `demo`); the foundation set is `menus, workspace`, and the normal build is `demo, menus, workspace`. `FB-1`/`FB-2` keep the names and the sources from drifting; the guide and README state the foundation's two modules and that only the sample is excluded.
+
+**THE ROWS.** The subtraction row `M-28` re-grains: the foundation still declares no pane (the domain is empty), but **`workspace`** declares `pane-a`/`pane-inspector` and authors the zone/content, the sample does not, and the host authors no chrome. The normal `app-layout` battery passes **19/19** and `pane-drag-temp` **6/6** on the normal set; on the **foundation** set `pane-drag-temp` is **6/6** (it now learns `pane-a`, the stage pane) and the app-layout pane/zone rows (`AL-8`, `AL-10`, `AL-15`, `AL-17`) pass — only the demo-page rows (`AL-1`'s pages, `AL-19`'s `inc`, `AL-12`'s landing-page carrier) are red, because the sample content is excluded by design.
+
+**WHAT DID NOT MOVE.** The shell's pane/zone wiring (`startPaneMove`, `startGutterAffordance`, `installZoneCollapse`, the four zone strips in the app envelope), the host's chrome composition, the view record, and the demo's pages/cards. The change is authorship and distribution, not mechanism.
+
+**THE READINGS AT THIS COMMIT:** source **103** (`src/modules/workspace/index.ts` is the one new file); `npm test` **3,412 passed / 2 skipped of 3,414 over 223 files**; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (100 inputs); foundation artifacts **`menus, workspace`**.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/forking.md","d":"D-473","why":"D-473: the pointer to the store patterns"},{"path":"docs/guides/modules.md","d":"D-473","why":"D-473: the store chapter (\u00a74.1) and the re-grouped refusal vocabulary"},{"path":"strata/decisions.md","d":"D-473","why":"D-473 records the guide regeneration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-474","why":"D-474: the foundation modules"},{"path":"docs/guides/modules.md","d":"D-474","why":"D-474: the foundation modules and the sample split"},{"path":"scripts/build-foundation.mjs","d":"D-474","why":"D-474: the foundation set requires menus and workspace"},{"path":"src/modules/demo/index.ts","d":"D-474","why":"D-474: the sample keeps its pages/cards and drops the panes/zone/gutter"},{"path":"src/modules/workspace/index.ts","d":"D-474","why":"D-474: the foundation-owned pane/zone management module"},{"path":"strata/decisions.md","d":"D-474","why":"D-474 records the move"},{"path":"tests/demo-contents-fixture.ts","d":"D-474","why":"D-474: the fixture merges the demo pages and the workspace management"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-474","why":"D-474: comments name the workspace module"},{"path":"tests/e2e/modularity/subtraction.test.ts","d":"D-474","why":"D-474: M-28 re-grained to the workspace module"},{"path":"tests/integration/demo-contents/conversion.test.ts","d":"D-474","why":"D-474: M-27 reads the workspace panes/zone"},{"path":"tests/unit/foundation-build.test.ts","d":"D-474","why":"D-474: FB-1/FB-2 require the workspace module"},{"path":"tests/unit/renderer-wiring/preview-seat.test.ts","d":"D-474","why":"D-474: the pane domain includes the workspace panes"}]}
 ```

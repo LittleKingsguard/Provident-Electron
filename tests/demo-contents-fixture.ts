@@ -10,6 +10,7 @@
 // **IT IS A FIXTURE AND NOT A SECOND COMPOSITION**: no `Runtime`, no compile, no paint. A row that needs the graph uses
 // the composed envelope it returns; a row whose subject is the merge itself does not use this file.
 import demoModule from '../src/modules/demo/index.js'
+import workspaceModule from '../src/modules/workspace/index.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
 
 interface Node {
@@ -49,9 +50,12 @@ const graphPayloads = (client: string): readonly { readonly parent: string; read
   return out
 }
 
-/** **THE MODULE'S CONTRIBUTIONS** — every payload its client registers, in order (`D-392`: the stage contents under
- *  `demo-contents`, and the gutter pane's title and body under the host's two slots). */
+/** **THE SAMPLE'S CONTRIBUTIONS** — every payload its client registers (the two terminal pages under the stage). */
 export const demoContributions = graphPayloads(demoModule.client)
+/** **THE WORKSPACE'S CONTRIBUTIONS** (`D-474`) — the pane/zone management's gutter card under the stage and the pane
+ *  title/body content under the host's slots. Pane/zone management is FOUNDATION tooling; this fixture merges it beside
+ *  the sample so a node row reads the page a boot renders (`demo` and `workspace` both installed). */
+export const workspaceContributions = graphPayloads(workspaceModule.client)
 /** The FIRST contribution — the stage contents — kept for the rows that read the pages (`M-27`). */
 export const demoContribution = demoContributions[0] as { readonly parent: string; readonly nodes: readonly Record<string, unknown>[] }
 
@@ -65,7 +69,7 @@ const idOf = (node: Node): string | null => {
  *  every call (`demoEnvelope()`'s own rule), so a mutating row cannot move another's tree. */
 export function demoEnvelopeWithContents() {
   const envelope = demoEnvelope()
-  for (const payload of demoContributions) {
+  for (const payload of [...demoContributions, ...workspaceContributions]) {
     const root = envelope.template?.root as unknown as Node | undefined
     if (root === undefined) return envelope
     const visit = (node: Node): boolean => {

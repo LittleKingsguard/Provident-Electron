@@ -18,11 +18,14 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
     expect(declared.trim(), 'the foundation declares NO pane').toBe('')
     expect(declared, 'the menus pane is not the foundation\'s').not.toContain('MENUS_PANE_ID')
     expect(declared, 'and neither is the stage pane').not.toContain('DEFAULT_PANE_ID')
-    // AND EACH MODULE DECLARES THE ONE IT AUTHORS (`C-4`, `ASM-MM-1`).
+    // AND EACH MODULE DECLARES THE ONE IT AUTHORS (`C-4`, `ASM-MM-1`). **THE PANE/ZONE MANAGEMENT IS A FOUNDATION-OWNED
+    // MODULE NOW** (`D-474`): `workspace` declares the gutter pane and the inspector, so the foundation build keeps them
+    // when the sample is excluded; the demo no longer declares a pane.
     expect(read('src/modules/menus/index.ts'), 'the menus module declares `pane-menus`').toContain("paneId: PANE_ID")
-    const demo = read('src/modules/demo/index.ts')
-    expect(demo, 'the demo module declares `pane-a`').toContain("paneId: 'pane-a'")
-    expect(demo, 'and the inspector (`D-398`)').toContain("paneId: 'pane-inspector'")
+    const workspace = read('src/modules/workspace/index.ts')
+    expect(workspace, 'the workspace module declares `pane-a`').toContain("paneId: 'pane-a'")
+    expect(workspace, 'and the inspector').toContain("paneId: 'pane-inspector'")
+    expect(read('src/modules/demo/index.ts'), 'the sample declares no pane').not.toContain("paneId: 'pane-a'")
   })
 
   it('M-28(ii) · THE FOUNDATION AUTHORS THE PLACEHOLDER AND NOT THE CONTENT — `demo-contents` is the stage\'s one id; the pages are the module\'s', () => {
@@ -43,18 +46,21 @@ describe('modularity · the foundation\'s first subtraction, with its census pai
     // authors the ZONE inside the card and the pane's title/body/target — `gutter-pane`, the head row, the collapse control,
     // the grip and the strip are `composePaneTemplates`', so neither file authors them.
     // **THE ZONE IS IN THE JSON FOREST; THE TITLE, BODY AND TARGET ARE TS BUILDERS** — one file, two spellings, each its own.
-    expect(demo, 'the demo module authors the zone (`gutter-zone`)').toContain('"gutter-zone"')
+    const workspace = read('src/modules/workspace/index.ts')
+    expect(workspace, 'the workspace module authors the zone (`gutter-zone`)').toContain('"gutter-zone"')
     expect(envelope, 'and the envelope does not').not.toContain("'gutter-zone'")
-    for (const id of ['gutter-head', 'gutter-body', 'gutter-target']) {
+    expect(read('src/modules/demo/index.ts'), 'and the sample does not').not.toContain('"gutter-zone"')
+    for (const id of ['gutter-head', 'gutter-body', 'gutter-target', 'inspector-head', 'inspector-body']) {
       // THE MODULE'S IDS ARE TS OBJECTS IN ITS BUILDERS (`css: { id: '…' }`), and the envelope's are JSON literals — the two
       // spellings are each file's own, so the check is per-spelling and the equality is the ROW.
-      expect(demo, `the demo module authors \`${id}\``).toContain(`id: '${id}'`)
+      expect(workspace, `the workspace module authors \`${id}\``).toContain(`id: '${id}'`)
       expect(envelope, `and the envelope authors no node under it`).not.toContain(`id: '${id}'`)
       expect(envelope, `nor as JSON`).not.toContain(`"${id}"`)
     }
     for (const id of ['gutter-pane', 'gutter-grab', 'gutter-collapse', 'gutter-horizontal']) {
-      expect(demo, `the retired chrome \`${id}\` is authored by NEITHER file`).not.toContain(`id: '${id}'`)
-      expect(demo, `nor as JSON`).not.toContain(`"${id}"`)
+      expect(workspace, `the retired chrome \`${id}\` is authored by NO module`).not.toContain(`id: '${id}'`)
+      expect(workspace, `nor as JSON`).not.toContain(`"${id}"`)
+      expect(read('src/modules/demo/index.ts'), `nor by the sample`).not.toContain(`id: '${id}'`)
     }
   })
 

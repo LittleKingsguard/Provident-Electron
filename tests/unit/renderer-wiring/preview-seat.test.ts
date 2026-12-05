@@ -83,6 +83,7 @@ import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID } from '../../../
 import { demoEnvelope, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID } from '../../../src/shared/demo-envelope.js'
 import menusModule from '../../../src/modules/menus/index.js'
 import demoModule from '../../../src/modules/demo/index.js'
+import workspaceModule from '../../../src/modules/workspace/index.js'
 import { demoEnvelopeWithContents } from '../../demo-contents-fixture.js'
 
 /** **THE CENSUS'S TWO SIDES, BOTH DERIVED AND NEITHER A LITERAL.** The envelope's authored handle nodes are read off
@@ -133,6 +134,9 @@ const DECLARED_PANE_DOMAIN: readonly string[] = [
   ...DECLARED_PANE_IDS,
   ...(menusModule.capabilities.panes ?? []).map((pane) => pane.paneId),
   ...(demoModule.capabilities.panes ?? []).map((pane) => pane.paneId),
+  // **PANE/ZONE MANAGEMENT IS THE FOUNDATION `workspace` MODULE'S** (`D-474`): its panes are in the fixture's envelope
+  // (the fixture merges both modules), so its ids are in the domain the comparator reads.
+  ...(workspaceModule.capabilities.panes ?? []).map((pane) => pane.paneId),
 ]
 
 const ENVELOPE_NODES: readonly unknown[] = [...envelopeNodesOf(demoEnvelopeWithContents()), ...MENUS_NODES]

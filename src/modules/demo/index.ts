@@ -1,12 +1,12 @@
 // src/modules/demo/index.ts — **THE DEMO CONTENTS AS A MODULE** (`S-27`'s acceptance conversion; `D-328`'s attach point).
 //
-// WHAT THIS IS. The record's two terminal pages — `tabs-landing-page` (the `h1` and the four cards) and `tabs-error-page` —
+// WHAT THIS IS. The record's two terminal pages — `tabs-landing-page` (the `h1` and the three cards) and `tabs-error-page` —
 // are AUTHORED HERE and nowhere else. The stage keeps no id (`D-177`/`D-185`); the foundation authors ONE style-less
 // STAGE node in it and this module contributes the pages under that id (`D-397`; the `demo-contents` placeholder of `D-328` retired).
 //
-// **AND THE STAGE PANE TRAVELS WITH THE GUTTER CARD** (`AN-40`): `gutter-pane` — `pane-a`'s node — is inside that card, so
-// this module also DECLARES the pane (`{paneId: 'pane-a', head: 'gutter-head', body: 'gutter-body'}`, no `zone`: `C-9`'s
-// absence rule is the stage). The foundation stops declaring `pane-a` in the same edit, so one author holds the address.
+// **THE PANE/ZONE MANAGEMENT IS THE FOUNDATION'S NOW** (`D-474`): `pane-a`, the inspector, the `gutter-zone`, the gutter
+// card and the resizable target live in the foundation-owned `workspace` module, so the foundation build keeps them when
+// this sample is excluded. This module authors the demo CONTENTS only: the two terminal pages and their cards.
 //
 // **THE FOREST IS DATA AND THE CLIENT IS A STRING** (`D-326`): the build serialises the default export to
 // `dist/modules/demo.json`, and `src/main/modules/seed.ts` seeds the census row. `admitSource` refuses the bare token
@@ -126,56 +126,7 @@ const contribution = {
             }
           ]
         },
-        {
-          "type": "section",
-          "css": {
-            "id": "gutter-card",
-            "classes": [
-              "card"
-            ]
-          },
-          "children": [
-            {
-              "type": "h2",
-              "content": "Gutter (drag to resize)"
-            },
-            {
-              "type": "div",
-              "css": {
-                "id": "gutter-zone",
-                "classes": [
-                  "gutter-zone"
-                ],
-                "style": {
-                  "display": "flex",
-                  "align-items": "stretch"
-                }
-              },
-              "props": {
-                "id": "gutter-zone",
-                "zone": "gutter-zone"
-              },
-              "component": {
-                "reference": "zone-format",
-                "value": [
-                  "pane-in-stage"
-                ]
-              }
-            },
-            {
-              "type": "div",
-              "css": {
-                "id": "gutter-status",
-                "classes": [
-                  "gutter-status"
-                ]
-              },
-              "props": {
-                "id": "gutter-status"
-              }
-            }
-          ]
-        },
+        
         {
           "type": "section",
           "css": {
@@ -318,64 +269,8 @@ const contribution = {
   ]
 }
 
-/** **THE GUTTER PANE'S CONTENT — TWO PIECES, THE CHROME THE HOST'S** (`D-392`, D2b-2; `D-386`'s shape): a title and the body
- *  content (the resizable target). The head row, grip and drops, collapse control and resize strip are
- *  `composePaneTemplates`'; the pane's place is `#gutter-zone`, a ZONE this module declares — a position INSIDE the stage, whose
- *  form is the stage's own class (`pane-in-stage`), so the card's box and the sheet's stage rules keep applying. */
-const gutterTitle = (): Record<string, unknown> => ({
-  type: 'div',
-  css: { id: 'gutter-head' },
-  props: { id: 'gutter-head' },
-  content: 'Gutter',
-})
-
-const gutterBody = (): Record<string, unknown> => ({
-  type: 'div',
-  css: { id: 'gutter-body' },
-  props: { id: 'gutter-body' },
-  children: [
-    {
-      type: 'div',
-      css: { id: 'gutter-target', classes: ['gutter-target'], style: { width: '100px', 'min-height': '28px' } },
-      props: { id: 'gutter-target' },
-      content: 'resizable pane',
-    },
-  ],
-})
-
-const gutterTitleContribution = { parent: 'title-slot-pane-a', nodes: [gutterTitle()] }
-const gutterBodyContribution = { parent: 'body-slot-pane-a', nodes: [gutterBody()] }
-
-
-/** **THE INSPECTOR'S CONTENT — TWO PIECES, THE CHROME THE HOST'S** (`D-399`, D1b; `D-386`'s shape): a title (`inspector-head`,
- *  the pane's name) and its body content (`inspector-body`, the `'No selection'` placeholder `D-259` chose). **THE FOREST IS
- *  THE HOST TEMPLATE'S NOW**: the container, head row, grip and four drops, collapse control and resize strip are
- *  `composePaneTemplates`' — the module declares the pane, names its two content ids, and states nothing about the chrome.
- *  **THE PLACEHOLDER IS IN THE CONTENT AND NOT THE TITLE**: `'No selection'` is what an inspector says when nothing is selected,
- *  and it cannot be mistaken for the pane's name. */
-const inspectorTitle = (): Record<string, unknown> => ({
-  type: 'div',
-  css: { id: 'inspector-head' },
-  props: { id: 'inspector-head' },
-  content: 'Inspector',
-})
-
-const inspectorBody = (): Record<string, unknown> => ({
-  type: 'div',
-  css: { id: 'inspector-body' },
-  props: { id: 'inspector-body' },
-  content: 'No selection',
-})
-
-const inspectorTitleContribution = { parent: 'title-slot-pane-inspector', nodes: [inspectorTitle()] }
-const inspectorBodyContribution = { parent: 'body-slot-pane-inspector', nodes: [inspectorBody()] }
-
 const client = `function (ctx) {
   ctx.graph(${JSON.stringify(contribution)});
-  ctx.graph(${JSON.stringify(inspectorTitleContribution)});
-  ctx.graph(${JSON.stringify(inspectorBodyContribution)});
-  ctx.graph(${JSON.stringify(gutterTitleContribution)});
-  ctx.graph(${JSON.stringify(gutterBodyContribution)});
 }`
 
 // **THE WIRE SHAPE CARRIES `client` AND `ModuleManifest` DOES NOT SPELL IT** (measured at `S-26`: `activation.ts` reads
@@ -385,18 +280,7 @@ type ModuleSourceManifest = ModuleManifest & { readonly client: string }
 const manifest: ModuleSourceManifest = {
   name: 'demo',
   version: '1.0.0',
-  capabilities: {
-    panes: [
-      // **`pane-a` STANDS IN A ZONE THE MODULE DECLARES** (`D-392`, D2b-2): the gutter card's own zone, inside the stage —
-      // the structured form of a pane inside content, with the host's template as its chrome.
-      { paneId: 'pane-a', zone: 'gutter-zone', head: 'gutter-head', body: 'gutter-body' },
-      // **THE INSPECTOR IS THE DEMO'S TOO** (`D-398`, D1a): the second zone-resident pane, declared by its new author.
-      { paneId: 'pane-inspector', zone: 'top', head: 'inspector-head', body: 'inspector-body' },
-    ],
-    // **THE ZONE'S OWN ORIENTATION** (`D-410`, `AN-53`): the card lays its panes SIDE BY SIDE, so the extent a person drags
-    // is `pane-a`'s WIDTH and the host composes a vertical strip in the pane's right lane.
-    zones: [{ zoneId: 'gutter-zone', size: 100, axis: 'horizontal' }],
-  },
+  capabilities: {},
   client,
 }
 

@@ -15,8 +15,8 @@ import { composePaneCensus, composePaneTemplates, composedPaneCensus, nodeIdForP
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
 import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
 import { Runtime } from '../../../src/renderer/runtime.js'
-import manifest from '../../../src/modules/demo/index.js'
-import { demoContribution, demoContributions } from '../../demo-contents-fixture.js'
+import workspace from '../../../src/modules/workspace/index.js'
+import { demoContribution, demoContributions, workspaceContributions } from '../../demo-contents-fixture.js'
 
 const PRE_MOVE_IDS = [
   'tabs-landing-page', 'counter-card', 'counter', 'inc', 'dec', 'reset',
@@ -46,7 +46,7 @@ const walk = (node: Shape, visit: (node: Shape) => void): void => {
   for (const child of node.children ?? []) walk(child, visit)
 }
 
-const paneDeclaration = (): PaneDeclaration => (manifest.capabilities.panes ?? [])[0] as PaneDeclaration
+const paneDeclaration = (): PaneDeclaration => (workspace.capabilities.panes ?? [])[0] as PaneDeclaration
 
 describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
   it('M-27(i) · THE STAGE PANE\'S ANSWERS ARE THE HOST\'S DERIVED IDS — the module declares it in its own zone and the template composes the chrome (`D-392`, D2b-2)', () => {
@@ -54,13 +54,13 @@ describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
     const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
     runtime.bootstrap()
     const router = new CapabilityRouter()
-    expect(router.registerModule('demo', manifest.client).registered).toBe(true)
+    expect(router.registerModule('workspace', workspace.client).registered).toBe(true)
     const declaration = paneDeclaration()
     // **THE MODULE'S OWN NODES FIRST** (`D-393`'s order): the pane stands in the module's own zone, so the zone node must land
     // before the chrome composes — and the template before the content can stand in its slots.
-    runtime.contribute(demoContributions)
-    expect(composePaneTemplates(runtime, router, [{ module: 'demo', pane: declaration }]), 'the host composes the pane\'s chrome').toEqual([DEFAULT_PANE_ID])
-    const census = composePaneCensus(router, [{ module: 'demo', pane: declaration }])
+    runtime.contribute(workspaceContributions)
+    expect(composePaneTemplates(runtime, router, [{ module: 'workspace', pane: declaration }]), 'the host composes the pane\'s chrome').toEqual([DEFAULT_PANE_ID])
+    const census = composePaneCensus(router, [{ module: 'workspace', pane: declaration }])
     expect(census.refused, 'the module\'s content carries the declared head and body and the host\'s chrome stands').toEqual([])
     expect(census.added).toEqual([DEFAULT_PANE_ID])
     const entry = composedPaneCensus().get(DEFAULT_PANE_ID)
@@ -81,7 +81,9 @@ describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
 
   it('M-27(ii) · THE CENSUS IS EQUAL BY NAME, IN BOTH DIRECTIONS — ids and the authored handler names', () => {
     // **EVERY PAYLOAD** (`D-392`): the pages under `demo-contents` and the pane's title/body under the host's slots.
-    const nodes = demoContributions.flatMap((payload) => payload.nodes) as readonly Shape[]
+    // **THE PAGE A BOOT RENDERS IS BOTH MODULES'** (`D-474`): the sample's pages and the foundation workspace's
+    // pane/zone management. The pre-move id set is compared against the union.
+    const nodes = [...demoContributions, ...workspaceContributions].flatMap((payload) => payload.nodes) as readonly Shape[]
     const ids = new Set<string>()
     const handlers = new Set<string>()
     for (const node of nodes) walk(node, (n) => {
@@ -117,8 +119,8 @@ describe('demo-contents · the acceptance conversion (`S-27`, `D-328`)', () => {
   it('M-27(iv) · ONE AUTHOR PER ADDRESS — the foundation stops declaring `pane-a`, and a second declaration is refused by name', () => {
     expect(DECLARED_PANE_IDS, 'the stage pane left the foundation\'s set at `S-27`').not.toContain(DEFAULT_PANE_ID)
     const carriers = [
-      { name: 'demo', capabilities: { panes: [paneDeclaration()] } },
-      { name: 'shadowing-demo', capabilities: { panes: [{ paneId: DEFAULT_PANE_ID, head: 'x-head', body: 'x-body' }] } },
+      { name: 'workspace', capabilities: { panes: [paneDeclaration()] } },
+      { name: 'shadowing-workspace', capabilities: { panes: [{ paneId: DEFAULT_PANE_ID, head: 'x-head', body: 'x-body' }] } },
     ]
     const composed = createRegistry(
       { pane: DECLARED_PANE_IDS, zone: DECLARED_ZONE_IDS, group: TOOL_GROUP_IDS, tool: [], placeholder: [] },

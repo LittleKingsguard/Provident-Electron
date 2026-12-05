@@ -15,7 +15,7 @@ const moduleBuild = readFileSync(new URL('../../scripts/build-modules.mjs', impo
 const foundationBuild = readFileSync(new URL('../../scripts/build-foundation.mjs', import.meta.url), 'utf8')
 
 describe('the production foundation build (`D-439`)', () => {
-  it('FB-1 · THE SAMPLE IS EXCLUDED BY NAME, THE MENUS MODULE IS REQUIRED, AND BOTH SCRIPTS STAND', () => {
+  it('FB-1 · THE SAMPLE IS EXCLUDED BY NAME, THE MENUS AND WORKSPACE MODULES ARE REQUIRED, AND BOTH SCRIPTS STAND', () => {
     expect(pkg.scripts['build:foundation'], 'the package has the foundation build').toBe('node scripts/build-foundation.mjs')
     expect(pkg.scripts['start:foundation'], 'and a launch that builds it first').toBe('npm run build:foundation && electron .')
     expect(moduleBuild, 'the module build reads the foundation flag').toContain("process.env.PROVIDENT_BUILD === 'foundation'")
@@ -23,10 +23,12 @@ describe('the production foundation build (`D-439`)', () => {
     expect(foundationBuild, 'the foundation build reads the artifacts back').toContain("readdirSync(dir)")
     expect(foundationBuild, 'and refuses a present demo artifact').toContain("artifacts.includes('demo')")
     expect(foundationBuild, 'and a missing menus artifact').toContain("artifacts.includes('menus')")
+    expect(foundationBuild, 'and a missing workspace artifact (the pane/zone management, `D-474`)').toContain("artifacts.includes('workspace')")
   })
 
-  it('FB-2 · THE SAMPLE AND THE OPERATOR MODULE BOTH STAND IN THE SOURCE — the exclusion is the distribution\'s, not a deletion', () => {
+  it('FB-2 · THE SAMPLE AND THE TWO FOUNDATION MODULES STAND IN THE SOURCE — the exclusion is the distribution\'s, not a deletion', () => {
     expect(existsSync(new URL('../../src/modules/demo/index.ts', import.meta.url)), 'the sample source stays authored').toBe(true)
     expect(existsSync(new URL('../../src/modules/menus/index.ts', import.meta.url)), 'the operator module the foundation ships').toBe(true)
+    expect(existsSync(new URL('../../src/modules/workspace/index.ts', import.meta.url)), 'the pane/zone management the foundation ships (`D-474`)').toBe(true)
   })
 })

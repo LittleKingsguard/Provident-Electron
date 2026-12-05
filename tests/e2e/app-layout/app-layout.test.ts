@@ -176,7 +176,7 @@ const GROUP_SEEDS: Readonly<Record<string, readonly string[]>> = { late: LATE_GR
  *  `top`-zone pair is `pane-menus` and `pane-inspector`, two panes in ONE zone, because a zone holding one pane can
  *  exercise no arrangement (`src/shared/view-shape.ts`'s `INSPECTOR_PANE_ID` says so at its own site). */
 const ZONE_IDS = ['top', 'bottom', 'left', 'right'] as const
-/** **THE DEMO MODULE'S DECLARED ZONE** (`D-392`, D2b-2): `pane-a` stands in it, inside the gutter card, and the creation repair
+/** **THE WORKSPACE MODULE'S DECLARED ZONE** (`D-392`, D2b-2, moved by `D-474`): `pane-a` stands in it, inside the gutter card, and the creation repair
  *  mints its record from the module's typed declaration (`D-395`). **THE FOUR STAY THE PAINT'S** — this one is a POSITION
  *  inside the stage and `LAYOUT_ZONE_AXES` does not carry it. */
 const MODULE_ZONE_ID = 'gutter-zone'
@@ -190,7 +190,7 @@ const PANE_IDS = [PANE_SIDEBARLESS, PANE_MENUS, PANE_INSPECTOR] as const
  *  left-edge strip — the nineteenth published name, the one `app-envelope`'s `endpoints` `19` counts. `AL-1` measures
  *  their PRESENCE and never their edge (§6 (vi): which edge a handle sits on is authored `css`, so no gating row of
  *  this battery reads it). */
-// **THE GUTTER PANE'S STRIP IS THE HOST TEMPLATE'S NOW** (`D-392`, D2b-2): `pane-a` stands in the demo module's `gutter-zone`,
+// **THE GUTTER PANE'S STRIP IS THE HOST TEMPLATE'S NOW** (`D-392`, D2b-2): `pane-a` stands in the workspace module's `gutter-zone`,
 // so its chrome — and the strip — are `composePaneTemplates`' (`resize-pane-a`, axis `pane-a-vertical` once its zone declares
 // `axis: 'horizontal'`, `D-410`).
 const GUTTER_HANDLE_ID = 'resize-pane-a'
@@ -2759,8 +2759,8 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     // ── the zone family: FOUR records at `mem`, written by the creation repair ──
     const zonesRead = await readAt(booted.client, [ZONES])
     const zones = recordOf(zonesRead.value)
-    // **THE DOMAIN IS THE FOUNDATION'S FOUR PLUS THE MODULE'S DECLARED ZONE** (`D-392`/`D-395`): `pane-a` stands in the demo
-    // module's `gutter-zone`, so the creation repair mints five records — the four the paint addresses and the module's own.
+    // **THE DOMAIN IS THE FOUNDATION'S FOUR PLUS THE MODULE'S DECLARED ZONE** (`D-392`/`D-395`): `pane-a` stands in the
+    // workspace module's `gutter-zone`, so the creation repair mints five records — the four the paint addresses and the module's own.
     const DECLARED_ZONE_DOMAIN = [...ZONE_IDS, MODULE_ZONE_ID]
     expect(
       Object.keys(zones ?? {}).sort(),
