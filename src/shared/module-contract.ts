@@ -167,6 +167,13 @@ export type RefusalName =
   | 'call-policy-refused'
   | 'call-not-retryable'
   | 'not-transport-safe'
+  /** **THE RUNTIME FOREST SURFACE'S** (`D-464`): a target the caller does not own, a target that does not stand, a forest
+   *  node without its own id, a render whose code threw, and a realm with no render host at all. Each names its subject. */
+  | 'render-foreign'
+  | 'render-target-unknown'
+  | 'render-node-unaddressable'
+  | 'render-threw'
+  | 'render-unavailable'
 
 /** THE DOOR's TWO answers, each a VALUE naming its subject (`L2` §11, `ASM-MS-4`): `tool-unknown` for a
  *  name that does not stand — its `subject` the requested `module:<name>.<tool>` — and `handler-threw`
@@ -323,8 +330,45 @@ export interface MainHalfCtx {
   log(line: string, detail?: unknown): void
 }
 
-/** **EXACTLY NINE KEYS** (`L2` §3, `ASM-MS-1`; the sixth is the call `D-371`, the seventh the module event surface `D-375`,
- *  the eighth the tab door `D-409`, the ninth the storage door `D-426`). */
+/** **ONE RUNTIME FOREST NODE** (`D-464`): an authored provident node, the same shape `ctx.graph` composes. Every TOP-LEVEL
+ *  node must carry its own non-empty `css.id` or `props.id`, which is what makes the forest addressable and withdrawable. */
+export type RenderForestNode = Readonly<Record<string, unknown>>
+
+/** What a runtime render did (`D-464`): the ids it added and removed, or a refusal/containment naming why. A value, never a
+ *  throw — the same rule the door and every capability door follow (`D-105`). */
+export interface RenderAnswer {
+  readonly status: 'rendered' | 'refused' | 'contained'
+  readonly reason?: RefusalName
+  readonly subject?: string
+  readonly added?: readonly string[]
+  readonly removed?: readonly string[]
+  readonly message?: string
+}
+
+/** **A REPLACE-ONLY TARGET** (`D-464`): `render` replaces THIS target's previous runtime forest; the last render wins. */
+export interface RenderTarget {
+  render(forest: readonly RenderForestNode[]): RenderAnswer
+}
+
+/** **THE MODULE'S RUNTIME RENDER SURFACE** (`D-464`): the pane/stage forest replace the downstream's FR-14 A-3/A-4 asks
+ *  for, plus a bounded mount and withdraw. Every node it composes is a REAL authored graph node — addressable by
+ *  `provident.list_targets`/`dispatch`/`get_rendered_html`/`get_markdown` — and the host withdraws it on deactivate. A
+ *  target the caller does not own is refused by name; a render that throws is contained and the previous paint stands. */
+export interface RenderSurface {
+  /** The caller's OWN declared pane; a foreign or unknown pane answers a refusal value. */
+  pane(paneId: string): RenderTarget
+  /** The stage page the caller's own template shows; no held stage answers a refusal value. */
+  stage(): RenderTarget
+  /** Replace what the caller mounted under a parent it owns (its pane body, its stage page, or one of its rendered
+   *  nodes). Like `pane`/`stage`, the last mount under one parent wins; `withdraw(ids)` takes the rest back. */
+  mount(parentId: string, forest: readonly RenderForestNode[]): RenderAnswer
+  /** Remove ids this caller rendered; anything else is refused by name. */
+  withdraw(ids: readonly string[]): RenderAnswer
+}
+
+/** **TEN KEYS PLUS THE LIVE NODE HANDLE AND THE RUNTIME RENDER SURFACE** (`L2` §3, `ASM-MS-1`; the sixth is the call
+ *  `D-371`, the seventh the module event surface `D-375`, the eighth the tab door `D-409`, the ninth the storage door
+ *  `D-426`, the tenth the live node handle `D-453`, and the eleventh this surface, `D-464`). */
 export interface ClientHalfCtx {
   /** A verb is an e2e REQUEST the channel executes, so its answer is a Promise and the channel owns the turn (`D-311`). */
   readonly store: ClientStoreSurface
@@ -352,6 +396,11 @@ export interface ClientHalfCtx {
    *  `provident.storage` to the main side, which executes it against the SAME per-activation table the module's main half
    *  holds — the host keeps the jail, the bounds and the grant, and a withdrawn activation answers `storage-withdrawn`. */
   storage(name: string): StorageHandle
+  /** **THE RUNTIME RENDER SURFACE** (`D-464`): replace a pane body or stage page with a forest, or mount/withdraw nodes the
+   *  caller owns. The engine's `children`/placement block stays; the host merges through the contribution path and takes
+   *  the previous forest back through `Runtime.replace`, so the last render wins. Absent (a node fixture) answers
+   *  `render-unavailable` on every member, never an inert target. */
+  render: RenderSurface
 }
 
 /** **ONE CALL'S ANSWER** (`D-367`): a value, or the `Refusal` arm by name — never a throw and never an `undefined`. */

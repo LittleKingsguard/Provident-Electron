@@ -3,6 +3,7 @@
 // MCP-facing operations over the preload bridge (main process = MCP server).
 import { Runtime } from './runtime.js'
 import type { ContributionResult } from './runtime.js'
+import { createModuleRenderHost, unavailableRenderSurface, type ModuleRenderHost } from './module-render.js'
 import { CapabilityRouter } from './extensions.js'
 import { createModuleChannelClient } from './module-channel-client.js'
 import { liveChordsOf, normalizeChord } from '../shared/key-door.js'
@@ -2769,6 +2770,9 @@ async function main(): Promise<void> {
       })
     }
     let moduleRouter: CapabilityRouter | null = null
+    /** **THE RUNTIME FOREST HOST** (`D-464`): late-bound for the same reason the router is — the ctx deps are composed at
+     *  the router's construction and the host needs the router for its action re-install. */
+    let renderHost: ModuleRenderHost | null = null
     let emitRenderEvent: RenderEventSink | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,
@@ -2831,6 +2835,9 @@ async function main(): Promise<void> {
         // **AND THE FAMILY SET MOVES WITH IT** (`D-405`): a late module's root is minted now; a module the frame replaced
         // leaves its root to the census reconcile, which runs on the same reading.
         if (standFamilies(familyDeclarations) > 0) console.info('[provident-renderer] families: the set moved with the frame')
+        // **A CHANGED SOURCE TAKES ITS RUNTIME FORESTS BACK FIRST** (`D-464`): the replacement re-composes the module's
+        // authored nodes, so a forest painted against the old source cannot outlive it.
+        renderHost?.withdrawModule(frame.module)
         const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarationsOf(getModuleClient().shape()), templateDeclarations)
         // **AND A TEMPLATE SET THAT MOVED RE-SEATS THE STAGE TABLE** (`D-404`): a late module's template is a tab nobody can
         // instantiate until the realm's tab record has it, and a module the census stops loading owes its template back.
@@ -2941,11 +2948,49 @@ async function main(): Promise<void> {
       nodeFor: (module, descriptor) => resolveCurrentNode(module, descriptor),
       // **AND THE TAB DOOR REACHES THE EIGHTH** (`C-22`, `D-409`): the realm record itself, through the ownership check.
       tabsFor,
+      // **THE RUNTIME FOREST SURFACE** (`D-464`): the host reads the SAME pane/stage census the composition holds, so a
+      // pane a module did not declare is refused and its own body is the only parent it may replace.
+      renderFor: (module) => renderHost?.forModule(module) ?? unavailableRenderSurface(),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
       logFor: (module) => (line, detail) => {
         console.log(`[provident-module] ${line}`, detail)
         moduleChannel.logFor(module)(line, detail)
       },
+    })
+    // **THE HOST IS BUILT OVER THE ROUTER THE CTX DEPS JUST RECEIVED** (`D-464`): its target reads are the composition's own
+    // census (pane declarations, held stage pages, template ownership), and every successful render re-installs the module
+    // actions and re-drives the shape's paints — the same two follow-ups a composition turn takes.
+    const renderRouter = moduleRouter
+    renderHost = createModuleRenderHost({
+      runtime,
+      ownership: {
+        paneBody: (module, paneId) => {
+          const declaration = paneDeclarations.find((entry) => entry.pane.paneId === paneId)
+          if (declaration === undefined) return null
+          return declaration.module === module ? declaration.pane.body : null
+        },
+        paneExists: (paneId) => paneDeclarations.some((entry) => entry.pane.paneId === paneId),
+        stagePage: (module) => {
+          for (const [key, page] of heldStages) {
+            const owner = templateOwnerOf(key)
+            if (owner !== null && owner.owner === module) return page
+          }
+          return null
+        },
+        ownsNode: (module, nodeId) => {
+          if (paneDeclarations.some((entry) => entry.module === module && entry.pane.body === nodeId)) return true
+          for (const [key, page] of heldStages) {
+            const owner = templateOwnerOf(key)
+            if (owner !== null && owner.owner === module && page === nodeId) return true
+          }
+          return false
+        },
+      },
+      afterCompose: () => {
+        installModuleActions(runtime, renderRouter)
+        reDriveModuleShapePaints(runtime)
+      },
+      log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
     })
     moduleChannel.start()
     // **THE KEYBOARD'S HOST LISTENER** (`D-432`): the page's one keydown listener, and it is a RAW INPUT SOURCE — it reads
@@ -2998,6 +3043,9 @@ async function main(): Promise<void> {
           forgetComposedPane(declaration.pane.paneId)
           changed = true
         }
+        // **THE RUNTIME FORESTS LEAVE WITH THE MODULE** (`D-464`, A-7): a pane/stage render is the module's, so a
+        // withdrawal takes it back before the census re-composition.
+        if (renderHost !== null && renderHost.withdrawModule(name).length > 0) changed = true
         const ids = moduleRouter.withdrawModule(name)
         if (ids.length > 0) {
           runtime.withdraw(ids)

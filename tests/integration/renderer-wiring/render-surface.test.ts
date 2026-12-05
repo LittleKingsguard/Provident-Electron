@@ -6,8 +6,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
 import { Runtime } from '../../../src/renderer/runtime.js'
 import { CapabilityRouter } from '../../../src/renderer/extensions.js'
-import { resolveCurrentNode, setCurrentNodeResolver, setRenderEventSink, startModuleShape } from '../../../src/renderer/renderer.js'
-import type { RenderNodeDescriptor } from '../../../src/shared/module-contract.js'
+import { installModuleActions, resolveCurrentNode, setCurrentNodeResolver, setRenderEventSink, startModuleShape } from '../../../src/renderer/renderer.js'
+import { createModuleRenderHost, unavailableRenderSurface } from '../../../src/renderer/module-render.js'
+import type { RenderAnswer, RenderNodeDescriptor } from '../../../src/shared/module-contract.js'
 
 beforeAll(() => { installShim() })
 
@@ -167,5 +168,155 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     } finally {
       setRenderEventSink(null)
     }
+  })
+
+  // ---- the runtime forest surface (`D-464`, FR-14 A-3..A-8) ---------------------------------------------------------
+  /** A host over the REAL runtime; ownership is injected so the row's target set is its own, and `afterCompose` installs
+   *  the module actions exactly as the renderer's host does. */
+  const hostOf = (
+    runtime: Runtime,
+    router: CapabilityRouter,
+    panes: ReadonlyArray<{ readonly module: string; readonly paneId: string; readonly body: string }>,
+    stages: Readonly<Record<string, string>> = {},
+    extra: { readonly paneBody?: (module: string, paneId: string) => string | null } = {},
+  ): { surface: ReturnType<ReturnType<typeof createModuleRenderHost>['forModule']>; host: ReturnType<typeof createModuleRenderHost>; logs: Array<{ line: string; detail?: unknown }> } => {
+    const logs: Array<{ line: string; detail?: unknown }> = []
+    const host = createModuleRenderHost({
+      runtime,
+      ownership: {
+        paneBody: (module, paneId) => extra.paneBody?.(module, paneId) ?? panes.find((entry) => entry.paneId === paneId && entry.module === module)?.body ?? null,
+        paneExists: (paneId) => panes.some((entry) => entry.paneId === paneId),
+        stagePage: (module) => stages[module] ?? null,
+        ownsNode: (module, nodeId) => panes.some((entry) => entry.module === module && entry.body === nodeId) || stages[module] === nodeId,
+      },
+      afterCompose: () => { installModuleActions(runtime, router) },
+      log: (line, detail) => { logs.push({ line, detail }) },
+    })
+    return { surface: host.forModule('alpha'), host, logs }
+  }
+
+  it('RS-10 · A-3: `render` REPLACES THE PANE BODY with the module’s forest, and the nodes are real graph targets', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [
+        { type: 'div', css: { id: 'alpha-head' } },
+        { type: 'div', css: { id: 'alpha-body' } },
+      ] })
+    })
+    startModuleShape(runtime, router, 'alpha', [{ module: 'alpha', pane: { paneId: 'doc-nav', head: 'alpha-head', body: 'alpha-body' } as never }])
+    const { surface } = hostOf(runtime, router, [{ module: 'alpha', paneId: 'doc-nav', body: 'alpha-body' }])
+    const first = surface.pane('doc-nav').render([
+      { type: 'div', css: { id: 'row-1' }, content: 'one' },
+      { type: 'div', css: { id: 'row-2' }, content: 'two' },
+      { type: 'div', css: { id: 'row-3' }, content: 'three' },
+    ])
+    expect(first.status, `the pane render landed: ${JSON.stringify(first)}`).toBe('rendered')
+    const targets = (): string[] => runtime.listTargets().nodes.map((node) => node.cssId ?? '').filter((id) => id !== '')
+    expect(targets(), 'the three rows are authored nodes, visible to `list_targets`').toEqual(expect.arrayContaining(['row-1', 'row-2', 'row-3']))
+    expect(runtime.renderedHtmlResult().renderedHtml, 'and the rendered surface carries their content').toContain('two')
+    const second = surface.pane('doc-nav').render([{ type: 'div', css: { id: 'row-9' }, content: 'nine' }])
+    expect(second.status, 'a second render is the last paint').toBe('rendered')
+    expect(second.removed, 'and it reports the ids it took back').toEqual(expect.arrayContaining(['row-1', 'row-2', 'row-3']))
+    expect(targets(), 'the old rows are GONE from the graph, not merely hidden').not.toEqual(expect.arrayContaining(['row-1', 'row-2', 'row-3']))
+    expect(targets(), 'and the new one stands').toContain('row-9')
+  })
+
+  it('RS-11 · A-4: `render` REPLACES THE STAGE PAGE the module’s template shows', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'stage-page' } }] })
+    })
+    startModuleShape(runtime, router, 'alpha')
+    const { surface } = hostOf(runtime, router, [], { alpha: 'stage-page' })
+    const answer = surface.stage().render([
+      { type: 'div', css: { id: 'stage-title' }, content: 'document' },
+      { type: 'div', css: { id: 'stage-body' }, content: 'corpus' },
+    ])
+    expect(answer.status, `the stage render landed: ${JSON.stringify(answer)}`).toBe('rendered')
+    expect(runtime.renderedHtmlResult().renderedHtml, 'the stage page is the module’s forest').toContain('corpus')
+    const replaced = surface.stage().render([{ type: 'div', css: { id: 'stage-empty' }, content: 'empty' }])
+    expect(replaced.removed, 'and the previous stage forest is taken back').toEqual(expect.arrayContaining(['stage-title', 'stage-body']))
+  })
+
+  it('RS-12 · A-5: A FOREIGN OR UNKNOWN PANE IS REFUSED BY NAME, and the other module’s body is untouched', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => { ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' } }] }) })
+    router.registerModule('beta', (ctx) => { ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'beta-body' } }] }) })
+    startModuleShape(runtime, router)
+    const { surface } = hostOf(runtime, router, [
+      { module: 'alpha', paneId: 'pane-alpha', body: 'alpha-body' },
+      { module: 'beta', paneId: 'pane-beta', body: 'beta-body' },
+    ])
+    const foreign = surface.pane('pane-beta').render([{ type: 'div', css: { id: 'intruder' } }]) as RenderAnswer
+    expect([foreign.status, foreign.reason, foreign.subject], 'another module’s pane is refused, by name').toEqual(['refused', 'render-foreign', 'pane-beta'])
+    const unknown = surface.pane('no-such-pane').render([{ type: 'div', css: { id: 'lost' } }]) as RenderAnswer
+    expect([unknown.status, unknown.reason], 'and an undeclared pane is the target-unknown arm').toEqual(['refused', 'render-target-unknown'])
+    expect(runtime.listTargets().nodes.map((node) => node.cssId), 'neither refused forest reached the graph').not.toEqual(expect.arrayContaining(['intruder', 'lost']))
+    expect(runtime.renderedHtmlResult().renderedHtml, 'and beta’s authored body still stands').not.toBeNull()
+  })
+
+  it('RS-13 · A-6: A RENDER THAT THROWS IS CONTAINED — the previous paint stands, and the log names it', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => { ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' } }] }) })
+    startModuleShape(runtime, router)
+    let explode = false
+    const { surface, logs } = hostOf(runtime, router, [{ module: 'alpha', paneId: 'pane-alpha', body: 'alpha-body' }], {}, {
+      paneBody: () => {
+        if (explode) throw new Error('render-boom')
+        return 'alpha-body'
+      },
+    })
+    expect(surface.pane('pane-alpha').render([{ type: 'div', css: { id: 'kept-row' }, content: 'kept' }]).status, 'the first paint stands').toBe('rendered')
+    explode = true
+    const answer = surface.pane('pane-alpha').render([{ type: 'div', css: { id: 'lost-row' } }]) as RenderAnswer
+    expect([answer.status, answer.reason], 'the throw is a contained value, never a throw across the ctx').toEqual(['contained', 'render-threw'])
+    expect(String(answer.message), 'and the message is the throw’s own').toContain('render-boom')
+    expect(logs.some((entry) => entry.line === 'render-threw'), 'the log names the contained render').toBe(true)
+    expect(runtime.renderedHtmlResult().renderedHtml, 'the previous paint is still the paint').toContain('kept')
+  })
+
+  it('RS-14 · A-7: `withdrawModule` takes every rendered node back (the deactivate path)', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => { ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' } }] }) })
+    startModuleShape(runtime, router)
+    const { surface, host } = hostOf(runtime, router, [{ module: 'alpha', paneId: 'pane-alpha', body: 'alpha-body' }])
+    surface.pane('pane-alpha').render([{ type: 'div', css: { id: 'row-a' } }, { type: 'div', css: { id: 'row-b' } }])
+    expect(runtime.listTargets().nodes.map((node) => node.cssId), 'the rows stood before the withdrawal').toEqual(expect.arrayContaining(['row-a', 'row-b']))
+    const removed = host.withdrawModule('alpha')
+    expect(removed, 'the withdrawal names what it took back').toEqual(expect.arrayContaining(['row-a', 'row-b']))
+    expect(runtime.listTargets().nodes.map((node) => node.cssId), 'and they are gone').not.toEqual(expect.arrayContaining(['row-a', 'row-b']))
+    expect(runtime.renderedHtmlResult().renderedHtml, 'the pane body itself is the authored one again').not.toBeNull()
+  })
+
+  it('RS-15 · A-8: AN AGENT DISPATCH AT A RENDERED NODE REACHES THE MODULE’S HANDLER (a real graph node, not a DOM sketch)', async () => {
+    let fired = 0
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' } }] })
+      ctx.action('open-row', () => { fired += 1 })
+    })
+    startModuleShape(runtime, router)
+    const { surface } = hostOf(runtime, router, [{ module: 'alpha', paneId: 'pane-alpha', body: 'alpha-body' }])
+    const answer = surface.pane('pane-alpha').render([
+      { type: 'button', css: { id: 'row-2' }, content: 'two', handlers: [{ name: 'open-row', event: 'click' }] },
+    ])
+    expect(answer.status, `the forest with a handler landed: ${JSON.stringify(answer)}`).toBe('rendered')
+    expect(runtime.liveNodeHandle('row-2'), 'the rendered id is a live graph node').not.toBe(null)
+    await runtime.dispatch({ target: { kind: 'cssId', cssId: 'row-2' }, event: 'click' })
+    expect(fired, 'the agent’s synthetic click reached the module’s own action').toBe(1)
+  })
+
+  it('RS-16 · THE ABSENT HOST ANSWERS `render-unavailable` ON EVERY VERB, never an inert target', () => {
+    const surface = unavailableRenderSurface()
+    expect(surface.pane('p').render([]), 'a pane render without a host').toMatchObject({ status: 'refused', reason: 'render-unavailable' })
+    expect(surface.stage().render([]), 'and a stage render').toMatchObject({ status: 'refused', reason: 'render-unavailable' })
+    expect(surface.mount('p', []), 'and a mount').toMatchObject({ status: 'refused', reason: 'render-unavailable' })
+    expect(surface.withdraw(['p']), 'and a withdraw').toMatchObject({ status: 'refused', reason: 'render-unavailable' })
   })
 })

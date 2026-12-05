@@ -25,6 +25,7 @@ import type {
   Refusal,
   RegistrationFrame,
   RenderNodeDescriptor,
+  RenderSurface,
   StorageHandle,
   TabsActAnswer,
   TabsDoor,
@@ -32,6 +33,7 @@ import type {
 } from '../shared/module-contract.js'
 
 import { MENUS_MODULE_NAME, MENUS_SLOT_IDS } from '../shared/types.js'
+import { unavailableRenderSurface } from './module-render.js'
 
 export type { ClientHalfCtx, GraphContribution, DeliveryHandle, ContributionHandle }
 
@@ -92,6 +94,10 @@ export interface ClientHalfDeps {
    *  descriptor. Absent answers `null` on every call — a node fixture has no runtime, and that is an absence, not an
    *  inert member. */
   readonly nodeFor?: (module: string, descriptor: RenderNodeDescriptor) => LiveNodeHandle | null
+  /** **THE RUNTIME RENDER SURFACE** (`D-464`): the realm's host answers the caller's `pane`/`stage`/`mount`/`withdraw`
+   *  surface. Absent answers `render-unavailable` on every member — a node fixture has no runtime, an absence and not an
+   *  inert target (`D-129`). */
+  readonly renderFor?: (module: string) => RenderSurface
 }
 
 /** **THE ABSENT TAB DOOR** (`C-22`): a realm with no record still resolves the member and refuses every verb by name — a
@@ -205,6 +211,8 @@ export class CapabilityRouter {
       events: this.eventsFor(module),
       tabs: this.deps.tabsFor?.(module) ?? unavailableTabs(),
       storage: this.storageFor(module),
+      // **THE RUNTIME FOREST SURFACE** (`D-464`): the host's own; absent is a named refusal on every verb.
+      render: this.deps.renderFor?.(module) ?? unavailableRenderSurface(),
     }
     if (typeof entry === 'string') {
       let run: (passed: ClientHalfCtx) => void

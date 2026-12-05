@@ -189,17 +189,35 @@ export class Runtime {
     const base = this.envelope
     if (base === null) return { added: [], skipped: contributions.map((entry) => entry.parent), changed: false }
     const merged = this.composeContributions(base, () => contributions)
-    if (merged.warnings.length > 0) {
-      // EVERY SKIP IS NAMED ONCE (`AN-9`): the channel is the boot's warnings plus the DISTINCT skips every later load
-      // re-emits, so N module frames naming the same absence add one entry and not N.
-      const named = new Set(this.prebuildWarnings.map((entry) => `${String(entry.code)}\u0000${String(entry.path)}`))
-      const fresh = merged.warnings.filter((entry) => !named.has(`${String(entry.code)}\u0000${String(entry.path)}`))
-      this.prebuildWarnings = [...this.prebuildWarnings, ...fresh]
-      this.warnings = [...this.warnings, ...merged.warnings]
-    }
+    this.noteWarnings(merged.warnings)
     if (!merged.changed) return { added: [], skipped: merged.skipped, changed: false }
     this.loadEnvelope(merged.envelope)
     return { added: merged.added, skipped: merged.skipped, changed: true }
+  }
+
+  /** **THE FOREST REPLACE** (`D-464`): in ONE document load, take back the ids the caller's previous render added and compose
+   *  its next forest under the same parent. It is `withdraw` and `contribute` over one composed document — the engine's
+   *  merge/withdraw path, never a raw child mutation — so the last render wins and a forest that reuses an id is a
+   *  replacement rather than a duplicate. Total: an engine refusal is named in `warnings` and a value is always answered. */
+  replace(
+    ids: readonly string[],
+    contributions: readonly GraphContribution[],
+  ): { readonly added: readonly string[]; readonly removed: readonly string[]; readonly skipped: readonly string[]; readonly changed: boolean } {
+    const base = this.envelope
+    if (base === null) return { added: [], removed: [], skipped: contributions.map((entry) => entry.parent), changed: false }
+    let composed: LegacyInitialData
+    try {
+      composed = copyContainers(base)
+    } catch {
+      this.noteWarnings([{ code: 'withdrawal-envelope-uncloneable', path: 'envelope' } as TranslatedWarning])
+      return { added: [], removed: [], skipped: contributions.map((entry) => entry.parent), changed: false }
+    }
+    const removed = this.pruneAuthored(composed, ids)
+    const merged = this.mergeInto(composed, contributions)
+    this.noteWarnings(merged.warnings)
+    if (removed.length === 0 && !merged.merged) return { added: [], removed: [], skipped: merged.skipped, changed: false }
+    this.loadEnvelope(composed)
+    return { added: merged.added, removed, skipped: merged.skipped, changed: true }
   }
 
   /** THE INVERSE'S DOCUMENT HALF (`S-23`, `D-318`): remove every authored node carrying one of `ids` from the stored
@@ -213,9 +231,17 @@ export class Runtime {
     try {
       composed = copyContainers(base)
     } catch {
-      this.warnings = [...this.warnings, { code: 'withdrawal-envelope-uncloneable', path: 'envelope' } as TranslatedWarning]
+      this.noteWarnings([{ code: 'withdrawal-envelope-uncloneable', path: 'envelope' } as TranslatedWarning])
       return { removed: [], changed: false }
     }
+    const removed = this.pruneAuthored(composed, ids)
+    if (removed.length === 0) return { removed: [], changed: false }
+    this.loadEnvelope(composed)
+    return { removed, changed: true }
+  }
+
+  /** Remove every authored node carrying one of `ids` from a composed document, in document order (`withdraw`/`replace`). */
+  private pruneAuthored(composed: LegacyInitialData, ids: readonly string[]): string[] {
     const wanted = new Set(ids)
     const removed: string[] = []
     const prune = (node: LegacyNodeData): void => {
@@ -234,9 +260,16 @@ export class Runtime {
     }
     if (composed.template?.root !== undefined) prune(composed.template.root)
     for (const payload of composed.content ?? []) for (const root of (payload as { readonly content?: readonly LegacyNodeData[] }).content ?? []) prune(root)
-    if (removed.length === 0) return { removed: [], changed: false }
-    this.loadEnvelope(composed)
-    return { removed, changed: true }
+    return removed
+  }
+
+  /** The one warning channel (`AN-9`): a fresh skip is named once, and every warning is kept for the reader. */
+  private noteWarnings(warnings: readonly TranslatedWarning[]): void {
+    if (warnings.length === 0) return
+    const named = new Set(this.prebuildWarnings.map((entry) => `${String(entry.code)}\u0000${String(entry.path)}`))
+    const fresh = warnings.filter((entry) => !named.has(`${String(entry.code)}\u0000${String(entry.path)}`))
+    this.prebuildWarnings = [...this.prebuildWarnings, ...fresh]
+    this.warnings = [...this.warnings, ...warnings]
   }
 
   /** THE ONE MERGE IMPLEMENTATION (`S-14`, `S-15`, `S-20`; `C-6`): each contribution's nodes join the authored template
@@ -265,6 +298,16 @@ export class Runtime {
     } catch {
       return { envelope, warnings: [{ code: 'contribution-envelope-uncloneable', path: 'envelope' }], added: [], skipped: contributions.map((entry) => entry.parent), changed: false }
     }
+    const merged = this.mergeInto(composed, contributions)
+    return { envelope: composed, warnings: merged.warnings, added: merged.added, skipped: merged.skipped, changed: merged.merged }
+  }
+
+  /** The merge loop both `composeContributions` and `replace` use: each contribution's nodes join its parent's children, in
+   *  the caller's order; a missing parent or an uncloneable forest is NAMED and skipped, never thrown (`S-14`, `S-15`). */
+  private mergeInto(
+    composed: LegacyInitialData,
+    contributions: readonly GraphContribution[],
+  ): { readonly added: string[]; readonly skipped: string[]; readonly warnings: TranslatedWarning[]; readonly merged: boolean } {
     const warnings: TranslatedWarning[] = []
     const added: string[] = []
     const skipped: string[] = []
@@ -289,7 +332,7 @@ export class Runtime {
       added.push(...this.authoredIdsOf(nodes))
       merged = true
     }
-    return { envelope: composed, warnings, added, skipped, changed: merged }
+    return { added, skipped, warnings, merged }
   }
 
   /** Every authored id in a contributed forest, in document order — `css.id` first, then `props.id`, recursing. */

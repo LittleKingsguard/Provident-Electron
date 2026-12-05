@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`), current-runtime resolution (`D-457`), event-path apply/render turn (`D-458`), the singleton/mirroring apply (`D-461`) and the registration re-send fix (`D-462`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** LANDED — the render-path clone (`D-455`), persistent handle (`D-456`), current-runtime resolution (`D-457`), event-path apply/render turn (`D-458`), singleton/mirroring apply (`D-461`), registration re-send fix (`D-462`) and the **runtime forest surface (`D-464`)** stand; FR-14's A-1..A-12 are answered · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -96,6 +96,36 @@ It never reports `applied` for a graph that is not the displayed render. The mir
 → `provident.render` → the main channel's `renderFor` → `SsrHost.apply`, and is a no-op when no SSR host is active. `RS-8`
 drives the non-displayed rejection and `RS-9` the mirror.
 
+## The runtime forest surface — landed at `D-464`
+
+`ctx.render` is the client half's full-control route (FR-14 A-3..A-8): `pane(id).render(forest)`,
+`stage().render(forest)`, `mount(parentId, forest)` and `withdraw(ids)`.
+
+- **The host owns the merge.** `Runtime.replace(ids, contributions)` prunes the previous forest and merges the next into
+  ONE composed document — `pruneAuthored` + the same `mergeInto` loop `contribute` uses — then loads once. A module never
+  mutates children through a state-slice, so the engine's `children`/placement block is untouched.
+- **The target is the caller's own declaration.** The host is handed the renderer's census: a pane body the module
+  declares, the stage page its own template shows, and the nodes it has already rendered. Another module's pane is
+  `render-foreign`, an undeclared target is `render-target-unknown`.
+- **Every forest is addressable.** Top-level nodes must carry their own non-empty `css.id`/`props.id`; an id-less or
+  duplicated id, or an id that already belongs to another node, is `render-node-unaddressable`. A render's ids are the
+  address `list_targets`/`dispatch`/`get_rendered_html`/`get_markdown` see, and a synthetic click reaches the module's own
+  `ctx.action` handler (the host re-installs actions after every load).
+- **A throw is contained** (`render-threw`): the previous paint stands and the log names it. Every answer is a value.
+- **Deactivation withdraws it**: `reconcileModuleCensus` and a changed client source call `renderHost.withdrawModule`, so a
+  disabled or replaced module leaves no rendered node behind (A-7).
+- A realm with no host answers `render-unavailable` on every member, never an inert target (`D-129`'s rule).
+
+The stage builder's own contract is stated with it (`D-25`, the guide): the template's `stage` action is called once with
+no arguments and must answer the page-id string; anything else is `template-stage-not-a-page` and no `stage-rendered`
+event follows.
+
+**The rows.** `RS-10` (A-3: replace a pane body, old rows gone, `list_targets` sees the new ones), `RS-11` (A-4: the stage
+page), `RS-12` (A-5: foreign/unknown refused, the other body untouched), `RS-13` (A-6: a throw contained, the previous
+paint standing, the log naming it), `RS-14` (A-7: `withdrawModule`), `RS-15` (A-8: an agent dispatch reaches the module's
+action) and `RS-16` (the absent-host surface). The renderer wires the host over its own census in `main()`; the main SSR
+twin and the isolated operator-pane graph do not install it (their roots are separate).
+
 ## The event-path write/render turn — landed at `D-458`
 
 `ctx.node`'s handle now exposes **one stable live `clientAPI` surface per runtime**. Its `apply(nodeRef, mutations)` routes
@@ -130,10 +160,14 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 | MR-5 | module event after an agent's create/rename/delete | the rendered surface updates without a dispatch/click and without Refresh (FR-14 A-1/A-2) |
 | MR-6 | render callback throws | contained and named; the previous paint stands (FR-14 A-6) |
 | MR-7 | deactivate | the rendered nodes are withdrawn and the authored state returns (FR-14 A-7) |
+| MR-8 | `pane(id).render(forest)` twice | the last render wins: the old ids leave the document and the new ones are real targets (FR-14 A-3) |
+| MR-9 | `stage().render(forest)` | the module's stage page is the forest, and a later render replaces it (FR-14 A-4) |
+| MR-10 | a foreign pane / an unknown target | refused by name; the other module's nodes are untouched (FR-14 A-5) |
+| MR-11 | an agent dispatch at a rendered node | the module's own action runs (FR-14 A-8) |
 
 ## Touch points
 
-`src/renderer/runtime.ts` (`composeContributions`, the constructor's stored envelope, `contribute`/`withdraw`), `src/shared/module-contract.ts` (`ClientHalfCtx` and the event/delivery callback signatures), `src/renderer/extensions.ts` (the callback ctx and the live handle), `src/renderer/renderer.ts` (`startModuleShape`, `composeModuleGraph`, the runtime contribution/patch path), `docs/guides/modules.md` (the render-surface limitation and the target contract).
+`src/renderer/runtime.ts` (`composeContributions`, the constructor's stored envelope, `contribute`/`withdraw`/`replace`, the shared `mergeInto`/`pruneAuthored`/`noteWarnings` internals), `src/renderer/module-render.ts` (the host: ownership, containment, per-target replacement, `withdrawModule`), `src/shared/module-contract.ts` (`ClientHalfCtx.render`, `RenderSurface`/`RenderTarget`/`RenderAnswer`, the five `render-*` refusal names), `src/renderer/extensions.ts` (`renderFor` and the ctx member), `src/renderer/renderer.ts` (the host wiring, the frame/source withdrawal and the census reconcile hook), `tests/integration/renderer-wiring/render-surface.test.ts` (`RS-10`..`RS-16`), `tests/gesture-session.test.ts` (`F-9(b)`'s allow-list names the new renderer path), `docs/guides/modules.md` and `README.md` (the surface, the stage-builder contract and the settings region id).
 
 ## Risks / compatibility
 
@@ -141,12 +175,15 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 - **Reference merge risks aliasing** the authored envelope with the module's live forest; the fix must state ownership (the runtime's document is still the runtime's, and withdrawal removes only what the module added) before it lands.
 - **A live handle is a capability**: it must be bounded to the module's own parent (FR-14 A-5) and must not become a second route to another module's nodes.
 - **The engine's `children`/placement block stays**; the module submits a forest, never a raw child mutation.
-- **No new bridge member and no new store verb** is implied by the minimal event-handle arm; the pane/stage surface is a later, larger step.
+- **No new bridge member and no new store verb** is implied by the forest surface: it rides the existing contribution/merge path, not a second transport.
+- **A runtime forest lives in the authored envelope** (`Runtime.replace` loads it), so a later composition preserves it; a transient `clientAPI.apply` paint on a runtime node is re-loaded away exactly as an authored node's is (`D-396`), and the module's next render paints again.
+- **Ids are required at the top level** by design: an id-less node cannot be replaced or withdrawn, so it is refused `render-node-unaddressable` rather than silently leaking into the document.
+- **The forest host is installed only on the main-window renderer**: the main SSR twin and the isolated operator-pane graph keep their own roots and answer `render-unavailable` where no host stands.
 
 ## Size / dependencies
 
-Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
+Landed: the render-path clone fix and live handle (MR-1..MR-4), the event path (MR-5), and the runtime forest surface with its containment/ownership/withdrawal rows (MR-6..MR-11). **FR-14 A-1..A-12 are answered; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-462","why":"the registration re-send and the event surface"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-464","why":"the runtime forest surface and FR-14 closure"}]}
 ```

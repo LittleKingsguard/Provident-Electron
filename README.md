@@ -80,6 +80,13 @@ is never claimable. **The app's menus are the `menus` pane, not a native menu**:
 descriptor; `ctx.node(descriptor)` resolves it to the live `tree`/`clientAPI` handle. The renderer's `ctx.graph` path uses a
 function-preserving container copy, not a store clone. The main half has a lazy SSR host for Node-webhost/digital-twin parity — headless, not a third visible render root; the visible roots are the main window and the isolated operator-pane graph. When asked, it renders the same graph document for a digital twin via `ssrHost.render(envelope)`. A displayed `clientAPI.apply` is a singleton per graph, renders or returns a verbose error, and mirrors into the active twin.
 
+**The module owns the paint.** The client half's `ctx.render` replaces its own pane body or stage page with a forest of
+authored nodes at any turn (a handler, an event callback): `pane(id).render(forest)`, `stage().render(forest)`,
+`mount(parentId, forest)`, `withdraw(ids)`. The host prunes the previous forest and merges the next through the same
+contribution path in one load, so the last render wins; the nodes are real graph targets for `list_targets` and
+`dispatch`, a foreign pane is refused by name, and a thrown render is contained with the previous paint standing. A
+template's `stage` is a builder action called with no arguments that must answer the stage page id (`D-25`).
+
 **Activation is observable.** Each `module.list` row carries `status: {loaded, refusal?: {reason, subject}}` from the
 executor when a module system stands, so a deployed module whose entry did not compile answers `loaded:false` with
 `entry-malformed` instead of silently disappearing behind a boot log (`D-463`).

@@ -48,7 +48,7 @@ describe('the rendered view is READ THROUGH THE STORE, never captured off the ct
     })
     expect(handed).toBeDefined()
     expect('captureView' in handed!).toBe(false)
-    expect(Object.keys(handed!).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'node', 'onDelivery', 'storage', 'store', 'tabs'])
+    expect(Object.keys(handed!).sort()).toEqual(['action', 'call', 'events', 'graph', 'log', 'node', 'onDelivery', 'render', 'storage', 'store', 'tabs'])
     // NO writer was handed: every verb refuses by name and still answers — a view read is a REQUEST.
     const surface = handed!.store as unknown as Record<string, () => Promise<{ status: string; reason: string; subject: string }>>
     for (const verb of ['read', 'readLiteral', 'readTiered']) {

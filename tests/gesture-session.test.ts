@@ -1617,6 +1617,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // **ADDED 2026-12-04 (`D-454`)**: the main-side SSR host — the `modularity` unit's lazy root-only runtime, excluded BY
   // NAME as its siblings above; the DENIED predicate and the renderer positive control are untouched.
   'src/main/ssr-host.ts', // `D-454` — the main-side SSR host and `ModuleHost.nodeFor`
+  // **ADDED 2026-12-05 (`D-464`)**: the runtime forest host — the `modularity` unit's NEW renderer path (`ctx.render`),
+  // declared here so the change-set half NAMES it rather than charging it to the gutter unit; the DENIED predicate and the
+  // `src/renderer/**` positive control are untouched.
+  'src/renderer/module-render.ts', // `D-464` — the host over `Runtime.replace`
   // **ADDED 2026-11-28 (`D-331`)**: the co-effect classifier's page gained the shared facts type and the executor reads it —
   // the `modularity` unit's own artifact, excluded BY NAME as its siblings above.
   'src/main/modules/coeffects.ts', // `strata/decisions.md` D-331 — the classifier and the shared `CoeffectFacts`

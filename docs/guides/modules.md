@@ -76,7 +76,7 @@ live beside the operator's `menus` module.
 | `events` | `emit(name, data)` / `on(name, fn)`: the module-to-module bus, namespaced to this module |
 | `log(line, detail?)` | the module's own evidence, contained per module |
 
-**Client half** (`ClientHalfCtx`, ten keys):
+**Client half** (`ClientHalfCtx`, eleven keys):
 
 | Key | What it is |
 |---|---|
@@ -90,6 +90,7 @@ live beside the operator's `menus` module.
 | `events` | `emit` / `on`, the same bus, on this half |
 | `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
+| `render` | **the runtime forest surface** (`D-464`): `pane(id).render(forest)`, `stage().render(forest)`, `mount(parentId, forest)` and `withdraw(ids)` — a module replaces its own pane body or stage page with real authored nodes, bounded to what it declares; §3.1 |
 
 **The main SSR host.** The main half's `ctx.node` is backed by a lazy `provident-ssr` runtime under the DOM shim (`D-454`)
 — the headless/digital-twin host, not a third visible render root. When asked, it can load and render the same graph
@@ -154,6 +155,37 @@ you need the live node use `ctx.node(descriptor)` above; object identity is not 
 crossings clone. A full dynamic forest-replacement API is still not exposed; the event/handle path is the supported live
 repaint surface.
 
+**The runtime forest surface** (`D-464`) is the full-control route the event path cannot give: a module replaces its own
+pane body or stage page with a forest of authored nodes at any turn — from a handler, an event callback, or a live handle.
+
+```ts
+ctx.render.pane('doc-nav').render([
+  { type: 'button', css: { id: 'doc-42' }, content: 'The long now', handlers: [{ name: 'open', event: 'click' }] },
+])
+ctx.render.stage().render([{ type: 'div', css: { id: 'doc-title' }, content: title }, ...])
+```
+
+- Every TOP-LEVEL node must carry its own non-empty `css.id` or `props.id`; the ids are the render's address, and an
+  id-less top-level node is refused `render-node-unaddressable` rather than silently unrepeatable.
+- A render **replaces** that target's previous forest: the host prunes the old ids and merges the new one through the same
+  contribution path in ONE document load (`Runtime.replace`), so the last render wins and a repeated row id is a
+  replacement. `mount(parentId, forest)` replaces what the module mounted under a parent it owns (its pane body, stage page
+  or a rendered node); `withdraw(ids)` takes back ids it rendered.
+- Nodes are **authored graph nodes**, not raw DOM: `provident.list_targets`, `provident.dispatch`,
+  `get_rendered_html` and `get_markdown` see them, and a synthetic click reaches the module's own `ctx.action` handler.
+- **The target is bounded to the caller's own declarations**: another module's pane is `render-foreign`, an undeclared one
+  or an absent parent is `render-target-unknown`, and a render whose code throws is `contained` (`render-threw`), the
+  previous paint standing, with the log naming it. On deactivate (or a changed client source) the host withdraws every
+  forest the module rendered. Every answer is a value, never a throw.
+- The engine's `children`/placement block is unchanged: a module never mutates children through a state-slice; the host
+  composes the forest through the contribution/merge path.
+
+**A tab template's `stage` is a builder ACTION, and its return contract is part of the declaration** (`D-25`): at
+composition the host calls it ONCE with NO arguments (`fn(undefined)`), and it must answer the stage page's non-empty
+page-id string. Anything else — a `{status}` object, `undefined`, an empty string, or a throw — is refused
+`template-stage-not-a-page`: the template gets no stage-table entry and the module receives no `stage-rendered` event. The
+action may do other work, but its return value is the page id and nothing else.
+
 **Your `ctx.events.on(...)` handlers outlive a registration re-send.** The `IPC_READY` handshake re-delivers an active
 module's full registration frame; an unchanged `client` source is not re-evaluated and is not bumped, so its subscriptions
 are kept. The event surface is withdrawn only when the source text changes or the module is withdrawn (`D-462`).
@@ -196,7 +228,10 @@ are kept. The event surface is withdrawn only when the source text changes or th
   path inside it. The operator's pick is the grant; a path outside it is refused, never followed (`D-413`, `D-420`,
   `D-421`).
 - **Settings.** `{id, label}`: one framed section on the settings surface, filled by the module's own authored nodes
-  (`D-408`).
+  (`D-408`). The module's fill region is a PINNED authored id and its one spelling is
+  `settings-<module>-<id>` (`C-21`): contribute under that parent, and nowhere else — a fill outside the pinned regions
+  (or the foundation's four) is skipped by name. The section frame's own id is `settings-section-<module>-<id>`. The host
+  pins no value store: the control and its handler are the module's, and the section is the frame the host composes.
 
 ## 5. A declared service — connecting to an external app
 
