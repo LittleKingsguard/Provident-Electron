@@ -80,8 +80,8 @@ function realmWithZones(): StoreSurface {
 }
 
 /** A port that answers from the real renderer answerer — the pair's far end, without an Electron hop. */
-function answererPort(store: StoreSurface): DataRealmPort {
-  const answer = createRealmDataAnswerer(store)
+function answererPort(store: StoreSurface, agentRoots: readonly string[] = []): DataRealmPort {
+  const answer = createRealmDataAnswerer(store, () => agentRoots)
   return {
     request: async (verb, args, declaredRoots): Promise<RealmDataAnswer> =>
       answer({ id: 1, verb, args, declaredRoots }).answer,
@@ -225,6 +225,28 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
     const second = createRealmStore(bindings, { journalLength: 4096, initialImage: readRealmImage(profile.store) as string })
     expect(second.read(['panes', 'pane-a']), 'the seeded store holds the row').toEqual({ id: 'pane-a', width: 240 })
     expect(saveRealmImage(profile.store, ''), 'an empty image is refused before the record').toMatchObject({ success: false })
+  })
+
+  it('H-10 — D-469: a family root is agent-writable only when its authority says `module+agent`, and an omitted host follows the root', async () => {
+    const profile = profileStore()
+    const store = createRealmStore(bindings, { journalLength: 4096, saveCall: () => ({ success: true, message: [] }) })
+    store.write(['notes'], 'mem', { hello: 'module' })
+    store.write(['private'], 'mem', { secret: 1 })
+    const route = createDataRouter({
+      profile: profileSurface(profile.store, profile.dir),
+      // **ONLY `notes` ADMITS THE AGENT**; `private` is a realm root the agent may READ and not write.
+      realm: answererPort(store, ['notes']),
+      realmRoots: [...roots, { address: ['notes'], tier: 'mem' }, { address: ['private'], tier: 'mem' }],
+    })
+    // **AN OMITTED HOST FOLLOWS THE ROOT**: `notes` is a realm-declared root, so this write never reaches the profile.
+    const written = (await route.write({ path: ['notes'], value: { hello: 'agent' }, tier: 'mem' })) as { status: string }
+    expect(written.status, 'the agent write crosses to the realm and commits').toBe('committed')
+    const read = (await route.read({ path: ['notes', 'hello'] })) as { status: string; value?: unknown }
+    expect(read.status, 'the tiered read answers').toBe('read')
+    expect(read.value, 'and the realm holds the agent\'s value').toMatchObject({ _tier: 'mem', value: 'agent' })
+    // **THE AUTHORITY IS THE DECLARATION'S**: the same omitted-host route at a module-only root is READ-ONLY.
+    const denied = (await route.write({ path: ['private'], value: { secret: 2 }, tier: 'mem' })) as { status: string; reason?: string }
+    expect([denied.status, denied.reason], 'a module-only family refuses the agent by name').toEqual(['refused', 'read-only'])
   })
 
   it('H-9 — the realm construction owns `zones`/`theme`/`drag`: the creation repairs mint them and the five routes write them', () => {

@@ -315,6 +315,10 @@ export interface ModuleStorageDeclaration {
  *  published list, beside `DECLARED_ZONE_IDS`), whose owners are elsewhere (`C-5`). **`record` IS THE INITIAL VALUE AND `{}` IS THE DECLARED ABSENCE**: a family
  *  is a record, so a non-object initial value is refused at admission rather than minted and never read. */
 export interface ModuleFamilyDeclaration {
+  /** **WHO MAY WRITE THE FAMILY** (`D-469`, UR-09's authority): `'module'` (the default) is the module's own writes; `'module+agent'`
+   *  admits the agent's `provident.data.write`/`delete` at the root through the realm arm. The host's repair is always the
+   *  module's, so an agent write still meets the family's declared constraint. */
+  readonly authority?: 'module' | 'module+agent'
   /** The family's root segment — `[root]` is the family's address, and the module writes under it. */
   readonly root: string
   /** The initial record the host's repair mints when `[root]` holds nothing; absent is `{}`. */
@@ -432,6 +436,10 @@ export interface ModuleCapabilities {
    *  store. The declaration is the allow-list; the module writes under the root it named, and no other, and a foundation
    *  family's root is refused (`src/shared/view-shape.ts`'s list). */
   families?: readonly ModuleFamilyDeclaration[]
+  /** **THE STORE ADDRESSES THIS MODULE OWNS** (`D-468`): each entry is an address PREFIX; the module and its
+   *  descendants are its own data for writes and store constraints, and a module that `requires` this one inherits the
+   *  set. Absent is no declared store data — a module that writes there must declare it. */
+  addresses?: readonly (readonly (string | number)[])[]
   /** **The overlay's placeholder ids** (`S-21`, `C-8`): the pinned regions this module FILLS — each one of
    *  `PLACEHOLDER_IDS`. **THE IDS ARE THE DECLARATION AND THE NODES ARE THE CONTRIBUTION** (`ASM-PC-2`): a `GraphContribution`
    *  whose `parent` is one of these carries the nodes, and they are merged into the isolated graph BEFORE its translation. */

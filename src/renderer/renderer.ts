@@ -4,6 +4,7 @@
 import { Runtime } from './runtime.js'
 import type { ContributionResult } from './runtime.js'
 import { createModuleRenderHost, unavailableRenderSurface, type ModuleRenderHost } from './module-render.js'
+import { effectiveScope, type ScopedCapabilities } from '../shared/store-scope.js'
 import { CapabilityRouter } from './extensions.js'
 import { createModuleChannelClient } from './module-channel-client.js'
 import { liveChordsOf, normalizeChord } from '../shared/key-door.js'
@@ -2764,7 +2765,11 @@ async function main(): Promise<void> {
     // the host-neutral surface over this store, read-only in Stage 0. Registered beside the store so no request can
     // arrive before the pair has an arm.
     if (realmBridge !== undefined) {
-      const answerRealmData = createRealmDataAnswerer(realmStore)
+      const answerRealmData = createRealmDataAnswerer(realmStore, () =>
+        familyDeclarations
+          .filter((entry) => entry.family.authority === 'module+agent')
+          .map((entry) => entry.family.root)
+          .filter((root) => typeof root === 'string' && root !== ''))
       realmBridge.onDataRequest((request) => {
         realmBridge.sendDataReply(answerRealmData(request))
       })
@@ -2781,6 +2786,15 @@ async function main(): Promise<void> {
       // arm. A module's store constraints (`addConstraint`/`removeConstraint`, `D-466`) are scoped to its declared family
       // roots and the addresses it wrote. The main-side store remains the channel's writer for the module MAIN halves.
       store: realmStore,
+      // **THE MODULE'S EFFECTIVE STORE SCOPE** (`D-468`): its own declared addresses, its families' roots and the roots
+      // declared by the modules it requires, resolved from the SAME census the registration frame is read from. The frame's
+      // own declarations are unioned in by the client, so a write before the census fills is still lawful.
+      scopeFor: (module) => {
+        const shape = getModuleClient().shape()
+        const manifests = new Map<string, ScopedCapabilities | undefined>()
+        for (const row of shape.modules ?? []) manifests.set(row.name, row.capabilities)
+        return effectiveScope(module, manifests)
+      },
       // **A MODEL EVENT RE-EMITS THE RENDER EVENT** (`D-461`): a module's `state-changed` (or any module-namespaced event)
       // gets a fresh targeted pane/stage render event after the handler returns, so the paint has a guaranteed turn. Render
       // events themselves are filtered, so the re-emission cannot loop.

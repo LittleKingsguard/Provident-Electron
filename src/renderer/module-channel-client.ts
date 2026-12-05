@@ -7,7 +7,7 @@ import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, Registration
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy, ModuleEvents } from '../shared/module-broker.js'
 import { BROKER_EVENTS, BROKER_LIMITS, emittedEventName, handleOwner, subscribedEventName, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
-import { foundationPairId, pairOf, within } from '../shared/store-scope.js'
+import { addressWithinScope, foundationPairId, pairOf, type StoreAddress } from '../shared/store-scope.js'
 import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb, StorageAnswer, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
@@ -26,6 +26,10 @@ export interface ModuleChannelClientOptions {
   readonly onEvent?: (event: BrokerEvent) => void
   /** **THE ONLY DELAY** (`D-372`): the retry interval and the timeout both await this, so a test drives a fake clock. */
   readonly defer?: (ms: number) => Promise<void>
+  /** **THE MODULE'S EFFECTIVE STORE SCOPE** (`D-468`): the host's census resolves the module's own declared addresses,
+   *  its families' roots and the roots declared by the modules it requires. Absent (a node fixture), the registration
+   *  frame's own `addresses`/`familyRoots` are the whole scope. */
+  readonly scopeFor?: (module: string) => readonly StoreAddress[]
 }
 
 export interface ModuleChannelClient {
@@ -71,9 +75,9 @@ const constraintVerbs: ReadonlySet<string> = new Set(['addConstraint', 'removeCo
 /** **WHAT A MODULE'S STORE CONSTRAINTS MAY REACH** (`D-466`): the addresses it declared as family roots or has already
  *  written, and the pair ids it created. The guard is the client's, so both store arms answer the same rule. */
 interface StoreScope {
-  noteWrite(address: unknown): void
+  writeAddress(verb: string, address: unknown): Refusal | null
   guard(verb: string, args: readonly unknown[]): Refusal | null
-  rememberPair(id: string): void
+  rememberPair(pair: unknown): void
   forgetPair(id: string): void
 }
 
@@ -124,11 +128,10 @@ function eventStore(router: ReturnType<typeof createBrokerRouter>, module: strin
   const surface: Record<string, unknown> = {}
   for (const verb of dataVerbs) {
     surface[verb] = (...args: readonly unknown[]): Promise<unknown> => {
-      const refused = scope.guard(verb, args)
+      const refused = scope.guard(verb, args) ?? (verb === 'write' || verb === 'delete' ? scope.writeAddress(verb, args[0]) : null)
       if (refused !== null) return Promise.resolve(refused)
-      if (verb === 'write' || verb === 'delete') scope.noteWrite(args[0])
       const sent = ask(verb)(...args)
-      if (verb === 'addConstraint') return sent.then((answer) => { scope.rememberPair(pairOf(args[0]).id); return answer })
+      if (verb === 'addConstraint') return sent.then((answer) => { scope.rememberPair(args[0]); return answer })
       if (verb === 'removeConstraint') return sent.then((answer) => { scope.forgetPair(pairOf(args[0]).id); return answer })
       return sent
     }
@@ -170,12 +173,11 @@ function directStore(store: StoreSurface, scope: StoreScope): ClientStoreSurface
   const surface: Record<string, unknown> = {}
   for (const verb of dataVerbs) {
     surface[verb] = (...args: readonly unknown[]): Promise<unknown> => {
-      const refused = scope.guard(verb, args)
+      const refused = scope.guard(verb, args) ?? (verb === 'write' || verb === 'delete' ? scope.writeAddress(verb, args[0]) : null)
       if (refused !== null) return Promise.resolve(refused)
-      if (verb === 'write' || verb === 'delete') scope.noteWrite(args[0])
       try {
         const answer = (store[verb] as (...a: readonly unknown[]) => unknown)(...args)
-        if (verb === 'addConstraint') scope.rememberPair(pairOf(args[0]).id)
+        if (verb === 'addConstraint') scope.rememberPair(args[0])
         if (verb === 'removeConstraint') scope.forgetPair(pairOf(args[0]).id)
         return Promise.resolve(answer)
       } catch (error) {
@@ -211,17 +213,23 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
    *  declared (a family root) or wrote, and only pairs it created; a foundation handle namespace is never its to name. */
   const scopeFor = (module: string | undefined): StoreScope => {
     const key = module ?? ''
-    const roots = (): readonly (readonly unknown[])[] => [
-      ...(declarations.get(key)?.familyRoots ?? []),
-      ...(writtenByModule.get(key) ?? []),
-    ]
-    const inScope = (address: readonly unknown[]): boolean => roots().some((root) => within(address, root))
+    const roots = (): readonly StoreAddress[] => {
+      // **THE AMBIENT SURFACE IS THE HOST'S, NOT A MODULE'S** (`D-468`): `client.store` (no module key) carries no identity
+      // to scope, so it stays the unscoped connection surface a fixture host hands its router; every NAMED module's
+      // `storeFor` is scoped by its frame and the census.
+      if (key === '') return []
+      const frame = declarations.get(key)
+      const own: StoreAddress[] = [...(frame?.addresses ?? []), ...(frame?.familyRoots ?? [])]
+      // The host's census supersedes the frame for DEPENDENCIES, but the frame's own declarations always stand: a write
+      // made before the census has filled is still inside the module's own declared data.
+      return options.scopeFor === undefined ? own : [...options.scopeFor(key), ...own]
+    }
     return {
-      noteWrite(address) {
-        if (!Array.isArray(address)) return
-        const held = writtenByModule.get(key) ?? []
-        if (!held.some((entry) => entry.length === address.length && entry.every((segment, index) => segment === address[index]))) held.push(address)
-        writtenByModule.set(key, held)
+      writeAddress(verb, address) {
+        if (key === '') return null
+        return addressWithinScope(address, roots())
+          ? null
+          : constraintRefusal('store-foreign', JSON.stringify(address ?? null), `the address ${JSON.stringify(address ?? null)} is outside this module's declared store data (its addresses, its families' roots and its dependencies' declared addresses) (${verb})`)
       },
       guard(verb, args) {
         if (!constraintVerbs.has(verb)) return null
@@ -230,21 +238,25 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         if (foundationPairId(pair.id)) {
           return constraintRefusal('constraint-id-refused', pair.id, `'${pair.id}' is a foundation-owned handle namespace; a module names its own store constraint id`)
         }
-        const own = pairsByModule.get(key) ?? new Set<string>()
+        const own = pairsByModule.get(key) ?? new Map<string, { readonly address: unknown; readonly id: string }>()
         if (verb !== 'addConstraint' && !own.has(pair.id)) {
           return constraintRefusal('constraint-foreign', pair.id, `'${pair.id}' is not a pair this module created; a module enables, disables and removes only its own store constraints`)
         }
         for (const address of pair.addresses) {
-          if (!inScope(address)) {
-            return constraintRefusal('constraint-foreign', JSON.stringify(address), `the address ${JSON.stringify(address)} is outside this module's own data (its declared family roots and the addresses it wrote)`)
+          if (key !== '' && !addressWithinScope(address, roots())) {
+            return constraintRefusal('constraint-foreign', JSON.stringify(address), `the address ${JSON.stringify(address)} is outside this module's declared store data`)
           }
         }
         return null
       },
-      rememberPair(id) {
-        if (id === '') return
-        const own = pairsByModule.get(key) ?? new Set<string>()
-        own.add(id)
+      rememberPair(pair) {
+        const held = pairOf(pair)
+        if (held.id === '' || held.addresses.length === 0) return
+        const own = pairsByModule.get(key) ?? new Map<string, { readonly address: unknown; readonly id: string }>()
+        // **THE ORIGINAL PAIR SHAPE IS KEPT** (`D-468`): a set of addresses must be removed as that set, so the remembered
+        // address is the caller's own `address` member (single address or set), never a flattened first element.
+        const spelled = (pair !== null && typeof pair === 'object' ? (pair as { readonly address?: unknown }).address : undefined) ?? held.addresses[0]
+        own.set(held.id, { id: held.id, address: spelled })
         pairsByModule.set(key, own)
       },
       forgetPair(id) {
@@ -257,8 +269,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   const eventSubscriptions = new Map<string, Set<() => void>>()
   /** **THE CLIENT'S OWN-DATA SCOPE** (`D-466`): per module, the addresses it has written and the pair ids it created. Held
    *  on the CONNECTION, so a re-evaluated ctx (a new proxy) does not forget the data it already owns. */
-  const writtenByModule = new Map<string, Array<readonly unknown[]>>()
-  const pairsByModule = new Map<string, Set<string>>()
+  const pairsByModule = new Map<string, Map<string, { readonly address: unknown; readonly id: string }>>()
   let eventSeq = 0
   let logSeq = 0
   let callSeq = 0
@@ -300,6 +311,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     constraints: frame.constraints ?? [],
     requests: frame.requests ?? [],
     familyRoots: frame.familyRoots ?? [],
+    addresses: frame.addresses ?? [],
   })
   const generationOf = (module: string): number => generations.get(module) ?? 0
 
@@ -587,8 +599,28 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       bump(module)
       clearEventSurface(module)
       declarations.delete(module)
-      // A withdrawn module's own-data scope goes with it; a re-install earns it again from its frame and its writes.
-      writtenByModule.delete(module)
+      // **THE MODULE'S OWN STORE CONSTRAINTS LEAVE WITH IT** (`D-468`): the pairs it added are removed from the store
+      // (the direct arm) or sent as one `removeConstraint` request each (the wire arm); a failure is contained, because a
+      // withdrawal must complete even when a pair is already gone. The host's family repair is not in this set.
+      const own = pairsByModule.get(module)
+      if (own !== undefined) {
+        for (const pair of own.values()) {
+          try {
+            if (options.store === undefined) {
+              router.dispatch({
+                name: BROKER_EVENTS.store,
+                span: `store-release-${(eventSeq += 1)}`,
+                from: 'realm',
+                data: { module, verb: 'removeConstraint', args: [pair] },
+              })
+            } else {
+              options.store.removeConstraint(pair as never)
+            }
+          } catch {
+            /* contained: the withdrawal completes; the pair was already gone or the store refused it */
+          }
+        }
+      }
       pairsByModule.delete(module)
     },
     callFor(module) {

@@ -96,6 +96,14 @@ function declare(s: Subject, module: string, address: readonly string[], handle:
   })
   s.facade.listen(handle, [address])
   s.facade.register(handle, main as never)
+  // **THE CLIENT'S DECLARED STORE SCOPE** (`D-468`): the frame the executor would send carries the module's addresses, so the
+  // realm's store writes are bounded exactly as in the app.
+  s.wire.main.send({
+    name: BROKER_EVENTS.registration,
+    span: 'registration-scope',
+    from: 'main',
+    data: { module, client: 'function (ctx) { void ctx }', addresses: [address] },
+  })
 }
 
 describe('module-channel — integration grain: the facade, the writer and the realm over a real store (§3–§8)', () => {

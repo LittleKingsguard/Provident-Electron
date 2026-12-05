@@ -37,6 +37,7 @@ export function registrationFrame(manifest: ModuleManifest): RegistrationFrame |
   // **THE DECLARED STORE ROOTS RIDE THE FRAME** (`D-466`): the realm scopes a module's store constraints to its own data,
   // and a declared family root is that ownership before the module's first write.
   const familyRoots = (capabilities.families ?? []).map((family) => [family.root])
+  const addresses = capabilities.addresses ?? []
   return {
     module: manifest.name,
     client,
@@ -49,5 +50,6 @@ export function registrationFrame(manifest: ModuleManifest): RegistrationFrame |
     ...(constraints.length === 0 ? {} : { constraints }),
     ...(requests.length === 0 ? {} : { requests }),
     ...(familyRoots.length === 0 ? {} : { familyRoots }),
+    ...(addresses.length === 0 ? {} : { addresses }),
   }
 }

@@ -238,6 +238,11 @@ export function admitFamilies(module: LoadedModule): Admission {
     if (family.durable !== undefined && typeof family.durable !== 'boolean') {
       return { ok: false, reason: 'family-malformed', subject: `${root}:durable` }
     }
+    // **THE AUTHORITY IS THE TWO-ARM CLOSED SET** (`D-469`): `module` (the default) or `module+agent`; a third spelling
+    // would be a policy the host cannot honour, so it is refused at the declaration and never guessed at a write.
+    if (family.authority !== undefined && family.authority !== 'module' && family.authority !== 'module+agent') {
+      return { ok: false, reason: 'family-malformed', subject: `${root}:authority` }
+    }
   }
   return { ok: true }
 }
@@ -279,6 +284,24 @@ export function admitRequests(module: LoadedModule): Admission {
  *  manifest carries, and a FOREIGN one must name a module the declarer `requires` — **the foreign handle's existence is
  *  not judged here**, because that module may not be installed yet, so the edge is inert until both stand. The global
  *  cycle is the executor's check, where every admitted module's rows are together (`findConstraintCycle`). */
+/** **THE DECLARED STORE ADDRESSES MUST BE ADDRESSES** (`D-468`): a non-empty array of string/number segments. The
+ *  declaration is the module's OWN authority to write and constrain there; a malformed entry is refused by name so a
+ *  module never half-declares a namespace. */
+export function admitAddresses(module: LoadedModule): Admission {
+  const addresses = module.manifest.capabilities?.addresses ?? []
+  if (!Array.isArray(addresses)) return { ok: false, reason: 'addresses-malformed', subject: '(not a list)' }
+  for (const address of addresses) {
+    if (!Array.isArray(address) || address.length === 0) {
+      return { ok: false, reason: 'addresses-malformed', subject: JSON.stringify(address ?? null) }
+    }
+    for (const segment of address) {
+      const lawful = (typeof segment === 'string' && segment !== '') || (typeof segment === 'number' && Number.isFinite(segment))
+      if (!lawful) return { ok: false, reason: 'addresses-malformed', subject: JSON.stringify(address) }
+    }
+  }
+  return { ok: true }
+}
+
 export function admitConstraints(module: LoadedModule): Admission {
   const capabilities = module.manifest.capabilities ?? {}
   const name = module.manifest.name

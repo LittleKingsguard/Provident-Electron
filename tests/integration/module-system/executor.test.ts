@@ -379,7 +379,7 @@ describe('module-system — U1: the contract, the two halves, admission, the res
 
   it('I-8 — C-2/D-467: a MAIN half READS AND WRITES THE HOST STORE, and the four listener verbs are refused by name (§10)', async () => {
     const { executor, logs, store } = await harness()
-    verdictsOf('I-8 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-main-store', '1.0.0', REENTRANT, declares()) }))
+    verdictsOf('I-8 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-main-store', '1.0.0', REENTRANT, { capabilities: { tools: [], addresses: [['probe']] } }) }))
     const written = detailFor(logs, 'store-write')
     expect(str(memberOf(written, 'status')), `§10 — the main half's write is the store's own receipt, not a refusal: ${JSON.stringify(written)}`).not.toBe('refused')
     expect(memberOf(written, 'op'), '§10 — and the receipt carries the op the store minted').toBeTruthy()
@@ -393,20 +393,25 @@ describe('module-system — U1: the contract, the two halves, admission, the res
 
   it('I-15 — D-467: a main half\'s MUTATING verb during a delivery is `reentrant-call`, as a value (§10)', async () => {
     const { executor, logs } = await harness({ reentrant: () => true })
-    verdictsOf('I-15 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-return', '1.0.0', REENTRANT, declares()) }))
+    verdictsOf('I-15 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-return', '1.0.0', REENTRANT, { capabilities: { tools: [], addresses: [['probe']] } }) }))
     const refused = detailFor(logs, 'store-write')
     expect([str(memberOf(refused, 'status')), str(memberOf(refused, 'reason'))], `§10 — a write from inside a delivery does not re-enter the turn: ${JSON.stringify(refused)}`).toEqual(['refused', 'reentrant-call'])
   })
 
-  it('I-16 — D-467/D-466: a main half\'s STORE CONSTRAINTS are scoped to the data it wrote and the pairs it created (§10)', async () => {
-    const { executor, logs } = await harness()
+  it('I-16 — D-467/D-468: a main half\'s STORE CONSTRAINTS are scoped to its declared addresses and the pairs it created (§10)', async () => {
+    const { executor, logs, store } = await harness()
     const entry = 'function (ctx) { ctx.log("own-write", ctx.store.write(["ledger"], "mem", 1)); ctx.log("own-add", ctx.store.addConstraint({ id: "ledger-rule", address: ["ledger"] }, function () { return true })); ctx.log("foreign-add", ctx.store.addConstraint({ id: "tabs-rule", address: ["tabs"] }, function () { return true })); ctx.log("handle-add", ctx.store.addConstraint({ id: "module:other#x", address: ["ledger"] }, function () { return true })); ctx.log("foreign-own", ctx.store.constraintOn({ id: "app-pair", address: ["ledger"] }, function () { return true })) }'
-    verdictsOf('I-16 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-scope', '1.0.0', entry, declares()) }))
+    verdictsOf('I-16 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-scope', '1.0.0', entry, { capabilities: { tools: [], addresses: [['ledger']] } }) }))
     expect(str(memberOf(detailFor(logs, 'own-write'), 'status')), 'the write stands').not.toBe('refused')
     expect(str(memberOf(detailFor(logs, 'own-add'), 'status')), 'a pair on the data it wrote is added').not.toBe('refused')
     expect(str(memberOf(detailFor(logs, 'foreign-add'), 'reason')), 'another root is foreign').toBe('constraint-foreign')
     expect(str(memberOf(detailFor(logs, 'handle-add'), 'reason')), 'a listener handle is not a pair id').toBe('constraint-id-refused')
     expect(str(memberOf(detailFor(logs, 'foreign-own'), 'reason')), 'a pair it did not create is foreign').toBe('constraint-foreign')
+    // **THE PAIR'S INVERSE RUNS ON WITHDRAWAL** (`D-468`): the module-installed shape does not outlive the module.
+    const stands = (): boolean => store.constraints().some((pair) => pair.id === 'ledger-rule')
+    expect(stands(), 'the pair stood before the deactivation').toBe(true)
+    answered('I-16 deactivate', () => callOn(executor, 'deactivate', 'matrix-scope'))
+    expect(stands(), 'and the withdrawal removed it').toBe(false)
   })
 
   it('I-10 — TWO listeners at ONE address keep their OWN main halves (`AN-23`: the map is keyed by the declaration\'s handle, never by its address)', async () => {

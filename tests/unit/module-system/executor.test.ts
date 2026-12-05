@@ -227,7 +227,7 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     // **THE MAIN HALF'S STORE IS THE HOST'S NOW** (`D-467`): the same fixture write answers the store's own record, so the
     // row measures the ONE shared member through its two arms (the client's given writer by identity, the main's host
     // store) rather than a blanket refusal that no longer stands.
-    install(executor, 'MS-7', 'ms-reentrant', '1.0.0', REENTRANT, declares())
+    install(executor, 'MS-7', 'ms-reentrant', '1.0.0', REENTRANT, { capabilities: { tools: [], addresses: [['ms-probe']] } })
     const verdict = detailFor(logs, 'store-verdict')
     expect(field(verdict, 'opId'), `§10 — a main half writes the host store: ${JSON.stringify(verdict)}`).toBe('store-double')
     let handed: unknown = null

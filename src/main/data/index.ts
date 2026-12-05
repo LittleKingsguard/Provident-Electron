@@ -100,20 +100,36 @@ function ledger(reason: 'read-only' | 'no-store-host', path?: readonly (string |
 export function createDataRouter(options: {
   profile: DataSurface
   realm?: DataRealmPort
-  realmRoots?: readonly DataDeclaredRoot[]
+  /** The realm's declared roots, read per call so a family installed after boot is routable and writable at its own root. */
+  realmRoots?: readonly DataDeclaredRoot[] | (() => readonly DataDeclaredRoot[])
 }): DataRouter {
+  const rootsNow = (): readonly DataDeclaredRoot[] => typeof options.realmRoots === 'function' ? options.realmRoots() : options.realmRoots ?? []
+  /** **AN OMITTED HOST FOLLOWS THE ROOT** (`D-469`): a path at or under a realm-declared root is the realm's, so an agent
+   *  writing a family need not know which process holds it; an explicit `host` always wins. */
+  const autoRealm = (args: unknown): boolean => {
+    const carried = args !== null && typeof args === 'object' && !Array.isArray(args) ? (args as Record<string, unknown>) : null
+    if (carried === null || Object.prototype.hasOwnProperty.call(carried, 'host')) return false
+    const path = carried.path
+    if (!Array.isArray(path)) return false
+    return rootsNow().some((root) => root.address.length > 0
+      && root.address.length <= path.length
+      && root.address.every((segment, index) => segment === path[index]))
+  }
   const dispatch = async (
     verb: 'read' | 'write' | 'delete' | 'list' | 'journal' | 'rollback',
     args: unknown,
   ): Promise<DataReadAnswer | DataWriteAnswer | DataDeleteAnswer | DataListAnswer | DataJournalAnswer | DataRollbackAnswer> => {
     const parsed = parseHost(args)
     if (!parsed.ok) return parsed.ledger
-    if (parsed.host === 'profile') return options.profile[verb](args)
+    // **THE OMITTED HOST IS DECIDED BY THE ROOT** (`D-469`): the parse's `profile` default stands only when the address is
+    // not a realm-declared root. An explicit `host` is the caller's and is never re-decided here.
+    const host = parsed.host === 'profile' && autoRealm(args) ? 'realm' : parsed.host
+    if (host === 'profile') return options.profile[verb](args)
     // **THE REALM ARM'S ROOT WHITELIST IS THE REALM SURFACE'S** (`D-359`): from Stage 1 it owns `zones`, the third view root and `drag`, so a
     // write there crosses and commits while `panes`/`tabs` answers `read-only` at the far end. The router refuses only the
     // absent host; it does not compose a second whitelist.
     if (options.realm === undefined) return ledger('no-store-host')
-    return options.realm.request(verb, args, options.realmRoots ?? [])
+    return options.realm.request(verb, args, rootsNow())
   }
   return {
     read: (args) => dispatch('read', args) as Promise<DataReadAnswer>,

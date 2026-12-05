@@ -85,6 +85,10 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     const wire = realm()
     const client = createModuleChannelClient({ transport: wire.transport, evaluate: () => undefined, fire: () => undefined })
     client.start()
+    // **THE DECLARED STORE SCOPE** (`D-468`): a write is lawful only under an address the module declared.
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r-scope', from: 'main', data: {
+      module: 'ms', client: 'function (ctx) { void ctx }', addresses: [['m']],
+    } })
     const answer = await client.storeFor('ms').write(['m'], 'mem', 1)
     expect(wire.requests, 'ONE event, the verb and the caller\'s args by identity, the caller NAMED').toEqual([
       expect.objectContaining({
@@ -210,7 +214,7 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     const client = createModuleChannelClient({ transport: wire.transport, store, evaluate: () => undefined, fire: () => undefined })
     client.start()
     wire.send({ name: BROKER_EVENTS.registration, span: 'r1', from: 'main', data: {
-      module: 'ms', client: 'function (ctx) { void ctx }', familyRoots: [['docs']],
+      module: 'ms', client: 'function (ctx) { void ctx }', familyRoots: [['docs']], addresses: [['corpus']],
     } })
     const surface = client.storeFor('ms') as unknown as Record<string, (...args: unknown[]) => Promise<Record<string, unknown>>>
     // **A DECLARED ROOT IS OWN DATA BEFORE THE FIRST WRITE** (`capabilities.families[].root`).
@@ -238,6 +242,27 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
       expect((await surface[verb]!())['reason'], `${verb} stays the foundation's`).toBe('client-registration-refused')
     }
     expect(writes, 'the one write rode the direct store').toBe(1)
+  })
+
+  it('MC-18 — A MODULE\'S PAIRS LEAVE WITH IT, IN THEIR OWN SHAPE: a multi-address pair is removed as the set it was added with (`D-468`)', async () => {
+    const wire = realm()
+    const removed: unknown[] = []
+    const store = {
+      read: () => null, readLiteral: () => null, readTiered: () => ({}), rollback: () => ({}),
+      write: () => ({ opId: 'w' }), delete: () => ({ opId: 'd' }), constraints: () => [],
+      addConstraint: () => ({ identity: true }), removeConstraint: (pair: unknown) => { removed.push(pair) },
+      constraintOn: () => undefined, constraintOff: () => undefined,
+    } as unknown as StoreSurface
+    const client = createModuleChannelClient({ transport: wire.transport, store, evaluate: () => undefined, fire: () => undefined })
+    client.start()
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r1', from: 'main', data: {
+      module: 'ms', client: 'function (ctx) { void ctx }', addresses: [['a'], ['b']],
+    } })
+    const surface = client.storeFor('ms') as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
+    const pair = { id: 'pair-a-b', address: [['a'], ['b']] }
+    await surface.addConstraint!(pair, () => true)
+    client.withdraw('ms')
+    expect(removed, 'the withdrawal removes the pair with the ORIGINAL address member, not its first element').toEqual([pair])
   })
 
   it('MC-17 — THE WIRE ARM ANSWERS THE SAME SCOPE: a foreign pair never reaches the broker (`D-466`)', async () => {

@@ -26,17 +26,25 @@ export type RealmDataStore = StoreSurface
  * the request's own declaration and never a clock or a second source. A `read`/`list`/`journal` answer is the module's
  * own shape; the surface is synchronous, so the reply is too.
  */
-export function createRealmDataAnswerer(store: RealmDataStore): (request: RealmDataRequest) => RealmDataReply {
+export function createRealmDataAnswerer(
+  store: RealmDataStore,
+  /** **THE FAMILY ROOTS AN AGENT MAY WRITE** (`D-469`): the renderer's census answers the roots whose `authority` admits
+   *  the agent; absent is none, which is the module-only default. */
+  agentWritableRoots: () => readonly string[] = () => [],
+): (request: RealmDataRequest) => RealmDataReply {
   let held: { readonly key: string; readonly surface: DataSurface } | null = null
   // **THE THREE FAMILIES THE REALM OWNS** (`D-359`): `zones`, `theme` and `drag` are writable through this arm; `panes`
   // stays main until Stage 2 and `tabs` until Stage 3, so both answer `read-only` at the surface.
-  const writableRoots = [VIEW_PANES_ADDRESS[0], VIEW_ZONES_ADDRESS[0], VIEW_THEME_ADDRESS[0], VIEW_DRAG_ADDRESS[0], TABS_RECORD_ADDRESS[0]]
+  const baseWritable = [VIEW_PANES_ADDRESS[0], VIEW_ZONES_ADDRESS[0], VIEW_THEME_ADDRESS[0], VIEW_DRAG_ADDRESS[0], TABS_RECORD_ADDRESS[0]]
   const surfaceFor = (roots: readonly DataDeclaredRoot[]): DataSurface => {
-    const key = JSON.stringify(roots)
+    // The agent-writable family roots are part of the CACHE KEY: a declaration that gains `module+agent` rebuilds the
+    // surface, and a root that loses it stops accepting the agent without a restart.
+    const extra = agentWritableRoots()
+    const key = JSON.stringify([roots, [...extra].sort()])
     if (held === null || held.key !== key) {
       held = {
         key,
-        surface: createDataSurface({ store, declaredRoots: roots, writableRoots, commitLog }),
+        surface: createDataSurface({ store, declaredRoots: roots, writableRoots: [...baseWritable, ...extra], commitLog }),
       }
     }
     return held.surface

@@ -83,6 +83,8 @@ const batchSource = (): string => JSON.stringify({
   name: BATCH,
   version: '1.0.0',
   capabilities: {
+    // **THE CLIENT HALF'S DECLARED STORE DATA** (`D-468`): its delivery log is written at this one address.
+    addresses: [BATCH_LOG],
     listeners: [
       { address: BATCH_ADDRESS, main: RET_MAIN, client: 'ret' },
       { address: BATCH_ADDRESS, main: SYNC_MAIN, client: 'sync' },
@@ -241,7 +243,7 @@ const CROSS_CLIENT = [
 const crossSource = (): string => JSON.stringify({
   name: CROSS,
   version: '1.0.0',
-  capabilities: { listeners: [{ address: TREE_ROOT, client: 'root' }, { address: TREE_LEAF, client: 'leaf' }] },
+  capabilities: { addresses: [['matrix-cross-log']], listeners: [{ address: TREE_ROOT, client: 'root' }, { address: TREE_LEAF, client: 'leaf' }] },
   entry: [
     'function (ctx) {',
     '  ctx.declare({ kind: "listener", address: ["matrix-tree"], client: "root" })',
@@ -255,7 +257,7 @@ const THROWER = 'matrix-throw'
 const throwerSource = (): string => JSON.stringify({
   name: THROWER,
   version: '1.0.0',
-  capabilities: { listeners: [{ address: TREE_LEAF, client: 'boom' }] },
+  capabilities: { addresses: [['matrix-cross-log']], listeners: [{ address: TREE_LEAF, client: 'boom' }] },
   entry: 'function (ctx) { ctx.declare({ kind: "listener", address: ["matrix-tree", "leaf"], client: "boom" }) }',
   client: 'function (ctx) { ctx.onDelivery("boom", function () { throw new Error("matrix-cross-boom") }) }',
 })
@@ -263,7 +265,7 @@ const throwerSource = (): string => JSON.stringify({
 const quietSource = (): string => JSON.stringify({
   name: QUIET,
   version: '1.0.0',
-  capabilities: { listeners: [{ address: ['matrix-quiet'], client: 'note' }] },
+  capabilities: { addresses: [['matrix-quiet-log']], listeners: [{ address: ['matrix-quiet'], client: 'note' }] },
   entry: 'function (ctx) { ctx.declare({ kind: "listener", address: ["matrix-quiet"], client: "note" }) }',
   client: [
     'function (ctx) {',

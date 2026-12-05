@@ -121,6 +121,10 @@ export type RefusalName =
   /** **A MAIN HALF'S LISTENER VERB** (`D-467`): listener registration is the declaration path (`capabilities.listeners`
    *  or `ctx.declare`), never a store `listen`/`register` from a module body. */
   | 'listener-declaration-required'
+  /** **THE DECLARED-ADDRESS SCOPE** (`D-468`): a store address outside the module's own or its dependencies' declared
+   *  addresses, and a malformed address declaration. */
+  | 'store-foreign'
+  | 'addresses-malformed'
   | 'entry-threw'
   | 'dependency-cycle'
   | 'dependency-unsatisfied'
@@ -474,6 +478,9 @@ export interface RegistrationFrame {
    *  client half can scope a store constraint to its own data before the first write. Absent is a frame whose module
    *  declared no family (and the older frame). */
   readonly familyRoots?: readonly (readonly string[])[]
+  /** **THE MODULE'S OWN DECLARED STORE ADDRESSES** (`D-468`): the frame's fallback scope when a host has no census to
+   *  resolve the dependencies' declarations; the renderer's `scopeFor` supersedes it with the effective set. */
+  readonly addresses?: readonly (readonly (string | number)[])[]
   /** **A REDUCED RE-SEND, NOT THE WHOLE FRAME** (`UR-01`, `D-440`): `true` on the `IPC_READY` handshake's fallback frame, whose
    *  only members are `{module, client}`. The realm MERGES a partial frame into the standing declaration, so the activation's
    *  `requests`/`policies`/`constraints` survive the handshake; a FULL frame (no `partial`) REPLACES, so a removed request

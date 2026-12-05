@@ -22,7 +22,7 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
+import { FOUNDATION, admitAddresses, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -31,6 +31,7 @@ import { registrationFrame } from './handles.js'
 import { resolve, type Candidate } from './resolver.js'
 import { findConstraintCycle, type ConstraintRow } from '../../shared/module-broker.js'
 import { publicToolsOf } from '../../shared/app-namespace.js'
+import { effectiveScope, type ScopedCapabilities } from '../../shared/store-scope.js'
 
 /** The refusal shape both admission and the resolver answer with — a name AND its subject. */
 type Reasoned = { readonly reason: RefusalName; readonly subject: string }
@@ -104,6 +105,14 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     }
   }
 
+  /** **THE EFFECTIVE STORE SCOPE OF EVERY ADMITTED NAME** (`D-468`): a module's own declared addresses and families,
+   *  plus every root declared by a module it requires. The `held` map is the ONE manifest table the executor owns, so the
+   *  main half and the client frame read the same declaration. */
+  const scopeOf = (name: string): readonly (readonly (string | number)[])[] =>
+    effectiveScope(name, new Map<string, ScopedCapabilities | undefined>(
+      [...held].map(([heldName, module]) => [heldName, module.manifest.capabilities]),
+    ))
+
   const rejected = (module: LoadedModule, refusal: Reasoned): ModuleVerdict => ({
     status: 'rejected',
     name: module.manifest.name,
@@ -136,7 +145,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     if (module === undefined || records.has(name)) return false
     let made: ActivationOutcome
     try {
-      made = activate(module, host)
+      made = activate(module, host, scopeOf(name))
     } catch (error) {
       made = { ok: false, reason: 'entry-threw', subject: message(error) }
     }
@@ -236,6 +245,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
         (candidate: LoadedModule) => admitDeclaration(candidate, FOUNDATION),
         admitRequests,
         admitConstraints,
+        admitAddresses,
       ]) {
         const admission = check(module)
         if (!admission.ok && !refused.has(module.manifest.name)) refused.set(module.manifest.name, admission)
@@ -377,7 +387,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       }
       let made: ActivationOutcome
       try {
-        made = activate(module, host)
+        made = activate(module, host, scopeOf(name))
       } catch (error) {
         made = { ok: false, reason: 'entry-threw', subject: message(error) }
       }

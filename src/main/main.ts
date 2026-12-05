@@ -49,6 +49,7 @@ import {SecurityGate, composedGroupRule, foundationGroupRule, moduleToolAllowed,
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
 import {createDataSurface, createDataRouter, createRealmDataPort, createRealmTabsPort, createRealmViewPort, readRealmImage, saveRealmImage} from './data/index.js'
+import type { DataDeclaredRoot } from './data/types.js'
 // **THE REALM DATA PAIR AND THE IMAGE PAIR** (`D-355`, `D-354` §2a; `D-357`): the renderer's store is reached through
 // the same `provident.data.*` vocabulary, widened by a `host` argument; these four channel names are the composition's
 // transport and the renderer's, never the module's (`src/main/data/realm-port.ts` takes the transport by injection).
@@ -894,6 +895,16 @@ async function main(): Promise<void> {
   // write at a crossing's root, and the same pairs cross to the renderer so its realm surface guards the same roots
   // when the families move (Stage 1). One spelling here, so the two guards cannot drift (D-53).
   const dataDeclaredRoots = [...tabsDeclaredRoots(), ...viewDeclaredRoots()]
+  /** **EVERY MODULE FAMILY'S ROOT JOINS THE REALM'S DECLARED SET** (`D-469`): the agent may read a family and, where the
+   *  declaration says `module+agent`, write it. The census is read per call, so a family installed after boot is routable
+   *  at its own root without a restart. The family's tier is its declaration's (`durable` asks for `file`). */
+  const moduleFamilyRoots = (): readonly DataDeclaredRoot[] =>
+    moduleSurface.list().flatMap((record) =>
+      (record.capabilities?.families ?? []).flatMap((family) => {
+        const root = typeof family?.root === 'string' ? family.root : ''
+        if (root === '') return []
+        return [{ address: [root] as const, tier: family.durable === true ? 'file' as const : 'mem' as const }]
+      }))
   // **THE REALM ARMS ONCE ITS DATA/VIEW HANDLERS STAND** (`D-359`): a boot with no renderer answers `no-store-host` at once.
   let realmArmed = false
   ipcMain.on(IPC_REALM_ARMED, () => { realmArmed = true })
@@ -903,7 +914,8 @@ async function main(): Promise<void> {
   // two named refusals are the module's (`src/main/data/realm-port.ts`).
   const dataSurface = createDataRouter({
     profile: profileDataSurface,
-    realmRoots: dataDeclaredRoots,
+    // **A GETTER, NOT A SNAPSHOT** (`D-469`): the module families are read at the call, so a late install's root is routable.
+    realmRoots: () => [...dataDeclaredRoots, ...moduleFamilyRoots()],
     realm: createRealmDataPort({
       canSend: () => realmArmed && channelWindow !== null && !channelWindow.isDestroyed(),
       send: (request) => channelWindow?.webContents.send(IPC_REALM_DATA_REQUEST, request),

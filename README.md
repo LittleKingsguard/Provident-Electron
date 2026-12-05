@@ -81,13 +81,16 @@ descriptor; `ctx.node(descriptor)` resolves it to the live `tree`/`clientAPI` ha
 function-preserving container copy, not a store clone. The main half has a lazy SSR host for Node-webhost/digital-twin parity — headless, not a third visible render root; the visible roots are the main window and the isolated operator-pane graph. When asked, it renders the same graph document for a digital twin via `ssrHost.render(envelope)`. A displayed `clientAPI.apply` is a singleton per graph, renders or returns a verbose error, and mirrors into the active twin.
 
 **Modules reach the main store.** The main half's `ctx.store` is the app's own store: reads direct, writes journaled
-through the channel writer, constraints scoped to the data it wrote, listener verbs refused (declarations are the listener
-path), and a write from inside a delivery refused `reentrant-call` so the turn is never re-entered.
+through the channel writer, listener verbs refused (declarations are the listener path), and a write from inside a delivery
+refused `reentrant-call` so the turn is never re-entered. `capabilities.addresses` (plus a module's families and its
+dependencies' declarations) is the address set a module may write and constrain; a foreign address is `store-foreign`, and
+a module's installed constraints are removed when it is deactivated.
 
-**The module owns its store constraints.** A declared `families` root — or an address the client half has written — is
-the module's own data, and the client half may `addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` there. A
-foreign address is `constraint-foreign`, a `module:`/`family-` pair id is `constraint-id-refused`, and the four listener
-verbs stay the foundation's.
+**The module owns its store constraints.** A module's declared addresses (its `capabilities.addresses`, its families'
+roots and its dependencies' declarations) are its own data, and the client half may
+`addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` there. A foreign address is `constraint-foreign`, a
+`module:`/`family-` pair id is `constraint-id-refused`, and the four listener verbs stay the foundation's. A family with
+`authority: "module+agent"` also admits the agent's data write, which now follows the root when `host` is omitted.
 
 **The module owns the paint.** The client half's `ctx.render` replaces its own pane body or stage page with a forest of
 authored nodes at any turn (a handler, an event callback): `pane(id).render(forest)`, `stage().render(forest)`,

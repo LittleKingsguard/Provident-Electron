@@ -80,7 +80,7 @@ live beside the operator's `menus` module.
 
 | Key | What it is |
 |---|---|
-| `store` | eleven verbs, each a **Promise**: a client store act is an e2e request the channel executes. `addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` are **scoped to the module's own data** (§4); the four listener verbs (`listen`, `unlisten`, `register`, `removeListener`) are refused `client-registration-refused` |
+| `store` | eleven verbs, each a **Promise**: a client store act is an e2e request the channel executes. `write`/`delete` and `addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` are **scoped to the module's declared addresses and its dependencies'** (§4, `D-468`); the four listener verbs (`listen`, `unlisten`, `register`, `removeListener`) are refused `client-registration-refused` |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
@@ -205,11 +205,22 @@ are kept. The event surface is withdrawn only when the source text changes or th
   `text: null` and a missing removal `removed: false`. **The client half reaches the same table** (`D-426`): the verbs are
   broker requests, so the host keeps the jail and the grant, and a deactivated module answers `storage-withdrawn`. **No
   per-root quota** (`D-424`): the disk policy is the bound.
-- **Families.** `{root, record?, durable?}`: the host mints `[root]` with one repair, at `mem` by default beside `zones`;
-  `durable: true` asks for `file`, lawful only where the register is `file`, and a host that cannot place it **skips and
-  names** the family rather than minting a `mem` one (`D-423`). The family lives in the REALM store (the one a client half
-  writes with `ctx.store`). **The agent READS a family and may not write it** (`D-422`): `provident.data.read` answers the
-  family; `write`/`delete` answer `read-only`.
+- **Families.** `{root, record?, durable?, authority?}`: the host mints `[root]` with one repair, at `mem` by default
+  beside `zones`; `durable: true` asks for `file`, lawful only where the register is `file`, and a host that cannot place
+  it **skips and names** the family rather than minting a `mem` one (`D-423`). `authority` is `module` (the default) or
+  `module+agent` (`D-469`): the agent **reads** any family through `provident.data.read`, and its `write`/`delete` reaches
+  the root only when the declaration admits it — otherwise `read-only`. An omitted `host` follows the ROOT (`D-469`): a
+  path at or under a realm-declared family root crosses to the realm without naming `host`, while an explicit `host` always
+  wins. The family lives in the REALM store (the one a client half writes with `ctx.store`), and the host's repair remains
+  the module's, so an agent write still meets the family's declared constraint.
+- **Declared store addresses** (`D-468`). `capabilities.addresses` is a list of address PREFIXES the module owns: the
+  addresses and their descendants are its own data for `ctx.store.write`/`delete` and for store constraints, on BOTH
+  halves. `capabilities.families[].root` contributes `[root]` to the same set, and a module that `requires` another
+  inherits that module's declared addresses (transitively, over the resolver's acyclic graph). A write outside the set is
+  `store-foreign`; a constraint pair outside it is `constraint-foreign`; a malformed declaration is `addresses-malformed`.
+  **A module that declares nothing owns no store data** — declare what you write, or keep the data in `ctx.storage`.
+  Reads are not scoped. The host tracks the pairs a module creates and removes them when the module is deactivated (or its
+  source replaced), so a module-installed shape cannot outlive its module.
 - **The main store, from the main half** (`D-467`). `ctx.store` on the main half is the host's own store (the profile
   store, the one the app's records and the module registry live in). Reads are direct; `write`/`delete`/`addConstraint` go
   through the channel's writer, so they are journaled turns and their deliveries fire like any other write. Three bounds:
@@ -217,15 +228,15 @@ are kept. The event surface is withdrawn only when the source text changes or th
     `listener-declaration-required`; use `capabilities.listeners` or `ctx.declare`.
   - **No re-entrant turns**: a mutating verb called from inside a delivery (a listener body) answers `reentrant-call`;
     a tool handler's and an activation's writes are ordinary turns.
-  - **Constraints are scoped to the data it wrote**: `addConstraint`/`constraintOn`/`constraintOff`/`removeConstraint` on
-    an address this activation has written, with a pair id it created; a foreign address is `constraint-foreign` and a
-    `module:`/`family-` id is `constraint-id-refused`. (`families` roots are realm-store roots, so the main store's scope
-    is the written addresses.)
+  - **Writes and constraints are scoped to the declared addresses** (`D-468`): `write`/`delete` outside `addresses`, the
+    families' roots and the required modules' addresses answer `store-foreign`; a constraint pair outside the same set is
+    `constraint-foreign`, and a `module:`/`family-` pair id is `constraint-id-refused`.
 - **Store constraints on your own data** (`D-466`). A client half may `addConstraint(pair, body)`, `removeConstraint(pair)`,
   `constraintOn(pair, body)` and `constraintOff(pair, body)` against the realm store, but only where the data is its own:
-  every address in the pair must lie under one of the module's declared `families` roots (`[root]`, carried on the
-  registration frame) or under an address it has already written through this store. The pair's `id` must be one the module
-  created (enable/disable/remove are bounded to those), and it may not enter a foundation namespace — a `module:` listener
+  every address in the pair must lie under one of the module's declared addresses (its `capabilities.addresses`, a
+  family's `[root]`, or a required module's declared addresses — the same effective set the writer is bounded by; `D-468`).
+  The pair's `id` must be one the module created (enable/disable/remove are bounded to those), and it may not enter a
+  foundation namespace — a `module:` listener
   handle or a `family-` host repair is refused `constraint-id-refused`. A foreign address is `constraint-foreign`; a pair the
   store rejects is a `constraint-malformed` value. The four listener-registration verbs stay the foundation's (`ASM-MC-1`):
   a constraint body is the module's own function on its own addresses, which is not the listener-handle impersonation that
