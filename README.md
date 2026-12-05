@@ -86,11 +86,12 @@ refused `reentrant-call` so the turn is never re-entered. `capabilities.addresse
 dependencies' declarations) is the address set a module may write and constrain; a foreign address is `store-foreign`, and
 a module's installed constraints are removed when it is deactivated.
 
-**A module can listen to its own store.** `ctx.store.listen`/`register` install a direct listener at the module's own
+**A module can listen to its own store.** `ctx.store.listen`/`register` ask for a listener at the module's own
 `module:<name>:store:<key>` handle over its declared addresses, on the main store (main half) or the realm store (client
-half), so an agent `provident.data.write` to the module's data can repaint it at the store's delivery instant. The
-`#`-spelled declaration handles stay the declaration path, a client with no direct store cannot carry a listener body, and
-the listeners are removed on deactivate.
+half). The authority is the module's; the store I/O and the callback are the channel's: the store holds a host body that
+publishes a `store-changed` event and the module's handler is a broker subscription, so an agent `provident.data.write` to
+the module's data repaints through the channel. A client with no direct store cannot carry the handler, and the listeners
+are removed on deactivate.
 
 **The module owns its store constraints.** A module's declared addresses (its `capabilities.addresses`, its families'
 roots and its dependencies' declarations) are its own data, and the client half may

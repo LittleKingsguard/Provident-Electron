@@ -296,7 +296,9 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     let fired: unknown = null
     await surface.listen!(own, [['docs']])
     expect(seen, 'the module\'s own handle and declared address are lawful').toContain(`listen:${own}`)
-    await surface.register!(own, (address: unknown) => { fired = address })
+    const handler = (address: unknown): void => { fired = address }
+    await surface.register!(own, handler)
+    expect(bodies.get(own), 'the store holds the CHANNEL\'s body, never the module\'s function (`D-471`)').not.toBe(handler)
     await surface.write!(['docs', 'a'], 'mem', 1)
     expect(fired, 'the store fired the module\'s own listener at its declared data').toEqual(['docs', 'a'])
     expect((await surface.listen!('module:other:store:x', [['docs']]))['reason'], 'another module\'s namespace is refused').toBe('listener-handle-refused')

@@ -238,11 +238,13 @@ are kept. The event surface is withdrawn only when the source text changes or th
 - **Store listeners on your own data** (`D-470`). A module may install a DIRECT store listener on the store it holds: the
   main half on the host store, the client half on the realm store. The handle is the module's own
   `module:<name>:store:<key>` (the `#`-spelled declaration handles and `family-` repairs are not its to take), and every
-  watched address must lie in its effective scope (§4). The body runs at the store's own delivery instant, so a direct
-  `provident.data.write` to the module's declared data can repaint it immediately (the client body may call `ctx.render`);
-  the module event bus is a different channel and is not involved. A client with no direct store (the wire arm) cannot
-  cross a function and answers `client-registration-refused`. The listeners are removed on deactivate and on a changed
-  client source, beside the constraint pairs.
+  watched address must lie in its effective scope (§4). **The store's body is the CHANNEL's, not the module's** (`D-471`):
+  the host registers a body that publishes a module event (`store-changed`, with the handle and address), and the module's
+  `register` handler is a BROKER subscription to that event — the store never holds the module's function. A write then
+  fires at the store's delivery instant, the broker delivers the event, and the handler may call `ctx.render` to repaint; a
+  direct `provident.data.write` to the module's declared data therefore repaints through the channel, not around it. A
+  client with no direct store (the wire arm) cannot cross a function and answers `client-registration-refused`. The
+  listeners are removed on deactivate and on a changed client source, beside the constraint pairs.
 - **Store constraints on your own data** (`D-466`). A client half may `addConstraint(pair, body)`, `removeConstraint(pair)`,
   `constraintOn(pair, body)` and `constraintOff(pair, body)` against the realm store, but only where the data is its own:
   every address in the pair must lie under one of the module's declared addresses (its `capabilities.addresses`, a
