@@ -70,7 +70,9 @@ delivery is handed — is §2.5. A change source that is NOT the record is §3.4
 tree already does rather than from a proposed extension.
 
 **A MODULE'S OWN FAMILY IS A SIXTH KIND** (`capabilities.families[] = [{root, record?, durable?}]`, `D-405`): the host
-mints `[root]` with one repair in the REALM store, and the module writes it with `ctx.store`. `durable: true` asks for a
+mints `[root]` with one repair in the REALM store, and the module writes it with `ctx.store`. See
+`docs/guides/modules.md` §4.1 for the recommended store patterns — declared addresses, seeding and shape guards with
+constraints, named store listeners, and the agent/family write path. `durable: true` asks for a
 `file` family, lawful only where the register is `file`; a host that cannot place it **skips and names** the family rather
 than minting a `mem` one (`D-423`). **The agent READS a module family and may not write it** (`D-422`).
 

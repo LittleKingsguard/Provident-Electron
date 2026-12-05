@@ -8681,6 +8681,23 @@ The executor resolves the scope from its `held` manifests at activation (the mai
 
 **THE READINGS AT THIS COMMIT:** source **102**; `npm test` **3,412 passed / 2 skipped of 3,414 over 223 files**; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (100 inputs).
 
+## D-473 — THE MODULE GUIDE'S STORE CHAPTER IS REGENERATED: DECLARED ADDRESSES, SEEDING, SHAPE GUARDS, NAMED LISTENERS AND THE AGENT/FAMILY LOOP
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source:** the user's request — *"Regen guide docs for changes and provide example code of recommended behavior within the store (ex. using constraints to initialize store data and define shape)"*.
+
+**WHAT THE GUIDE NOW CARRIES.** `docs/guides/modules.md` §4.1 is a new recommended-patterns chapter, in runnable fragments:
+- **Declare the data first**: `capabilities.addresses` (prefixes) and a `families` entry with `record` and `authority`.
+- **Initialize and shape with one constraint**: the registration-instant repair's `repair.write(address, tier, value)` seeds the record; the same body accepts a shaped value and refuses a malformed one at a later write (a write-instant repair has no write route). The three outcomes (`true`, `{message, repair}`, `{message}`) and the `'write' in repair` narrowing are stated.
+- **A member guard** at a member address; **disable/re-arm/remove** (`constraintOff`/`constraintOn`/`removeConstraint`), bounded to the module's own pairs and declared addresses.
+- **A named store listener** (`listen(handle, addresses, name?)`, handler `(address, name)`), the channel-owned store body and the `store-changed` delivery, the repaint-after-the-delivery rule, and the wire arm's refusal.
+- **The main store from the main half**: direct reads, journaled writes, the same named listeners, and the `reentrant-call` bound.
+- **The agent/family loop**: `authority: "module+agent"`, the omitted host following the root, the `mem`-family `tier`, and the listener/`ctx.render` repaint.
+- **How a refused write looks**: the store's raw data verbs throw the store's `{status, message, log, address}` (a rejected Promise on the client), which is distinct from the module doors' `RefusalName` values; the guide now says which is which.
+
+**AND THE REFUSAL VOCABULARY IS RE-GROUPED** (§7) to name the install/admission names, the store/constraint/listener names (`store-foreign`, `addresses-malformed`, `constraint-foreign`, `constraint-id-refused`, `listener-handle-refused`, the broker ordering set, `no-store-host`, `client-registration-refused`), the call names, and the render names.
+
+**SCOPE.** Documentation only (plus the one-line pointer in `docs/guides/forking.md`). No source, test or contract moved: the four legs stand at **`18bd1b4`** (suite **3,412 / 2 of 3,414**, 223 files; typecheck/typecheck:tests/build **0**; demo `CURRENT`, 100 inputs; source **102**). The boundary battery is re-run for this page's own block.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-472","why":"D-472: the handler name"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-472","why":"D-472: the bundle rebuilt for the client/main listener change"},{"path":"docs/guides/modules.md","d":"D-472","why":"D-472: the handler name on both halves"},{"path":"src/main/modules/activation.ts","d":"D-472","why":"D-472: the main half's listener name and body type"},{"path":"src/renderer/module-channel-client.ts","d":"D-472","why":"D-472: the name on listen, the handler delivery and the store-changed payload"},{"path":"src/shared/module-contract.ts","d":"D-472","why":"D-472: StoreListenerHandler and MainHalfStoreSurface; the (address, name) body"},{"path":"strata/decisions.md","d":"D-472","why":"D-472 records the handler name"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-472","why":"D-472: I-17 names the main listener and reads it"},{"path":"tests/unit/module-channel/client.test.ts","d":"D-472","why":"D-472: MC-19 two listeners, one handler, names"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/forking.md","d":"D-473","why":"D-473: the pointer to the store patterns"},{"path":"docs/guides/modules.md","d":"D-473","why":"D-473: the store chapter (\u00a74.1) and the re-grouped refusal vocabulary"},{"path":"strata/decisions.md","d":"D-473","why":"D-473 records the guide regeneration"}]}
 ```

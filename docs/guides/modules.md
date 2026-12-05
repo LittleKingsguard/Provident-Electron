@@ -66,7 +66,7 @@ live beside the operator's `menus` module.
 
 | Key | What it is |
 |---|---|
-| `store` | **the host's own store** (`D-467`): the six data verbs read and write it through the channel's writer, so every write is a journaled turn; store constraints are scoped to the data this activation wrote (§4); the four listener verbs are refused `listener-declaration-required`; a mutating verb during a delivery answers `reentrant-call` |
+| `store` | **the host's own store** (`D-467`): the six data verbs read and write it through the channel's writer, so every write is a journaled turn; writes and store constraints are scoped to the declared addresses (§4, `D-468`); `listen(handle, addresses, name?)`/`register(handle, (address, name) => …)` install a scoped direct listener (`D-470`..`D-472`); a mutating verb during a delivery answers `reentrant-call` |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor; the main host runs a lazy root-only SSR runtime and answers for its own nodes (`D-453`, `D-454`) |
 | `declare({kind:'listener', address, main?, client?})` | a listener at run time; `main` is a function-STRING or the live function the entry already holds |
 | `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn |
@@ -80,7 +80,7 @@ live beside the operator's `menus` module.
 
 | Key | What it is |
 |---|---|
-| `store` | **fifteen verbs**, each a **Promise**: a client store act is an e2e request the channel executes. `write`/`delete`, the four constraint verbs and the four listener verbs are **scoped to the module's declared addresses and its dependencies'** (§4, `D-468`/`D-470`); a direct store listener is installed at the module's own `module:<name>:store:<key>` handle. A client with **no direct store** (the wire arm) answers the four listener verbs `client-registration-refused`, because a function cannot cross the wire |
+| `store` | **fifteen verbs**, each a **Promise**: a client store act is an e2e request the channel executes. `write`/`delete`, the four constraint verbs and the four listener verbs are **scoped to the module's declared addresses and its dependencies'** (§4, `D-468`/`D-470`); a direct store listener is installed at the module's own `module:<name>:store:<key>` handle with an optional handler NAME (`listen(handle, addresses, name?)`), and its handler is invoked `(address, name)`. A client with **no direct store** (the wire arm) answers the four listener verbs `client-registration-refused`, because a function cannot cross the wire |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
@@ -281,6 +281,158 @@ are kept. The event surface is withdrawn only when the source text changes or th
   (or the foundation's four) is skipped by name. The section frame's own id is `settings-section-<module>-<id>`. The host
   pins no value store: the control and its handler are the module's, and the section is the frame the host composes.
 
+## 4.1 Recommended store patterns
+
+The store is a **guarded register**, not a database you mutate behind its back: a module declares the addresses it owns
+(`capabilities.addresses`, or a family's `root`), and it may then **seed** its records once, **guard** their shape on every
+write, **listen** to its own data through the channel, and let its pairs leave when it does.
+
+### Declare the data first
+
+```json
+{
+  "capabilities": {
+    "addresses": [["notes"], ["notes", "index"]],
+    "families": [
+      { "root": "corpus", "record": { "version": 1, "items": [] }, "authority": "module+agent" }
+    ]
+  }
+}
+```
+
+- `addresses` are PREFIXES: `["notes"]` owns `["notes"]` and everything beneath it. `["notes","index"]` is listed for
+  emphasis only — the first entry already covers it.
+- A `families` entry contributes `[root]` to the same scope and asks the host to mint it with its `record` — the shortest
+  way to **initialize** a record (the host's `family-<module>-<root>` repair writes the record at the registration
+  instant).
+- `authority: "module+agent"` lets the agent write the family through `provident.data.write`; without it the family is
+  module-only and the agent's write answers `read-only`.
+
+### Initialize and shape a record with a constraint
+
+This pair does both: absent/wrong at the registration instant → the repair **writes** the seed; wrong at a later write →
+the write is **refused** (a write-instant repair has no write route). The previous record stands.
+
+```js
+function (ctx) {
+  const seed = { version: 1, items: [] }
+  const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  const pair = { id: 'notes-shape', address: ['notes'] }
+
+  const shape = (context) => {
+    // A write BENEATH the root is the module's own member write; this pair owns the ROOT's shape.
+    if (context.address.length > 1) return true
+    const held = context.value
+    if (isPlain(held) && held.version === 1 && Array.isArray(held.items)) return true
+    return {
+      message: 'the notes record must be { version: 1, items: [] }',
+      repair: (repair) => 'write' in repair
+        // ONLY the registration instant carries this route. The write joins the same commit.
+        ? { ok: true, op: repair.write(['notes'], 'mem', seed).op }
+        : { ok: false, message: 'the notes record does not stand, and a write instant cannot re-seed it' },
+    }
+  }
+
+  // addConstraint is async on the client half; the registration instant evaluates the pair and seeds the record.
+  ctx.store.addConstraint(pair, shape).then((identity) => {
+    if (identity && identity.status === 'refused') ctx.log('notes-shape', identity)
+  })
+}
+```
+
+**The three outcomes.** `true` is the only pass. `{ message, repair }` is a repairable violation; the repair may answer
+`{ ok: true, op? }`, `void`, or `{ ok: false, message }` (the attempt fails). `{ message }` is an unrepairable violation.
+Any other return is read as `{ message }`, so a bare `{ repair }` is never seen.
+
+**A guard, not a transform.** A constraint cannot rewrite a value at a write instant; it can accept it or refuse it. If a
+write must be coerced, write the shaped value yourself and let the pair guard it.
+
+**How a refused write looks.** The STORE's own verbs are the store's: a constraint refusal crosses as the store's thrown
+`{ status, message, log, address }` (a rejected Promise on the client half), not as a `RefusalName` value. Wrap a write in
+`try`/`catch` (or `await`/`catch`) when a guard may refuse it:
+
+```js
+try {
+  await ctx.store.write(['notes'], 'mem', { version: 1, items: [] })
+} catch (error) {
+  ctx.log('notes write refused', error && error.message)
+}
+```
+
+Everything the module's OWN doors answer — `ctx.store.addConstraint`, `constraintOn/Off`, `removeConstraint`, the listener
+verbs, `ctx.call`, `ctx.render`, the storage/dialogue/tabs doors — is a value naming its subject.
+
+A member guard is the same idea at a member address:
+
+```js
+ctx.store.addConstraint(
+  { id: 'notes-items', address: ['notes', 'items'] },
+  (context) => Array.isArray(context.value) ? true : { message: 'notes.items must be an array' },
+)
+```
+
+### Suspend, re-arm, remove
+
+```js
+await ctx.store.constraintOff(pair, shape)   // the pair's element is not evaluated on the next write
+await ctx.store.constraintOn(pair, shape)    // re-arm; a re-arm is a registration and may deliver its repairs
+await ctx.store.removeConstraint(pair)       // remove the pair
+```
+
+`constraintOn`/`constraintOff`/`removeConstraint` act only on pairs the module created, and only within its declared
+addresses; the host's `family-` repair is not the module's to take (`constraint-id-refused`). A module's pairs and
+listeners are removed on deactivation and on a changed client source, so a shape cannot outlive the module that installed
+it.
+
+### Listen to your own data, through the channel
+
+```js
+function (ctx) {
+  const handle = 'module:notes:store:notes'
+  ctx.store.listen(handle, [['notes']], 'notes-changed')
+  ctx.store.register(handle, (address, name) => {
+    if (name !== 'notes-changed') return
+    // The handler runs INSIDE the store's delivery: schedule the read/repaint after it settles.
+    Promise.resolve().then(() => ctx.store.read(['notes'])).then((held) => {
+      ctx.render.pane('doc-nav').render(rowsFrom(held))
+    })
+  })
+}
+```
+
+- The store's body is the **channel's**; the module's handler is a broker subscription to `store-changed` and receives
+  `(address, name)`, so one handler can serve several listeners.
+- The listener is scoped to the declared addresses. It fires for the agent's `provident.data.write` to a
+  `module+agent` family, for the module's own writes, and for any other writer at those addresses — repaint, do not
+  write the store from the handler (schedule it, and guard against loops).
+- The four listener verbs answer `client-registration-refused` on a client with no direct store (the wire arm): a
+  function cannot cross the wire. The declaration path (`capabilities.listeners` + `ctx.onDelivery`) is the channel's
+  main-store delivery and remains available.
+
+### The main store, from the main half
+
+```js
+function (ctx) {
+  const held = ctx.store.read(['notes'])          // direct read of the host store
+  ctx.store.write(['notes'], 'mem', { version: 1, items: [] })  // journaled turn through the channel
+  ctx.store.listen('module:notes:store:main', [['notes']], 'notes-main')
+  ctx.store.register('module:notes:store:main', (address, name) => {
+    // main-process reaction; a repaint of the visible window needs the client half's listener + ctx.render
+  })
+}
+```
+
+The main half's store is the channel facade: writes are journaled turns, the four listener verbs are the same scoped
+path, and a mutating verb inside a delivery answers `reentrant-call` rather than re-entering the turn. The main half's
+listener body runs in the main process; use the client half's listener when the repaint is the point.
+
+### The agent, the family, and the repaint
+
+Agent: `provident.data.write({ path: ["corpus"], value: { version: 1, items: [] }, tier: "mem" })` — omit `host` and the
+root decides (the family is a realm root); `tier: "mem"` matches a `mem` family (the data tool's default tier is `file`).
+The module's family record, its shape pair, and its `store-changed` listener complete the loop: the write is guarded, the
+listener fires through the channel, and `ctx.render` repaints.
+
 ## 5. A declared service — connecting to an external app
 
 **The capability lands once, so a production app connects by a MODULE CHANGE** (`D-350`, `C-17`): the manifest names the
@@ -329,12 +481,24 @@ possible; the manifest review is the control.
 
 ## 7. The refusal vocabulary a module author meets
 
-`host-api-token`, `declaration-overstated`, `declaration-undeclared`, `foundation-tool`, `tool-unknown`, `handler-threw`,
-`entry-malformed`, `entry-threw`, `dependency-cycle`, `dependency-unsatisfied`, `application-version-unsatisfied`,
-`reentrant-call`, `client-registration-refused`; the `service-*` names (§5); `storage-malformed`, `storage-unknown`, `storage-unavailable`,
-`storage-path-refused`, `storage-body-refused`, `storage-limit-refused`, `storage-withdrawn`, `storage-failed`;
-`dialogue-malformed`, `dialogue-unknown`, `dialogue-unavailable`, `dialogue-kind-refused`, `dialogue-limit-refused`, `dialogue-path-refused`, `dialogue-body-refused`, `dialogue-failed`, `dialogue-withdrawn`; `key-malformed`,
-`key-reserved`, `key-tool-undeclared`, `key-duplicate`, `key-inactive`; `pane-zone-undeclared`; `tabs-foreign`, `tabs-unknown`,
-`tabs-unavailable`; `call-foreign`, `call-undeclared`, `call-unavailable`; `family-malformed`, `style-malformed`,
-`settings-malformed`. **Every refusal is a VALUE naming its subject** — a module never catches a throw to learn what
-happened.
+**Install / admission:** `host-api-token`, `declaration-overstated`, `declaration-undeclared`, `foundation-tool`,
+`module-duplicate`, `request-malformed`, `request-undeclared`, `app-namespace-unset`, `app-namespace-claimed`,
+`app-namespace-malformed`, `public-tool-malformed`, `public-tool-claimed`, `family-malformed`, `style-malformed`,
+`settings-malformed`, `addresses-malformed`, `entry-malformed`, `entry-threw`, `dependency-cycle`,
+`dependency-unsatisfied`, `application-version-unsatisfied`.
+
+**Doors and the store:** `tool-unknown`, `handler-threw`, `reentrant-call`, `no-store-host`, `client-registration-refused`,
+`store-foreign`, `listener-handle-refused`; the broker ordering constraints' `constraint-malformed`,
+`constraint-duplicate`, `constraint-unknown`, `constraint-unrequired`, `constraint-cycle`, `constraint-ambiguous`; the
+store-pair scope's `constraint-foreign`, `constraint-id-refused`; the `service-*` names (§5); `storage-malformed`,
+`storage-unknown`, `storage-unavailable`, `storage-path-refused`, `storage-body-refused`, `storage-limit-refused`,
+`storage-withdrawn`, `storage-failed`; `dialogue-malformed`, `dialogue-unknown`, `dialogue-unavailable`,
+`dialogue-kind-refused`, `dialogue-limit-refused`, `dialogue-path-refused`, `dialogue-body-refused`, `dialogue-failed`,
+`dialogue-withdrawn`; `key-malformed`, `key-reserved`, `key-tool-undeclared`, `key-duplicate`, `key-inactive`;
+`pane-zone-undeclared`; `tabs-foreign`, `tabs-unknown`, `tabs-unavailable`; `call-foreign`, `call-undeclared`,
+`call-unavailable`, `call-timeout`, `call-policy-refused`, `call-not-retryable`, `not-transport-safe`; the render surface's
+`render-foreign`, `render-target-unknown`, `render-node-unaddressable`, `render-threw`, `render-unavailable`. **Every
+refusal from a module's own door is a VALUE naming its subject** — a module never catches a throw to learn what happened
+at `ctx.call`, `ctx.render`, `ctx.store.addConstraint` or the other scoped verbs. The STORE's raw data verbs
+(`write`/`delete`) are the store's: a constraint refusal there crosses as the store's own thrown
+`{ status, message, log, address }` (a rejected Promise on the client half), which is why a guarded write is wrapped.
