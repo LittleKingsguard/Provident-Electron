@@ -34,6 +34,7 @@ import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 import {createSsrHost, type SsrHost} from './ssr-host.js'
+import {demoEnvelope} from '../shared/demo-envelope.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
@@ -661,7 +662,7 @@ async function main(): Promise<void> {
     appVersion,
     appNamespace,
     nodeFor: (module, descriptor) => {
-      ssrHost ??= createSsrHost()
+      ssrHost ??= createSsrHost({ envelope: demoEnvelope() })
       return ssrHost.nodeFor(module, descriptor)
     },
     // **THE HOST'S ONE STORAGE FACTORY** (`C-18`, `D-403`): the app's user-data directory, under which the door places

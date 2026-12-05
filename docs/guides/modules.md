@@ -87,9 +87,10 @@ live beside the operator's `menus` module.
 
 **The main SSR host.** The main half's `ctx.node` is backed by a lazy `provident-ssr` runtime under the DOM shim (`D-454`)
 — the headless/digital-twin host, not a third visible render root. When asked, it can load and render the same graph
-document for a twin; its `ctx.node` resolves only nodes in that host's own document. A renderer `pane-rendered`/
-`stage-rendered` descriptor does not cross processes and answers `null` on the main half. Use the client half's `ctx.node`
-for the renderer's pane/stage nodes. A host consumer can boot a different document with `createSsrHost({ envelope })`.
+document for a twin (`ssrHost.render(envelope)` when asked); its `ctx.node` resolves only nodes in that host's own
+document. A renderer `pane-rendered`/`stage-rendered` descriptor does not cross processes and answers `null` on the main
+half. Use the client half's `ctx.node` for the renderer's pane/stage nodes. A host consumer can boot a different document
+with `createSsrHost({ envelope })` or replace it with `ssrHost.render(envelope)`.
 
 ## 3. The declaration set
 

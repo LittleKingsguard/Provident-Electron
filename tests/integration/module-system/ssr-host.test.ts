@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createModuleExecutor } from '../../../src/main/modules/index.js'
 import { createSsrHost } from '../../../src/main/ssr-host.js'
+import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
 import { appVersion, type ModuleHost } from '../../../src/shared/module-contract.js'
 
 const envelope = {
@@ -36,6 +37,15 @@ describe('module-system · the main-side SSR host (`D-454`)', () => {
     expect(typeof handle?.clientAPI.apply, 'and the live clientAPI apply surface').toBe('function')
     expect(host.nodeFor('other-module', descriptor), 'a foreign module is refused').toBe(null)
     expect(host.nodeFor('ssr-probe', { ...descriptor, nodeId: 'absent' }), 'an absent node answers null').toBe(null)
+  })
+
+  it('SSR-3 · THE HOST CAN RENDER THE SAME GRAPH DOCUMENT WHEN ASKED, for a digital twin', () => {
+    const host = createSsrHost()
+    const census = host.render(demoEnvelope())
+    expect(census.inTree, 'the shared authored document boots in the twin').toBeGreaterThan(0)
+    const handle = host.nodeFor('demo', { kind: 'stage', module: 'demo', template: 'landing', nodeId: 'app-surface' })
+    expect(handle, 'and its nodes resolve through the same host').not.toBe(null)
+    expect(typeof handle?.clientAPI.apply, 'with a live clientAPI').toBe('function')
   })
 
   it('SSR-2 · A MAIN-HALF MODULE REACHES THE SSR HOST THROUGH `ctx.node`', () => {

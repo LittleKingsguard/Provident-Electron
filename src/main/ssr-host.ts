@@ -23,6 +23,9 @@ function rootOnlyEnvelope(): unknown {
 export interface SsrHost {
   /** The live runtime this host owns. A host consumer may load its own envelope when it needs a different document. */
   readonly runtime: Runtime
+  /** **WHEN ASKED, RENDER THE SAME GRAPH DOCUMENT** (`D-460`): a host consumer can load the composed document into the
+   *  digital-twin runtime; the answer is the runtime's own census. */
+  render(envelope: unknown): ReturnType<Runtime['loadEnvelope']>
   /** Resolve a pane/stage descriptor to the live handle, or `null` when the descriptor is foreign or the node is absent. */
   nodeFor(module: string, descriptor: RenderNodeDescriptor): LiveNodeHandle | null
 }
@@ -45,6 +48,7 @@ export function createSsrHost(options: SsrHostOptions = {}): SsrHost {
   runtime.bootstrap()
   return {
     runtime,
+    render: (envelope) => runtime.loadEnvelope(envelope as never),
     nodeFor: (module, descriptor) => {
       if (descriptor.module !== module) return null
       return runtime.liveNodeHandle(descriptor.nodeId)

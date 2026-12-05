@@ -8452,6 +8452,18 @@ files**; demo `CURRENT` (97 inputs).
 
 **NO CODE MOVED IN THIS ROW.** The clarification fixes the architecture and the guide/record wording; the current `D-454` host, `D-457` resolver and `D-458` apply stand.
 
+## D-460 — THE HEADLESS SSR HOST RENDERS THE SAME GRAPH DOCUMENT WHEN ASKED
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's clarification *"The SSR main, when asked, also renders the same graphs for digital twinning."*
+
+**THE CAPABILITY.** `SsrHost` gains `render(envelope)`: a host consumer can load the SAME authored/composed graph document into the headless digital-twin runtime when asked, and the answer is that runtime's census. The app's lazy main host boots `demoEnvelope()` (the same authored document the renderer starts from) instead of a root-only envelope, so a main-half `ctx.node` can resolve the authored graph's nodes for a twin. Contribution composition remains the renderer's: this is the same base document, not a second module-composition authority.
+
+**THE BOUNDARY.** The headless host is still not a third visible render root (`D-459`). It renders the twin; renderer pane/stage descriptors do not cross processes. The visible roots remain the main window and the isolated operator-pane graph.
+
+**THE ROW.** `SSR-3` boots the shared document in the host, resolves `app-surface` through `nodeFor`, and checks the live `clientAPI`.
+
+**THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,392 passed / 2 skipped of 3,394 over 223 files** (the one `SSR-3` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-459","why":"D-459: two visible roots and the headless digital-twin host"},{"path":"docs/guides/forking.md","d":"D-459","why":"D-459: the two-root model and digital-twin host"},{"path":"docs/guides/modules.md","d":"D-459","why":"D-459: the two-root model and graph-diff apply"},{"path":"strata/decisions.md","d":"D-459","why":"D-459 records the two-root architecture"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-460","why":"D-460: the twin renders the same graph when asked"},{"path":"docs/guides/forking.md","d":"D-460","why":"D-460: ssrHost.render and the digital twin"},{"path":"docs/guides/modules.md","d":"D-460","why":"D-460: ssrHost.render and the digital twin"},{"path":"src/main/main.ts","d":"D-460","why":"D-460: the lazy main host starts from demoEnvelope"},{"path":"src/main/ssr-host.ts","d":"D-460","why":"D-460: SsrHost.render loads the same graph document"},{"path":"strata/decisions.md","d":"D-460","why":"D-460 records the digital-twin render"},{"path":"tests/integration/module-system/ssr-host.test.ts","d":"D-460","why":"D-460: SSR-3, the shared document in the twin"}]}
 ```
