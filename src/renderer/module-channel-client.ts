@@ -183,10 +183,28 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       held.abort()
       pending.delete(reply)
     }
+  }
+  /** **THE EVENT SUBSCRIPTIONS LEAVE ONLY WITH THE SOURCE** (`D-462`): an identical registration re-send must not
+   *  unsubscribe the client half's `ctx.events.on(...)` handlers. Only a changed client source (or a withdrawal) clears
+   *  them; the source's own evaluation re-registers the new set. */
+  const clearEventSurface = (module: string): void => {
     for (const off of eventSubscriptions.get(module) ?? []) off()
     eventSubscriptions.delete(module)
     eventSurfaces.delete(module)
   }
+  /** A canonical spelling, so a re-composed frame with the same members in another key order is still the same frame. */
+  const stableKey = (value: unknown): string => {
+    if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
+    if (Array.isArray(value)) return `[${value.map(stableKey).join(',')}]`
+    const record = value as Record<string, unknown>
+    return `{${Object.keys(record).sort().filter((key) => record[key] !== undefined).map((key) => `${JSON.stringify(key)}:${stableKey(record[key])}`).join(',')}}`
+  }
+  const frameKey = (frame: RegistrationFrame): string => stableKey({
+    client: frame.client,
+    policies: frame.policies ?? [],
+    constraints: frame.constraints ?? [],
+    requests: frame.requests ?? [],
+  })
   const generationOf = (module: string): number => generations.get(module) ?? 0
 
   const deliverReport = (data: Record<string, unknown>, span: string): void => {
@@ -471,6 +489,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     },
     withdraw(module) {
       bump(module)
+      clearEventSurface(module)
       declarations.delete(module)
     },
     callFor(module) {
@@ -582,7 +601,12 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
             ...(frame.requests === undefined ? { requests: standing.requests } : {}),
           }
           : frame
-        if (standing !== undefined) bump(frame.module)
+        // **AN IDENTICAL RE-SEND IS NOT A BUMP** (`D-462`): `IPC_READY` re-sends the full standing frame; its event
+        // subscriptions must survive, and `CapabilityRouter.registerModule` will no-op the identical source. A changed frame
+        // still bumps the declaration/policy set; a changed SOURCE also clears the old event surface below.
+        const identical = standing !== undefined && frameKey(standing) === frameKey(merged)
+        if (standing !== undefined && !identical) bump(frame.module)
+        if (standing !== undefined && standing.client !== merged.client) clearEventSurface(frame.module)
         declarations.set(frame.module, merged)
         constraints.set(frame.module, merged.constraints ?? [])
         for (const entry of merged.policies ?? []) policies.set(entry.handle, entry.policy)

@@ -164,4 +164,32 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     expect(mainSource, 'and the fallback is marked partial').toContain('partial: true')
   })
 
+  it('MC-15 — AN IDENTICAL REGISTRATION RE-SEND KEEPS THE CLIENT HALF\'S EVENT SUBSCRIPTIONS; A CHANGED SOURCE CLEARS THEM (`D-462`)', () => {
+    const wire = realm()
+    const client = createModuleChannelClient({ transport: wire.transport, evaluate: () => undefined, fire: () => undefined })
+    client.start()
+    const source = 'function (ctx) { ctx.events.on("tick", () => undefined) }'
+    const activation = { module: 'ms', client: source, requests: [{ tool: 'lookup' }] }
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r1', from: 'main', data: activation })
+    const heard: string[] = []
+    client.eventsFor('ms').on('tick', (event) => { heard.push(event.span) })
+    wire.send({ name: 'module:ms.tick', span: 'e1', from: 'main' })
+    expect(heard, 'the client half hears its peer before the handshake').toEqual(['e1'])
+    // **THE READY RE-SEND** — the SAME full frame, re-composed (other key order): no bump, no unsubscribe.
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r2', from: 'main', data: {
+      client: source, requests: [{ tool: 'lookup' }], module: 'ms',
+    } })
+    wire.send({ name: 'module:ms.tick', span: 'e2', from: 'main' })
+    expect(heard, 'the identical re-send does not drop the subscription').toEqual(['e1', 'e2'])
+    // **A CHANGED SOURCE** — the old surface belongs to the old source and is cleared before the new one is evaluated.
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r3', from: 'main', data: { module: 'ms', client: 'function (ctx) { void ctx }' } })
+    wire.send({ name: 'module:ms.tick', span: 'e3', from: 'main' })
+    expect(heard, 'a changed source clears the old subscriptions').toEqual(['e1', 'e2'])
+    // **A WITHDRAWAL** — nothing of the module's is left behind.
+    client.eventsFor('ms').on('tick', (event) => { heard.push(event.span) })
+    client.withdraw('ms')
+    wire.send({ name: 'module:ms.tick', span: 'e4', from: 'main' })
+    expect(heard, 'a withdrawal clears the surface').toEqual(['e1', 'e2'])
+  })
+
 })

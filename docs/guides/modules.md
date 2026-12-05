@@ -148,6 +148,10 @@ you need the live node use `ctx.node(descriptor)` above; object identity is not 
 crossings clone. A full dynamic forest-replacement API is still not exposed; the event/handle path is the supported live
 repaint surface.
 
+**Your `ctx.events.on(...)` handlers outlive a registration re-send.** The `IPC_READY` handshake re-delivers an active
+module's full registration frame; an unchanged `client` source is not re-evaluated and is not bumped, so its subscriptions
+are kept. The event surface is withdrawn only when the source text changes or the module is withdrawn (`D-462`).
+
 
 ## 4. The declared capabilities, one paragraph each
 

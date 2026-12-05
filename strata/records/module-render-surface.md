@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`), current-runtime resolution (`D-457`), event-path apply/render turn (`D-458`) and the singleton/mirroring apply (`D-461`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`), current-runtime resolution (`D-457`), event-path apply/render turn (`D-458`), the singleton/mirroring apply (`D-461`) and the registration re-send fix (`D-462`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -106,6 +106,17 @@ the SAME object. `RS-7` applies to a node from outside a handler and asserts the
 
 **The main half remains the separate root-only SSR host** (`D-454`); a renderer descriptor resolved there is still `null`.
 
+## The registration re-send and the event surface — landed at `D-462`
+
+The FR-14 event paint had a second, independent failure: after `IPC_READY` re-sent a module's full registration frame, the
+realm's `bump` unsubscribed every `ctx.events.on(...)` handler and `CapabilityRouter.registerModule` no-opped the identical
+source, so the handlers never returned. The boot event painted; the next module event never did.
+
+`bump` now leaves the event surface alone. `clearEventSurface` withdraws it only on `withdraw(module)` or a changed `client`
+source (before evaluation), and `frameKey` compares the declaration canonically (key order ignored), so an identical
+re-delivery is not a bump. `MC-15` proves the re-send keeps the subscription and that a changed source and a withdrawal
+clear it. The downstream's 250 ms watchdog (its `D-24`) is removable against this build.
+
 ## Acceptance rows
 
 The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows this record adds are the defect's own:
@@ -137,5 +148,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-461","why":"the singleton apply and SSR mirror"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-462","why":"the registration re-send and the event surface"}]}
 ```
