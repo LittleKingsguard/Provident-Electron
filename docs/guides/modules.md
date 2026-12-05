@@ -211,8 +211,9 @@ are kept. The event surface is withdrawn only when the source text changes or th
   `module+agent` (`D-469`): the agent **reads** any family through `provident.data.read`, and its `write`/`delete` reaches
   the root only when the declaration admits it — otherwise `read-only`. An omitted `host` follows the ROOT (`D-469`): a
   path at or under a realm-declared family root crosses to the realm without naming `host`, while an explicit `host` always
-  wins. The family lives in the REALM store (the one a client half writes with `ctx.store`), and the host's repair remains
-  the module's, so an agent write still meets the family's declared constraint.
+  wins. A `mem` family is written at `tier: "mem"` (the data tool's default tier is `file`). The family lives in the
+  REALM store (the one a client half writes with `ctx.store`), and the host's repair remains the module's, so an agent write
+  still meets the family's declared constraint.
 - **Declared store addresses** (`D-468`). `capabilities.addresses` is a list of address PREFIXES the module owns: the
   addresses and their descendants are its own data for `ctx.store.write`/`delete` and for store constraints, on BOTH
   halves. `capabilities.families[].root` contributes `[root]` to the same set, and a module that `requires` another
