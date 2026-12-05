@@ -90,8 +90,9 @@ a module's installed constraints are removed when it is deactivated.
 `module:<name>:store:<key>` handle over its declared addresses, on the main store (main half) or the realm store (client
 half). The authority is the module's; the store I/O and the callback are the channel's: the store holds a host body that
 publishes a `store-changed` event and the module's handler is a broker subscription, so an agent `provident.data.write` to
-the module's data repaints through the channel. A client with no direct store cannot carry the handler, and the listeners
-are removed on deactivate.
+the module's data repaints through the channel. `listen(handle, addresses, name?)` names the handler and `register` hands
+it `(address, name)`, so one handler can tell which listener fired. A client with no direct store cannot carry the handler,
+and the listeners are removed on deactivate.
 
 **The module owns its store constraints.** A module's declared addresses (its `capabilities.addresses`, its families'
 roots and its dependencies' declarations) are its own data, and the client half may

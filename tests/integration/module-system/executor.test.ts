@@ -402,10 +402,10 @@ describe('module-system — U1: the contract, the two halves, admission, the res
 
   it('I-17 — D-470: a main half\'s DIRECT STORE LISTENER fires on a write at its declared address and leaves on deactivate (§10)', async () => {
     const { executor, logs, store } = await harness()
-    const entry = 'function (ctx) { ctx.store.listen("module:matrix-direct:store:fire", [["probe"]]); ctx.store.register("module:matrix-direct:store:fire", function (address) { ctx.log("direct-fire", address) }) }'
+    const entry = 'function (ctx) { ctx.store.listen("module:matrix-direct:store:fire", [["probe"]], "fire"); ctx.store.register("module:matrix-direct:store:fire", function (address, name) { ctx.log("direct-fire", { address: address, name: name }) }) }'
     verdictsOf('I-17 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-direct', '1.0.0', entry, { capabilities: { tools: [], addresses: [['probe']] } }) }))
     store.write(['probe'], 'mem', 2)
-    expect(detailFor(logs, 'direct-fire'), 'the store delivered to the module\'s own listener').toBeTruthy()
+    expect(detailFor(logs, 'direct-fire'), 'the store delivered to the module\'s own listener').toMatchObject({ name: 'fire' })
     const before = logs.filter((line) => line.line.endsWith(': direct-fire')).length
     answered('I-17 deactivate', () => callOn(executor, 'deactivate', 'matrix-direct'))
     store.write(['probe'], 'mem', 3)

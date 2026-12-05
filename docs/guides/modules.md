@@ -226,21 +226,24 @@ are kept. The event surface is withdrawn only when the source text changes or th
 - **The main store, from the main half** (`D-467`). `ctx.store` on the main half is the host's own store (the profile
   store, the one the app's records and the module registry live in). Reads are direct; `write`/`delete`/`addConstraint` go
   through the channel's writer, so they are journaled turns and their deliveries fire like any other write. Three bounds:
-  - **Listener verbs install a DIRECT store listener** (`D-470`): `listen`/`register` at the module's own
-    `module:<name>:store:<key>` handle over its declared addresses; a declaration handle, another module's namespace or a
-    foreign address is refused. The declaration path (`capabilities.listeners`, `ctx.declare`) remains the route for a
+  - **Listener verbs install a DIRECT store listener** (`D-470`/`D-472`): `listen(handle, addresses, name?)` and
+    `register(handle, (address, name) => …)` at the module's own `module:<name>:store:<key>` handle over its declared
+    addresses; a declaration handle, another module's namespace or a foreign address is refused. The handler name tells
+    the module which listener fired. The declaration path (`capabilities.listeners`, `ctx.declare`) remains the route for a
     listener whose main body is the store's delivery, and `ctx.onDelivery` is the client side of that path.
   - **No re-entrant turns**: a mutating verb called from inside a delivery (a listener body) answers `reentrant-call`;
     a tool handler's and an activation's writes are ordinary turns.
   - **Writes and constraints are scoped to the declared addresses** (`D-468`): `write`/`delete` outside `addresses`, the
     families' roots and the required modules' addresses answer `store-foreign`; a constraint pair outside the same set is
     `constraint-foreign`, and a `module:`/`family-` pair id is `constraint-id-refused`.
-- **Store listeners on your own data** (`D-470`). A module may install a DIRECT store listener on the store it holds: the
+- **Store listeners on your own data** (`D-470`..`D-472`). A module may ask for a store listener on the store it holds: the
   main half on the host store, the client half on the realm store. The handle is the module's own
   `module:<name>:store:<key>` (the `#`-spelled declaration handles and `family-` repairs are not its to take), and every
-  watched address must lie in its effective scope (§4). **The store's body is the CHANNEL's, not the module's** (`D-471`):
-  the host registers a body that publishes a module event (`store-changed`, with the handle and address), and the module's
-  `register` handler is a BROKER subscription to that event — the store never holds the module's function. A write then
+  watched address must lie in its effective scope (§4). **`listen(handle, addresses, name?)` accepts a HANDLER NAME**
+  (default: the handle), and the function passed to `register` is invoked as `(address, name)` — so one handler, or one
+  module with several listeners, can tell which listener fired. **The store's body is the CHANNEL's, not the module's**
+  (`D-471`): the host registers a body that publishes the module event `store-changed` with `{handle, name, address}`, and
+  the module's handler is a BROKER subscription to that event — the store never holds the module's function. A write then
   fires at the store's delivery instant, the broker delivers the event, and the handler may call `ctx.render` to repaint; a
   direct `provident.data.write` to the module's declared data therefore repaints through the channel, not around it. A
   client with no direct store (the wire arm) cannot cross a function and answers `client-registration-refused`. The

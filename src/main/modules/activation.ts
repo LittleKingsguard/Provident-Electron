@@ -11,6 +11,7 @@ import {
   toolName,
   type ListenerBinding,
   type MainHalfCtx,
+  type MainHalfStoreSurface,
   type ModuleHost,
   type ModuleManifest,
   type Refusal,
@@ -82,8 +83,8 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
   const dialogues = host.dialogueFor?.(manifest) ?? unavailableDialogueTable(manifest.capabilities)
   /** The pairs this activation adds, by id: the withdrawal's inverse (`D-468`). */
   const pairs = new Map<string, { readonly address: unknown; readonly id: string }>()
-  /** The direct store listeners this activation installs, by handle (`D-470`). */
-  const storeListeners = new Set<string>()
+  /** The direct store listeners this activation installs, by handle and the handler NAME it named (`D-472`). */
+  const storeListeners = new Map<string, string>()
 
   const ctx: MainHalfCtx = {
     store: moduleStore(host, manifest.name, scope, pairs, storeListeners),
@@ -190,7 +191,7 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
       storage,
       dialogues,
       constraints: [...pairs.values()],
-      storeListeners: [...storeListeners],
+      storeListeners: [...storeListeners.keys()],
     },
   }
 }
@@ -259,8 +260,8 @@ function moduleStore(
   name: string,
   scope: readonly StoreAddress[],
   pairs: Map<string, { readonly address: unknown; readonly id: string }>,
-  listeners: Set<string>,
-): StoreSurface {
+  listeners: Map<string, string>,
+): MainHalfStoreSurface {
   const constraintVerbs: ReadonlySet<string> = new Set(['addConstraint', 'constraintOn', 'constraintOff', 'removeConstraint'])
   const refusal = (reason: RefusalName, subject: string, message: string): Refusal => ({ status: 'refused', reason, subject, message })
   const turn = (verb: string): Refusal | null => host.reentrant?.() === true
@@ -348,11 +349,11 @@ function moduleStore(
       pairs.delete(pairOf(args[0]).id)
       return answer
     },
-    listen: (handle: string, addresses: readonly (readonly (string | number)[])[]) => {
+    listen: (handle: string, addresses: readonly (readonly (string | number)[])[], name?: string) => {
       const blocked = turn('listen') ?? listenerScope('listen', handle) ?? listenerAddresses('listen', addresses)
       if (blocked !== null) return blocked as never
       const answer = host.store.listen(handle as never, addresses as never)
-      listeners.add(handle)
+      listeners.set(handle, typeof name === 'string' && name !== '' ? name : handle)
       return answer
     },
     unlisten: (handle: string) => {
@@ -362,10 +363,13 @@ function moduleStore(
       listeners.delete(handle)
       return answer
     },
-    register: (handle: string, listener: never) => {
+    register: (handle: string, listener: (address: never, name: string) => unknown) => {
       const blocked = turn('register') ?? listenerScope('register', handle)
       if (blocked !== null) return blocked as never
-      return host.store.register(handle as never, listener)
+      // **THE HANDLER NAME RIDES THE DELIVERY** (`D-472`): the body registered at the handle is the channel/facade's, and
+      // it hands the module's body `(address, name)` so one body can tell which listener fired.
+      const name = listeners.get(handle) ?? handle
+      return host.store.register(handle as never, ((address: never) => listener(address, name)) as never)
     },
     removeListener: (handle: string) => {
       const blocked = turn('removeListener') ?? listenerScope('removeListener', handle)
@@ -375,7 +379,7 @@ function moduleStore(
       return answer
     },
   }
-  return surface as unknown as StoreSurface
+  return surface as unknown as MainHalfStoreSurface
 }
 
 /** The body a main-less declaration stands on: the channel carries the address to its client half. */

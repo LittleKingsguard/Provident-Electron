@@ -8667,6 +8667,20 @@ The executor resolves the scope from its `held` manifests at activation (the mai
 
 **THE READINGS AT THIS COMMIT:** source **102**; `npm test` **3,412 passed / 2 skipped of 3,414 over 223 files**; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (100 inputs).
 
+## D-472 — A STORE LISTENER TAKES A HANDLER NAME, AND THE DELIVERY CARRIES IT: ONE HANDLER CAN TELL WHICH LISTENER FIRED
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source:** the user's request — *"Accept a handler name so that the module code can tell which of its listeners fired."*
+
+**THE CHANGE.** `listen(handle, addresses, name?)` accepts an optional HANDLER NAME (the handle is the fallback), and the function passed to `register` is invoked as `(address, name)`. The broker's `store-changed` payload carries `{handle, name, address}` as well, so a module that subscribes with `ctx.events.on('store-changed')` reads the same name. The main half's `ctx.store` is typed **`MainHalfStoreSurface`**: its `listen` takes the same optional name and its `register` takes a `StoreListenerHandler` (`(address, name)`); the object itself still satisfies the raw store through the channel/facade wrapper, whose `Listener` remains `(address) => void`.
+
+**WHY IT IS ENOUGH.** The handle is a namespaced identity (`module:<name>:store:<key>`); the name is the module author's own word for that listener, carried by the channel's delivery. Two listeners at one address, one handler, one module: the handler distinguishes them without a closure per handle and without reading the store.
+
+**WHAT DID NOT MOVE.** `D-471`'s body ownership (the store holds the channel's host body; the module's handler is a broker subscription), the own-handle namespace and the declared-address scope (`D-470`), the lifecycle, the wire arm's refusal, and the declaration path (whose `client` name is the same idea, already delivered by `ctx.onDelivery`).
+
+**THE ROWS.** `MC-19` registers two listeners under the names `rows` and `notes`, one handler, and reads both `(address, name)` deliveries from one write; `I-17` registers the main half's listener as `fire` and reads the name in its body.
+
+**THE READINGS AT THIS COMMIT:** source **102**; `npm test` **3,412 passed / 2 skipped of 3,414 over 223 files**; `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (100 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-471","why":"D-471: the authority is the module's, the I/O and callback the channel's"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-471","why":"D-471: the bundle rebuilt for the client channel change"},{"path":"docs/guides/modules.md","d":"D-471","why":"D-471: the channel is the store-listener passthrough"},{"path":"src/renderer/module-channel-client.ts","d":"D-471","why":"D-471: the host body + broker subscription for a direct store listener"},{"path":"strata/decisions.md","d":"D-471","why":"D-471 records the channel passthrough"},{"path":"tests/unit/module-channel/client.test.ts","d":"D-471","why":"D-471: MC-19 pins the store body away from the module handler"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-472","why":"D-472: the handler name"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-472","why":"D-472: the bundle rebuilt for the client/main listener change"},{"path":"docs/guides/modules.md","d":"D-472","why":"D-472: the handler name on both halves"},{"path":"src/main/modules/activation.ts","d":"D-472","why":"D-472: the main half's listener name and body type"},{"path":"src/renderer/module-channel-client.ts","d":"D-472","why":"D-472: the name on listen, the handler delivery and the store-changed payload"},{"path":"src/shared/module-contract.ts","d":"D-472","why":"D-472: StoreListenerHandler and MainHalfStoreSurface; the (address, name) body"},{"path":"strata/decisions.md","d":"D-472","why":"D-472 records the handler name"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-472","why":"D-472: I-17 names the main listener and reads it"},{"path":"tests/unit/module-channel/client.test.ts","d":"D-472","why":"D-472: MC-19 two listeners, one handler, names"}]}
 ```

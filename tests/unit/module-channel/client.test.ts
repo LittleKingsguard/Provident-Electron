@@ -293,18 +293,24 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     } })
     const surface = client.storeFor('ms') as unknown as Record<string, (...args: unknown[]) => Promise<Record<string, unknown>>>
     const own = 'module:ms:store:rows'
-    let fired: unknown = null
-    await surface.listen!(own, [['docs']])
-    expect(seen, 'the module\'s own handle and declared address are lawful').toContain(`listen:${own}`)
-    const handler = (address: unknown): void => { fired = address }
+    const other = 'module:ms:store:notes'
+    const fired: Array<{ address: unknown; name: string }> = []
+    await surface.listen!(own, [['docs']], 'rows')
+    await surface.listen!(other, [['docs']], 'notes')
+    expect(seen, 'the module\'s own handle and declared address are lawful').toEqual(expect.arrayContaining([`listen:${own}`, `listen:${other}`]))
+    const handler = (address: unknown, name: string): void => { fired.push({ address, name }) }
     await surface.register!(own, handler)
+    await surface.register!(other, handler)
     expect(bodies.get(own), 'the store holds the CHANNEL\'s body, never the module\'s function (`D-471`)').not.toBe(handler)
     await surface.write!(['docs', 'a'], 'mem', 1)
-    expect(fired, 'the store fired the module\'s own listener at its declared data').toEqual(['docs', 'a'])
+    expect(fired, 'ONE handler tells which of the module\'s listeners fired, by its handler name (`D-472`)').toEqual([
+      { address: ['docs', 'a'], name: 'rows' },
+      { address: ['docs', 'a'], name: 'notes' },
+    ])
     expect((await surface.listen!('module:other:store:x', [['docs']]))['reason'], 'another module\'s namespace is refused').toBe('listener-handle-refused')
     expect((await surface.listen!('module:ms:store:other', [['tabs']]))['reason'], 'an undeclared listener address is foreign').toBe('store-foreign')
     client.withdraw('ms')
-    expect(seen, 'and the withdrawal removes the listener').toEqual(expect.arrayContaining([`removeListener:${own}`, `unlisten:${own}`]))
+    expect(seen, 'and the withdrawal removes both listeners').toEqual(expect.arrayContaining([`removeListener:${own}`, `unlisten:${own}`, `removeListener:${other}`, `unlisten:${other}`]))
   })
 
   it('MC-17 — THE WIRE ARM ANSWERS THE SAME SCOPE: a foreign pair never reaches the broker (`D-466`)', async () => {

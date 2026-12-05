@@ -58,6 +58,21 @@ export interface StoreSurface {
   removeListener(handle: Handle): void
 }
 
+/** **A MODULE-FACING STORE LISTENER** (`D-472`): the store identity is the handle, the handler NAME is the module's own word
+ *  for it, and the body receives both the address that fired and that name. */
+export type StoreListenerHandler = (address: readonly (string | number)[], name: string) => unknown
+
+/** **THE MAIN HALF'S STORE** (`D-467`/`D-472`): the host store, with the direct listener's optional name and the
+ *  `(address, name)` body. Every other member is the store's own, unchanged. */
+export type MainHalfStoreSurface = {
+  readonly [K in Exclude<keyof StoreSurface, 'listen' | 'unlisten' | 'register' | 'removeListener'>]: StoreSurface[K]
+} & {
+  listen(handle: string, addresses: Parameters<StoreSurface['listen']>[1], name?: string): void
+  unlisten(handle: string): void
+  register(handle: string, listener: StoreListenerHandler): void
+  removeListener(handle: string): void
+}
+
 export type DeclarationHandle = string
 export type DeliveryHandle = string
 
@@ -71,9 +86,16 @@ export type DeliveryHandle = string
  *  `client-registration-refused`; the app's client half always has the renderer's store. */
 export type ClientStoreSurface = {
   readonly [K in 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback'
-    | 'constraints' | 'constraintOn' | 'constraintOff' | 'addConstraint' | 'removeConstraint'
-    | 'listen' | 'unlisten' | 'register' | 'removeListener']:
+    | 'constraints' | 'constraintOn' | 'constraintOff' | 'addConstraint' | 'removeConstraint']:
     (...args: Parameters<StoreSurface[K]>) => Promise<Awaited<ReturnType<StoreSurface[K]>>>
+} & {
+  /** **A LISTENER'S AUTHORITY, AND ITS HANDLER NAME** (`D-472`): `listen` accepts an optional NAME (the handle is the
+   *  fallback), and the handler passed to `register` is invoked with `(address, name)` so one handler — or one module —
+   *  can tell WHICH of its listeners fired. The name rides the broker's `store-changed` payload too. */
+  listen(handle: string, addresses: Parameters<StoreSurface['listen']>[1], name?: string): Promise<void>
+  unlisten(handle: string): Promise<void>
+  register(handle: string, listener: StoreListenerHandler): Promise<void>
+  removeListener(handle: string): Promise<void>
 }
 export type ContributionHandle = string
 /** The FULL published name, `module:<name>.<tool>` — never the declaration mint. */
@@ -327,8 +349,10 @@ export interface DialogueTable {
  *  `D-375`, the seventh `C-18`'s storage door, `D-403`, the eighth `C-22`'s tab door, `D-409`, the ninth `C-23`'s dialogue
  *  door, `D-413`): a member present-but-inert is unspellable. */
 export interface MainHalfCtx {
-  /** Every verb answers a `Refusal` whose reason is `reentrant-call` (`L2` §10, `D-311`). */
-  readonly store: StoreSurface
+  /** **THE HOST STORE** (`D-467`), scoped to the activation's declared addresses (`D-468`); its four listener verbs install a
+   *  direct store listener whose body is handed `(address, name)` (`D-470`/`D-472`). A write inside a delivery answers
+   *  `reentrant-call` rather than re-entering the turn. */
+  readonly store: MainHalfStoreSurface
   /** **THE LIVE RENDER HANDLE, WHEN THE HOST HAS AN SSR RUNTIME** (`D-453`): the main half asks with the pane/stage
    *  descriptor its event carried and receives the same `tree`/`clientAPI` handle the renderer half holds. A host with no
    *  runtime answers `null`; this app's main host does. */

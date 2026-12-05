@@ -81,8 +81,9 @@ interface StoreScope {
   listenAddresses(addresses: unknown): Refusal | null
   rememberPair(pair: unknown): void
   forgetPair(id: string): void
-  rememberListener(handle: string, off?: () => void): void
+  rememberListener(handle: string, name: string, off?: () => void): void
   forgetListener(handle: string): void
+  listenerName(handle: string): string
 }
 
 const constraintRefusal = (reason: RefusalName, subject: string, message: string): Refusal =>
@@ -177,8 +178,8 @@ function eventStorage(router: ReturnType<typeof createBrokerRouter>, module: str
  *  module event and the module's handler is invoked by the broker's delivery, never by the store. The module keeps the
  *  authority (its own handle and declared addresses); the I/O and the callback are the channel's. */
 interface StoreListenerBridge {
-  subscribe(module: string, handle: string, handler: (address: unknown) => void): () => void
-  publish(module: string, handle: string, address: unknown): void
+  subscribe(module: string, handle: string, name: string, handler: (address: unknown, name: string) => void): () => void
+  publish(module: string, handle: string, name: string, address: unknown): void
 }
 
 function directStore(store: StoreSurface, module: string, scope: StoreScope, bridge: StoreListenerBridge): ClientStoreSurface {
@@ -203,12 +204,12 @@ function directStore(store: StoreSurface, module: string, scope: StoreScope, bri
   // **THE DIRECT STORE LISTENER** (`D-470`): the module installs its own store subscription at its own handle and its own
   // addresses, so an agent (or another writer) at its declared data can fire it at the store's own delivery instant. This
   // is what makes a direct `provident.data.write` repaint the owning module.
-  surface['listen'] = (handle: unknown, addresses: unknown): Promise<unknown> => {
+  surface['listen'] = (handle: unknown, addresses: unknown, name?: unknown): Promise<unknown> => {
     const refused = scope.listenHandle(handle) ?? scope.listenAddresses(addresses)
     if (refused !== null) return Promise.resolve(refused)
     try {
       const answer = (store.listen as (...a: readonly unknown[]) => unknown)(handle, addresses)
-      scope.rememberListener(String(handle))
+      scope.rememberListener(String(handle), typeof name === 'string' && name !== '' ? name : String(handle))
       return Promise.resolve(answer)
     } catch (error) {
       return Promise.resolve(constraintRefusal('listener-handle-refused', String(handle), messageOf(error)))
@@ -224,12 +225,13 @@ function directStore(store: StoreSurface, module: string, scope: StoreScope, bri
       if (module === '' || typeof listener !== 'function') {
         return Promise.resolve((store.register as (...a: readonly unknown[]) => unknown)(handle, listener))
       }
-      const held = listener as (address: unknown) => void
-      const off = bridge.subscribe(module, String(handle), held)
+      const held = listener as (address: unknown, name: string) => void
+      const name = scope.listenerName(String(handle))
+      const off = bridge.subscribe(module, String(handle), name, held)
       const answer = (store.register as (...a: readonly unknown[]) => unknown)(handle, (address: unknown) => {
-        bridge.publish(module, String(handle), address)
+        bridge.publish(module, String(handle), name, address)
       })
-      scope.rememberListener(String(handle), off)
+      scope.rememberListener(String(handle), name, off)
       return Promise.resolve(answer)
     } catch (error) {
       return Promise.resolve(constraintRefusal('listener-handle-refused', String(handle), messageOf(error)))
@@ -345,22 +347,25 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       forgetPair(id) {
         pairsByModule.get(key)?.delete(id)
       },
-      rememberListener(handle, off) {
+      rememberListener(handle, name, off) {
         if (key === '') {
           off?.()
           return
         }
-        const held = listenersByModule.get(key) ?? new Map<string, (() => void) | null>()
+        const held = listenersByModule.get(key) ?? new Map<string, { readonly off: (() => void) | null; readonly name: string }>()
         // A repeated `register` at one handle replaces its broker subscription (the store body is replaced by the new call).
-        held.get(handle)?.()
-        held.set(handle, off ?? null)
+        held.get(handle)?.off?.()
+        held.set(handle, { off: off ?? null, name })
         listenersByModule.set(key, held)
       },
       forgetListener(handle) {
         const held = listenersByModule.get(key)
         if (held === undefined) return
-        held.get(handle)?.()
+        held.get(handle)?.off?.()
         held.delete(handle)
+      },
+      listenerName(handle) {
+        return listenersByModule.get(key)?.get(handle)?.name ?? handle
       },
     }
   }
@@ -370,7 +375,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   /** **THE CLIENT'S OWN-DATA SCOPE** (`D-466`): per module, the addresses it has written and the pair ids it created. Held
    *  on the CONNECTION, so a re-evaluated ctx (a new proxy) does not forget the data it already owns. */
   const pairsByModule = new Map<string, Map<string, { readonly address: unknown; readonly id: string }>>()
-  const listenersByModule = new Map<string, Map<string, (() => void) | null>>()
+  const listenersByModule = new Map<string, Map<string, { readonly off: (() => void) | null; readonly name: string }>>()
   let eventSeq = 0
   let logSeq = 0
   let callSeq = 0
@@ -641,9 +646,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   const releaseModule = (module: string): void => {
     const listeners = listenersByModule.get(module)
     if (listeners !== undefined && options.store !== undefined) {
-      for (const [handle, off] of listeners) {
+      for (const [handle, held] of listeners) {
         try {
-          off?.()
+          held.off?.()
         } catch {
           /* contained: the broker subscription was already gone */
         }
@@ -687,19 +692,19 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
    *  fired rides the payload so two listeners on one module stay distinct. */
   const storeEventName = (module: string): string => `module:${module}.store-changed`
   const storeBridge: StoreListenerBridge = {
-    subscribe(module, handle, handler) {
+    subscribe(module, handle, name, handler) {
       return router.subscribe(storeEventName(module), (event) => {
         const data = event.data as { readonly handle?: unknown; readonly address?: unknown } | undefined
         if (data?.handle !== handle) return
-        handler(data.address)
+        handler(data.address, name)
       }, `module:${module}`)
     },
-    publish(module, handle, address) {
+    publish(module, handle, name, address) {
       router.dispatch({
         name: storeEventName(module),
         span: `store-change-${(eventSeq += 1)}`,
         from: 'realm',
-        data: { module, handle, address },
+        data: { module, handle, name, address },
       })
     },
   }
