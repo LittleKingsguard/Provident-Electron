@@ -18,6 +18,7 @@ import type {
   ModuleExecutor,
   ModuleHost,
   ModuleManifest,
+  ModuleStatus,
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
@@ -43,6 +44,10 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   let admittedOrder: readonly string[] = []
   const records = new Map<string, ActiveRecord>()
   let order: readonly string[] = []
+  /** **THE LAST ACTIVATION'S REFUSAL, BY NAME** (`D-463`): written at every refusal site and cleared whenever the name
+   *  activates (or is lawfully deactivated), so `status()` reads the SAME instant the two sets answer. It is not a fourth
+   *  state: a name absent from this table has no refusal, and `records` alone decides `loaded`. */
+  const refusals = new Map<string, Reasoned>()
 
   /** The facts the classification reads: the host's answer where the composition supplies one (the app's three stores);
    *  otherwise the executor's own — the ACTIVE modules, and the addresses their listeners provisioned. */
@@ -120,6 +125,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     const failures = withdraw(record, host.store)
     if (failures.length > 0) return { status: 'rejected', name, reason: failures[0] as string }
     records.delete(name)
+    refusals.delete(name)
     order = order.filter((standing) => standing !== name)
     return { status: 'deactivated', name }
   }
@@ -135,9 +141,11 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       made = { ok: false, reason: 'entry-threw', subject: message(error) }
     }
     if (!made.ok) {
+      refusals.set(name, { reason: made.reason, subject: made.subject })
       host.log('re-activation-refused', `${name}: ${made.reason}: ${made.subject}`)
       return false
     }
+    refusals.delete(name)
     records.set(name, made.record)
     order = admittedOrder.filter((entry) => records.has(entry))
     return true
@@ -203,6 +211,9 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       return [{ status: 'rejected', name: '', version: '', entry: `entry-malformed: ${message(error)}` } as unknown as ModuleVerdict]
     }
 
+    // **EVERY DELIVERED NAME'S OLD REFUSAL IS RETIRED BEFORE THIS DELIVERY IS JUDGED** (`D-463`): each answer below either
+    // clears it (installed/updated/no-op/inactive) or writes this delivery's own refusal, so the table never lags a name.
+    for (const module of loaded) refusals.delete(module.manifest.name)
     const refused = new Map<string, Reasoned>()
     // **ONE NAME, ONE MANIFEST** (`D-414`): a delivery carrying two under one name used to coalesce silently (the map kept the
     // last), so a module could be replaced by a duplicate inside its own delivery. The name is refused, and both entries
@@ -314,8 +325,17 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       ...[...incoming.values()].map((module) => candidateOf(module.manifest)),
     ]
 
+    // **THE REFUSAL TABLE IS SEATED BEFORE THE PLAN** (`D-463`): every name this delivery refused by admission, family,
+    // public-name or cycle is readable as a status even where the plan never ran.
+    for (const [name, refusal] of refused) refusals.set(name, refusal)
+
     const plan = resolve(candidates, host.appVersion())
-    if (!plan.ok) return loaded.map((module) => rejected(module, refused.get(module.manifest.name) ?? plan))
+    if (!plan.ok) {
+      for (const module of loaded) {
+        if (!refusals.has(module.manifest.name)) refusals.set(module.manifest.name, { reason: plan.reason, subject: plan.subject })
+      }
+      return loaded.map((module) => rejected(module, refused.get(module.manifest.name) ?? plan))
+    }
 
     const answered = new Map<string, ModuleVerdict>()
     for (const module of loaded) {
@@ -340,6 +360,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       if (standing !== undefined && standing.version === module.manifest.version) {
         // THE SAME NAME AT THE SAME VERSION IS A `no-op` THAT RE-SENDS THE FRAME (and re-classifies nothing).
         sendFrame(standing.manifest)
+        refusals.delete(name)
         answered.set(name, { status: 'no-op', name, version: standing.version })
         continue
       }
@@ -350,6 +371,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       const wanted = activationOf(true, classifyCoeffects(module.manifest.coeffects, factsOf()).class)
       if (wanted === 'inactive') {
         // INSTALLED AND INACTIVE: the row stands, its manifest is held, and a later provision re-activates it.
+        refusals.delete(name)
         answered.set(name, { status: standing === undefined ? 'installed' : 'updated', name, version: module.manifest.version })
         continue
       }
@@ -361,9 +383,11 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       }
       if (made.ok) {
         records.set(name, made.record)
+        refusals.delete(name)
         movers.push(name)
         answered.set(name, { status: standing === undefined ? 'installed' : 'updated', name, version: made.record.version })
       } else {
+        refusals.set(name, { reason: made.reason, subject: made.subject })
         answered.set(name, rejected(module, made))
       }
     }
@@ -415,6 +439,16 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
    *  turns that into `storage-unavailable`, never an inert handle. */
   const storageOf = (module: string): StorageTable | undefined => records.get(module)?.storage
 
+  /** **THE ACTIVATION STATUS AT THIS INSTANT** (`D-463`): `loaded` is the ACTIVE set and `refusal` the table above, read
+   *  per call. It composes no third state; the census record stays the census record. */
+  const status = (name: string): ModuleStatus => {
+    const refusal = refusals.get(name)
+    return {
+      loaded: records.has(name),
+      ...(refusal === undefined ? {} : { refusal: { reason: refusal.reason, subject: refusal.subject } }),
+    }
+  }
+
   const activations = (): readonly Activation[] =>
     order
       .filter((name) => records.has(name))
@@ -445,7 +479,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     return refuse('tool-unknown', toolName, `no activated handler publishes ${toolName}`)
   }
 
-  return { install, deactivate, activations, invoke, reclassify, inactive, storageOf }
+  return { install, deactivate, activations, invoke, reclassify, inactive, storageOf, status }
 }
 
 /** The door's two answers, each a VALUE that names its subject and throws nothing (`L2` §11, `D-105`). */

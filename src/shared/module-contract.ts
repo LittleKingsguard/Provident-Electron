@@ -387,6 +387,15 @@ export interface DeactivationVerdict {
   readonly reason?: string
 }
 
+/** **THE ACTIVATION STATUS A CENSUS READ CAN PROJECT** (`D-463`): whether the module stands ACTIVE at the instant of the
+ *  read, and the activation's own refusal when it does not. `loaded` is the active set, never "a row exists"; the refusal
+ *  is the executor's (`entry-malformed`, `entry-threw`, an admission name, a resolver name), read at the call and never
+ *  stored in the census record. A fresh refused install still answers its verdict and writes no row (`D-315`). */
+export interface ModuleStatus {
+  readonly loaded: boolean
+  readonly refusal?: { readonly reason: RefusalName; readonly subject: string }
+}
+
 /** `{module, client}` — the payload is the manifest's own STRING (`C-15`, `D-308`). **STAGE 0 WIDENS IT** (`D-369`):
  *  the listener policies, the constraint rows and the page-callable requests ride the SAME frame, by name, so the
  *  realm can hold them at Stage 1. **Nothing routes them yet**, and an absent member is the older frame. */
@@ -526,6 +535,10 @@ export interface ModuleExecutor {
   /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the per-activation table the module's MAIN half holds, read by
    *  name. A module that is not active answers `undefined`, never a table a listing remembered. */
   storageOf(module: string): StorageTable | undefined
+  /** **THE ACTIVATION STATUS, READ AT THE CALL** (`D-463`): the same two sets `activations()` and `inactive()` project,
+   *  plus the refusal the last activation answered. A census reader (`module.list`) projects it beside the row; it is
+   *  never persisted into the census record. */
+  status(name: string): ModuleStatus
 }
 
 /** The DECLARATION's handle, `module:<name>#<key>`, disjoint from constraint ids (`C-3`, `D-310`). */

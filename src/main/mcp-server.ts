@@ -36,6 +36,7 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, 
 // (`src/shared/module-contract.ts`) and this surface is its SECOND READER, never a second authority. The
 // `'0.1.0'` literal that stood in `createServer` retires HERE, into the default of the `versionReader` seam.
 import {appVersion} from '../shared/module-contract.js'
+import type {ModuleStatus} from '../shared/module-contract.js'
 import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
@@ -78,6 +79,9 @@ export interface ModulePort {
   install(delivery: {readonly kind: 'source'; readonly source: string}): readonly unknown[]
   activations(): readonly ActivationLike[]
   invoke(toolName: string, args: unknown): unknown
+  /** **THE ACTIVATION STATUS** (`D-463`): the census projects it onto each `module.list` row at the call. OPTIONAL, so a
+   *  node fixture stays lawful; absent, the row carries no `status` member, exactly as before. */
+  status?(name: string): ModuleStatus
 }
 
 /** `docs/specs/secure-exclusion.md` `§2.5` item 1 — THE ONE CLOSED REFUSAL FORM. It is produced
@@ -366,7 +370,15 @@ function listenersOf(value: unknown): ModuleListenerDeclaration[] | undefined {
   return out
 }
 
-export function handleModuleTool(store: ModuleStore | null, name: string, args: Record<string, unknown>, write = true): unknown {
+export function handleModuleTool(
+  store: ModuleStore | null,
+  name: string,
+  args: Record<string, unknown>,
+  write = true,
+  /** **THE ACTIVE SET'S OWN ANSWER, READ AT THE CALL** (`D-463`): when the executor stands, `module.list` projects its
+   *  `{loaded, refusal?}` beside each census row. Absent (a node fixture, no port) leaves the row exactly as it was. */
+  statusOf?: (name: string) => ModuleStatus | undefined,
+): unknown {
   if (!store) throw new Error(`${name}: no module store configured`)
   const nameArg = typeof args.name === 'string' ? args.name : ''
   const source = typeof args.source === 'string' ? args.source : ''
@@ -635,7 +647,20 @@ export function handleModuleTool(store: ModuleStore | null, name: string, args: 
     return { status: 'updated', name: nameArg, version: v }
   }
   if (name === 'module.list') {
-    return store.list().map((r) => ({ name: r.name, version: r.version, capabilities: r.capabilities ?? {}, disabled: r.disabled, quarantined: r.quarantined }))
+    // **A ROW IS THE CENSUS RECORD; `status` IS THE PORT'S PROJECTION OF IT** (`D-463`): the stored record still carries
+    // name/version/capabilities and no verdict, while a refused activation is finally visible beside its row. A fresh
+    // refused install still writes no row (`D-315`) — it answers its verdict to the caller.
+    return store.list().map((r) => {
+      const status = statusOf?.(r.name)
+      return {
+        name: r.name,
+        version: r.version,
+        capabilities: r.capabilities ?? {},
+        disabled: r.disabled,
+        quarantined: r.quarantined,
+        ...(status === undefined ? {} : { status }),
+      }
+    })
   }
   throw new Error(`unknown module tool: ${name}`)
 }
@@ -1590,7 +1615,7 @@ export class ProvidentMcpServer {
       { name: 'provident.code.loadBatch', description: 'Stage N code.* envelope ops and re-derive once (all-or-nothing)', inputSchema: { ops: z.array(z.unknown()).describe('the batch ops: [{op:"set"|"create"|"delete", path, value?/entry?/index?}]') } },
       { name: 'module.install', description: 'Install/update a module in the persisted registry (U3). Same name+version → no-op; same name+different version → rejected unless force:true. Requires module AND code groups (executable entry).', inputSchema: { name: z.string(), source: z.string(), version: z.string().optional(), force: z.boolean().optional() } },
       { name: 'module.update', description: 'Re-load + re-register a module at a new version. Requires module AND code groups.', inputSchema: { name: z.string(), source: z.string(), version: z.string().optional(), force: z.boolean().optional() } },
-      { name: 'module.list', description: 'Read-only census of installed modules + versions. Requires module group.', inputSchema: {} },
+      { name: 'module.list', description: 'Read-only census of installed modules + versions, each row carrying `status:{loaded, refusal?}` from the activation table when the module system stands. Requires module group.', inputSchema: {} },
     ]
     const dispatch = (name: string): string => name.slice('provident.'.length)
     for (const { name, description, inputSchema } of graph) {
@@ -1604,14 +1629,18 @@ export class ProvidentMcpServer {
         // registry the composition hands this server — the legacy store and its `put`/`remove`/`setDisabled`
         // FILE writers are deleted, `D-81`), NOT routed to the renderer. They are handled here directly.
         if (name.startsWith('module.')) {
+          const door = liveDoor()
           // (0) EVERY OTHER `module.*` TOOL IS THE LANDED HELPER'S ANSWER — `module.list` is a read, and the
-          // unknown-name arm is the helper's own throw (`D-81`).
-          if (name !== 'module.install' && name !== 'module.update') return text(handleModuleTool(moduleStore, name, args))
+          // unknown-name arm is the helper's own throw (`D-81`). **THE READ PROJECTS THE ACTIVE SET** (`D-463`): a row whose
+          // activation was refused says so (`status.refusal`), so an MCP client no longer needs the boot's stderr.
+          if (name !== 'module.install' && name !== 'module.update') {
+            const statusOf = door?.status === undefined ? undefined : (moduleName: string): ModuleStatus => (door.status as (n: string) => ModuleStatus)(moduleName)
+            return text(handleModuleTool(moduleStore, name, args, true, statusOf))
+          }
           // (1) THE CENSUS CHECK IS READ-ONLY AND COMES FIRST (`D-315`): the same verdict the landed helper
           // answers, with NO `put`, so a rejected/no-op answer ends the arm before anything is stored or activated.
           const census = handleModuleTool(moduleStore, name, args, false) as { status?: string }
           const source = typeof args.source === 'string' ? args.source : ''
-          const door = liveDoor()
           // (2) NO PORT: the census row is the whole act, exactly the landed fallback's answer.
           if (door === null) {
             const landed = handleModuleTool(moduleStore, name, args) as { status?: string }

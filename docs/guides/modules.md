@@ -49,6 +49,12 @@ checked in BOTH directions at activation — a declared tool the entry did not r
 registration the manifest did not declare is `declaration-undeclared` — and nothing reaches the store before that
 comparison.
 
+**A row that did not load says why** (`D-463`). `module.list` projects the activation status beside each census row:
+`status: {loaded, refusal?: {reason, subject}}`, read from the executor at the call. A deployed module whose `entry`
+fails to compile answers `loaded:false` with `refusal.reason = 'entry-malformed'` (or `entry-threw`, an admission name,
+or a resolver name), so an agent need not read the boot's stderr. The stored census record carries no status, and a
+fresh install refused at the door still answers its verdict directly and writes no row (`D-315`).
+
 **The sample module.** `src/modules/demo` is the reference module: the stage pages, the gutter card, `pane-a` and
 `pane-inspector`. The normal `npm run build` ships it; **`npm run build:foundation` excludes it from `dist/modules`** so a
 downstream profile has nothing to uninstall (`D-439`). The source stays authored and tested; a downstream's own modules

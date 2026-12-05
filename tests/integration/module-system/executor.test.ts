@@ -455,4 +455,37 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect(router.registerModule('acme.docs', (ctx) => { void ctx }).registered, 'a dotted module name is not a namespace: it is refused').toBe(false)
   })
 
+  it('I-14 — THE ACTIVATION STATUS IS READ AT THE CALL: a refused entry answers `entry-malformed` beside `loaded:false` (`D-463`)', async () => {
+    const { executor } = await harness()
+    // **THE POSITIVE CONTROL FIRST**: an active module answers `{loaded:true}` and carries no refusal member at all, so the
+    // refusal reading below cannot be an empty object that happens to satisfy a loose matcher.
+    const good = verdictsOf('I-14 active install', () =>
+      callOn(executor, 'install', { kind: 'source', source: manifestOf('status-good', '1.0.0', ALPHA_ENTRY, declares('answer')) }))
+    expect(statusOf(good[0]), `§2 — the control module activated: ${JSON.stringify(good[0])}`).toBe('installed')
+    expect(callOn(executor, 'status', 'status-good'), '§2 — an active module is loaded, and no refusal stands').toEqual({ loaded: true })
+    expect(namesOf(executor), 'the control stands in the activation set').toContain('status-good')
+
+    // **A MALFORMED ENTRY IS `entry-malformed`, AND THE STATUS NAMES IT WHILE `module.list` STILL HAS A ROW TO PROJECT IT ONTO**:
+    // D-26's case is a census row whose source compiles no more at boot — the row stands, the activation does not.
+    const MALFORMED = 'function (ctx) { ctx.tool("probe", function ( { return 1 }) }'
+    const bad = verdictsOf('I-14 malformed install', () =>
+      callOn(executor, 'install', { kind: 'source', source: manifestOf('status-bad', '1.0.0', MALFORMED, declares('probe')) }))
+    expect(statusOf(bad[0]), `§2 — the malformed entry is refused: ${JSON.stringify(bad[0])}`).toBe('rejected')
+    expect(reasonOf(bad[0]), '§2 — and the verdict names the compile refusal').toContain('entry-malformed')
+    expect(
+      callOn(executor, 'status', 'status-bad'),
+      '§2 — the status names the same refusal, so a census read can show WHY the module is not loaded',
+    ).toMatchObject({ loaded: false, refusal: { reason: 'entry-malformed' } })
+    expect(namesOf(executor), '§2 — and the refused name publishes nothing').not.toContain('status-bad')
+
+    // **A LAWFUL DEACTIVATION IS NOT A REFUSAL**: the status follows the active set back to `{loaded:false}` with no reason,
+    // so a withdrawal can never be misread as a compile failure.
+    answered('I-14 deactivate', () => callOn(executor, 'deactivate', 'status-good'))
+    expect(callOn(executor, 'status', 'status-good'), '§6 — deactivation leaves no refusal behind').toEqual({ loaded: false })
+    expect(
+      callOn(executor, 'status', 'status-bad'),
+      'and the refused name STILL carries its reason: clearing one name never clears another',
+    ).toMatchObject({ loaded: false, refusal: { reason: 'entry-malformed' } })
+  })
+
 })

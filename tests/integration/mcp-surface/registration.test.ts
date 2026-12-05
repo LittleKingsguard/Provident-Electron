@@ -1,6 +1,6 @@
 // tests/integration/mcp-surface/registration.test.ts — THE L2 BATTERY for `mcp-surface`: the SET the transport
 // publishes and the DOOR a composed name's call reaches, driven through the module's own registration surface in one
-// node process. Six rows, `I-1`…`I-6`, and **THE IDS ARE FILE-SCOPED TO THIS FILE** — a cite names the file and the id
+// node process. Seven rows, `I-1`…`I-7`, and **THE IDS ARE FILE-SCOPED TO THIS FILE** — a cite names the file and the id
 // together, because `tests/focus-tool.test.ts` already owns `I-1`…`I-13` for this same module and no renumber of either
 // file is owed (`docs/L2/mcp-surface/interface.md` §7; D-41).
 //
@@ -54,7 +54,8 @@
 //   this file typed out: the composed `module:<n>.<t>` namespace (`['module:live-module.probe']`,
 //   `['module:live-module.probeB']`, `'module:twin.probe'`), the verdicts' declared members
 //   (`installed`/`updated`/`rejected`/`no-op`, read off the arm's own answer) and the census record's members
-//   (`name`, `version`, `capabilities`, and no `status`/`activated`). **THESE ARE THE CELLS WHERE §5's TWO-STORE CLAIM
+//   (`name`, `version`, `capabilities`, and no `status`/`activated`; `D-463` adds one PROJECTION — the answer carries
+//   `status:{loaded, refusal?}` from the PORT at the call, while the stored record still carries neither). **THESE ARE THE CELLS WHERE §5's TWO-STORE CLAIM
 //   AND §4's PAIR CLAIM ACTUALLY LIVE**: the two stores are read side by side, each in its OWN shape, and the pair is
 //   read as which of the two doors `tools/list` carries.
 //
@@ -137,6 +138,7 @@ import {
 } from '../../../src/main/mcp-server.js'
 import { SecurityGate, type ToolGroup } from '../../../src/main/security.js'
 import { createModuleRegistry } from '../../module-registry-fixture.js'
+import type { ModuleStatus, RefusalName } from '../../../src/shared/module-contract.js'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 /** **THE BUILD'S OWN VERSION, READ OFF ITS MANIFEST AND NEVER RE-SPELLED** (D-41: a site, not a literal — the site is
@@ -248,6 +250,9 @@ interface RecordedPort extends Omit<ModulePort, 'install'> {
    *  own reason, which is exactly what `design.md` §7's second row makes a VALUE (`signatures.md` §2: `invoke`'s answer
    *  is the door's, a handler's value OR its own refusal VALUE). */
   refuse(toolName: string, reason: string): void
+  /** **THE ACTIVATION STATUS THE CENSUS PROJECTS** (`D-463`): the stub's own mutable table, so a row can stand in for an
+   *  executor that refused at boot while the census row is untouched. */
+  refuseStatus(module: string, reason: RefusalName, subject: string): void
   readonly calls: PortCall[]
   readonly deliveries: PortDelivery[]
   readonly answers: unknown[]
@@ -292,6 +297,9 @@ function portOf(
    *  activation table and is refused here is the `handler-threw` case (the body threw), the other being
    *  `tool-unknown` for a name that does not stand (`design.md` §7). */
   const refusals = new Map<string, string>()
+  /** **THE STUB'S ACTIVATION STATUS** (`D-463`): `loaded` follows its own table; a row may OVERRIDE the answer with a
+   *  refusal, which is what an executor that refused at boot answers. */
+  const statusOverrides = new Map<string, ModuleStatus>()
   /** A best-effort read of the delivery's source as a manifest: a source that is not a JSON object names no module and
    *  declares no tool, and the stub says so rather than throwing. */
   const manifestIn = (source: string): Json | null => {
@@ -333,6 +341,10 @@ function portOf(
     },
     refuse: (toolName, reason) => {
       refusals.set(toolName, reason)
+    },
+    status: (module) => statusOverrides.get(module) ?? { loaded: table.has(module) },
+    refuseStatus: (module, reason, subject) => {
+      statusOverrides.set(module, { loaded: false, refusal: { reason, subject } })
     },
     calls,
     deliveries,
@@ -755,10 +767,15 @@ describe('mcp-surface — the set the transport publishes is the registry\'s com
           'one answer into both stores reds on this member or on the one above it',
       ).toEqual(['probe'])
       expect(
-        'status' in row,
-        '§10, §5 — the census record carries NO `status` member: `status` is the PORT\'s word and the census answers rows. ' +
-          'A record wearing a verdict is the two stores renamed into one, which is exactly what `design.md` §5 refuses',
+        'status' in (registry.get('live-module') ?? {}),
+        '§10, §5 — the STORED census record carries NO `status` member: `status` is the PORT\'s word and the census answers ' +
+          'rows. A record wearing a verdict is the two stores renamed into one, which is exactly what `design.md` §5 refuses',
       ).toBe(false)
+      expect(
+        row['status'],
+        '§10, §5 — while the ANSWER carries the port\'s own `{loaded}` beside the row (`D-463`): a projection read at the ' +
+          'call, so one read answers two facts and neither store is renamed the other',
+      ).toEqual({ loaded: true })
       expect(
         'activated' in row,
         '§10, §5 — and no `activated` member either: the census does not report activations, because it does not perform ' +
@@ -1008,6 +1025,44 @@ describe('mcp-surface — the set the transport publishes is the registry\'s com
       }
       expect(seen, 'and no refused action reached the window').toHaveLength(4)
       expect(ProvidentMcpServer.ALL_TOOLS.some((name) => /key/i.test(name)), 'NO KEY ROUTE: the agent names the act and never a keystroke').toBe(false)
+    } finally {
+      await close()
+    }
+  })
+
+  it('I-7 — `module.list` PROJECTS the port\'s activation status beside the row, and the STORED record still carries none (`D-463`)', async () => {
+    const registry = censusIn()
+    const port = portOf({}, () => registry)
+    const { client, close } = await live(FULL, { moduleStore: registry, modulePort: port })
+    try {
+      const source = manifestOf('status-module', '1.0.0', ['probe'])
+      const installed = await call(client, 'module.install', { name: 'status-module', version: '1.0.0', source })
+      expect(verdictOf(installed), `the precondition — the row landed: ${installed.text}`).toBe('installed')
+
+      const readRow = async (label: string): Promise<Json> => {
+        const answer = await call(client, 'module.list', {})
+        expect(answer.ok, `${label} — module.list answered as a throw: ${answer.text}`).toBe(true)
+        return rowsOf(answer).find((record) => str(record['name']) === 'status-module') ?? {}
+      }
+      // **AN ACTIVE MODULE** — the port's own answer, read at the call.
+      expect(
+        (await readRow('active reading'))['status'],
+        'the census row projects the port\'s `{loaded:true}`: the answer, not the record, wears the activation fact',
+      ).toEqual({ loaded: true })
+
+      // **THE SAME ROW AFTER THE DOOR REFUSES** — the stub stands in for an executor whose boot activation was refused, which
+      // is `D-26`'s case: the row stood in the census, the activation did not.
+      port.refuseStatus('status-module', 'entry-malformed', 'status-module: probe')
+      expect(
+        (await readRow('refused reading'))['status'],
+        'an installed-but-refused module NAMES the refusal through `module.list`, so an MCP client need not read stderr',
+      ).toEqual({ loaded: false, refusal: { reason: 'entry-malformed', subject: 'status-module: probe' } })
+
+      // **AND THE CENSUS RECORD IS UNMOVED**: the projection never becomes a persisted verdict member.
+      const record = (registry.get('status-module') ?? {}) as Json
+      expect('status' in record, 'the projected status is never written back into the census row').toBe(false)
+      expect('activated' in record, 'nor any verdict member').toBe(false)
+      expect(str(record['version']), 'the row still answers its own version').toBe('1.0.0')
     } finally {
       await close()
     }
