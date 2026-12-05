@@ -30,7 +30,7 @@ import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.j
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import type { TabsDoor } from '../shared/module-contract.js'
-import { RENDER_EVENT_NAMES, type RenderNodeDescriptor } from '../shared/module-contract.js'
+import { RENDER_EVENT_NAMES, type LiveNodeHandle, type RenderNodeDescriptor } from '../shared/module-contract.js'
 import { createTabsDoor } from './tabs-door.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
@@ -453,6 +453,20 @@ export type RenderEventSink = (kind: 'pane' | 'stage', template: string, nodeId:
 let renderEventSink: RenderEventSink | null = null
 export function setRenderEventSink(sink: RenderEventSink | null): void {
   renderEventSink = sink
+}
+
+/** **THE CURRENT RENDERER'S NODE RESOLVER** (`D-457`): a module client instance may have been evaluated against an older
+ *  router, but `ctx.node` must resolve against the runtime whose DOM is visible NOW. The renderer main replaces this holder
+ *  at every composition instant; an old router's `nodeFor` delegates here instead of closing over its construction-time
+ *  runtime. */
+export type CurrentNodeResolver = (module: string, descriptor: RenderNodeDescriptor) => LiveNodeHandle | null
+let currentNodeResolver: CurrentNodeResolver | null = null
+export function setCurrentNodeResolver(resolver: CurrentNodeResolver | null): void {
+  currentNodeResolver = resolver
+}
+/** The holder's read, the one `ctx.node` delegates through. */
+export function resolveCurrentNode(module: string, descriptor: RenderNodeDescriptor): LiveNodeHandle | null {
+  return currentNodeResolver?.(module, descriptor) ?? null
 }
 
 /** **A TEMPLATE'S STAGE, RESOLVED ONCE AT THE COMPOSITION INSTANT** (`S-20` §2, `ASM-SP2`): the template's `stage` is an
@@ -2861,6 +2875,21 @@ async function main(): Promise<void> {
         kind: 'stage', module: owner.owner, template, nodeId,
       } satisfies RenderNodeDescriptor)
     })
+    // **THE RESOLVER THE MODULE'S CLIENT CTX DELEGATES TO** (`D-457`): it is installed in the current-renderer holder, so a
+    // client instance evaluated by an older router still resolves the visible runtime's live nodes.
+    const resolveCurrentNode: CurrentNodeResolver = (module, descriptor) => {
+      if (descriptor.module !== module) return null
+      if (descriptor.kind === 'pane') {
+        const declaration = paneDeclarations.find((entry) => entry.module === module && entry.pane.paneId === descriptor.template)
+        if (declaration === undefined || declaration.pane.body !== descriptor.nodeId) return null
+      } else {
+        const owner = templateOwnerOf(descriptor.template)
+        if (owner === null || owner.owner !== module) return null
+        if (heldStages.get(descriptor.template) !== descriptor.nodeId) return null
+      }
+      return runtime.liveNodeHandle(descriptor.nodeId)
+    }
+    setCurrentNodeResolver(resolveCurrentNode)
     moduleRouter = new CapabilityRouter({
       store: moduleChannel.store,
       // **EVERY REQUEST AND LOG LINE NAMES ITS MODULE** (Stage 1, `D-370`): the broker's per-module proxies sit under the
@@ -2873,21 +2902,10 @@ async function main(): Promise<void> {
       callFor: (module) => moduleChannel.callFor(module),
       // **THE EVENT BUS REACHES THE SEVENTH KEY** (`D-375`): `ctx.events` is the broker's, on the realm side.
       eventsFor: (module) => moduleChannel.eventsFor(module),
-      // **THE LIVE-NODE RESOLVER** (`D-453`): the descriptor is validated against the caller's own pane body or stage page,
-      // then resolves through the runtime's live handler context. A forged descriptor, a foreign pane/template, or a node
-      // that no longer stands answers `null`.
-      nodeFor: (module, descriptor) => {
-        if (descriptor.module !== module) return null
-        if (descriptor.kind === 'pane') {
-          const declaration = paneDeclarations.find((entry) => entry.module === module && entry.pane.paneId === descriptor.template)
-          if (declaration === undefined || declaration.pane.body !== descriptor.nodeId) return null
-        } else {
-          const owner = templateOwnerOf(descriptor.template)
-          if (owner === null || owner.owner !== module) return null
-          if (heldStages.get(descriptor.template) !== descriptor.nodeId) return null
-        }
-        return runtime.liveNodeHandle(descriptor.nodeId)
-      },
+      // **THE LIVE-NODE RESOLVER DELEGATES TO THE CURRENT RENDERER** (`D-457`): the descriptor is validated against the
+      // caller's own pane body or stage page and resolved through the runtime whose DOM is visible now. A forged
+      // descriptor, a foreign pane/template, or a node that no longer stands answers `null`.
+      nodeFor: (module, descriptor) => resolveCurrentNode(module, descriptor),
       // **AND THE TAB DOOR REACHES THE EIGHTH** (`C-22`, `D-409`): the realm record itself, through the ownership check.
       tabsFor,
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },

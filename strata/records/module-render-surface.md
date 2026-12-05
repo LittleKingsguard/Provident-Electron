@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** PARTIAL — the render-path clone is fixed (`D-455`), and the targeted render event plus `ctx.node` landed (`D-453`); the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`) and current-runtime resolution (`D-457`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -65,6 +65,16 @@ sites.** The runtime's node is a container copy for document isolation; the live
 **What remains:** a full dynamic forest-replacement API; `ctx.graph` is still registration-time, and the event/handle path
 is the supported live repaint surface. Object identity is not shared with the runtime node — use `ctx.node` for that.
 
+## Current-runtime resolution — landed at `D-457`
+
+`D-456` made the handle persistent within the runtime that created it, but the downstream diagnostic showed the handle can
+belong to a different renderer runtime from the visible DOM (`node-627`, 207 nodes, `nav-slot-0` present, DOM unchanged).
+`ctx.node` now delegates through `resolveCurrentNode`, a current-renderer holder installed by the renderer main. A client
+instance evaluated by an older router still resolves the **current** renderer's runtime and ownership checks; the old
+runtime is not pinned by the client instance. `RS-6` drives the holder replacement.
+
+**The main half remains the separate root-only SSR host** (`D-454`); a renderer descriptor resolved there is still `null`.
+
 ## Acceptance rows
 
 The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows this record adds are the defect's own:
@@ -96,5 +106,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-456","why":"the live handle is persistent across turns/compositions"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-457","why":"current-renderer resolution landed"}]}
 ```

@@ -8414,6 +8414,18 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,389 passed / 2 skipped of 3,391 over 223 files** (the one `RS-5` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
 
+## D-457 — `ctx.node` RESOLVES THE CURRENT RENDERER, NOT THE RUNTIME CAPTURED BY THE CLIENT INSTANCE
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the downstream's diagnostic: the resolved handle reported `nodeId=node-627`, 207 nodes, `nav-slot-0` present, and a successful `clientAPI` apply — but the visible DOM did not change. The handle belonged to a different runtime from the displayed one.
+
+**THE GAP.** `D-456` made the handle persistent across compositions, but its accessors still read `runtime.supervisor` on the runtime object captured when the client instance's router was constructed. If a module client instance is evaluated by an older router/runtime, `ctx.node` resolves that runtime's live tree, while the visible DOM belongs to the current renderer runtime. The graph updates where nobody is looking.
+
+**THE FIX.** The renderer installs a `CurrentNodeResolver` at its composition root. `ctx.node` delegates through `resolveCurrentNode`, which calls the holder, so an existing client ctx resolves the **current renderer's** runtime and its pane/stage ownership checks, not the construction-time one. `setCurrentNodeResolver` replaces the holder; the old router is not a second authority. The main half stays the separate root-only SSR host (`D-454`); a renderer descriptor still answers `null` there.
+
+**THE ROW.** `RS-6` sets the holder to one handle, then to another, and asserts `resolveCurrentNode` follows the replacement — the current-runtime read every existing client `ctx.node` now uses.
+
+**THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,390 passed / 2 skipped of 3,392 over 223 files** (the one `RS-6` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-456","why":"D-456: the bundle rebuilt for the runtime handle"},{"path":"docs/guides/modules.md","d":"D-456","why":"D-456: the handle is persistent, not callback-turn scoped"},{"path":"src/renderer/runtime.ts","d":"D-456","why":"D-456: liveNodeHandle accessors resolve the current runtime"},{"path":"strata/decisions.md","d":"D-456","why":"D-456 records the persistent live handle"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-456","why":"D-456: RS-5, the held handle after a later composition"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-457","why":"D-457: the bundle rebuilt for the current resolver"},{"path":"docs/guides/modules.md","d":"D-457","why":"D-457: the client instance resolves the current renderer"},{"path":"src/renderer/renderer.ts","d":"D-457","why":"D-457: the current-node resolver holder and delegation"},{"path":"strata/decisions.md","d":"D-457","why":"D-457 records current-runtime resolution"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-457","why":"D-457: RS-6, the holder replacement"}]}
 ```

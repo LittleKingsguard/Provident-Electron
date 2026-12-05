@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
 import { Runtime } from '../../../src/renderer/runtime.js'
 import { CapabilityRouter } from '../../../src/renderer/extensions.js'
-import { setRenderEventSink, startModuleShape } from '../../../src/renderer/renderer.js'
+import { resolveCurrentNode, setCurrentNodeResolver, setRenderEventSink, startModuleShape } from '../../../src/renderer/renderer.js'
 import type { RenderNodeDescriptor } from '../../../src/shared/module-contract.js'
 
 beforeAll(() => { installShim() })
@@ -72,6 +72,19 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     expect(install.added, 'the forest with a live function is composed').toContain('alpha-live')
     expect(install.skipped, 'and the old `contribution-nodes-uncloneable` skip does not stand').toEqual([])
     expect(runtime.elementForNodeId('alpha-live'), 'the node is live in the graph').toBeTruthy()
+  })
+
+  it('RS-6 · A HELD CLIENT CTX RESOLVES THE CURRENT RENDERER RESOLVER, not the runtime captured at construction', () => {
+    const first = { nodeId: 'first', tree: {}, clientAPI: {} } as never
+    const second = { nodeId: 'second', tree: {}, clientAPI: {} } as never
+    try {
+      setCurrentNodeResolver(() => first)
+      expect(resolveCurrentNode('alpha', descriptor()), 'the holder answers the first runtime').toBe(first)
+      setCurrentNodeResolver(() => second)
+      expect(resolveCurrentNode('alpha', descriptor()), 'and a later holder replaces it for every existing caller').toBe(second)
+    } finally {
+      setCurrentNodeResolver(null)
+    }
   })
 
   it('RS-5 · THE LIVE HANDLE IS PERSISTENT ACROSS A LATER COMPOSITION, not tied to the callback’s turn', () => {
