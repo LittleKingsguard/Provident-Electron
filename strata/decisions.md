@@ -8426,6 +8426,20 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,390 passed / 2 skipped of 3,392 over 223 files** (the one `RS-6` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
 
+## D-458 — THE EVENT-PATH APPLY IS THE RUNTIME'S WRITE/RENDER TURN, AND THE HANDLE EXPOSES ONE LIVE CLIENT SURFACE
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the downstream's `nav-slot-7` measurement at `92c1699`: the handle resolved the current live renderer, `painted=true`, but `clientAPI.apply` from the corpus event left the node state untouched.
+
+**THE GAP.** `LiveNodeHandle.clientAPI` was the supervisor's **handler-turn** `clientAPI`. A handler dispatch owns a `flush`/render turn; an event callback does not. The apply queued a handler write that nothing flushed, so the graph and the visible DOM did not move.
+
+**THE FIX.** `Runtime` now owns **one stable live client surface per runtime**. `apply(nodeRef, mutations)` routes through `Runtime.applyCommand` — apply, drain and render synchronously — and `getState` reads the current supervisor. Every `ctx.node` handle for that runtime exposes the SAME object, so a held handle and a fresh handle are the same live surface, not copies. The event callback gets the actual live handle that renders.
+
+**THE BOUNDARY.** The main half remains the separate root-only SSR host (`D-454`); a renderer pane/stage descriptor resolved there is `null`. A renderer descriptor must be resolved on the client half.
+
+**THE ROW.** `RS-7` holds a live handle, applies a content mutation from outside any handler, and asserts the runtime's rendered HTML carries the change immediately. `RS-5` continues to assert the held/fresh `clientAPI` is the same object.
+
+**THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,391 passed / 2 skipped of 3,393 over 223 files** (the one `RS-7` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-457","why":"D-457: the bundle rebuilt for the current resolver"},{"path":"docs/guides/modules.md","d":"D-457","why":"D-457: the client instance resolves the current renderer"},{"path":"src/renderer/renderer.ts","d":"D-457","why":"D-457: the current-node resolver holder and delegation"},{"path":"strata/decisions.md","d":"D-457","why":"D-457 records current-runtime resolution"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-457","why":"D-457: RS-6, the holder replacement"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-458","why":"D-458: the bundle rebuilt for the live client surface"},{"path":"docs/guides/modules.md","d":"D-458","why":"D-458: apply is a synchronous runtime write/render turn"},{"path":"src/renderer/runtime.ts","d":"D-458","why":"D-458: one stable live client surface; apply routes through applyCommand"},{"path":"strata/decisions.md","d":"D-458","why":"D-458 records the event-path apply turn"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-458","why":"D-458: RS-7, the event-path apply"}]}
 ```

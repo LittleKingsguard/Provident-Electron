@@ -109,6 +109,9 @@ function copyContainers<T>(value: T, seen: WeakMap<object, unknown> = new WeakMa
 
 export class Runtime {
   private supervisor: Supervisor
+  /** **THE ONE LIVE CLIENT SURFACE THE MODULE HANDLE EXPOSES** (`D-458`): stable for the runtime's life, its `apply`
+   *  routes through `applyCommand` (apply + drain + render), and `getState` reads the current supervisor. */
+  private liveClient: LiveNodeHandle['clientAPI'] | null = null
   private readonly adapter: DomAdapter
   private ssr = new SSRFragmentAdapter()
   private readonly mount: HTMLElement
@@ -1536,6 +1539,24 @@ export class Runtime {
   /** **THE LIVE RENDER HANDLE FOR A PANE/STAGE DESCRIPTOR'S NODE** (`D-453`): the authored id resolves through the same
    *  id index `nodeState` uses, and the answer is the supervisor's OWN handler context — `tree` and `clientAPI` — plus the
    *  resolved live node id. It is a REFERENCE, never a clone; a node that does not stand answers `null`. */
+  /** **THE MODULE'S APPLY IS THE RUNTIME'S WRITE/RENDER TURN** (`D-458`): `supervisor.clientAPI.apply` queues a handler-turn
+   *  write and needs a flush/render the event callback does not own. This is the actual live surface, one object per runtime:
+   *  `apply` routes `(nodeRef, mutations)` through `applyCommand` (apply + drain + render, synchronous), and `getState` reads
+   *  the current supervisor. A held handle and a fresh handle expose the SAME object, so no caller gets a turn-scoped copy. */
+  private liveClientSurface(): LiveNodeHandle['clientAPI'] {
+    if (this.liveClient !== null) return this.liveClient
+    const runtime = this
+    this.liveClient = {
+      apply: (nodeRef: string, mutation: unknown) => {
+        const node = runtime.resolveString(nodeRef) ?? nodeRef
+        const mutations = Array.isArray(mutation) ? mutation : [mutation]
+        return runtime.applyCommand({ kind: 'state-slice', node, mutation: mutations } as never) as never
+      },
+      getState: (nodeRef: string) => runtime.supervisor.handlerContext.clientAPI.getState(nodeRef),
+    } as unknown as LiveNodeHandle['clientAPI']
+    return this.liveClient
+  }
+
   liveNodeHandle(target: string): LiveNodeHandle | null {
     const runtime = this
     const initial = this.resolveString(target)
@@ -1550,7 +1571,7 @@ export class Runtime {
     return {
       get nodeId() { return runtime.resolveString(target) ?? initial },
       get tree() { return runtime.supervisor.handlerContext.tree },
-      get clientAPI() { return runtime.supervisor.handlerContext.clientAPI },
+      get clientAPI() { return runtime.liveClientSurface() },
     }
   }
 

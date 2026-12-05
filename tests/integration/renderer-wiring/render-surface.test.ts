@@ -87,6 +87,20 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     }
   })
 
+  it('RS-7 · THE HANDLE’S APPLY IS A RUNTIME WRITE/RENDER TURN, not a handler-turn queue', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' }, content: 'before' }] })
+    })
+    startModuleShape(runtime, router)
+    const handle = runtime.liveNodeHandle('alpha-body')
+    expect(handle, 'the handle stands').not.toBe(null)
+    const answer = handle?.clientAPI.apply('alpha-body', [{ targetProp: 'content', mode: 'replace', value: 'event-painted' }]) as { readonly status?: string }
+    expect(answer.status, 'the apply lands synchronously through the runtime').toBe('applied')
+    expect(runtime.renderedHtmlResult().renderedHtml, 'and the rendered surface carries it immediately').toContain('event-painted')
+  })
+
   it('RS-5 · THE LIVE HANDLE IS PERSISTENT ACROSS A LATER COMPOSITION, not tied to the callback’s turn', () => {
     const runtime = runtimeOf()
     const router = new CapabilityRouter()

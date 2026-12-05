@@ -1,13 +1,14 @@
-# handover — 2026-12-04 (rev 160): under its 60-line ceiling; **`D-457` makes `ctx.node` resolve the current renderer runtime, not the client instance's captured runtime; the persistent handle, renderer path and main SSR host stand**
+# handover — 2026-12-04 (rev 161): under its 60-line ceiling; **`D-458` makes the event-path `clientAPI.apply` a synchronous runtime write/render turn and one stable live surface per runtime; the current-renderer handle, renderer path and main SSR host stand**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 ## The readings (clean tree, at the commit that writes this page)
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,390 passed / 2 skipped of 3,392 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-6`, and `SSR-1`/`SSR-2`.
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,391 passed / 2 skipped of 3,393 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-13`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-7`, and `SSR-1`/`SSR-2`.
 ## What has landed
+- **THE EVENT-PATH APPLY TURN** (`D-458`): the handle's `clientAPI.apply` routes through `Runtime.applyCommand`, so an apply from a corpus event commits and renders synchronously; one stable live surface per runtime. `RS-7`.
 - **THE CURRENT-RENDERER RESOLVER** (`D-457`): `ctx.node` delegates through a current-renderer holder, so an older client instance resolves the visible runtime and DOM; `RS-6`. The main host remains separate.
 - **THE PERSISTENT LIVE HANDLE** (`D-456`): `ctx.node` accessors read the CURRENT runtime, so a handle captured in the render turn paints from a later corpus event; `RS-5`. The main host remains a separate root-only SSR document.
 - **THE RENDER-PATH CLONE FIX** (`D-455`): `copyContainers` preserves functions/live values on the render path; no `structuredClone` at construction/compose/withdraw/loadEnvelope; the store/data crossings remain the clone boundary. `RS-4`.
@@ -39,7 +40,6 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 ## What is open, named not hidden
 **NO POLICY QUESTION STANDS AND EVERY AUTHORIZED UNBLOCK UNIT HAS LANDED** (`D-446`..`D-449`); **ONE RENDER-SURFACE DEFECT IS OPEN** (`D-452`):
 - **THE MODULE RENDER SURFACE** — PARTIAL (`D-452`/`D-453`/`D-455`/`D-456`, FR-14): the targeted event, persistent `ctx.node` handle, and render-path clone fix landed (`RS-1`..`RS-5`); **a full dynamic forest-replacement API and the one-instance/A-9/A-10 product rows remain open**. The record is `strata/records/module-render-surface.md`.
-
 - **`UR-03a`/`UR-03c`** — LANDED (`D-447`): the app public namespace + `publicTools[]`; the internal `module:<name>.<tool>` and its `:` kept.
 - **`UR-04`'s replacement** — LANDED (`D-449`): no native menu; a module requiring `menus` injects its own items under the four slot ids, and its own tool is the action.
 - **`UR-06`** — LANDED (`D-448`): `app.modules.json` with `modulesDir`, fresh-profile-only `disable`, and `update:on-change` by version/source.
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-457","why":"rev 160: current-renderer resolution"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-458","why":"rev 161: the event-path apply turn"}]}
 ```

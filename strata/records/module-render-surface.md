@@ -1,6 +1,6 @@
 # module render surface — FR-14 and the render-path clone boundary
 
-**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`) and current-runtime resolution (`D-457`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
+**Status:** PARTIAL — the render-path clone is fixed (`D-455`), the persistent handle (`D-456`), current-runtime resolution (`D-457`) and event-path apply/render turn (`D-458`) landed; the full dynamic forest-replacement surface remains open · **Date:** 2026-12-04 · **Source:** the user's clarification of *"the module has full control over the pane's internal render and the stage"* and the downstream's `foundation-requests/FR-14-module-render-surface.md` (its defect id is that repository's `D-23`; **this corpus's `D-23` is the unrelated group-set row**). **Recorded by `D-452`; no code moved.**
 
 ## The precise defect
 
@@ -75,6 +75,15 @@ runtime is not pinned by the client instance. `RS-6` drives the holder replaceme
 
 **The main half remains the separate root-only SSR host** (`D-454`); a renderer descriptor resolved there is still `null`.
 
+## The event-path write/render turn — landed at `D-458`
+
+`ctx.node`'s handle now exposes **one stable live `clientAPI` surface per runtime**. Its `apply(nodeRef, mutations)` routes
+through `Runtime.applyCommand` — apply, drain and render synchronously — instead of the supervisor's handler-turn queue,
+which the event callback does not flush. `getState` reads the current supervisor. A held handle and a fresh handle expose
+the SAME object. `RS-7` applies to a node from outside a handler and asserts the rendered surface changes immediately.
+
+**The main half remains the separate root-only SSR host** (`D-454`); a renderer descriptor resolved there is still `null`.
+
 ## Acceptance rows
 
 The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows this record adds are the defect's own:
@@ -106,5 +115,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-457","why":"current-renderer resolution landed"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-458","why":"the event-path apply/render turn landed"}]}
 ```
