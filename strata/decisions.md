@@ -8400,6 +8400,20 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,388 passed / 2 skipped of 3,390 over 223 files** (the one `RS-4` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
 
+## D-456 — THE LIVE HANDLE IS PERSISTENT ACROSS TURNS AND COMPOSITIONS
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the downstream's FR-14 A-9/A-10/A-11 handoff result: a corpus event arrives in a later turn than the `pane-rendered`/`stage-rendered` descriptor, and the paint did not run.
+
+**THE GAP.** `D-453` described the handle as valid for the callback's turn, and `Runtime.liveNodeHandle` returned the `tree`/`clientAPI` of the supervisor standing at resolution time. `loadEnvelope`/`contribute` replace that supervisor, so a handle captured in the render turn was stale in a later corpus turn. **That was a real defect in the handle, not merely in the prose.**
+
+**THE FIX.** `liveNodeHandle` returns a handle whose `nodeId`, `tree` and `clientAPI` are **accessors over the CURRENT runtime**: the authored id resolves through the runtime's id index on every read, and `tree`/`clientAPI` read the current supervisor's handler context. A held handle therefore survives later compositions; a later `ctx.node(descriptor)` resolves fresh. The descriptor stays portable and the handle still never crosses the broker.
+
+**THE BOUNDARY.** This is the renderer's live handle. The main half's `ctx.node` is the separate lazy root-only SSR runtime (`D-454`); a renderer pane/stage descriptor is not in that document and answers `null` on main. A module that owns a renderer pane/stage must resolve the descriptor on its CLIENT half.
+
+**THE ROW.** `RS-5` holds a handle, composes a later module, and asserts the held handle's `clientAPI`/`tree` are the CURRENT ones (the same objects a fresh resolution returns).
+
+**THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,389 passed / 2 skipped of 3,391 over 223 files** (the one `RS-5` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-455","why":"D-455 guide sync: the live render path, ctx.node and the main SSR host"},{"path":"docs/guides/forking.md","d":"D-455","why":"D-455 guide sync: the SSR parity and render-surface summary"},{"path":"docs/guides/modules.md","d":"D-455","why":"D-455 guide sync: the render surface heading, main SSR host note and live handle"},{"path":"strata/decisions.md","d":"D-455","why":"D-455 guide sync boundary"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-456","why":"D-456: the bundle rebuilt for the runtime handle"},{"path":"docs/guides/modules.md","d":"D-456","why":"D-456: the handle is persistent, not callback-turn scoped"},{"path":"src/renderer/runtime.ts","d":"D-456","why":"D-456: liveNodeHandle accessors resolve the current runtime"},{"path":"strata/decisions.md","d":"D-456","why":"D-456 records the persistent live handle"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-456","why":"D-456: RS-5, the held handle after a later composition"}]}
 ```

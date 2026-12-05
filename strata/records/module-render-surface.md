@@ -74,7 +74,7 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 | MR-1 | contribute a forest containing a live function/closure reference | the contribution is not refused as uncloneable; the reference is preserved (or the live handle is returned), and a call through it reaches the module's own state |
 | MR-2 | contribute a forest, then read the object identity at the module and the runtime | the render path did not detach the authored forest; no `structuredClone` stands at `composeContributions` (or the clone's returned handles are the module's own) |
 | MR-3 | write through `provident.data.write` / the store crossing | the STORE boundary still clones or carries by value; only the render path changed |
-| MR-4 | recompose a tab/stage | the module instance and its state are the same; a captured render handle is valid for its callback's turn |
+| MR-4 | recompose a tab/stage | the module instance and its state are the same; a captured render handle remains valid across the later composition (`D-456`) |
 | MR-5 | module event after an agent's create/rename/delete | the rendered surface updates without a dispatch/click and without Refresh (FR-14 A-1/A-2) |
 | MR-6 | render callback throws | contained and named; the previous paint stands (FR-14 A-6) |
 | MR-7 | deactivate | the rendered nodes are withdrawn and the authored state returns (FR-14 A-7) |
@@ -96,5 +96,5 @@ The downstream's **FR-14 A-1..A-10** are the product rows. The identity rows thi
 Medium–large: the runtime composition boundary, the live-handle contract, the callback surface, the instance binding across recomposition, and the containment rows. The minimal unblock is the live event/delivery handle plus the render-path clone fix (MR-1..MR-5); the full pane/stage forest surface (FR-14 A-3/A-4) follows. **FR-14 remains a downstream request; `provident-ssr` and `provident-storeroom` are not modified (D-5).**
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-455","why":"the render-path clone is fixed; the forest surface remains"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-456","why":"the live handle is persistent across turns/compositions"}]}
 ```

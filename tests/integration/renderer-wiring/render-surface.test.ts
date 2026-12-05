@@ -74,6 +74,26 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     expect(runtime.elementForNodeId('alpha-live'), 'the node is live in the graph').toBeTruthy()
   })
 
+  it('RS-5 · THE LIVE HANDLE IS PERSISTENT ACROSS A LATER COMPOSITION, not tied to the callback’s turn', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'alpha-body' } }] })
+    })
+    startModuleShape(runtime, router)
+    const held = runtime.liveNodeHandle('alpha-body')
+    expect(held, 'the first handle stands').not.toBe(null)
+    router.registerModule('beta', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [{ type: 'div', css: { id: 'beta-body' } }] })
+    })
+    startModuleShape(runtime, router)
+    const fresh = runtime.liveNodeHandle('alpha-body')
+    expect(fresh, 'the same authored id resolves after the later composition').not.toBe(null)
+    expect(held?.clientAPI, 'the held handle reads the CURRENT clientAPI, not the old supervisor’s').toBe(fresh?.clientAPI)
+    expect(held?.tree, 'and the current tree').toBe(fresh?.tree)
+    expect(held?.nodeId, 'with the same live node id').toBe(fresh?.nodeId)
+  })
+
   it('RS-3 · A COMPOSED PANE ANNOUNCES ITS BODY NODE BY DESCRIPTOR, AND THE SINK RECEIVES THE TARGETED ID', () => {
     const runtime = runtimeOf()
     const router = new CapabilityRouter()

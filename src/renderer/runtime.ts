@@ -1537,12 +1537,21 @@ export class Runtime {
    *  id index `nodeState` uses, and the answer is the supervisor's OWN handler context — `tree` and `clientAPI` — plus the
    *  resolved live node id. It is a REFERENCE, never a clone; a node that does not stand answers `null`. */
   liveNodeHandle(target: string): LiveNodeHandle | null {
-    const nodeId = this.resolveString(target)
-    if (nodeId === null) return null
-    const node = this.supervisor.getNode(nodeId)
+    const runtime = this
+    const initial = this.resolveString(target)
+    if (initial === null) return null
+    const node = this.supervisor.getNode(initial)
     if (node === undefined || node.destroyed || !node.isInTree) return null
-    const context = this.supervisor.handlerContext
-    return { nodeId, tree: context.tree, clientAPI: context.clientAPI }
+    // **THE HANDLE IS PERSISTENT, NOT TURN-SCOPED** (`D-456`): `loadEnvelope`/`contribute` replace the supervisor, so a handle
+    // that captured one supervisor's `tree`/`clientAPI` would be stale after a later composition — the defect the downstream's
+    // FR-14 A-11 measured. These accessors resolve the CURRENT runtime on every read; the descriptor's authored id is resolved
+    // through the runtime's id index each time. A removed node still answers the last live id, and its `clientAPI` refuses by
+    // the engine's own error; the caller can re-resolve to check.
+    return {
+      get nodeId() { return runtime.resolveString(target) ?? initial },
+      get tree() { return runtime.supervisor.handlerContext.tree },
+      get clientAPI() { return runtime.supervisor.handlerContext.clientAPI },
+    }
   }
 
   nodeState(target: DispatchTarget | string): NodeStateResult {
