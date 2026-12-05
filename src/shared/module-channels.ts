@@ -37,7 +37,7 @@ export interface TurnData {
 /** The data half of the store surface the client proxy exposes (`ASM-MC-1`, `design.md` §8). */
 export type ClientStoreVerb =
   | 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback'
-  | 'constraints' | 'constraintOn' | 'constraintOff'
+  | 'constraints' | 'constraintOn' | 'constraintOff' | 'addConstraint' | 'removeConstraint'
 
 /** The client act's payload inside `provident.store` (`D-370`): the caller, the verb and its arguments. **The request's
  *  identity is the event's `span` and its answer name is `replyTo`** — there is no `id` member and no envelope kind. */

@@ -192,4 +192,68 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     expect(heard, 'a withdrawal clears the surface').toEqual(['e1', 'e2'])
   })
 
+  it('MC-16 — A CLIENT HALF MAY CONSTRAIN ITS OWN DATA: add/remove/enable/disable are scoped to declared roots and written addresses (`D-466`)', async () => {
+    const wire = realm()
+    const added: Array<{ id: string; address: unknown }> = []
+    const removed: string[] = []
+    let writes = 0
+    const store = {
+      read: () => null, readLiteral: () => null, readTiered: () => ({}), rollback: () => ({}),
+      write: () => { writes += 1; return { opId: 'w' } },
+      delete: () => ({ opId: 'd' }),
+      constraints: () => [],
+      addConstraint: (pair: { id: string; address: unknown }) => { added.push({ id: pair.id, address: pair.address }); return { identity: true } },
+      removeConstraint: (pair: { id: string }) => { removed.push(pair.id) },
+      constraintOn: () => undefined,
+      constraintOff: () => undefined,
+    } as unknown as StoreSurface
+    const client = createModuleChannelClient({ transport: wire.transport, store, evaluate: () => undefined, fire: () => undefined })
+    client.start()
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r1', from: 'main', data: {
+      module: 'ms', client: 'function (ctx) { void ctx }', familyRoots: [['docs']],
+    } })
+    const surface = client.storeFor('ms') as unknown as Record<string, (...args: unknown[]) => Promise<Record<string, unknown>>>
+    // **A DECLARED ROOT IS OWN DATA BEFORE THE FIRST WRITE** (`capabilities.families[].root`).
+    expect(await surface.addConstraint!({ id: 'schema', address: ['docs'] }, () => true), 'the pair is added to the store').toEqual({ identity: true })
+    expect(added.map((entry) => entry.id), 'and the store received it').toEqual(['schema'])
+    await surface.constraintOn!({ id: 'schema', address: ['docs'] }, () => true)
+    await surface.constraintOff!({ id: 'schema', address: ['docs'] }, () => true)
+    await surface.removeConstraint!({ id: 'schema', address: ['docs'] })
+    expect(removed, 'the enable/disable/remove half reaches the pair it created').toEqual(['schema'])
+    // **A WRITTEN ADDRESS IS OWN DATA TOO**, with no family declaration at all.
+    await surface.write!(['corpus', 'doc-1'], 'mem', 1)
+    await surface.addConstraint!({ id: 'doc-rule', address: ['corpus', 'doc-1'] }, () => true)
+    expect(added.map((entry) => entry.id), 'the address it wrote is in scope').toEqual(['schema', 'doc-rule'])
+    // **FOREIGN DATA** — an address it neither declared nor wrote.
+    const foreign = await surface.addConstraint!({ id: 'overreach', address: ['tabs'] }, () => true)
+    expect([foreign['status'], foreign['reason']], 'another root is `constraint-foreign`').toEqual(['refused', 'constraint-foreign'])
+    // **A FOUNDATION NAMESPACE IS NOT A MODULE'S** — listener handles and the host's family repairs.
+    expect((await surface.addConstraint!({ id: 'module:ms#l', address: ['docs'] }, () => true))['reason'], 'a listener handle').toBe('constraint-id-refused')
+    expect((await surface.addConstraint!({ id: 'family-ms-docs', address: ['docs'] }, () => true))['reason'], 'a host family repair').toBe('constraint-id-refused')
+    // **NOT ITS OWN PAIR** — enable/remove is bounded to the ids it created, so a host pair on its own root is safe.
+    const notOwn = await surface.constraintOn!({ id: 'app-pair', address: ['docs'] }, () => true)
+    expect([notOwn['status'], notOwn['reason']], 'a pair the module did not create').toEqual(['refused', 'constraint-foreign'])
+    // **THE FOUR LISTENER VERBS STILL REFUSE** (`ASM-MC-1` re-grained, `D-466`).
+    for (const verb of ['listen', 'unlisten', 'register', 'removeListener']) {
+      expect((await surface[verb]!())['reason'], `${verb} stays the foundation's`).toBe('client-registration-refused')
+    }
+    expect(writes, 'the one write rode the direct store').toBe(1)
+  })
+
+  it('MC-17 — THE WIRE ARM ANSWERS THE SAME SCOPE: a foreign pair never reaches the broker (`D-466`)', async () => {
+    const wire = realm()
+    const client = createModuleChannelClient({ transport: wire.transport, evaluate: () => undefined, fire: () => undefined })
+    client.start()
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r1', from: 'main', data: {
+      module: 'ms', client: 'function (ctx) { void ctx }', familyRoots: [['docs']],
+    } })
+    const surface = client.storeFor('ms') as unknown as Record<string, (...args: unknown[]) => Promise<Record<string, unknown>>>
+    const before = wire.sent.filter((event) => event.name === BROKER_EVENTS.store).length
+    expect((await surface.addConstraint!({ id: 'foreign', address: ['tabs'] }, () => true))['reason'], 'the client refuses before sending').toBe('constraint-foreign')
+    expect(wire.sent.filter((event) => event.name === BROKER_EVENTS.store).length, 'and nothing reached the wire').toBe(before)
+    expect(await surface.addConstraint!({ id: 'own', address: ['docs'] }, () => true), 'the in-scope pair is a store request').toEqual({ echo: 'addConstraint' })
+    const sent = wire.sent.filter((event) => event.name === BROKER_EVENTS.store)
+    expect((sent[sent.length - 1]?.data as { verb?: string }).verb, 'and it names the verb').toBe('addConstraint')
+  })
+
 })

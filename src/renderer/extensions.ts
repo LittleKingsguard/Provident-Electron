@@ -392,7 +392,7 @@ function noStoreHost(): ClientStoreSurface {
     status: 'refused',
     reason: 'client-registration-refused',
     subject: verb,
-    message: `the six registration verbs are the foundation's, not a client half's (${verb})`,
+    message: `the four listener-registration verbs are the foundation's, not a client half's (${verb})`,
   })
   const surface = {
     read: () => Promise.resolve(refused('read')),
@@ -404,12 +404,12 @@ function noStoreHost(): ClientStoreSurface {
     constraints: () => Promise.resolve(refused('constraints')),
     constraintOn: () => Promise.resolve(refused('constraintOn')),
     constraintOff: () => Promise.resolve(refused('constraintOff')),
-    // THE SIX REGISTRATION VERBS ANSWER THE PROXY'S OWN NAME, so a client half written in JS that reaches one gets a
+    addConstraint: () => Promise.resolve(refused('addConstraint')),
+    removeConstraint: () => Promise.resolve(refused('removeConstraint')),
+    // THE FOUR LISTENER VERBS ANSWER THE PROXY'S OWN NAME, so a client half written in JS that reaches one gets a
     // named refusal rather than `undefined` (`ASM-MC-1`); the TYPE omits them, because a typed client never calls one.
     listen: () => Promise.resolve(registration('listen')),
     unlisten: () => Promise.resolve(registration('unlisten')),
-    addConstraint: () => Promise.resolve(registration('addConstraint')),
-    removeConstraint: () => Promise.resolve(registration('removeConstraint')),
     register: () => Promise.resolve(registration('register')),
     removeListener: () => Promise.resolve(registration('removeListener')),
   }

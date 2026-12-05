@@ -80,6 +80,11 @@ is never claimable. **The app's menus are the `menus` pane, not a native menu**:
 descriptor; `ctx.node(descriptor)` resolves it to the live `tree`/`clientAPI` handle. The renderer's `ctx.graph` path uses a
 function-preserving container copy, not a store clone. The main half has a lazy SSR host for Node-webhost/digital-twin parity — headless, not a third visible render root; the visible roots are the main window and the isolated operator-pane graph. When asked, it renders the same graph document for a digital twin via `ssrHost.render(envelope)`. A displayed `clientAPI.apply` is a singleton per graph, renders or returns a verbose error, and mirrors into the active twin.
 
+**The module owns its store constraints.** A declared `families` root — or an address the client half has written — is
+the module's own data, and the client half may `addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` there. A
+foreign address is `constraint-foreign`, a `module:`/`family-` pair id is `constraint-id-refused`, and the four listener
+verbs stay the foundation's.
+
 **The module owns the paint.** The client half's `ctx.render` replaces its own pane body or stage page with a forest of
 authored nodes at any turn (a handler, an event callback): `pane(id).render(forest)`, `stage().render(forest)`,
 `mount(parentId, forest)`, `withdraw(ids)`. The host prunes the previous forest and merges the next through the same

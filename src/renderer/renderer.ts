@@ -2776,9 +2776,10 @@ async function main(): Promise<void> {
     let emitRenderEvent: RenderEventSink | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,
-      // **THE MODULE CLIENT HALF'S `ctx.store` IS THE RENDERER'S STORE** (`D-343`): the nine async data verbs and the
-      // constraint reads are the realm store's, and the six registration verbs are refused by `createClientStore`'s
-      // direct-store arm. The main-side store remains the channel's writer for the module MAIN halves.
+      // **THE MODULE CLIENT HALF'S `ctx.store` IS THE RENDERER'S STORE** (`D-343`): the async data verbs — the constraint
+      // reads included — are the realm store's, and the four listener-registration verbs are refused by the direct-store
+      // arm. A module's store constraints (`addConstraint`/`removeConstraint`, `D-466`) are scoped to its declared family
+      // roots and the addresses it wrote. The main-side store remains the channel's writer for the module MAIN halves.
       store: realmStore,
       // **A MODEL EVENT RE-EMITS THE RENDER EVENT** (`D-461`): a module's `state-changed` (or any module-namespaced event)
       // gets a fresh targeted pane/stage render event after the handler returns, so the paint has a guaranteed turn. Render

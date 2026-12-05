@@ -284,10 +284,12 @@ describe('CapabilityRouter — ONE frame in, ONE five-member ctx out (L2 §3, D-
     expect(surface.read!()).toBe('the rendered fragment')
   })
 
-  it('17. with NO writer handed, the NINE data verbs answer `no-store-host` and the SIX registration verbs `client-registration-refused`, each a RESOLVED value naming its own verb (L2 §3/§10, D-311)', async () => {
+  it('17. with NO writer handed, the ELEVEN data verbs answer `no-store-host` and the FOUR listener verbs `client-registration-refused`, each a RESOLVED value naming its own verb (L2 §3/§10, D-311; `D-466` re-grains the split)', async () => {
     const { ctx } = capture()
-    const data = ['read', 'readLiteral', 'readTiered', 'rollback', 'write', 'delete', 'constraints', 'constraintOn', 'constraintOff']
-    const registration = ['listen', 'unlisten', 'addConstraint', 'removeConstraint', 'register', 'removeListener']
+    // **`addConstraint`/`removeConstraint` ARE DATA VERBS NOW** (`D-466`): a module owns the constraints on its own data; the
+    // four that remain the foundation's are the LISTENER verbs, whose handles are the impersonation the old rule refused.
+    const data = ['read', 'readLiteral', 'readTiered', 'rollback', 'write', 'delete', 'constraints', 'constraintOn', 'constraintOff', 'addConstraint', 'removeConstraint']
+    const registration = ['listen', 'unlisten', 'register', 'removeListener']
     expect([...data, ...registration]).toHaveLength(15)
     const surface = ctx().store as unknown as Record<string, () => Promise<{ status: string; reason: string; subject: string; message: string }>>
     for (const verb of data) {
@@ -300,7 +302,7 @@ describe('CapabilityRouter — ONE frame in, ONE five-member ctx out (L2 §3, D-
     for (const verb of registration) {
       const out = await surface[verb]!()
       expect(out.status).toBe('refused')
-      expect(out.reason, 'the six registration verbs are the foundation\'s and the proxy refuses them by name').toBe('client-registration-refused')
+      expect(out.reason, 'the four listener verbs are the foundation\'s and the proxy refuses them by name').toBe('client-registration-refused')
       expect(out.subject).toBe(verb)
       expect(out.message).toContain(verb)
     }

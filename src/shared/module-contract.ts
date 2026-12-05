@@ -63,11 +63,14 @@ export type DeliveryHandle = string
 
 /** **THE CLIENT HALF'S ASYNC DATA SURFACE** (`D-311`, `C-16`): a client half's `store` act is an e2e REQUEST the
  *  channel executes, so every answer is a Promise of the store's own — the instance's sync `StoreSurface` above types
- *  the MAIN side and the host, never this crossing. The six registration verbs are absent by declaration: they are the
- *  foundation's and the client proxy refuses them by name (`ASM-MC-1`). */
+ *  the MAIN side and the host, never this crossing. **THE FOUR LISTENER-REGISTRATION VERBS ARE ABSENT BY DECLARATION**
+ *  (`listen`, `unlisten`, `register`, `removeListener`): they are the foundation's and the client proxy refuses them by
+ *  name (`ASM-MC-1`). **THE TWO CONSTRAINT-REGISTRATION VERBS ARE PRESENT AND SCOPED** (`addConstraint`,
+ *  `removeConstraint`, `D-466`): a module owns the store constraints on its own data — a pair whose addresses lie under
+ *  a declared family root or an address it wrote, and whose id it created — and never a foundation handle namespace. */
 export type ClientStoreSurface = {
   readonly [K in 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback'
-    | 'constraints' | 'constraintOn' | 'constraintOff']:
+    | 'constraints' | 'constraintOn' | 'constraintOff' | 'addConstraint' | 'removeConstraint']:
     (...args: Parameters<StoreSurface[K]>) => Promise<Awaited<ReturnType<StoreSurface[K]>>>
 }
 export type ContributionHandle = string
@@ -111,13 +114,18 @@ export type RefusalName =
   | 'constraint-unrequired'
   | 'constraint-cycle'
   | 'constraint-ambiguous'
+  /** **THE STORE-CONSTRAINT SCOPE'S TWO** (`D-466`): a pair outside the caller's own data, and a pair id in a
+   *  foundation-owned handle namespace (`module:` listener handles, `family-` host repairs). */
+  | 'constraint-foreign'
+  | 'constraint-id-refused'
   | 'entry-threw'
   | 'dependency-cycle'
   | 'dependency-unsatisfied'
   | 'application-version-unsatisfied'
   | 'reentrant-call'
   | 'no-store-host'
-  /** THE CLIENT PROXY's one (`ASM-MC-1`): the six registration verbs are the foundation's, not a client half's. */
+  /** THE CLIENT PROXY's one (`ASM-MC-1`, re-grained at `D-466`): the four LISTENER-registration verbs are the
+   *  foundation's, not a client half's. The constraint verbs are data verbs, scoped to the caller's own data. */
   | 'client-registration-refused'
   /** **THE CALL'S** (Stage 2, `D-371`): the name is not in the caller's `requests`, is not the caller's own module, the
    *  route is not standing, or the answer cannot cross. Each is a VALUE naming its subject. */
@@ -459,6 +467,10 @@ export interface RegistrationFrame {
   readonly policies?: readonly PolicyBinding[]
   readonly constraints?: readonly ConstraintDeclaration[]
   readonly requests?: readonly RequestDeclaration[]
+  /** **THE MODULE'S DECLARED STORE ROOTS** (`D-466`): the `[root]` of each `capabilities.families` entry, carried so the
+   *  client half can scope a store constraint to its own data before the first write. Absent is a frame whose module
+   *  declared no family (and the older frame). */
+  readonly familyRoots?: readonly (readonly string[])[]
   /** **A REDUCED RE-SEND, NOT THE WHOLE FRAME** (`UR-01`, `D-440`): `true` on the `IPC_READY` handshake's fallback frame, whose
    *  only members are `{module, client}`. The realm MERGES a partial frame into the standing declaration, so the activation's
    *  `requests`/`policies`/`constraints` survive the handshake; a FULL frame (no `partial`) REPLACES, so a removed request

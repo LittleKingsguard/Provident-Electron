@@ -1,14 +1,14 @@
-# handover — 2026-12-05 (rev 167): under its 60-line ceiling; **`D-464` lands the runtime forest surface — a module replaces its own pane body/stage page, so FR-14 A-1..A-12 are answered**
+# handover — 2026-12-05 (rev 168): under its 60-line ceiling; **`D-466` gives modules the store constraints on their own data — `addConstraint`/`removeConstraint` are scoped data verbs; the four listener verbs stay the foundation's**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
 (`D-6`'s pointer clause; the freeze is lifted). **How far behind is a READING** — `git rev-list --count a58a7ab..HEAD` — because a
 count written here is stale on the commit that writes it (rev 3 said `48`; the next session read `50`). Pins stand (**`provident-storeroom ^2.2.1`, lock 2.2.1; `@auspicion/provident-storeroom-js-wasm ^2.2.1`, lock 2.2.1**; `provident-ssr ^0.6.2`), coupled at `2.2.0`; the demo bundle is regenerated (`D-118`).
 ## The readings (clean tree, at the commit that writes this page)
-`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,404 passed / 2 skipped of 3,406 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
-The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-15`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-16`, `SSR-1`..`SSR-3`, `I-14` (executor status), `I-7` (census projection) and `I-2`/`MS-3` (eleven-key ctx).
+`typecheck` **0** · `typecheck:tests` **0** · `build` **0** · **`npm test` GREEN (DEFAULT PARALLEL) — 3,406 passed / 2 skipped of 3,408 over 223 files** (the parallel run is the default since `AN-54`'s project split; the live-boot files still share the one lock at load ~8, each green standalone), all `tests/e2e/` batteries inside it.
+The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-1`…`MF-5`, `RW-M1`…`RW-M7`, `MC-1`…`MC-15`, `M-11`/`M-13`/`M-2b` on ONE boot, `AL-1`…`AL-12`, `MI-1`…`MI-5`, `AN-4`..`AN-6`/`AC-2b`, `RS-1`..`RS-16`, `MC-16`/`MC-17`, `SSR-1`..`SSR-3`, `I-14` (executor status), `I-7` (census projection) and `I-2`/`MS-3` (eleven-key ctx).
 ## What has landed
-- **THE RUNTIME FOREST SURFACE** (`D-464`): `ctx.render.pane/stage/mount/withdraw` replaces the module's own subtree through `Runtime.replace`; ownership, containment and deactivation withdrawal; `RS-10`..`RS-16`. **And the two guide corrections** (`D-465`): the stage-builder contract and the settings region id.
+- **THE FOREST SURFACE AND STORE CONSTRAINTS** (`D-464`, `D-466`): `ctx.render.pane/stage/mount/withdraw` replaces the module's own subtree through `Runtime.replace`; `addConstraint`/`removeConstraint` are data verbs scoped to declared `familyRoots` and written addresses, own pair ids only, foundation ids refused. `RS-10`..`RS-16`, `MC-16`/`MC-17`; and the two guide corrections (`D-465`).
 - **THE ACTIVATION STATUS ON THE ROW** (`D-463`): `module.list` projects `{loaded, refusal?}` from the activation table at the call; the stored record is unchanged; `I-14`/`I-7`.
 - **THE REGISTRATION RE-SEND FIX** (`D-462`): an identical re-delivery is not a bump; `clearEventSurface` withdraws `ctx.events` only on a changed source or withdrawal, so `IPC_READY` no longer silences a module's handlers; `MC-15`.
 - **THE SINGLETON APPLY AND SSR MIRROR** (`D-461`): one `clientAPI` per graph; `apply` renders or returns a verbose refusal and mirrors to an active twin; `RS-8`/`RS-9`.
@@ -44,8 +44,8 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 - **The corpus caught up**: `docs/L1/modularity.md` rev 22, the `app-shell` pages' ELEVENTH member, the map's `D-321` `planned` member with `MF-1`…`MF-5` stat-ing both arms; `D-319`–`D-321` are the pass's decisions.
 ## What is open, named not hidden
 **NO POLICY QUESTION STANDS AND EVERY AUTHORIZED UNBLOCK UNIT HAS LANDED** (`D-446`..`D-449`); **ONE RENDER-SURFACE DEFECT IS OPEN** (`D-452`):
-- **THE MODULE RENDER SURFACE** — PARTIAL (`D-452`/`D-453`/`D-455`/`D-456`, FR-14): the targeted event, persistent `ctx.node` handle, and render-path clone fix landed (`RS-1`..`RS-5`); **a full dynamic forest-replacement API and the one-instance/A-9/A-10 product rows remain open**. The record is `strata/records/module-render-surface.md`.
-- **`UR-09`'s shape** — ANSWERED: it is the family door's existing host constraint, extended with a declarative type map; no second schema engine. The unit is designable; **the agent-write arm stays refused (`D-422`)**.
+- **`UR-09`'s shape** — OPEN: the family door's host constraint plus a declarative type map; the agent-write arm stays refused (`D-422`).
+- **THE MODULE RENDER SURFACE** — LANDED (`D-452`..`D-458`, `D-461`/`D-462`, `D-464`; FR-14): the event path, live handle, clone fix and the runtime forest surface (`RS-1`..`RS-16`) stand; **the full control contract is answered**. The record is `strata/records/module-render-surface.md`.
 - **REFUSED/CLOSED**: `UR-08` (the event broker is the only inter-module channel; `D-14` stands), the native menu (`C-6` stands), `UR-05` (guide), `UR-07b`–`f` (landed/stale), and the landed P0/bug units.
 ## Three habits, and the next acts in order
 1. **Touch a boundary block ⇒ run the boundary battery before committing** (`tests/e2e/boundary-grain/declarations.test.ts`,
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-464","why":"rev 167: the runtime forest surface"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-466","why":"rev 168: store constraints on own data"}]}
 ```

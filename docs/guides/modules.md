@@ -80,7 +80,7 @@ live beside the operator's `menus` module.
 
 | Key | What it is |
 |---|---|
-| `store` | nine verbs, each a **Promise**: a client store act is an e2e request the channel executes; the six registration verbs are refused |
+| `store` | eleven verbs, each a **Promise**: a client store act is an e2e request the channel executes. `addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` are **scoped to the module's own data** (§4); the four listener verbs (`listen`, `unlisten`, `register`, `removeListener`) are refused `client-registration-refused` |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
@@ -210,6 +210,15 @@ are kept. The event surface is withdrawn only when the source text changes or th
   names** the family rather than minting a `mem` one (`D-423`). The family lives in the REALM store (the one a client half
   writes with `ctx.store`). **The agent READS a family and may not write it** (`D-422`): `provident.data.read` answers the
   family; `write`/`delete` answer `read-only`.
+- **Store constraints on your own data** (`D-466`). A client half may `addConstraint(pair, body)`, `removeConstraint(pair)`,
+  `constraintOn(pair, body)` and `constraintOff(pair, body)` against the realm store, but only where the data is its own:
+  every address in the pair must lie under one of the module's declared `families` roots (`[root]`, carried on the
+  registration frame) or under an address it has already written through this store. The pair's `id` must be one the module
+  created (enable/disable/remove are bounded to those), and it may not enter a foundation namespace — a `module:` listener
+  handle or a `family-` host repair is refused `constraint-id-refused`. A foreign address is `constraint-foreign`; a pair the
+  store rejects is a `constraint-malformed` value. The four listener-registration verbs stay the foundation's (`ASM-MC-1`):
+  a constraint body is the module's own function on its own addresses, which is not the listener-handle impersonation that
+  rule refuses. `constraints()` remains a read of the store's pairs.
 - **Styles and the token set.** `{id, text}` is CSS the host composes into one `<style>` node per sheet, per activation.
   The foundation publishes four custom properties — `--provident-surface`, `--provident-card`, `--provident-line`,
   `--provident-ink` — on `:root` and redefined by the dark arm; **an imported theme is a declared sheet that sets the four
