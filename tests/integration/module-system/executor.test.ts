@@ -199,7 +199,7 @@ const SQUATTER = 'function (ctx) { ctx.tool("provident.dispatch", function () { 
 const BASE_ENTRY = 'function (ctx) { ctx.tool("ping", function () { return { from: "matrix-base" } }) }'
 const DEPENDENT_ENTRY = 'function (ctx) { ctx.tool("tick", function () { return { from: "matrix-dep" } }) }'
 const CLIENT_ENTRY = 'function (ctx) { ctx.onDelivery("note", function (data) { return data }) }'
-const REENTRANT = 'function (ctx) { ctx.log("store-write", ctx.store.write(["probe"], "mem", 1)); ctx.log("store-listen", ctx.store.listen("module:matrix:listener", [["probe"]])); ctx.log("store-register", ctx.store.register("module:matrix:listener", function () { return 1 })) }'
+const REENTRANT = 'function (ctx) { ctx.log("store-write", ctx.store.write(["probe"], "mem", 1)); ctx.log("store-listen", ctx.store.listen("module:matrix-main-store:store:log", [["probe"]])); ctx.log("store-register", ctx.store.register("module:matrix-main-store:store:log", function () { return 1 })); ctx.log("store-foreign-handle", ctx.store.listen("module:other:store:x", [["probe"]])); ctx.log("store-foreign-address", ctx.store.listen("module:matrix-main-store:store:other", [["tabs"]])) }'
 const THROWING_ENTRY = 'function (ctx) { ctx.tool("boom", function () { throw new Error("matrix-boom") }) }'
 
 describe('module-system — U1: the contract, the two halves, admission, the resolver and the crossing (docs/L2/module-system/interface.md §1-§11)', () => {
@@ -377,18 +377,20 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect(typeof frames[0]?.['client'], '§9 — DATA and never a function: a function is the one thing the envelope refuses (C-2, C-15)').toBe('string')
   })
 
-  it('I-8 — C-2/D-467: a MAIN half READS AND WRITES THE HOST STORE, and the four listener verbs are refused by name (§10)', async () => {
+  it('I-8 — C-2/D-467/D-470: a MAIN half reads and writes the host store and installs its OWN direct store listener (§10)', async () => {
     const { executor, logs, store } = await harness()
     verdictsOf('I-8 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-main-store', '1.0.0', REENTRANT, { capabilities: { tools: [], addresses: [['probe']] } }) }))
     const written = detailFor(logs, 'store-write')
     expect(str(memberOf(written, 'status')), `§10 — the main half's write is the store's own receipt, not a refusal: ${JSON.stringify(written)}`).not.toBe('refused')
     expect(memberOf(written, 'op'), '§10 — and the receipt carries the op the store minted').toBeTruthy()
     expect(store.read(['probe']), '§10 — the value stands in the host store, written by the module\'s OWN main half').toBe(1)
-    // **LISTENER REGISTRATION IS THE DECLARATION PATH** (`D-467`): the main half never names a store handle.
+    // **THE DIRECT STORE LISTENER IS THE MODULE'S OWN** (`D-470`): its own `module:<name>:store:<key>` handle and its declared
+    // addresses are lawful; another module's namespace and a foreign address are refused by name.
     for (const line of ['store-listen', 'store-register']) {
-      const refused = detailFor(logs, line)
-      expect([str(memberOf(refused, 'status')), str(memberOf(refused, 'reason'))], `§10 — ${line} is a named refusal`).toEqual(['refused', 'listener-declaration-required'])
+      expect(str(memberOf(detailFor(logs, line), 'status')), `§10 — ${line} runs against the host store`).not.toBe('refused')
     }
+    expect(str(memberOf(detailFor(logs, 'store-foreign-handle'), 'reason')), 'a declaration/foreign handle is refused').toBe('listener-handle-refused')
+    expect(str(memberOf(detailFor(logs, 'store-foreign-address'), 'reason')), 'an undeclared listener address is refused').toBe('store-foreign')
   })
 
   it('I-15 — D-467: a main half\'s MUTATING verb during a delivery is `reentrant-call`, as a value (§10)', async () => {
@@ -396,6 +398,18 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     verdictsOf('I-15 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-return', '1.0.0', REENTRANT, { capabilities: { tools: [], addresses: [['probe']] } }) }))
     const refused = detailFor(logs, 'store-write')
     expect([str(memberOf(refused, 'status')), str(memberOf(refused, 'reason'))], `§10 — a write from inside a delivery does not re-enter the turn: ${JSON.stringify(refused)}`).toEqual(['refused', 'reentrant-call'])
+  })
+
+  it('I-17 — D-470: a main half\'s DIRECT STORE LISTENER fires on a write at its declared address and leaves on deactivate (§10)', async () => {
+    const { executor, logs, store } = await harness()
+    const entry = 'function (ctx) { ctx.store.listen("module:matrix-direct:store:fire", [["probe"]]); ctx.store.register("module:matrix-direct:store:fire", function (address) { ctx.log("direct-fire", address) }) }'
+    verdictsOf('I-17 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-direct', '1.0.0', entry, { capabilities: { tools: [], addresses: [['probe']] } }) }))
+    store.write(['probe'], 'mem', 2)
+    expect(detailFor(logs, 'direct-fire'), 'the store delivered to the module\'s own listener').toBeTruthy()
+    const before = logs.filter((line) => line.line.endsWith(': direct-fire')).length
+    answered('I-17 deactivate', () => callOn(executor, 'deactivate', 'matrix-direct'))
+    store.write(['probe'], 'mem', 3)
+    expect(logs.filter((line) => line.line.endsWith(': direct-fire')).length, 'and the withdrawal removed it').toBe(before)
   })
 
   it('I-16 — D-467/D-468: a main half\'s STORE CONSTRAINTS are scoped to its declared addresses and the pairs it created (§10)', async () => {

@@ -388,12 +388,6 @@ function noStoreHost(): ClientStoreSurface {
     subject: verb,
     message: `the realm holds no store writer yet, so \`${verb}\` is a request the channel executes at U3`,
   })
-  const registration = (verb: string): Refusal => ({
-    status: 'refused',
-    reason: 'client-registration-refused',
-    subject: verb,
-    message: `the four listener-registration verbs are the foundation's, not a client half's (${verb})`,
-  })
   const surface = {
     read: () => Promise.resolve(refused('read')),
     readLiteral: () => Promise.resolve(refused('readLiteral')),
@@ -406,12 +400,12 @@ function noStoreHost(): ClientStoreSurface {
     constraintOff: () => Promise.resolve(refused('constraintOff')),
     addConstraint: () => Promise.resolve(refused('addConstraint')),
     removeConstraint: () => Promise.resolve(refused('removeConstraint')),
-    // THE FOUR LISTENER VERBS ANSWER THE PROXY'S OWN NAME, so a client half written in JS that reaches one gets a
-    // named refusal rather than `undefined` (`ASM-MC-1`); the TYPE omits them, because a typed client never calls one.
-    listen: () => Promise.resolve(registration('listen')),
-    unlisten: () => Promise.resolve(registration('unlisten')),
-    register: () => Promise.resolve(registration('register')),
-    removeListener: () => Promise.resolve(registration('removeListener')),
+    // **THE LISTENER VERBS TOO** (`D-470`): with no store there is nothing to listen to, so each names the absence rather
+    // than an inert handle.
+    listen: () => Promise.resolve(refused('listen')),
+    unlisten: () => Promise.resolve(refused('unlisten')),
+    register: () => Promise.resolve(refused('register')),
+    removeListener: () => Promise.resolve(refused('removeListener')),
   }
   return surface as unknown as ClientStoreSurface
 }

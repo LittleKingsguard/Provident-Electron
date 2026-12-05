@@ -61,16 +61,18 @@ export interface StoreSurface {
 export type DeclarationHandle = string
 export type DeliveryHandle = string
 
-/** **THE CLIENT HALF'S ASYNC DATA SURFACE** (`D-311`, `C-16`): a client half's `store` act is an e2e REQUEST the
+/** **THE CLIENT HALF'S ASYNC STORE SURFACE** (`D-311`, `C-16`): a client half's `store` act is an e2e REQUEST the
  *  channel executes, so every answer is a Promise of the store's own — the instance's sync `StoreSurface` above types
- *  the MAIN side and the host, never this crossing. **THE FOUR LISTENER-REGISTRATION VERBS ARE ABSENT BY DECLARATION**
- *  (`listen`, `unlisten`, `register`, `removeListener`): they are the foundation's and the client proxy refuses them by
- *  name (`ASM-MC-1`). **THE TWO CONSTRAINT-REGISTRATION VERBS ARE PRESENT AND SCOPED** (`addConstraint`,
- *  `removeConstraint`, `D-466`): a module owns the store constraints on its own data — a pair whose addresses lie under
- *  a declared family root or an address it wrote, and whose id it created — and never a foundation handle namespace. */
+ *  the MAIN side and the host, never this crossing. **ALL FIFTEEN VERBS ARE PRESENT AND SCOPED.** The data verbs and store
+ *  constraints are bounded by the module's declared addresses (`D-468`); the four listener verbs (`listen`, `unlisten`,
+ *  `register`, `removeListener`) install a DIRECT store listener at the module's own `module:<name>:store:<key>` handle over
+ *  its declared addresses (`D-470`), so an agent write to the module's data can repaint it at the store's own delivery
+ *  instant. **THE WIRE ARM CANNOT CARRY A FUNCTION**, so a client with no direct store answers the four listener verbs
+ *  `client-registration-refused`; the app's client half always has the renderer's store. */
 export type ClientStoreSurface = {
   readonly [K in 'read' | 'readLiteral' | 'readTiered' | 'write' | 'delete' | 'rollback'
-    | 'constraints' | 'constraintOn' | 'constraintOff' | 'addConstraint' | 'removeConstraint']:
+    | 'constraints' | 'constraintOn' | 'constraintOff' | 'addConstraint' | 'removeConstraint'
+    | 'listen' | 'unlisten' | 'register' | 'removeListener']:
     (...args: Parameters<StoreSurface[K]>) => Promise<Awaited<ReturnType<StoreSurface[K]>>>
 }
 export type ContributionHandle = string
@@ -125,14 +127,17 @@ export type RefusalName =
    *  addresses, and a malformed address declaration. */
   | 'store-foreign'
   | 'addresses-malformed'
+  /** **A STORE LISTENER'S HANDLE** (`D-470`): a direct store listener must name `module:<name>:store:<key>`; another
+   *  module's namespace, a declaration handle (`module:<name>#<key>`) or a family repair is not its to take. */
+  | 'listener-handle-refused'
   | 'entry-threw'
   | 'dependency-cycle'
   | 'dependency-unsatisfied'
   | 'application-version-unsatisfied'
   | 'reentrant-call'
   | 'no-store-host'
-  /** THE CLIENT PROXY's one (`ASM-MC-1`, re-grained at `D-466`): the four LISTENER-registration verbs are the
-   *  foundation's, not a client half's. The constraint verbs are data verbs, scoped to the caller's own data. */
+  /** THE WIRE ARM's one (`D-470`): a client with no direct store cannot carry a listener body across the wire, so its four
+   *  listener verbs answer this name. A direct store (the app's) installs the listener instead, scoped (`D-466`/`D-470`). */
   | 'client-registration-refused'
   /** **THE CALL'S** (Stage 2, `D-371`): the name is not in the caller's `requests`, is not the caller's own module, the
    *  route is not standing, or the answer cannot cross. Each is a VALUE naming its subject. */

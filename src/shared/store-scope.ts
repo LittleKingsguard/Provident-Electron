@@ -90,3 +90,16 @@ export function addressWithinScope(address: unknown, scope: readonly StoreAddres
   if (!Array.isArray(address)) return false
   return scope.some((root) => within(address as readonly unknown[], root))
 }
+
+/** **A MODULE'S OWN STORE-LISTENER HANDLE** (`D-470`): `module:<name>:store:<key>`. The `#`-spelled handles are the
+ *  declaration path's (`module:<name>#<client|address>`); the `:` spelling is disjoint from them AND from another
+ *  module's namespace, so a direct store listener can never collide with a declaration's body or a family repair. */
+export function storeListenerHandle(module: string, key: string): string {
+  return `module:${module}:store:${key}`
+}
+
+export function ownsStoreListenerHandle(module: string, handle: unknown): boolean {
+  if (typeof handle !== 'string') return false
+  const prefix = `module:${module}:store:`
+  return handle.length > prefix.length && handle.startsWith(prefix)
+}

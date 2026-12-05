@@ -7,7 +7,7 @@ import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, Registration
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy, ModuleEvents } from '../shared/module-broker.js'
 import { BROKER_EVENTS, BROKER_LIMITS, emittedEventName, handleOwner, subscribedEventName, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
-import { addressWithinScope, foundationPairId, pairOf, type StoreAddress } from '../shared/store-scope.js'
+import { addressWithinScope, foundationPairId, ownsStoreListenerHandle, pairOf, type StoreAddress } from '../shared/store-scope.js'
 import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb, StorageAnswer, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
@@ -57,9 +57,9 @@ interface BodyResult {
   readonly value?: unknown
 }
 
-/** **THE FOUR LISTENER VERBS ARE THE FOUNDATION'S** (`ASM-MC-1`, re-grained at `D-466`): a client half that reaches one gets
- *  a named refusal, not a hole. `addConstraint`/`removeConstraint` are no longer among them: a module owns the constraints
- *  on its own data, scoped by `StoreScope` (and its pair ids may not enter a foundation namespace). */
+/** **THE WIRE ARM CANNOT CARRY A LISTENER BODY** (`D-470`): a client with no direct store answers the four listener verbs
+ *  with this named refusal. A direct store (the app's) installs the listener at the module's own `module:<name>:store:<key>`
+ *  handle and its declared addresses through `StoreScope`. */
 const registration = (verb: string): Refusal => ({
   status: 'refused',
   reason: 'client-registration-refused',
@@ -77,8 +77,12 @@ const constraintVerbs: ReadonlySet<string> = new Set(['addConstraint', 'removeCo
 interface StoreScope {
   writeAddress(verb: string, address: unknown): Refusal | null
   guard(verb: string, args: readonly unknown[]): Refusal | null
+  listenHandle(handle: unknown): Refusal | null
+  listenAddresses(addresses: unknown): Refusal | null
   rememberPair(pair: unknown): void
   forgetPair(id: string): void
+  rememberListener(handle: string): void
+  forgetListener(handle: string): void
 }
 
 const constraintRefusal = (reason: RefusalName, subject: string, message: string): Refusal =>
@@ -188,7 +192,51 @@ function directStore(store: StoreSurface, scope: StoreScope): ClientStoreSurface
       }
     }
   }
-  for (const verb of registrationVerbs) surface[verb] = () => Promise.resolve(registration(verb))
+  // **THE DIRECT STORE LISTENER** (`D-470`): the module installs its own store subscription at its own handle and its own
+  // addresses, so an agent (or another writer) at its declared data can fire it at the store's own delivery instant. This
+  // is what makes a direct `provident.data.write` repaint the owning module.
+  surface['listen'] = (handle: unknown, addresses: unknown): Promise<unknown> => {
+    const refused = scope.listenHandle(handle) ?? scope.listenAddresses(addresses)
+    if (refused !== null) return Promise.resolve(refused)
+    try {
+      const answer = (store.listen as (...a: readonly unknown[]) => unknown)(handle, addresses)
+      scope.rememberListener(String(handle))
+      return Promise.resolve(answer)
+    } catch (error) {
+      return Promise.resolve(constraintRefusal('listener-handle-refused', String(handle), messageOf(error)))
+    }
+  }
+  surface['register'] = (handle: unknown, listener: unknown): Promise<unknown> => {
+    const refused = scope.listenHandle(handle)
+    if (refused !== null) return Promise.resolve(refused)
+    try {
+      return Promise.resolve((store.register as (...a: readonly unknown[]) => unknown)(handle, listener))
+    } catch (error) {
+      return Promise.resolve(constraintRefusal('listener-handle-refused', String(handle), messageOf(error)))
+    }
+  }
+  surface['unlisten'] = (handle: unknown): Promise<unknown> => {
+    const refused = scope.listenHandle(handle)
+    if (refused !== null) return Promise.resolve(refused)
+    try {
+      const answer = (store.unlisten as (...a: readonly unknown[]) => unknown)(handle)
+      scope.forgetListener(String(handle))
+      return Promise.resolve(answer)
+    } catch (error) {
+      return Promise.resolve(constraintRefusal('listener-handle-refused', String(handle), messageOf(error)))
+    }
+  }
+  surface['removeListener'] = (handle: unknown): Promise<unknown> => {
+    const refused = scope.listenHandle(handle)
+    if (refused !== null) return Promise.resolve(refused)
+    try {
+      const answer = (store.removeListener as (...a: readonly unknown[]) => unknown)(handle)
+      scope.forgetListener(String(handle))
+      return Promise.resolve(answer)
+    } catch (error) {
+      return Promise.resolve(constraintRefusal('listener-handle-refused', String(handle), messageOf(error)))
+    }
+  }
   return surface as unknown as ClientStoreSurface
 }
 
@@ -249,6 +297,21 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         }
         return null
       },
+      listenHandle(handle) {
+        if (key === '' || ownsStoreListenerHandle(key, handle)) return null
+        return constraintRefusal('listener-handle-refused', String(handle), `a direct store listener names 'module:${key || '<module>'}:store:<key>'; a declaration handle, a family repair and another module's namespace are not its to take`)
+      },
+      listenAddresses(addresses) {
+        if (!Array.isArray(addresses)) {
+          return constraintRefusal('constraint-malformed', 'listen', 'a store listener names a set of addresses')
+        }
+        for (const address of addresses) {
+          if (key !== '' && !addressWithinScope(address, roots())) {
+            return constraintRefusal('store-foreign', JSON.stringify(address), `the listener address ${JSON.stringify(address)} is outside this module's declared store data`)
+          }
+        }
+        return null
+      },
       rememberPair(pair) {
         const held = pairOf(pair)
         if (held.id === '' || held.addresses.length === 0) return
@@ -262,6 +325,15 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       forgetPair(id) {
         pairsByModule.get(key)?.delete(id)
       },
+      rememberListener(handle) {
+        if (key === '') return
+        const held = listenersByModule.get(key) ?? new Set<string>()
+        held.add(handle)
+        listenersByModule.set(key, held)
+      },
+      forgetListener(handle) {
+        listenersByModule.get(key)?.delete(handle)
+      },
     }
   }
 
@@ -270,6 +342,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
   /** **THE CLIENT'S OWN-DATA SCOPE** (`D-466`): per module, the addresses it has written and the pair ids it created. Held
    *  on the CONNECTION, so a re-evaluated ctx (a new proxy) does not forget the data it already owns. */
   const pairsByModule = new Map<string, Map<string, { readonly address: unknown; readonly id: string }>>()
+  const listenersByModule = new Map<string, Set<string>>()
   let eventSeq = 0
   let logSeq = 0
   let callSeq = 0
@@ -534,6 +607,48 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     }
   }
 
+  /** **A MODULE'S STORE INVERSE** (`D-470`, extending `D-468`): take back the direct store listeners and constraint pairs
+   *  this module installed. Used by `withdraw` AND by a changed client source, so a replacement does not inherit the old
+   *  source's shapes. Contained per shape; the host's family repair is not in either set. */
+  const releaseModule = (module: string): void => {
+    const listeners = listenersByModule.get(module)
+    if (listeners !== undefined && options.store !== undefined) {
+      for (const handle of listeners) {
+        try {
+          options.store.removeListener(handle as never)
+        } catch {
+          /* contained: the listener was already gone */
+        }
+        try {
+          options.store.unlisten(handle as never)
+        } catch {
+          /* contained: the watching was already gone */
+        }
+      }
+    }
+    const own = pairsByModule.get(module)
+    if (own !== undefined) {
+      for (const pair of own.values()) {
+        try {
+          if (options.store === undefined) {
+            router.dispatch({
+              name: BROKER_EVENTS.store,
+              span: `store-release-${(eventSeq += 1)}`,
+              from: 'realm',
+              data: { module, verb: 'removeConstraint', args: [pair] },
+            })
+          } else {
+            options.store.removeConstraint(pair as never)
+          }
+        } catch {
+          /* contained: the withdrawal completes; the pair was already gone or the store refused it */
+        }
+      }
+    }
+    listenersByModule.delete(module)
+    pairsByModule.delete(module)
+  }
+
   return {
     store: options.store === undefined ? eventStore(router, undefined, scopeFor(undefined)) : directStore(options.store, scopeFor(undefined)),
     storeFor(module) {
@@ -599,29 +714,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       bump(module)
       clearEventSurface(module)
       declarations.delete(module)
-      // **THE MODULE'S OWN STORE CONSTRAINTS LEAVE WITH IT** (`D-468`): the pairs it added are removed from the store
-      // (the direct arm) or sent as one `removeConstraint` request each (the wire arm); a failure is contained, because a
-      // withdrawal must complete even when a pair is already gone. The host's family repair is not in this set.
-      const own = pairsByModule.get(module)
-      if (own !== undefined) {
-        for (const pair of own.values()) {
-          try {
-            if (options.store === undefined) {
-              router.dispatch({
-                name: BROKER_EVENTS.store,
-                span: `store-release-${(eventSeq += 1)}`,
-                from: 'realm',
-                data: { module, verb: 'removeConstraint', args: [pair] },
-              })
-            } else {
-              options.store.removeConstraint(pair as never)
-            }
-          } catch {
-            /* contained: the withdrawal completes; the pair was already gone or the store refused it */
-          }
-        }
-      }
-      pairsByModule.delete(module)
+      releaseModule(module)
     },
     callFor(module) {
       return (tool, args, policy) => new Promise<CallAnswer>((resolve) => {
@@ -738,7 +831,12 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         // still bumps the declaration/policy set; a changed SOURCE also clears the old event surface below.
         const identical = standing !== undefined && frameKey(standing) === frameKey(merged)
         if (standing !== undefined && !identical) bump(frame.module)
-        if (standing !== undefined && standing.client !== merged.client) clearEventSurface(frame.module)
+        if (standing !== undefined && standing.client !== merged.client) {
+          // **A REPLACED SOURCE DOES NOT INHERIT THE OLD SOURCE'S SHAPES** (`D-470`): its direct listeners and pairs leave at
+          // this instant, not at the next deactivation.
+          releaseModule(frame.module)
+          clearEventSurface(frame.module)
+        }
         declarations.set(frame.module, merged)
         constraints.set(frame.module, merged.constraints ?? [])
         for (const entry of merged.policies ?? []) policies.set(entry.handle, entry.policy)

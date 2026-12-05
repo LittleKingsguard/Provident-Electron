@@ -80,7 +80,7 @@ live beside the operator's `menus` module.
 
 | Key | What it is |
 |---|---|
-| `store` | eleven verbs, each a **Promise**: a client store act is an e2e request the channel executes. `write`/`delete` and `addConstraint`/`removeConstraint`/`constraintOn`/`constraintOff` are **scoped to the module's declared addresses and its dependencies'** (§4, `D-468`); the four listener verbs (`listen`, `unlisten`, `register`, `removeListener`) are refused `client-registration-refused` |
+| `store` | **fifteen verbs**, each a **Promise**: a client store act is an e2e request the channel executes. `write`/`delete`, the four constraint verbs and the four listener verbs are **scoped to the module's declared addresses and its dependencies'** (§4, `D-468`/`D-470`); a direct store listener is installed at the module's own `module:<name>:store:<key>` handle. A client with **no direct store** (the wire arm) answers the four listener verbs `client-registration-refused`, because a function cannot cross the wire |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
@@ -152,8 +152,9 @@ runtime supplies the same member through its host. **This app's main host now ru
 runtime merges it through a **container copy that preserves every function/live value by reference** — no store clone, no
 uncloneable refusal. A contributed forest's closure survives. The runtime's node is a copy for document isolation, so when
 you need the live node use `ctx.node(descriptor)` above; object identity is not the runtime node. Only the store/data
-crossings clone. A full dynamic forest-replacement API is still not exposed; the event/handle path is the supported live
-repaint surface.
+crossings clone. **The runtime forest surface below (`ctx.render`, `D-464`) is the full-control route**: it replaces the
+module's own pane body or stage page with an authored forest, while `ctx.node` + `clientAPI.apply` remains the way to paint
+an existing node in place.
 
 **The runtime forest surface** (`D-464`) is the full-control route the event path cannot give: a module replaces its own
 pane body or stage page with a forest of authored nodes at any turn — from a handler, an event callback, or a live handle.
@@ -225,13 +226,23 @@ are kept. The event surface is withdrawn only when the source text changes or th
 - **The main store, from the main half** (`D-467`). `ctx.store` on the main half is the host's own store (the profile
   store, the one the app's records and the module registry live in). Reads are direct; `write`/`delete`/`addConstraint` go
   through the channel's writer, so they are journaled turns and their deliveries fire like any other write. Three bounds:
-  - **Listener verbs are the declaration path**: `listen`/`unlisten`/`register`/`removeListener` answer
-    `listener-declaration-required`; use `capabilities.listeners` or `ctx.declare`.
+  - **Listener verbs install a DIRECT store listener** (`D-470`): `listen`/`register` at the module's own
+    `module:<name>:store:<key>` handle over its declared addresses; a declaration handle, another module's namespace or a
+    foreign address is refused. The declaration path (`capabilities.listeners`, `ctx.declare`) remains the route for a
+    listener whose main body is the store's delivery, and `ctx.onDelivery` is the client side of that path.
   - **No re-entrant turns**: a mutating verb called from inside a delivery (a listener body) answers `reentrant-call`;
     a tool handler's and an activation's writes are ordinary turns.
   - **Writes and constraints are scoped to the declared addresses** (`D-468`): `write`/`delete` outside `addresses`, the
     families' roots and the required modules' addresses answer `store-foreign`; a constraint pair outside the same set is
     `constraint-foreign`, and a `module:`/`family-` pair id is `constraint-id-refused`.
+- **Store listeners on your own data** (`D-470`). A module may install a DIRECT store listener on the store it holds: the
+  main half on the host store, the client half on the realm store. The handle is the module's own
+  `module:<name>:store:<key>` (the `#`-spelled declaration handles and `family-` repairs are not its to take), and every
+  watched address must lie in its effective scope (§4). The body runs at the store's own delivery instant, so a direct
+  `provident.data.write` to the module's declared data can repaint it immediately (the client body may call `ctx.render`);
+  the module event bus is a different channel and is not involved. A client with no direct store (the wire arm) cannot
+  cross a function and answers `client-registration-refused`. The listeners are removed on deactivate and on a changed
+  client source, beside the constraint pairs.
 - **Store constraints on your own data** (`D-466`). A client half may `addConstraint(pair, body)`, `removeConstraint(pair)`,
   `constraintOn(pair, body)` and `constraintOff(pair, body)` against the realm store, but only where the data is its own:
   every address in the pair must lie under one of the module's declared addresses (its `capabilities.addresses`, a

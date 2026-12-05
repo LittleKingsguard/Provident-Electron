@@ -25,7 +25,7 @@ import { listenerHandle, registrationFrame } from './handles.js'
 import { serviceTable, type ServiceTable } from './services.js'
 import { unavailableStorageTable } from '../../shared/storage-door.js'
 import { unavailableDialogueTable } from '../../shared/dialogue-door.js'
-import { addressWithinScope, foundationPairId, pairOf, type StoreAddress } from '../../shared/store-scope.js'
+import { addressWithinScope, foundationPairId, ownsStoreListenerHandle, pairOf, type StoreAddress } from '../../shared/store-scope.js'
 import type { LoadedModule } from './loader.js'
 
 export interface ActiveRecord {
@@ -50,6 +50,8 @@ export interface ActiveRecord {
   /** **THE STORE CONSTRAINT PAIRS THIS ACTIVATION ADDED** (`D-468`): the withdrawal's inverse, so a module-installed
    *  shape cannot outlive its module. Only the pairs the module itself created; the host's family repair is not one. */
   readonly constraints: readonly { readonly address: unknown; readonly id: string }[]
+  /** **THE DIRECT STORE LISTENERS THIS ACTIVATION INSTALLED** (`D-470`): their handles, so the withdrawal removes them. */
+  readonly storeListeners: readonly string[]
 }
 
 export type ActivationOutcome =
@@ -80,9 +82,11 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
   const dialogues = host.dialogueFor?.(manifest) ?? unavailableDialogueTable(manifest.capabilities)
   /** The pairs this activation adds, by id: the withdrawal's inverse (`D-468`). */
   const pairs = new Map<string, { readonly address: unknown; readonly id: string }>()
+  /** The direct store listeners this activation installs, by handle (`D-470`). */
+  const storeListeners = new Set<string>()
 
   const ctx: MainHalfCtx = {
-    store: moduleStore(host, scope, pairs),
+    store: moduleStore(host, manifest.name, scope, pairs, storeListeners),
     // **THE MAIN HALF'S LIVE-NODE RESOLVER** (`D-453`): a host with an SSR runtime answers the handle for the descriptor;
     // this app's main host leaves `nodeFor` absent, so the member answers `null` and is never inert.
     node: (descriptor) => host.nodeFor?.(manifest.name, descriptor) ?? null,
@@ -186,6 +190,7 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
       storage,
       dialogues,
       constraints: [...pairs.values()],
+      storeListeners: [...storeListeners],
     },
   }
 }
@@ -204,6 +209,16 @@ export function withdraw(record: ActiveRecord, store: StoreSurface): readonly st
   // **AND THE DIALOGUE DOOR CLOSES** (`C-23`): a handle the module still holds answers `dialogue-withdrawn`, and the grant the
   // operator's last pick created does not outlive the activation.
   record.dialogues.close()
+  // **THE MODULE'S DIRECT STORE LISTENERS LEAVE WITH IT** (`D-470`): the same inverse the declared listeners take.
+  for (const handle of record.storeListeners) {
+    for (const verb of ['removeListener', 'unlisten'] as const) {
+      try {
+        store[verb](handle as never)
+      } catch {
+        /* contained: already gone, or the store's own refusal — the withdrawal still completes */
+      }
+    }
+  }
   // **THE MODULE'S OWN STORE CONSTRAINTS LEAVE WITH IT** (`D-468`): a module-installed shape cannot outlive the activation.
   // A pair already gone is not a withdrawal failure; the removal is contained per pair.
   for (const pair of record.constraints) {
@@ -241,8 +256,10 @@ export function withdraw(record: ActiveRecord, store: StoreSurface): readonly st
  *  A node fixture with no writer still answers the same refusals rather than throwing (`D-105`). */
 function moduleStore(
   host: ModuleHost,
+  name: string,
   scope: readonly StoreAddress[],
   pairs: Map<string, { readonly address: unknown; readonly id: string }>,
+  listeners: Set<string>,
 ): StoreSurface {
   const constraintVerbs: ReadonlySet<string> = new Set(['addConstraint', 'constraintOn', 'constraintOff', 'removeConstraint'])
   const refusal = (reason: RefusalName, subject: string, message: string): Refusal => ({ status: 'refused', reason, subject, message })
@@ -269,8 +286,20 @@ function moduleStore(
     }
     return null
   }
-  const listener = (verb: string): Refusal => refusal('listener-declaration-required', verb,
-    `a main half declares listeners through capabilities.listeners or ctx.declare, not a store handle (${verb})`)
+  /** **A DIRECT STORE LISTENER MUST NAME THE MODULE'S OWN `module:<name>:store:<key>`** (`D-470`): the declaration path's
+   *  `#`-spelled handles and another module's namespace are not its to take. */
+  const listenerScope = (verb: string, handle: unknown): Refusal | null => ownsStoreListenerHandle(name, handle)
+    ? null
+    : refusal('listener-handle-refused', String(handle), `a direct store listener names 'module:${name}:store:<key>'; a declaration handle and another module's namespace are not its to take (${verb})`)
+  const listenerAddresses = (verb: string, addresses: unknown): Refusal | null => {
+    if (!Array.isArray(addresses)) return refusal('constraint-malformed', verb, 'a store listener names a set of addresses')
+    for (const address of addresses) {
+      if (!addressWithinScope(address, scope)) {
+        return refusal('store-foreign', JSON.stringify(address), `the listener address ${JSON.stringify(address)} is outside this module's declared store data`)
+      }
+    }
+    return null
+  }
   const remember = (pair: unknown): void => {
     const held = pairOf(pair)
     if (held.id === '' || held.addresses.length === 0) return
@@ -319,10 +348,32 @@ function moduleStore(
       pairs.delete(pairOf(args[0]).id)
       return answer
     },
-    listen: () => listener('listen') as never,
-    unlisten: () => listener('unlisten') as never,
-    register: () => listener('register') as never,
-    removeListener: () => listener('removeListener') as never,
+    listen: (handle: string, addresses: readonly (readonly (string | number)[])[]) => {
+      const blocked = turn('listen') ?? listenerScope('listen', handle) ?? listenerAddresses('listen', addresses)
+      if (blocked !== null) return blocked as never
+      const answer = host.store.listen(handle as never, addresses as never)
+      listeners.add(handle)
+      return answer
+    },
+    unlisten: (handle: string) => {
+      const blocked = turn('unlisten') ?? listenerScope('unlisten', handle)
+      if (blocked !== null) return blocked as never
+      const answer = host.store.unlisten(handle as never)
+      listeners.delete(handle)
+      return answer
+    },
+    register: (handle: string, listener: never) => {
+      const blocked = turn('register') ?? listenerScope('register', handle)
+      if (blocked !== null) return blocked as never
+      return host.store.register(handle as never, listener)
+    },
+    removeListener: (handle: string) => {
+      const blocked = turn('removeListener') ?? listenerScope('removeListener', handle)
+      if (blocked !== null) return blocked as never
+      const answer = host.store.removeListener(handle as never)
+      listeners.delete(handle)
+      return answer
+    },
   }
   return surface as unknown as StoreSurface
 }

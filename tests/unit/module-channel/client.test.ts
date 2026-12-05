@@ -102,17 +102,27 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     expect((await surface.listen!()).reason, 'a registration verb is refused BY NAME on the proxy').toBe('client-registration-refused')
   })
 
-  it('MC-12 — under ONE realm the proxy wraps the store\'s answers in Promises and still refuses registration', async () => {
+  it('MC-12 — under ONE realm the proxy wraps the store\'s answers in Promises; the direct store\'s OWN listener verbs run (`D-470`)', async () => {
+    const seen: string[] = []
     const store = {
       read: () => 'literal', readLiteral: () => 'literal', readTiered: () => ({ _tier: 'mem' }), rollback: () => ({}),
       write: () => ({ opId: 'w' }), delete: () => ({ opId: 'd' }), constraints: () => [],
       constraintOn: () => undefined, constraintOff: () => undefined,
+      listen: (handle: string) => { seen.push(`listen:${handle}`) },
+      register: (handle: string) => { seen.push(`register:${handle}`) },
+      unlisten: (handle: string) => { seen.push(`unlisten:${handle}`) },
+      removeListener: (handle: string) => { seen.push(`removeListener:${handle}`) },
     } as unknown as StoreSurface
     const wire = realm()
     const client = createModuleChannelClient({ transport: wire.transport, evaluate: () => undefined, fire: () => undefined, store })
     expect(await client.store.read(['m']), 'the realm store\'s answer is resolved, never a second authority').toBe('literal')
-    const proxy = client.store as unknown as Record<string, () => Promise<{ status: string; reason: string }>>
-    expect(await proxy.register!()).toMatchObject({ status: 'refused', reason: 'client-registration-refused' })
+    const proxy = client.store as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
+    // **THE AMBIENT SURFACE IS THE HOST'S**: it carries no module identity, so the store's own verbs are passed through.
+    await proxy.listen!('module:host:store:k', [['m']])
+    await proxy.register!('module:host:store:k', () => undefined)
+    await proxy.unlisten!('module:host:store:k')
+    await proxy.removeListener!('module:host:store:k')
+    expect(seen).toEqual(['listen:module:host:store:k', 'register:module:host:store:k', 'unlisten:module:host:store:k', 'removeListener:module:host:store:k'])
   })
 
   it('MC-13 — `start` registers ONE handler and its stop withdraws it', () => {
@@ -196,7 +206,7 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     expect(heard, 'a withdrawal clears the surface').toEqual(['e1', 'e2'])
   })
 
-  it('MC-16 — A CLIENT HALF MAY CONSTRAIN ITS OWN DATA: add/remove/enable/disable are scoped to declared roots and written addresses (`D-466`)', async () => {
+  it('MC-16 — A CLIENT HALF MAY CONSTRAIN ITS OWN DATA: add/remove/enable/disable are scoped to the declared addresses (`D-466`/`D-468`)', async () => {
     const wire = realm()
     const added: Array<{ id: string; address: unknown }> = []
     const removed: string[] = []
@@ -237,10 +247,6 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     // **NOT ITS OWN PAIR** — enable/remove is bounded to the ids it created, so a host pair on its own root is safe.
     const notOwn = await surface.constraintOn!({ id: 'app-pair', address: ['docs'] }, () => true)
     expect([notOwn['status'], notOwn['reason']], 'a pair the module did not create').toEqual(['refused', 'constraint-foreign'])
-    // **THE FOUR LISTENER VERBS STILL REFUSE** (`ASM-MC-1` re-grained, `D-466`).
-    for (const verb of ['listen', 'unlisten', 'register', 'removeListener']) {
-      expect((await surface[verb]!())['reason'], `${verb} stays the foundation's`).toBe('client-registration-refused')
-    }
     expect(writes, 'the one write rode the direct store').toBe(1)
   })
 
@@ -263,6 +269,40 @@ describe('module-channel — realm grain: the names, the fan-out, the async prox
     await surface.addConstraint!(pair, () => true)
     client.withdraw('ms')
     expect(removed, 'the withdrawal removes the pair with the ORIGINAL address member, not its first element').toEqual([pair])
+  })
+
+  it('MC-19 — A DIRECT STORE LISTENER AT THE MODULE\'S OWN HANDLE FIRES ON A WRITE AT ITS DECLARED DATA, and the withdrawal removes it (`D-470`)', async () => {
+    const wire = realm()
+    const seen: string[] = []
+    const bodies = new Map<string, (address: unknown) => void>()
+    const store = {
+      read: () => null, readLiteral: () => null, readTiered: () => ({}), rollback: () => ({}), constraints: () => [],
+      write: (address: unknown) => { for (const body of bodies.values()) body(address); return { opId: 'w' } },
+      delete: () => ({ opId: 'd' }),
+      addConstraint: () => ({ identity: true }), removeConstraint: () => undefined,
+      constraintOn: () => undefined, constraintOff: () => undefined,
+      listen: (handle: string) => { seen.push(`listen:${handle}`) },
+      register: (handle: string, body: (address: unknown) => void) => { seen.push(`register:${handle}`); bodies.set(handle, body) },
+      unlisten: (handle: string) => { seen.push(`unlisten:${handle}`) },
+      removeListener: (handle: string) => { seen.push(`removeListener:${handle}`); bodies.delete(handle) },
+    } as unknown as StoreSurface
+    const client = createModuleChannelClient({ transport: wire.transport, store, evaluate: () => undefined, fire: () => undefined })
+    client.start()
+    wire.send({ name: BROKER_EVENTS.registration, span: 'r1', from: 'main', data: {
+      module: 'ms', client: 'function (ctx) { void ctx }', addresses: [['docs']],
+    } })
+    const surface = client.storeFor('ms') as unknown as Record<string, (...args: unknown[]) => Promise<Record<string, unknown>>>
+    const own = 'module:ms:store:rows'
+    let fired: unknown = null
+    await surface.listen!(own, [['docs']])
+    expect(seen, 'the module\'s own handle and declared address are lawful').toContain(`listen:${own}`)
+    await surface.register!(own, (address: unknown) => { fired = address })
+    await surface.write!(['docs', 'a'], 'mem', 1)
+    expect(fired, 'the store fired the module\'s own listener at its declared data').toEqual(['docs', 'a'])
+    expect((await surface.listen!('module:other:store:x', [['docs']]))['reason'], 'another module\'s namespace is refused').toBe('listener-handle-refused')
+    expect((await surface.listen!('module:ms:store:other', [['tabs']]))['reason'], 'an undeclared listener address is foreign').toBe('store-foreign')
+    client.withdraw('ms')
+    expect(seen, 'and the withdrawal removes the listener').toEqual(expect.arrayContaining([`removeListener:${own}`, `unlisten:${own}`]))
   })
 
   it('MC-17 — THE WIRE ARM ANSWERS THE SAME SCOPE: a foreign pair never reaches the broker (`D-466`)', async () => {
