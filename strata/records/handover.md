@@ -1,4 +1,4 @@
-# handover — 2026-12-04 (rev 161): under its 60-line ceiling; **`D-458` makes the event-path `clientAPI.apply` a synchronous runtime write/render turn and one stable live surface per runtime; the current-renderer handle, renderer path and main SSR host stand**
+# handover — 2026-12-04 (rev 162): under its 60-line ceiling; **`D-459` names the two visible render roots and the headless digital-twin SSR host; the event-path apply is a graph diff, not a full-page flush**
 Read `strata/brief.md` first, then `strata/decisions.md` from **`D-304`** onward. **The unit's worklist is `strata/records/modularity-cleanup.md`** (`D-319`): re-grains, anomalies, process rules, environment limits and the sweep order.
 ## Where the branch stands
 **`main`'s tip carries this page**; the tree is clean. The remote's last known tip is **`a58a7ab`** and **nothing is pushed**
@@ -56,5 +56,5 @@ each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-458","why":"rev 161: the event-path apply turn"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-459","why":"rev 162: the two-root clarification"}]}
 ```

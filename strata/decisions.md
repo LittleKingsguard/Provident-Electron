@@ -8440,6 +8440,18 @@ files**; demo `CURRENT` (97 inputs).
 
 **THE READINGS AT THIS COMMIT:** source **100**; `npm test` **3,391 passed / 2 skipped of 3,393 over 223 files** (the one `RS-7` row is the net move); `typecheck`/`typecheck:tests`/`build` **0**; boundary **10/10**; demo `CURRENT` (98 inputs).
 
+## D-459 — TWO VISIBLE RENDER ROOTS, A HEADLESS DIGITAL-TWIN SSR HOST, AND A GRAPH-DIFF APPLY
+
+**Status:** ACTIVE · **Date:** 2026-12-04 · **Source:** the user's clarification after `D-457`/`D-458`.
+
+**THE RENDER ROOTS.** There are exactly **two visible roots**: the **main window renderer** and the **isolated operator-pane graph**, which keeps its own root as part of the sandboxing from the `provident.*` MCP surface. `ctx.node` on the main-window client half targets the main-window runtime; the operator-pane graph is not a target and is not bridged to modules.
+
+**THE SSR MAIN.** The main-side SSR host (`D-454`) is **not a third visible render root**. It is the headless/digital-twin host: when asked, it can load and render the same graph document for a twin. Its `ctx.node` resolves only nodes in that host's own document; a renderer pane/stage descriptor does not cross processes and answers `null`.
+
+**THE APPLY.** The event-path handle's `clientAPI.apply` goes through `Runtime.applyCommand`: it applies the dirty state, compiles the dirty slice and re-emits through the graph's **diff renderer** — not a full-page HTML replacement. The graph/event design remains the render model; the operator-pane graph is untouched.
+
+**NO CODE MOVED IN THIS ROW.** The clarification fixes the architecture and the guide/record wording; the current `D-454` host, `D-457` resolver and `D-458` apply stand.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"demo/pane-drag-demo/demo.mjs","d":"D-458","why":"D-458: the bundle rebuilt for the live client surface"},{"path":"docs/guides/modules.md","d":"D-458","why":"D-458: apply is a synchronous runtime write/render turn"},{"path":"src/renderer/runtime.ts","d":"D-458","why":"D-458: one stable live client surface; apply routes through applyCommand"},{"path":"strata/decisions.md","d":"D-458","why":"D-458 records the event-path apply turn"},{"path":"tests/integration/renderer-wiring/render-surface.test.ts","d":"D-458","why":"D-458: RS-7, the event-path apply"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-459","why":"D-459: two visible roots and the headless digital-twin host"},{"path":"docs/guides/forking.md","d":"D-459","why":"D-459: the two-root model and digital-twin host"},{"path":"docs/guides/modules.md","d":"D-459","why":"D-459: the two-root model and graph-diff apply"},{"path":"strata/decisions.md","d":"D-459","why":"D-459 records the two-root architecture"}]}
 ```

@@ -85,11 +85,11 @@ live beside the operator's `menus` module.
 | `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 
-**The main SSR host.** The main half's `ctx.node` is backed by a lazy, root-only `provident-ssr` runtime under the DOM
-shim (`D-454`) — the same construction the Node battery host uses. It resolves only nodes that exist in that host's own
-document; a renderer `pane-rendered`/`stage-rendered` descriptor does not cross processes and answers `null` on the main
-half. Use the client half's `ctx.node` for the renderer's pane/stage nodes. A host consumer can boot a different document
-with `createSsrHost({ envelope })`.
+**The main SSR host.** The main half's `ctx.node` is backed by a lazy `provident-ssr` runtime under the DOM shim (`D-454`)
+— the headless/digital-twin host, not a third visible render root. When asked, it can load and render the same graph
+document for a twin; its `ctx.node` resolves only nodes in that host's own document. A renderer `pane-rendered`/
+`stage-rendered` descriptor does not cross processes and answers `null` on the main half. Use the client half's `ctx.node`
+for the renderer's pane/stage nodes. A host consumer can boot a different document with `createSsrHost({ envelope })`.
 
 ## 3. The declaration set
 
@@ -133,8 +133,9 @@ pane/template and a node that no longer stands answers `null`. The handle is the
 body holds, and it is **not** a clone or a callback-turn snapshot: its `tree`/`clientAPI` accessors resolve the CURRENT
 runtime on every read, and a client instance evaluated by an older router still resolves through the renderer's current
 resolver, so a held handle survives later compositions and a corpus event in a later turn can paint with it. Its
-`clientAPI.apply` is the runtime's synchronous write/render turn (`D-458`), not a queued handler-turn write, and every handle
-for that runtime exposes the SAME live client surface. The renderer-side client half always has `ctx.node`; a main-side host with an SSR
+`clientAPI.apply` is the runtime's synchronous write/render turn (`D-458`), applied through `applyCommand` and re-emitted
+through the graph's diff renderer — not a full-page HTML replacement, and not a queued handler-turn write. Every handle for
+that runtime exposes the SAME live client surface. The renderer-side client half always has `ctx.node`; a main-side host with an SSR
 runtime supplies the same member through its host. **This app's main host now runs a lazy, root-only SSR runtime** (`D-454`), so a main-half module can resolve a node it placed there; a renderer pane/stage descriptor does not cross processes and answers `null`.
 
 **The render-path `structuredClone` is gone** (`D-455`): `ctx.graph` is registration-time authored provident VDOM, and the
