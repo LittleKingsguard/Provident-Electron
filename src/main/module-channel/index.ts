@@ -32,6 +32,8 @@ export interface ModuleChannelOptions {
 export interface ModuleChannel {
   /** The fifteen-member surface every consumer of the app's store is handed (`design.md` §3). */
   readonly surface: StoreSurface
+  /** **A DELIVERING ACT IS IN FLIGHT** (`D-467`): the main-half store's re-entrancy read. */
+  reentrant(): boolean
   /** The executor's `ModuleHost.sendRegistration` is wired to this (`L2` §9). */
   pushRegistration(frame: RegistrationFrame): void
   /** The journal's read: the page's `channel.journal` and the agent's route both call it. */
@@ -208,6 +210,7 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
 
   return {
     surface,
+    reentrant: () => writer.reentrant(),
     pushRegistration: (frame) => {
       router.dispatch({
         name: BROKER_EVENTS.registration,

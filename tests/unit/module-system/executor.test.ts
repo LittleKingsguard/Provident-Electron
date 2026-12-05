@@ -224,9 +224,12 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     const router = new CapabilityRouter(); const clientKeys: string[] = []
     router.registerModule('ms-probe', (ctx) => { clientKeys.push(...Object.keys(ctx)) })
     for (const mainSide of ['declare', 'tool']) expect(clientKeys, `§3 — \`${mainSide}\` is main's alone and never a CLIENT ctx member`).not.toContain(mainSide)
+    // **THE MAIN HALF'S STORE IS THE HOST'S NOW** (`D-467`): the same fixture write answers the store's own record, so the
+    // row measures the ONE shared member through its two arms (the client's given writer by identity, the main's host
+    // store) rather than a blanket refusal that no longer stands.
     install(executor, 'MS-7', 'ms-reentrant', '1.0.0', REENTRANT, declares())
-    const refusal = detailFor(logs, 'store-verdict')
-    expect([field(refusal, 'status'), field(refusal, 'reason')], `§10 — a main half's store verb is refused BY NAME, as a value: ${JSON.stringify(refusal)}`).toEqual(['refused', 'reentrant-call'])
+    const verdict = detailFor(logs, 'store-verdict')
+    expect(field(verdict, 'opId'), `§10 — a main half writes the host store: ${JSON.stringify(verdict)}`).toBe('store-double')
     let handed: unknown = null
     const wired = new RouterWithDeps({ store: store.surface }); wired.registerModule('ms-wired', (ctx) => { handed = memberOf(ctx, 'store') })
     expect(handed, '§10 — the client half is the opposite arm: the router hands the GIVEN writer back by IDENTITY, never as a copy').toBe(store.surface)

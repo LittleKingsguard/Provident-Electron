@@ -36,10 +36,10 @@
 // phase's containment is `U4`'s (§6); host parity is `M-29`'s (`L1` §4 `C-13`); and the tool composition that
 // publishes `module:<name>.<tool>` is `mcp-surface`'s (`tests/integration/mcp-surface/`, `L1` §3 `S-5`).
 //
-// **THE REENTRANT ARM'S PRECONDITION IS NAMED** (`I-8`): the refusal is driven at ACTIVATION, because that
-// is the one instant a main half's own store call is reachable without `U3`'s binding; `D-311`'s ruling is
-// categorical — a main half's store verb is refused because it is not an e2e request — and the containment
-// of that refusal inside a REAL firing is the channel's row, not this one.
+// **THE MAIN-HALF STORE'S PRECONDITION IS NAMED** (`I-8`/`I-15`/`I-16`, `D-467`): the host store is real at activation, so
+// a main half's read/write and its own-data constraints are driven there; the REENTRANT arm is the same call with the
+// host's `reentrant` flag armed, which is what a listener body's delivery looks like to the executor. The containment of
+// a refusal inside a REAL firing remains the channel's row, not this one.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -152,7 +152,7 @@ afterAll(() => {
 
 /** §11's one construction: the host is `{store, appVersion, sendRegistration, log}`, the store is REAL, and
  *  the two sinks RECORD — which is what makes §9's seam measurable without a channel. */
-async function harness(): Promise<Harness> {
+async function harness(options: { readonly reentrant?: () => boolean } = {}): Promise<Harness> {
   const surface = await surfaceAt(EXECUTOR_SURFACE, 'the executor `src/main/modules/`')
   const contract = await surfaceAt(CONTRACT_SURFACE, 'the contract `src/shared/module-contract.ts`')
   const accessor = contract['appVersion']
@@ -171,6 +171,7 @@ async function harness(): Promise<Harness> {
     appVersion: accessor,
     sendRegistration: (frame: unknown) => { received.push(frame) },
     log: (line: unknown, detail: unknown) => { logs.push({ line: String(line), detail }) },
+    ...(options.reentrant === undefined ? {} : { reentrant: options.reentrant }),
   }))
   if (executor === null) throw new Error(`PREREQUISITE — \`createModuleExecutor\` did not answer an executor object. ${ABSENT}`)
   return { executor, received, logs, store, appVersion: String(appVersion) }
@@ -198,7 +199,7 @@ const SQUATTER = 'function (ctx) { ctx.tool("provident.dispatch", function () { 
 const BASE_ENTRY = 'function (ctx) { ctx.tool("ping", function () { return { from: "matrix-base" } }) }'
 const DEPENDENT_ENTRY = 'function (ctx) { ctx.tool("tick", function () { return { from: "matrix-dep" } }) }'
 const CLIENT_ENTRY = 'function (ctx) { ctx.onDelivery("note", function (data) { return data }) }'
-const REENTRANT = 'function (ctx) { ctx.log("store-verdict", ctx.store.write(["probe"], "mem", 1)) }'
+const REENTRANT = 'function (ctx) { ctx.log("store-write", ctx.store.write(["probe"], "mem", 1)); ctx.log("store-listen", ctx.store.listen("module:matrix:listener", [["probe"]])); ctx.log("store-register", ctx.store.register("module:matrix:listener", function () { return 1 })) }'
 const THROWING_ENTRY = 'function (ctx) { ctx.tool("boom", function () { throw new Error("matrix-boom") }) }'
 
 describe('module-system — U1: the contract, the two halves, admission, the resolver and the crossing (docs/L2/module-system/interface.md §1-§11)', () => {
@@ -376,15 +377,36 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect(typeof frames[0]?.['client'], '§9 — DATA and never a function: a function is the one thing the envelope refuses (C-2, C-15)').toBe('string')
   })
 
-  it('I-8 — C-2: a MAIN half\'s store verb is `reentrant-call`, as a value, and the store beside it is unmoved (§10)', async () => {
+  it('I-8 — C-2/D-467: a MAIN half READS AND WRITES THE HOST STORE, and the four listener verbs are refused by name (§10)', async () => {
     const { executor, logs, store } = await harness()
-    verdictsOf('I-8 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-reentrant', '1.0.0', REENTRANT, declares()) }))
-    const refused = detailFor(logs, 'store-verdict')
-    expect(str(memberOf(refused, 'status')), `§10 — the main half's ctx carries \`store\`, and its every verb refuses BY NAME: ${JSON.stringify(refused)}`).toBe('refused')
-    expect(str(memberOf(refused, 'reason')), '§10 — the refusal\'s name is `reentrant-call`, and it is a value that crossed a log line like any other answer').toBe('reentrant-call')
-    // THE POSITIVE CONTROL: the SAME store, written by the row's own hand, is unmoved — so the refusal is the
-    // CTX's and never the store's, which is what makes it a contract and not a broken seam.
-    expect(store.write(['probe'], 'mem', 1), '§10 — the store itself answers the same write: the refusal stands in THIS module\'s ctx (L1 §3 S-11)').toBeTruthy()
+    verdictsOf('I-8 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-main-store', '1.0.0', REENTRANT, declares()) }))
+    const written = detailFor(logs, 'store-write')
+    expect(str(memberOf(written, 'status')), `§10 — the main half's write is the store's own receipt, not a refusal: ${JSON.stringify(written)}`).not.toBe('refused')
+    expect(memberOf(written, 'op'), '§10 — and the receipt carries the op the store minted').toBeTruthy()
+    expect(store.read(['probe']), '§10 — the value stands in the host store, written by the module\'s OWN main half').toBe(1)
+    // **LISTENER REGISTRATION IS THE DECLARATION PATH** (`D-467`): the main half never names a store handle.
+    for (const line of ['store-listen', 'store-register']) {
+      const refused = detailFor(logs, line)
+      expect([str(memberOf(refused, 'status')), str(memberOf(refused, 'reason'))], `§10 — ${line} is a named refusal`).toEqual(['refused', 'listener-declaration-required'])
+    }
+  })
+
+  it('I-15 — D-467: a main half\'s MUTATING verb during a delivery is `reentrant-call`, as a value (§10)', async () => {
+    const { executor, logs } = await harness({ reentrant: () => true })
+    verdictsOf('I-15 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-return', '1.0.0', REENTRANT, declares()) }))
+    const refused = detailFor(logs, 'store-write')
+    expect([str(memberOf(refused, 'status')), str(memberOf(refused, 'reason'))], `§10 — a write from inside a delivery does not re-enter the turn: ${JSON.stringify(refused)}`).toEqual(['refused', 'reentrant-call'])
+  })
+
+  it('I-16 — D-467/D-466: a main half\'s STORE CONSTRAINTS are scoped to the data it wrote and the pairs it created (§10)', async () => {
+    const { executor, logs } = await harness()
+    const entry = 'function (ctx) { ctx.log("own-write", ctx.store.write(["ledger"], "mem", 1)); ctx.log("own-add", ctx.store.addConstraint({ id: "ledger-rule", address: ["ledger"] }, function () { return true })); ctx.log("foreign-add", ctx.store.addConstraint({ id: "tabs-rule", address: ["tabs"] }, function () { return true })); ctx.log("handle-add", ctx.store.addConstraint({ id: "module:other#x", address: ["ledger"] }, function () { return true })); ctx.log("foreign-own", ctx.store.constraintOn({ id: "app-pair", address: ["ledger"] }, function () { return true })) }'
+    verdictsOf('I-16 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-scope', '1.0.0', entry, declares()) }))
+    expect(str(memberOf(detailFor(logs, 'own-write'), 'status')), 'the write stands').not.toBe('refused')
+    expect(str(memberOf(detailFor(logs, 'own-add'), 'status')), 'a pair on the data it wrote is added').not.toBe('refused')
+    expect(str(memberOf(detailFor(logs, 'foreign-add'), 'reason')), 'another root is foreign').toBe('constraint-foreign')
+    expect(str(memberOf(detailFor(logs, 'handle-add'), 'reason')), 'a listener handle is not a pair id').toBe('constraint-id-refused')
+    expect(str(memberOf(detailFor(logs, 'foreign-own'), 'reason')), 'a pair it did not create is foreign').toBe('constraint-foreign')
   })
 
   it('I-10 — TWO listeners at ONE address keep their OWN main halves (`AN-23`: the map is keyed by the declaration\'s handle, never by its address)', async () => {

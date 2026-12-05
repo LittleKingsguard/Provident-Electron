@@ -667,6 +667,9 @@ async function main(): Promise<void> {
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
+    // **THE MAIN HALF'S STORE ASKS THE WRITER WHETHER A TURN IS IN FLIGHT** (`D-467`): a listener body's write is
+    // `reentrant-call`; a tool handler's and an activation's are the ordinary journaled turns.
+    reentrant: () => moduleChannel.reentrant(),
     appNamespace,
     nodeFor: (module, descriptor) => {
       ssrHost ??= createSsrHost({ envelope: demoEnvelope() })

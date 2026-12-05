@@ -66,7 +66,7 @@ live beside the operator's `menus` module.
 
 | Key | What it is |
 |---|---|
-| `store` | the full store surface, but **every verb refuses `reentrant-call`**: the channel owns every write turn |
+| `store` | **the host's own store** (`D-467`): the six data verbs read and write it through the channel's writer, so every write is a journaled turn; store constraints are scoped to the data this activation wrote (§4); the four listener verbs are refused `listener-declaration-required`; a mutating verb during a delivery answers `reentrant-call` |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor; the main host runs a lazy root-only SSR runtime and answers for its own nodes (`D-453`, `D-454`) |
 | `declare({kind:'listener', address, main?, client?})` | a listener at run time; `main` is a function-STRING or the live function the entry already holds |
 | `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn |
@@ -210,6 +210,17 @@ are kept. The event surface is withdrawn only when the source text changes or th
   names** the family rather than minting a `mem` one (`D-423`). The family lives in the REALM store (the one a client half
   writes with `ctx.store`). **The agent READS a family and may not write it** (`D-422`): `provident.data.read` answers the
   family; `write`/`delete` answer `read-only`.
+- **The main store, from the main half** (`D-467`). `ctx.store` on the main half is the host's own store (the profile
+  store, the one the app's records and the module registry live in). Reads are direct; `write`/`delete`/`addConstraint` go
+  through the channel's writer, so they are journaled turns and their deliveries fire like any other write. Three bounds:
+  - **Listener verbs are the declaration path**: `listen`/`unlisten`/`register`/`removeListener` answer
+    `listener-declaration-required`; use `capabilities.listeners` or `ctx.declare`.
+  - **No re-entrant turns**: a mutating verb called from inside a delivery (a listener body) answers `reentrant-call`;
+    a tool handler's and an activation's writes are ordinary turns.
+  - **Constraints are scoped to the data it wrote**: `addConstraint`/`constraintOn`/`constraintOff`/`removeConstraint` on
+    an address this activation has written, with a pair id it created; a foreign address is `constraint-foreign` and a
+    `module:`/`family-` id is `constraint-id-refused`. (`families` roots are realm-store roots, so the main store's scope
+    is the written addresses.)
 - **Store constraints on your own data** (`D-466`). A client half may `addConstraint(pair, body)`, `removeConstraint(pair)`,
   `constraintOn(pair, body)` and `constraintOff(pair, body)` against the realm store, but only where the data is its own:
   every address in the pair must lie under one of the module's declared `families` roots (`[root]`, carried on the

@@ -25,6 +25,7 @@ import { listenerHandle, registrationFrame } from './handles.js'
 import { serviceTable, type ServiceTable } from './services.js'
 import { unavailableStorageTable } from '../../shared/storage-door.js'
 import { unavailableDialogueTable } from '../../shared/dialogue-door.js'
+import { foundationPairId, pairOf, within } from '../../shared/store-scope.js'
 import type { LoadedModule } from './loader.js'
 
 export interface ActiveRecord {
@@ -76,7 +77,7 @@ export function activate(module: LoadedModule, host: ModuleHost): ActivationOutc
   const dialogues = host.dialogueFor?.(manifest) ?? unavailableDialogueTable(manifest.capabilities)
 
   const ctx: MainHalfCtx = {
-    store: refusingStore(),
+    store: moduleStore(host),
     // **THE MAIN HALF'S LIVE-NODE RESOLVER** (`D-453`): a host with an SSR runtime answers the handle for the descriptor;
     // this app's main host leaves `nodeFor` absent, so the member answers `null` and is never inert.
     node: (descriptor) => host.nodeFor?.(manifest.name, descriptor) ?? null,
@@ -211,30 +212,94 @@ export function withdraw(record: ActiveRecord, store: StoreSurface): readonly st
   return failures
 }
 
-/** The MAIN half's store: every verb a `Refusal` by name, in place of a throw (`D-105`, `L2` §10). */
-function refusingStore(): StoreSurface {
-  const refused = (verb: string): Refusal => ({
-    status: 'refused',
-    reason: 'reentrant-call',
-    subject: verb,
-    message: `a main half opens no store verb: the channel owns every write turn (${verb})`,
-  })
+/** **THE MAIN HALF'S STORE IS THE HOST'S STORE** (`D-467`): reads and writes the app's own store through the same facade
+ *  the channel's writer owns, so every write it makes is a journaled turn and its deliveries fire as any other's. Three
+ *  bounds stand:
+ *  · the four LISTENER verbs are refused `listener-declaration-required` — a main half declares listeners through
+ *    `capabilities.listeners` or `ctx.declare`, never by naming a store handle;
+ *  · a mutating verb called while a delivery is in flight answers `reentrant-call` (`host.reentrant`), so the writer's
+ *    turn is never re-entered from a listener body;
+ *  · store constraints are scoped to the data THIS activation has written, and to pair ids it created, exactly as the
+ *    client half's are (`D-466`); a foundation handle namespace is never its to name.
+ *  A node fixture with no writer still answers the same refusals rather than throwing (`D-105`). */
+function moduleStore(host: ModuleHost): StoreSurface {
+  const written: Array<readonly unknown[]> = []
+  const ownPairs = new Set<string>()
+  const constraintVerbs: ReadonlySet<string> = new Set(['addConstraint', 'constraintOn', 'constraintOff', 'removeConstraint'])
+  const refusal = (reason: RefusalName, subject: string, message: string): Refusal => ({ status: 'refused', reason, subject, message })
+  const noteWrite = (address: unknown): void => {
+    if (!Array.isArray(address)) return
+    if (written.some((entry) => entry.length === address.length && entry.every((segment, index) => segment === address[index]))) return
+    written.push(address)
+  }
+  const turn = (verb: string): Refusal | null => host.reentrant?.() === true
+    ? refusal('reentrant-call', verb, `a main half's '${verb}' from inside a delivery would re-enter the channel's write turn`)
+    : null
+  const guard = (verb: string, pair: unknown, needsOwn: boolean): Refusal | null => {
+    if (!constraintVerbs.has(verb)) return null
+    const held = pairOf(pair)
+    if (held.id === '') return refusal('constraint-malformed', verb, 'a store constraint pair must carry its own non-empty id')
+    if (foundationPairId(held.id)) {
+      return refusal('constraint-id-refused', held.id, `'${held.id}' is a foundation-owned handle namespace; a module names its own store constraint id`)
+    }
+    if (needsOwn && !ownPairs.has(held.id)) {
+      return refusal('constraint-foreign', held.id, `'${held.id}' is not a pair this module created; a module enables, disables and removes only its own store constraints`)
+    }
+    for (const address of held.addresses) {
+      if (!written.some((root) => within(address, root))) {
+        return refusal('constraint-foreign', JSON.stringify(address), `the address ${JSON.stringify(address)} is outside this module's own data (the addresses it wrote)`)
+      }
+    }
+    return null
+  }
+  const listener = (verb: string): Refusal => refusal('listener-declaration-required', verb,
+    `a main half declares listeners through capabilities.listeners or ctx.declare, not a store handle (${verb})`)
   const surface = {
-    read: () => refused('read'),
-    readLiteral: () => refused('readLiteral'),
-    readTiered: () => refused('readTiered'),
-    rollback: () => refused('rollback'),
-    write: () => refused('write'),
-    delete: () => refused('delete'),
-    constraints: () => refused('constraints'),
-    listen: () => refused('listen'),
-    unlisten: () => refused('unlisten'),
-    addConstraint: () => refused('addConstraint'),
-    constraintOn: () => refused('constraintOn'),
-    constraintOff: () => refused('constraintOff'),
-    removeConstraint: () => refused('removeConstraint'),
-    register: () => refused('register'),
-    removeListener: () => refused('removeListener'),
+    read: (...args: Parameters<StoreSurface['read']>) => host.store.read(...args),
+    readLiteral: (...args: Parameters<StoreSurface['readLiteral']>) => host.store.readLiteral(...args),
+    readTiered: (...args: Parameters<StoreSurface['readTiered']>) => host.store.readTiered(...args),
+    rollback: (...args: Parameters<StoreSurface['rollback']>) => host.store.rollback(...args),
+    write: (...args: Parameters<StoreSurface['write']>) => {
+      const blocked = turn('write')
+      if (blocked !== null) return blocked as never
+      noteWrite(args[0])
+      return host.store.write(...args)
+    },
+    delete: (...args: Parameters<StoreSurface['delete']>) => {
+      const blocked = turn('delete')
+      if (blocked !== null) return blocked as never
+      noteWrite(args[0])
+      return host.store.delete(...args)
+    },
+    constraints: () => host.store.constraints(),
+    addConstraint: (...args: Parameters<StoreSurface['addConstraint']>) => {
+      const blocked = turn('addConstraint') ?? guard('addConstraint', args[0], false)
+      if (blocked !== null) return blocked as never
+      const answer = host.store.addConstraint(...args)
+      ownPairs.add(pairOf(args[0]).id)
+      return answer
+    },
+    constraintOn: (...args: Parameters<StoreSurface['constraintOn']>) => {
+      const blocked = turn('constraintOn') ?? guard('constraintOn', args[0], true)
+      if (blocked !== null) return blocked as never
+      return host.store.constraintOn(...args)
+    },
+    constraintOff: (...args: Parameters<StoreSurface['constraintOff']>) => {
+      const blocked = turn('constraintOff') ?? guard('constraintOff', args[0], true)
+      if (blocked !== null) return blocked as never
+      return host.store.constraintOff(...args)
+    },
+    removeConstraint: (...args: Parameters<StoreSurface['removeConstraint']>) => {
+      const blocked = turn('removeConstraint') ?? guard('removeConstraint', args[0], true)
+      if (blocked !== null) return blocked as never
+      const answer = host.store.removeConstraint(...args)
+      ownPairs.delete(pairOf(args[0]).id)
+      return answer
+    },
+    listen: (handle: string) => listener('listen') as never,
+    unlisten: (handle: string) => listener('unlisten') as never,
+    register: (handle: string) => listener('register') as never,
+    removeListener: (handle: string) => listener('removeListener') as never,
   }
   return surface as unknown as StoreSurface
 }

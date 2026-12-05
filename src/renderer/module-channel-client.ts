@@ -7,6 +7,7 @@ import type { CallAnswer, ClientStoreSurface, Refusal, RefusalName, Registration
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy, ModuleEvents } from '../shared/module-broker.js'
 import { BROKER_EVENTS, BROKER_LIMITS, emittedEventName, handleOwner, subscribedEventName, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
+import { foundationPairId, pairOf, within } from '../shared/store-scope.js'
 import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb, StorageAnswer, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
@@ -75,22 +76,6 @@ interface StoreScope {
   rememberPair(id: string): void
   forgetPair(id: string): void
 }
-
-const pairOf = (value: unknown): { readonly id: string; readonly addresses: readonly (readonly unknown[])[] } => {
-  const held = value !== null && typeof value === 'object' ? (value as { readonly id?: unknown; readonly address?: unknown }) : {}
-  return { id: typeof held.id === 'string' ? held.id : '', addresses: addressesIn(held.address) }
-}
-
-/** A pair's `address` is one address (an array of scalars) or a set of addresses (an array of arrays). */
-const addressesIn = (address: unknown): readonly (readonly unknown[])[] => {
-  if (!Array.isArray(address)) return []
-  const first = address[0]
-  if (Array.isArray(first)) return address.filter((entry): entry is readonly unknown[] => Array.isArray(entry))
-  return [address as readonly unknown[]]
-}
-
-const within = (address: readonly unknown[], root: readonly unknown[]): boolean =>
-  root.length > 0 && root.length <= address.length && root.every((segment, index) => segment === address[index])
 
 const constraintRefusal = (reason: RefusalName, subject: string, message: string): Refusal =>
   ({ status: 'refused', reason, subject, message })
@@ -242,7 +227,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         if (!constraintVerbs.has(verb)) return null
         const pair = pairOf(args[0])
         if (pair.id === '') return constraintRefusal('constraint-malformed', verb, 'a store constraint pair must carry its own non-empty id')
-        if (pair.id.startsWith('module:') || pair.id.startsWith('family-')) {
+        if (foundationPairId(pair.id)) {
           return constraintRefusal('constraint-id-refused', pair.id, `'${pair.id}' is a foundation-owned handle namespace; a module names its own store constraint id`)
         }
         const own = pairsByModule.get(key) ?? new Set<string>()

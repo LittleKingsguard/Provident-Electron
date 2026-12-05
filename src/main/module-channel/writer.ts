@@ -23,6 +23,9 @@ export interface ChannelWriter {
   threw(handle: string, address: readonly string[]): void
   /** Execute one delivering act against the store and push its ONE message (`design.md` §4). */
   act(verb: 'write' | 'delete' | 'addConstraint', args: readonly unknown[]): unknown
+  /** **WHETHER A DELIVERING ACT IS IN FLIGHT** (`D-467`): a main half's store asks this before a mutating verb, so a
+   *  listener body cannot re-enter the turn. Reads stay lawful during a delivery. */
+  reentrant(): boolean
 }
 
 export interface ChannelWriterOptions {
@@ -70,6 +73,9 @@ const turnEvent = (turn: number, data: TurnData): BrokerEvent => ({
 
 export function createChannelWriter(options: ChannelWriterOptions): ChannelWriter {
   let turn = 0
+  /** True from the store call until its (settled) answer: the store runs its listeners INSIDE that call, so the flag
+   *  covers every body the act delivers. */
+  let acting = false
   const firings = new Map<string, Firing>()
 
   const bindingFor = (handle: string): { activation: Activation; main: boolean } | null => {
@@ -114,16 +120,29 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
     && typeof (value as { then?: unknown }).then === 'function'
 
   const act = (verb: 'write' | 'delete' | 'addConstraint', args: readonly unknown[]): unknown => {
-    const answer = (options.store[verb] as unknown as (...passed: readonly unknown[]) => unknown)(...args)
+    const run = (): unknown => (options.store[verb] as unknown as (...passed: readonly unknown[]) => unknown)(...args)
+    acting = true
+    let answer: unknown
+    try {
+      answer = run()
+    } catch (error) {
+      acting = false
+      throw error
+    }
     // THE EDGE IS THE SETTLED ANSWER (`D-310`, `H-4`): a suspending set answers a Promise, so the turn is marked at its
     // resolution and the message composed from the SETTLED record — never from the thenable itself (`C-2`).
     if (thenable(answer)) {
       return Promise.resolve(answer).then((settled) => {
+        acting = false
         turn += 1
         options.emit(turnEvent(turn, compose(turn, settled)))
         return settled
+      }, (error: unknown) => {
+        acting = false
+        throw error
       })
     }
+    acting = false
     turn += 1
     options.emit(turnEvent(turn, compose(turn, answer)))
     return answer
@@ -134,5 +153,6 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
     fired(handle, address) { firings.set(handle, { handle, address, threw: false }) },
     threw(handle, address) { firings.set(handle, { handle, address, threw: true }) },
     act,
+    reentrant: () => acting,
   }
 }

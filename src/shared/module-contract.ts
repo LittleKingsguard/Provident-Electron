@@ -118,6 +118,9 @@ export type RefusalName =
    *  foundation-owned handle namespace (`module:` listener handles, `family-` host repairs). */
   | 'constraint-foreign'
   | 'constraint-id-refused'
+  /** **A MAIN HALF'S LISTENER VERB** (`D-467`): listener registration is the declaration path (`capabilities.listeners`
+   *  or `ctx.declare`), never a store `listen`/`register` from a module body. */
+  | 'listener-declaration-required'
   | 'entry-threw'
   | 'dependency-cycle'
   | 'dependency-unsatisfied'
@@ -570,6 +573,11 @@ export interface ModuleHost {
    *  addresses, the declared panes, the groups and the placeholders — read from the THREE stores at the instant a move is
    *  raised. **OPTIONAL**: absent, the executor answers its own modules and active listener addresses and nothing else. */
   readonly facts?: () => CoeffectFacts
+  /** **WHETHER A STORE TURN IS IN FLIGHT** (`D-467`): a main half's store is the host's store, and a write made from
+   *  inside a delivery would re-enter the channel writer. The composition wires this to the writer's own flag, so the
+   *  main-half store answers `reentrant-call` exactly while a listener body is running. Absent (a node fixture) is
+   *  "no turn stands" — the lawful reading for a host with no channel. */
+  readonly reentrant?: () => boolean
 }
 
 /** `L2` §11's FIVE doors: `install`, `deactivate`, `activations` and `invoke` — THE DOOR, the ONE route by
