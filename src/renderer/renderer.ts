@@ -1030,6 +1030,10 @@ export function startGutterAffordance (runtime: Runtime): {
   /** **EVERY HANDLE RE-BOUND AFTER A DOCUMENT RE-LOAD** (`S-26`): the composition's own second instant — a module's
    *  contribution re-loads the page, so the elements the boot attached to are gone. */
   readonly rebindAll: () => readonly PaneGestureReading[]
+  /** **ONE HANDLE RE-BOUND ON DEMAND** (`D-480`): a strip the document replaced is wired when it is first pressed, not by a
+   *  page-wide re-bind. Answers `true` only when this call attached the current element, so the caller can replay the press
+   *  that discovered it. */
+  readonly rebindOne: (handleId: string) => boolean
   /** **THE GHOST TURN, HANDED OUT** (`D-138`, `D-144`; design §1): the composition's `renderGhost` member,
    *  RETURNED rather than called here, because the delivery that drives it is the SHAPE's —
    *  `startViewShape`'s ONE subscription body calls it beside `theme?.apply()`, and `main()` is what
@@ -1681,8 +1685,12 @@ export function startGutterAffordance (runtime: Runtime): {
       // a realm that refuses the registration keeps the click; nothing here throws out of a pointer turn
     }
   }
-  const attachAddress = (address: GestureAddress): void => {
+  const attachAddress = (address: GestureAddress): boolean => {
     const element = runtime.elementForNodeId(address.handleId)
+    // **THE CURRENT ELEMENT IS THE WHOLE GUARD** (`D-480`): a second call over the element already in `attachedHandles` is a
+    // no-op, while a document re-load gives a new element and the same entry re-attaches. This is what makes `rebindOne` and
+    // `rebindAll` safe to call on demand and what keeps the lazy press from stacking a second set of listeners.
+    if (element !== null && element !== undefined && attachedHandles.get(address.handleId) === element) return false
     // **AND THE REALM MEETS ITS OWN OBLIGATION HERE, ON THE SAME RESOLVED ELEMENT** (`captureOnPress` above): one capture
     // listener per handle, installed once at construction and before the affordance attaches — so the press that opens a
     // gesture is the press that pins the pointer to this handle, and the moves and the release that follow stay here even
@@ -1759,6 +1767,7 @@ export function startGutterAffordance (runtime: Runtime): {
     const attached = affordance.attach()
     if (attached) attachedHandles.set(address.handleId, element)
     handles.push({ handleId: address.handleId, paneId: address.subject.id, subject: address.subject.kind, attached })
+    return attached
   }
   for (const address of gestureAddressesOf()) attachAddress(address)
   /** **THE SECOND INSTANT FOR A HANDLE THE BOOT COULD NOT RESOLVE** (`S-26`): a module pane's strip arrives after the first
@@ -1768,6 +1777,10 @@ export function startGutterAffordance (runtime: Runtime): {
   /** **EVERY HANDLE RE-BOUND TO THE DOCUMENT THAT STANDS NOW** (`S-26`): a module's composition re-loads the authored page,
    *  and every handle element this composition attached to was replaced by that load. The guard is per ELEMENT
    *  (`attachedHandles`), so a document that did not move costs nothing and a re-loaded one owes its own listeners. */
+  const rebindOne = (handleId: string): boolean => {
+    const address = gestureAddressesOf().find((entry) => entry.handleId === handleId)
+    return address === undefined ? false : attachAddress(address)
+  }
   const rebindAll = (): readonly PaneGestureReading[] => {
     for (const address of gestureAddressesOf()) attachAddress(address)
     return [...handles]
@@ -1778,7 +1791,7 @@ export function startGutterAffordance (runtime: Runtime): {
    *  so the first entry is unmoved and every existing reader of `attached` reads exactly what it read before. */
   const first = handles[0]
   const attached = first !== undefined && first.attached
-  return { attached, handles, rebindAll, renderGhost: drag.renderGhost, renderPaneSize }
+  return { attached, handles, rebindAll, rebindOne, renderGhost: drag.renderGhost, renderPaneSize }
 }
 
 /** **THE FIVE `data.*` ROUTES' ANSWER SITE IN THIS REALM** (`D-112`; `docs/L2/central-data/interface.md` §5). The arm hands
@@ -2385,6 +2398,10 @@ async function main(): Promise<void> {
   //    authored pair and one `click` for the human cause. **IT WRITES NO RECORD AND SENDS NO ROUTE AT THIS SITE** — the act is
   //    a press's — so a boot that is never pressed cannot move `B-5`'s order, exactly as the drag's registration cannot.
   const paneCollapse = installPaneCollapse(runtime)
+  // **AND THE PANE AFFORDANCES' LAZY PRESS PATH** (`D-480`): one document-level listener, installed once, resolves a grip,
+  // drop, strip or collapse control when it is first pressed. A document re-load replaces the elements, not this listener,
+  // so the next press wires the element it landed on instead of re-binding the whole page.
+  installLazyPaneAffordances(runtime, gutter)
   if (
     paneCollapse.controls !== PANE_COLLAPSE_IDS.length ||
     paneCollapse.installed !== paneCollapse.controls ||
@@ -2469,8 +2486,9 @@ async function main(): Promise<void> {
    *  attached to at boot is detached when the first module composes, and a wiring that kept its capture would be a page
    *  with painted panes and dead controls. **ONE LIST, ONE PLACE**: each installer is re-runnable and resolves its
    *  elements at its own call (the handles are keyed per element, `startAddTab`/the collapse installers per node id), so
-   *  the second call binds the new document and the old listeners are gone with the old elements. It is called ONCE per
-   *  contribution that changed the document, from the channel's own `evaluate` below. */
+   *  the second call binds the new document and the old listeners are gone with the old elements. **IT IS CALLED WHEN THE
+   *  COMPOSITION CHANGED THE DOCUMENT**; the pane affordances also resolve their elements lazily on use, so a document
+   *  reload does not require a full re-bind of every control. */
   const rebindBootListeners = (): void => {
     startMenusItems(runtime)
     startAddTab(runtime)
@@ -3316,12 +3334,11 @@ export function startModuleShape(
       console.error(`[provident-renderer] pane census: '${refusal.paneId}' not composed — ${refusal.reason}`)
     }
     if (census.added.length > 0) {
-      // **THE ACTS' INSTALLERS ARE TOTAL OVER THE COMPOSED SET AND RUN AT THE APP'S RE-BIND** (`S-26`):
-      // `installPaneCollapse`'s census is the foundation's controls plus every composed pane's (`collapseCensus`), and
-      // `startPaneMove`'s is the same shape — so one installer serves a boot and a module, and this seat does not keep a
-      // second per-pane install that a re-load would duplicate. The move drag is re-captured here because the pane's
-      // grip is in the document this call just re-loaded.
+      // **THE ACTS' INSTALLERS FOLLOW THE COMPOSED SET** (`S-26`): a pane this census added gets its grip/drops and collapse
+      // control wired now. A pane that already stood but whose document was re-loaded is not re-bound here; the lazy press
+      // path (`installLazyPaneAffordances`) resolves the current element when the affordance is first used (`D-480`).
       startPaneMove(runtime)
+      installPaneCollapse(runtime)
     }
   }
   if (templates.length > 0) {
@@ -4481,11 +4498,19 @@ function installPaneCollapseHandler (runtime: Runtime, nodeId: string): { readon
   }
   const add = (element as { readonly addEventListener?: unknown } | null | undefined)?.addEventListener
   if (typeof add === 'function') {
-    try {
-      ;(add as (type: string, handler: () => void) => void).call(element, 'click', body)
+    const held = element as object
+    // **ONE HUMAN PRESS LISTENER PER ELEMENT** (`D-480`): the control is re-visited by every composed-set turn; a re-loaded
+    // document is a NEW element and gets its own listener, while the same element is never given a second one.
+    if (attachedPaneCollapseClicks.has(held)) {
       attached = true
-    } catch {
-      attached = false
+    } else {
+      attachedPaneCollapseClicks.add(held)
+      try {
+        ;(add as (type: string, handler: () => void) => void).call(element, 'click', body)
+        attached = true
+      } catch {
+        attached = false
+      }
     }
   }
   return { installed, attached }
@@ -4867,6 +4892,11 @@ function attachPaneMove(runtime: Runtime, dropNodeId: string): unknown | null {
   }
   const add = (element as { readonly addEventListener?: unknown } | null | undefined)?.addEventListener
   if (typeof add !== 'function') return null
+  const held = element as object
+  // **ONE HUMAN PICK LISTENER PER ELEMENT** (`D-480`): the drops are re-visited by every composed-set turn, and a document
+  // reload is the only thing that changes the element — a second listener on the same node would fire the act twice.
+  if (attachedPaneDrops.has(held)) return element
+  attachedPaneDrops.add(held)
   ;(add as (type: string, handler: (event: unknown) => void) => void).call(element, 'click', (event: unknown): void => {
     void paneMoveAct(runtime, dropNodeId, paneMovePointOf(event))
   })
@@ -6204,6 +6234,153 @@ export function startPaneMove(runtime: Runtime): {
   return { grips: census.grips.length, captured, drops: census.drops.length, installed, attached }
 }
 
+/** **ONE GRIP WIRED ON DEMAND** (`D-480`): the grip's current element is resolved, its own four drops are handed over, and
+ *  `installPaneMoveDrag` is called only when that ELEMENT is not already the captured one. This is the lazy path's unit —
+ *  a document re-load gives a new element and the next press wires just this grip, not the whole page. */
+function wirePaneMoveGrip(runtime: Runtime, grip: PaneMoveNodeRef, targets: readonly PaneMoveDropTarget[]): boolean {
+  let element: unknown = null
+  try {
+    element = runtime.elementForNodeId(grip.nodeId)
+  } catch {
+    element = null
+  }
+  if (element === null || element === undefined) return false
+  if (capturedGrips.get(grip.id) === element) return false
+  const own = targets.filter((target) => target.id.startsWith(`${grip.id}-`))
+  if (!installPaneMoveDrag(runtime, grip, own)) return false
+  capturedGrips.set(grip.id, element)
+  return true
+}
+
+/** **THE PANE AFFORDANCES RESOLVE LAZILY** (`D-480`): the graph's document can be re-loaded by a module composition, and
+ *  the JS listeners on the old elements go with it. Instead of re-binding every control on the page, this installs ONE
+ *  document-level press pair at boot; a press resolves the grip/strip/drop/collapse it landed on and wires THAT element,
+ *  replaying the press once so the first gesture still runs. The element census is resolved at the event, never captured,
+ *  so a re-loaded document is the ordinary case. **NO PAGE FLUSH, NO WHOLE-PAGE RE-BIND**: the only work a press can cause
+ *  is the one affordance it touched. A synthetic replay is `isTrusted === false` and this listener ignores it, so the
+ *  replay cannot recurse. */
+export function installLazyPaneAffordances(
+  runtime: Runtime,
+  gutter: { readonly rebindOne: (handleId: string) => boolean },
+): void {
+  if (lazyPaneAffordancesInstalled || typeof document === 'undefined') return
+  const doc = document as unknown as { readonly addEventListener?: unknown }
+  const addListener = doc.addEventListener
+  if (typeof addListener !== 'function') return
+  lazyPaneAffordancesInstalled = true
+  const on = (type: string, handler: (event: Event) => void): void => {
+    ;(addListener as (type: string, handler: (event: Event) => void, capture?: boolean) => void).call(doc, type, handler, true)
+  }
+  const elementOf = (id: string): unknown => {
+    try {
+      return runtime.elementForNodeId(id)
+    } catch {
+      return null
+    }
+  }
+  const contains = (element: unknown, target: unknown): boolean => {
+    if (element === null || element === undefined || typeof element !== 'object') return false
+    if (element === target) return true
+    try {
+      const holds = (element as { readonly contains?: unknown }).contains
+      return typeof holds === 'function' ? Boolean((holds as (candidate: unknown) => unknown).call(element, target)) : false
+    } catch {
+      return false
+    }
+  }
+  const replay = (event: Event, target: unknown): void => {
+    try {
+      const Ctor = (globalThis as { readonly PointerEvent?: new (type: string, init?: Record<string, unknown>) => Event }).PointerEvent
+      if (typeof Ctor !== 'function') return
+      const held = event as PointerEvent
+      const synthetic = new Ctor(event.type, {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        clientX: held.clientX,
+        clientY: held.clientY,
+        button: held.button,
+        buttons: held.buttons,
+        pointerId: held.pointerId,
+        pointerType: held.pointerType,
+        isPrimary: held.isPrimary,
+      })
+      const dispatch = (target as { readonly dispatchEvent?: unknown } | null | undefined)?.dispatchEvent
+      if (typeof dispatch === 'function') (dispatch as (event: Event) => boolean).call(target, synthetic)
+    } catch {
+      // a realm that cannot construct the replay leaves the element wired for the NEXT press; no throw escapes a press
+    }
+  }
+  const trusted = (event: unknown): boolean => {
+    try {
+      return (event as { readonly isTrusted?: unknown } | null | undefined)?.isTrusted !== false
+    } catch {
+      return true
+    }
+  }
+  on('pointerdown', (event: Event): void => {
+    if (!trusted(event)) return
+    const target = event.target
+    const census = paneMoveCensusOf(runtime)
+    for (const grip of census.grips) {
+      const element = elementOf(grip.nodeId)
+      if (!contains(element, target)) continue
+      const targets: PaneMoveDropTarget[] = []
+      for (const drop of census.drops) {
+        const dropElement = elementOf(drop.nodeId)
+        if (dropElement === null) continue
+        targets.push({ id: drop.id, nodeId: drop.nodeId, element: dropElement })
+      }
+      if (wirePaneMoveGrip(runtime, grip, targets)) {
+        // THE ORIGINAL PRESS IS REPLACED BY THE REPLAY: the listener just attached to the grip is on the event's own path,
+        // so letting both through would start the gesture twice.
+        try { event.stopPropagation() } catch { /* the replay below is still the act */ }
+        replay(event, target)
+      }
+      return
+    }
+    for (const address of gestureAddressesOf()) {
+      if (!contains(elementOf(address.handleId), target)) continue
+      if (gutter.rebindOne(address.handleId)) {
+        try { event.stopPropagation() } catch { /* the replay below is still the act */ }
+        replay(event, target)
+      }
+      return
+    }
+  })
+  on('click', (event: Event): void => {
+    if (!trusted(event)) return
+    const target = event.target
+    // THE COLLAPSE CONTROL'S HUMAN CAUSE: a control whose click listener the re-loaded document left behind is installed
+    // (graph handler + click) and the press that found it is run once.
+    for (const nodeId of collapseCensus()) {
+      const element = elementOf(nodeId)
+      if (!contains(element, target)) continue
+      if (element === null || typeof element !== 'object' || !attachedPaneCollapseClicks.has(element)) {
+        // THE PRESS THAT FOUND THE UNWIRED CONTROL IS THE CONTROL'S PRESS: the listener installed here is on this event's
+        // own path, so the original is stopped and the act is run once, directly (`D-480`).
+        try { event.stopPropagation() } catch { /* the act below is the whole turn */ }
+        installPaneCollapseHandler(runtime, nodeId)
+        void paneCollapseAct(runtime, nodeId)
+      }
+      return
+    }
+    // THE DROP'S HUMAN PICK: the same lazy install, and the press's own coordinate is the placement the pick would use.
+    const point = paneMovePointOf(event)
+    for (const drop of paneMoveCensusOf(runtime).drops) {
+      const element = elementOf(drop.nodeId)
+      if (!contains(element, target)) continue
+      if (element === null || typeof element !== 'object' || !attachedPaneDrops.has(element)) {
+        try { event.stopPropagation() } catch { /* the act below is the whole turn */ }
+        installPaneMoveHandler(runtime, drop.nodeId)
+        attachPaneMove(runtime, drop.nodeId)
+        void paneMoveAct(runtime, drop.nodeId, point)
+      }
+      return
+    }
+  })
+}
+
 /** **THE DELIVERY'S TURN — HOLD THE READING AND DRIVE THE PAGES FROM IT** (`D-92`). A delivery is a RE-READ (L2 §6: the
  *  push carries an address and not a value), so the client has already re-read when this runs; what is left is to hold
  *  the answer and to let the record drive the two authored terminals. **THE HELD READING IS THE DRIVE'S INPUT**
@@ -6562,6 +6739,14 @@ const focusedElements = new Map<string, unknown>()
  *  **AND SO A RE-LOADED DOCUMENT OWES ITS OWN CAPTURE**: `Runtime.contribute` re-loads the authored page (`D-317`), which
  *  makes every element a NEW one; keying by id alone would leave the new grips with the old capture's skip and no drag. */
 const capturedGrips = new Map<string, unknown>()
+/** **THE CLICK LISTENERS THE PANE AFFORDANCES HAVE ALREADY INSTALLED** (`D-480`): a document reload gives new elements and
+ *  the list is keyed by the element, so a re-bind attaches on the new document and a second call over the same element is
+ *  a no-op. `startPaneMove`'s grips already carry `capturedGrips`; these are the two controls that did not: the four drops
+ *  (their human pick) and the collapse control (its human press). */
+const attachedPaneDrops = new WeakSet<object>()
+const attachedPaneCollapseClicks = new WeakSet<object>()
+/** One document listener pair for the lazy pane press path (`D-480`), installed once by `main()`. */
+let lazyPaneAffordancesInstalled = false
 
 /** **THE HOST'S TEMPLATE LEAVES WITH ITS PANE** (`D-384`, B2's `detached on withdraw`): the chrome is the HOST's, so the
  *  router's `withdrawModule` cannot answer its ids — the module authored none of them. This is that act, and it is the
@@ -6780,7 +6965,20 @@ export function composePaneTemplates(
     // container answers the SAME address the pane's record does — `pane-<paneId>` would spell `pane-pane-menus` and retire
     // an address the sheet and the rows already name.
     const templateId = pane.paneId
-    if (live.has(templateId)) {
+    // **A CONTAINER THAT STANDS IS A REGISTERED TEMPLATE EVEN WHEN THIS CALL ADDS NOTHING** (`D-480`): the late full-stack
+    // module's frame can arrive after the host template was composed, and `Runtime.contribute` then answers `added: []`; the
+    // composed-pane census must still answer the template's derived ids or it refuses the pane `no-container` and the
+    // foundation's own panes go with it. The live graph is the first read; a graph that has just reloaded can answer the
+    // element before its target list is re-read, so the DOM resolution is the second.
+    const templateStands = (): boolean => {
+      if (live.has(templateId)) return true
+      try {
+        return runtime.elementForNodeId(templateId) !== null
+      } catch {
+        return false
+      }
+    }
+    if (templateStands()) {
       hostTemplates.add(pane.paneId)
       continue
     }
@@ -6881,10 +7079,10 @@ export function composePaneTemplates(
       ],
     }]
     const answer = runtime.contribute([{ parent: pane.zone, nodes }])
-    if (answer.added.length > 0) {
-      hostTemplates.add(pane.paneId)
-      added.push(pane.paneId)
-    }
+    if (answer.added.length > 0) added.push(pane.paneId)
+    // **THE REGISTRATION IS NOT THE ADD** (`D-480`): `contribute` can answer `added: []` because the template already stood,
+    // and the census still needs `hostTemplates` to admit the pane's content-only arm.
+    if (answer.added.length > 0 || templateStands()) hostTemplates.add(pane.paneId)
   }
   return added
 }

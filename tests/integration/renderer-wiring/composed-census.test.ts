@@ -26,6 +26,7 @@ import {
   paneGestureAddresses,
   forgetComposedPane,
   headIdForPane,
+  installLazyPaneAffordances,
   installPaneCollapse,
   nodeIdForPane,
   paneDeclarationsOf,
@@ -219,6 +220,74 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
       const drop = runtime.elementForNodeId(`move-pane-content-${zone}`) as { readonly style?: { readonly cssText?: unknown } } | null
       expect(String(drop?.style?.cssText), `the ${zone} drop is positioned, so the press's inset box resolves`).toContain('position: fixed')
     }
+  })
+
+  it('M-18(x) · A RE-LOADED PANE AFFORDANCE IS WIRED ON ITS FIRST PRESS, NOT BY A PAGE-WIDE RE-BIND (`D-480`)', () => {
+    installShim()
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelope() })
+    runtime.bootstrap()
+    const head = { type: 'div', css: { id: 'lazy-head' }, props: { id: 'lazy-head' } }
+    const body = { type: 'div', css: { id: 'lazy-body' }, props: { id: 'lazy-body' } }
+    const records = [
+      { module: 'lazy-module', contribution: { parent: 'title-slot-pane-lazy', nodes: [head] } },
+      { module: 'lazy-module', contribution: { parent: 'body-slot-pane-lazy', nodes: [body] } },
+    ]
+    const router = {
+      contributions: () => records,
+      actions: () => [],
+      modules: () => ['lazy-module'],
+    } as unknown as CapabilityRouter
+    const declaration = { paneId: 'pane-lazy', zone: 'top', head: 'lazy-head', body: 'lazy-body' }
+    composePaneTemplates(runtime, router, [{ module: 'lazy-module', pane: declaration }])
+    runtime.contribute(records.map((record) => record.contribution))
+    composePaneCensus(router, [{ module: 'lazy-module', pane: declaration }])
+    const grip = runtime.elementForNodeId('move-pane-lazy') as unknown as {
+      readonly listeners?: Record<string, ((event: unknown) => void)[]>
+      dispatchEvent?: (event: unknown) => boolean
+    } | null
+    expect(grip).not.toBeNull()
+    expect((grip?.listeners?.['pointerdown'] ?? []), 'the grip starts with no drag listener, as a re-loaded element does').toHaveLength(0)
+    const documentHandlers = new Map<string, ((event: unknown) => void)[]>()
+    const previousDocument = (globalThis as Record<string, unknown>)['document']
+    ;(globalThis as Record<string, unknown>)['document'] = {
+      addEventListener: (type: string, handler: (event: unknown) => void): void => {
+        const held = documentHandlers.get(type)
+        if (held === undefined) documentHandlers.set(type, [handler])
+        else held.push(handler)
+      },
+    }
+    const replayed: unknown[] = []
+    class ReplayPointerEvent {
+      readonly type: string
+      constructor(type: string) { this.type = type }
+    }
+    const previousPointerEvent = (globalThis as Record<string, unknown>)['PointerEvent']
+    ;(globalThis as Record<string, unknown>)['PointerEvent'] = ReplayPointerEvent
+    if (grip !== null) {
+      grip.dispatchEvent = (event: unknown): boolean => {
+        replayed.push(event)
+        return true
+      }
+    }
+    installLazyPaneAffordances(runtime as unknown as Runtime, { rebindOne: () => false })
+    const press = documentHandlers.get('pointerdown')?.[0]
+    expect(press, 'the one document-level press listener is installed').toBeDefined()
+    press?.({
+      isTrusted: true,
+      target: grip,
+      clientX: 1,
+      clientY: 2,
+      button: 0,
+      buttons: 1,
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      stopPropagation: () => undefined,
+    })
+    expect((grip?.listeners?.['pointerdown'] ?? []), 'the pressed grip is the one element wired').not.toHaveLength(0)
+    expect(replayed, 'the press is replayed once so the first gesture still runs').toHaveLength(1)
+    ;(globalThis as Record<string, unknown>)['document'] = previousDocument
+    ;(globalThis as Record<string, unknown>)['PointerEvent'] = previousPointerEvent
   })
 
   it('M-18(vi) · THE COMPOSED STRIP IS A GESTURE ADDRESS — the derivation answers `resize-<paneId>`, the authored literals stay first, and the composition attaches it AFTER the recomposition (`D-384` B2)', () => {

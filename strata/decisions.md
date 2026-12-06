@@ -8795,6 +8795,20 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** Documentation only: `docs/guides/forking.md`, `docs/guides/modules.md`, `README.md`. No source, test or artifact moves; `D-341` makes the boundary battery the leg for this page, not the suite.
 
+## D-480 — THE PANE AFFORDANCES RESOLVE LAZILY ON THE PRESS, NOT BY A PAGE-WIDE RE-BIND AFTER A DOCUMENT FLUSH
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source:** the downstream D-30 (every pane affordance inert after a full-stack module's late client frame) and the user's correction: *"the point of the Provident graph/event-based rendering is so you don't have to do full-page flushes and rebuilds to make isolated updates. Stop doing that."*
+
+**THE REJECTED SHAPE, AND WHY.** The first draft tracked a `Runtime.loadEnvelope` generation and called `rebindBootListeners` after every evaluated frame; that re-bound the whole page's controls to repair an isolated pane. It was the same full-page rebuild the correction refuses, only moved one layer up. **IT WAS REVERTED**: `runtime.ts` carries no generation and the renderer keeps the pre-existing change-gated boot re-bind.
+
+**THE SHAPE NOW.** `installLazyPaneAffordances(runtime, gutter)` installs **one document-level capture pair** at boot. A press resolves, from the LIVE census at that instant, whether it landed on a pane grip, a strip, a collapse control or a drop; only when that element is not the captured one is it wired — `wirePaneMoveGrip` for a grip, `gutter.rebindOne(handleId)` for a strip, `installPaneCollapseHandler`/`attachPaneMove` + the act for a click. The press that discovered the unwired element is **replayed once** after wiring (the original is stopped so the listener just attached cannot also see it, and the synthetic replay is `isTrusted === false`, which the lazy listener ignores, so it cannot recurse). **NO PAGE FLUSH, NO WHOLE-PAGE RE-BIND**: the only work a press can cause is the one affordance it touched.
+
+**THE COMPOSITION SIDE.** `composePaneTemplates` registers `hostTemplates` from the CONTAINER, not only from `runtime.contribute`'s `added` answer: a live id, or an element the graph resolves, is a template that stands — the `added: []` case the downstream's late frame produced. `startModuleShape` wires the panes the composed census ADDED (grip/drops and collapse); it does not re-bind the ones that already stood. The per-element guards (`capturedGrips`, `attachedPaneDrops`, `attachedPaneCollapseClicks`, `attachedHandles`) make the lazy and composed-set paths idempotent on the same element.
+
+**WHAT THE ROWS READ.** `M-18(x)` composes a content-only pane, starts with **no** grip listener, installs the lazy pair, sends one trusted press at the grip, and asserts that the grip — and only it — gained its drag listener and that the press was replayed exactly once. The existing `AL-1`/`AL-10`/`AL-15` and `P-1`…`P-6` rows stand unchanged.
+
+**SCOPE.** `src/renderer/renderer.ts` and `tests/integration/renderer-wiring/composed-census.test.ts`, plus the rebuilt `demo/pane-drag-demo/demo.mjs` (`D-118`). No foundation package is modified; no document-generation state and no page-wide re-bind remains.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/forking.md","d":"D-479","why":"D-479: the downstream refresh checklist, whole dist tree and fresh profile"},{"path":"docs/guides/modules.md","d":"D-479","why":"D-479: the foundation-module paragraph points at the refresh checklist"},{"path":"README.md","d":"D-479","why":"D-479: the foundation build commands and the whole-tree/fresh-profile rule"},{"path":"strata/decisions.md","d":"D-479","why":"D-479: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-480","why":"D-480: lazy press resolution for pane grips/strips/collapse/drops, standing-template registration, and per-element guards"},{"path":"tests/integration/renderer-wiring/composed-census.test.ts","d":"D-480","why":"D-480: M-18(x) drives the lazy press and its single replay"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-480","why":"D-480: D-118's rebuilt bundle for the changed renderer source"},{"path":"strata/decisions.md","d":"D-480","why":"D-480: this row and its declaration"}]}
 ```
