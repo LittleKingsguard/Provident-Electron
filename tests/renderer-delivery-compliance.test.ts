@@ -917,4 +917,44 @@ describe('DC-8 — the ghost\'s delivery: `[\'drag\']` at `temp`, read once and 
     // AND THE SHAPE STILL RIDES IT — the read the ghost turn follows is the same client's.
     expect(/view\s*:\s*getViewClient\(\)/.test(construction), 'DC-8(b) — and the shape is still handed with it').toBe(true)
   })
+
+  it('DC-9 — **THE LAYOUT PAINT IS VERSION-GATED**: the per-move drag delivery runs the appearance, ghost and read-out turns but reaches NO paint when the panes/zones families did not move (`D-486`)', () => {
+    const code = commentElided(readFileSync(new URL('../src/renderer/renderer.ts', import.meta.url), 'utf8'))
+    const region = functionRegion(code, 'function startViewShape(')
+    expect(region.length, 'DC-9 — `startViewShape` is a top-level function in the wiring').toBeGreaterThan(0)
+
+    // (1) THE VERSION IS READ INSIDE THE ONE DELIVERY BODY, off the same client the other three turns use.
+    expect(
+      /layoutVersion\(\)/.test(region),
+      'DC-9 — the delivery asks the client for the layout families’ own version; a body that never reads it cannot gate the paint',
+    ).toBe(true)
+
+    // (2) THE PAINT CALL IS INSIDE THE VERSION COMPARISON — find the call and require a version guard immediately before it,
+    //     so removing the gate (the defect: a full compile/diff/emit per observed move) leaves the call unconditional and RED.
+    const paintAt = region.indexOf('paint?.()')
+    expect(paintAt, 'DC-9 — the fourth turn is still called in the delivery body').toBeGreaterThan(-1)
+    const before = region.slice(0, paintAt)
+    const gateAt = before.lastIndexOf('if (')
+    expect(gateAt, 'DC-9 — the paint call is guarded, not unconditional').toBeGreaterThan(-1)
+    const gate = before.slice(gateAt, paintAt)
+    expect(
+      /layout\s*!==\s*paintedLayout|paintedLayout\s*!==\s*layout|layoutVersion\(\)\s*!==/.test(gate),
+      'DC-9 — and the guard is the version comparison: a delivery that moved no panes and no zones skips the paint',
+    ).toBe(true)
+    expect(
+      !/paint\?\.\(\)/.test(before.slice(gateAt - 40, gateAt)),
+      'DC-9 — the control: the paint has no SECOND, unguarded call between the guard and this one',
+    ).toBe(true)
+
+    // (3) THE OTHER THREE TURNS ARE NOT GATED — the appearance, ghost and read-out turns run on EVERY delivery (the ghost is
+    //     the drag's declared transient; the appearance and read-out are state-checked and cheap).
+    const firstPaint = region.indexOf('paint?.()')
+    const prePaint = region.slice(0, firstPaint)
+    for (const turn of ['theme?.apply()', 'ghost?.()', 'readout?.()']) {
+      expect(
+        prePaint.indexOf(turn) > -1,
+        `DC-9 — ${turn} stands AHEAD of the gate, so a drag delivery still drives it`,
+      ).toBe(true)
+    }
+  })
 })

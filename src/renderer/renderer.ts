@@ -8326,6 +8326,10 @@ function startViewShape(
   paint: (() => void) | null,
 ): void {
   const client = getViewClient()
+  /** **THE LAYOUT PAINT'S OWN VERSION** (`D-486`): the delivery compares the layout families' version with this local, so
+   *  a delivery that moved no pane and no zone reaches no paint. `-1` is "nothing has been painted", so the first delivery
+   *  always paints once — whatever its version. */
+  let paintedLayout = -1
   viewSubscription = client.subscribe(() => {
     // A DELIVERY IS A RE-READ (the client has already adopted it) and its appearance turn, then the ghost's, then the
     // read-out's, then the layout paint's. A record with no applicable declaration — the placeholder, which names no
@@ -8336,7 +8340,18 @@ function startViewShape(
     theme?.apply()
     ghost?.()
     readout?.()
-    paint?.()
+    // **A DELIVERY THAT MOVED NO LAYOUT FAMILY PAINTS NOTHING** (`D-486`; the user: *"Profile the pane width adjustment
+    // behavior, it noticeably lags behind the mouse movement"*). Every observed move writes `['drag']` at `temp` for the
+    // declared transient, and that write rides the SAME push: measured on a live window, one move ran the paint's own
+    // `applyCommand` per painted node, each a full compile/diff/emit (~90 ms of main-thread work per move), so the pane
+    // tracked the pointer at ~10 Hz. The panes and zones families the paint reads are UNCHANGED by a drag, and the client's
+    // `layoutVersion()` is bumped only when those two families differ by value — so the paint is skipped where its inputs
+    // did not move, while a real geometry delivery (a commit, a collapse, a zone write) still bumps it and paints.
+    const layout = client.layoutVersion()
+    if (layout !== paintedLayout) {
+      paintedLayout = layout
+      paint?.()
+    }
   })
   void client.fill().then(
     (reading) => {

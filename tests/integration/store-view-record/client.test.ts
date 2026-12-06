@@ -595,3 +595,43 @@ describe('view client · the receipt is a STATE and an EVENT — `writeOutcome()
     ).toBe(standing)
   })
 })
+
+describe('view client · the layout families’ own version (`D-486`)', () => {
+  it('C-13 — **`layoutVersion()` BUMPS ONLY WHEN THE PANES OR ZONES MOVE BY VALUE** — a delivery that moves another family (the drag’s `temp` write) leaves it standing, so the delivery body’s layout paint is a no-op', () => {
+    const boundary = doubleOf()
+    const client = createViewClient({ bridge: asBridge(boundary.member) })
+    const panesAt = (width: number): readonly WirePane[] => [
+      { id: DEFAULT_PANE_ID, width, height: DEFAULT_PANE_SIZE, bounds: { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max } },
+    ]
+    const zonesAt = (size: number): readonly WireZone[] => [{ id: 'top', size }]
+
+    // BEFORE ANYTHING — nothing has been adopted, and zero is the stated "no layout stands" reading.
+    expect(client.layoutVersion(), 'C-13 — a cold client has painted no layout').toBe(0)
+
+    // THE FIRST COMMITTED READING — one version, and the shape stands.
+    client.adopt(boundary.committed(panesAt(200), zonesAt(140)))
+    expect(client.layoutVersion(), 'C-13 — the first committed reading is the first layout').toBe(1)
+
+    // **THE ARM THE USER'S LAG IS ABOUT**: the SAME panes and zones with another family's reading — the drag delivery's
+    // shape — must not bump the version. The shape is replaced whole on every `adopt`, so identity cannot be the test; the
+    // two families are compared BY VALUE.
+    client.adopt(boundary.committed(panesAt(200), zonesAt(140)))
+    expect(client.layoutVersion(), 'C-13 — **a delivery with the same panes and zones does NOT bump it**: the drag’s per-move delivery skips the paint').toBe(1)
+    // THE CONTROL: that second reading WAS adopted (the shape answers it), so the unchanged version is the VALUE test and
+    // not an `adopt` that did nothing.
+    expect(client.shape().panes[0]?.width, 'C-13 — the control: the same-valued reading still replaced the shape').toBe(200)
+
+    // A PANE'S WIDTH MOVES — a real geometry delivery, and the version rises.
+    client.adopt(boundary.committed(panesAt(260), zonesAt(140)))
+    expect(client.layoutVersion(), 'C-13 — a pane’s width change is a layout delivery').toBe(2)
+
+    // A ZONE'S SIZE MOVES — the other family the paint reads.
+    client.adopt(boundary.committed(panesAt(260), zonesAt(176)))
+    expect(client.layoutVersion(), 'C-13 — a zone’s size change is a layout delivery too').toBe(3)
+
+    // A NON-COMMITTED READING LEAVES THE SHAPE AND THE VERSION UNTOUCHED (the paint would write nothing from it anyway).
+    client.adopt({ status: 'absent', reason: 'no-view-member' })
+    expect(client.layoutVersion(), 'C-13 — an absent reading is not a layout change').toBe(3)
+
+  })
+})

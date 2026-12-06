@@ -218,6 +218,12 @@ export interface ViewClient {
   adopt(reading: ViewClientReading): void
   /** The last reading, or `null` before the first. */
   reading(): ViewClientReading | null
+  /** **HOW MANY TIMES THE LAYOUT FAMILIES HAVE ACTUALLY MOVED** (`D-486`): a counter bumped by `adopt` when, and only when,
+   *  the PANES or ZONES families differ BY VALUE from the shape they replaced. A delivery that moved another family — the
+   *  drag's per-move `temp` write is the one that matters — leaves it where it stood, so a delivery body can make the
+   *  layout paint a no-op without re-deriving a comparison of its own. It starts at `0` (nothing adopted) and is total:
+   *  a non-committed reading leaves the shape and the counter untouched. */
+  layoutVersion(): number
   /** The last write's declared answer, or `null` before the first. */
   writeOutcome(): ViewWriteOutcome | null
   /** **THE RECEIPT'S EVENT — THE PUSH THAT STANDS BESIDE `writeOutcome()`'S HOLD** (L2 §9, `D-167`'s routing of the three
@@ -504,6 +510,11 @@ export function createViewClient(options: ViewClientOptions = {}): ViewClient {
   let shape: ViewShape = emptyShape()
   let lastReading: ViewClientReading | null = null
   let lastWrite: ViewWriteOutcome | null = null
+  /** **THE LAYOUT FAMILIES' OWN VERSION** (`D-486`): one counter and the signature it last answered, both local to this
+   *  client. The signature is the two families the layout paint reads, serialized BY VALUE (the shape is replaced whole on
+   *  every `adopt`, so identity can never be the test). A drag delivery carries the same panes/zones and does not bump it. */
+  let layoutVersion = 0
+  let layoutSignature = ''
   /** **THE RECEIPT'S HANDLERS — THE EVENT BESIDE THE STATE** (L2 §9): ONE array, registered beside the one hold, so the
    *  two members of this register cannot drift apart. It is written by `onWriteOutcome` and by its withdrawal and by
    *  nothing else, and `publish` is its only reader. */
@@ -564,6 +575,14 @@ export function createViewClient(options: ViewClientOptions = {}): ViewClient {
       zones: reading.zones,
       theme: reading.theme,
       source: { panes: reading.source.panes, zones: reading.source.zones, theme: reading.source.theme },
+    }
+    // **A DELIVERY THAT MOVED NO LAYOUT FAMILY DOES NOT BUMP THE VERSION** (`D-486`): the panes and zones are compared BY
+    // VALUE, never by the replaced array's identity, so the drag's `temp` write — which changes neither — leaves the counter
+    // standing and the delivery's paint a no-op.
+    const next = JSON.stringify([shape.panes, shape.zones])
+    if (next !== layoutSignature) {
+      layoutSignature = next
+      layoutVersion += 1
     }
   }
 
@@ -711,6 +730,10 @@ export function createViewClient(options: ViewClientOptions = {}): ViewClient {
 
     reading(): ViewClientReading | null {
       return lastReading
+    },
+
+    layoutVersion(): number {
+      return layoutVersion
     },
 
     writeOutcome(): ViewWriteOutcome | null {
