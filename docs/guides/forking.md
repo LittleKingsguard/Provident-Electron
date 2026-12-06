@@ -125,6 +125,82 @@ removes a row the operator holds (`D-16`, `D-352`), so a profile that already in
 operator removes it; a downstream's fresh profile has none. **THE FOUNDATION APP'S UI** is the shell and the `menus` pane
 with the stage empty until the fork authors its own envelope and modules.
 
+### 1.3 Refreshing a downstream app to the current foundation build
+
+**A downstream that copies only `dist/modules` keeps the old renderer and the old main bundle.** The pane and header
+behaviour lives in `dist/renderer/renderer.js`, `dist/renderer/index.html` and `dist/main/main.mjs`; `dist/modules` carries
+only the module artifacts. A downstream stuck on an earlier broken version has almost always replaced the module set and
+left the rest of the bundle behind. **Replace the whole `dist/` tree, not one directory inside it.**
+
+From the current checkout:
+
+```sh
+git fetch && git checkout <current-main-or-tag>   # the commit that carries the fixes
+npm ci                                             # the lockfile's pins; do not hand-edit them
+npm run build:foundation
+```
+
+The last line runs the full build (`npm run build` cleans `dist/` first) with `PROVIDENT_BUILD=foundation`, then reads
+the artifact set back. A correct run ends with:
+
+```text
+[build-foundation] artifact set: menus, workspace
+```
+
+If the output names `demo`, or omits `menus` or `workspace`, the build has not produced the foundation set; do not copy
+it downstream. The current set is exactly:
+
+```text
+dist/main/main.mjs
+dist/main/preload.cjs
+dist/main/standalone.mjs
+dist/main/battery-host.mjs      # the test/battery host; not needed by an end-user app
+dist/renderer/index.html
+dist/renderer/renderer.js
+dist/modules/menus.json
+dist/modules/workspace.json
+```
+
+**Update the downstream app.** Copy the **whole** `dist/` directory into the downstream app (or its packaged
+`resources/app/dist`), keeping the names above. Keep the downstream's `package.json` `"main": "dist/main/main.mjs"` and its
+Electron/preload wiring. If the downstream has its own `app.modules.json`, point `modulesDir` at the copied
+`dist/modules`; do not point it at a mix of an old modules directory and a new renderer. If the downstream consumes this
+repository as a dependency rather than copying `dist/`, update the dependency to the current commit/tag, run `npm ci`, and
+let the package's own `dist/` stand — the renderer fix is not delivered by a module update.
+
+**Use a fresh profile for the first run.** The seed is forward-only (`D-16`, `D-352`): an existing profile keeps the rows
+it already holds, including an old `demo` row and old module sources. A fresh profile is the reliable way to see the
+current foundation set:
+
+```sh
+mkdir -p /tmp/provident-foundation-current
+npx electron . \
+  --provident-user-data=/tmp/provident-foundation-current \
+  --mcp-transport=http
+```
+
+The directory must exist before the launch (the profile store's path check does not create it). `npm run
+start:foundation` is the same build-and-launch without the profile flag; pass the flag after `--` if you use it
+(`npm run start:foundation -- --provident-user-data=...`). A fresh profile seeded from the current set carries `menus` and
+`workspace`, and no `demo` page, pane or zone. An existing profile is not upgraded in place by the build; if it must be
+kept, update the module rows through `module.update` (or `update: "on-change"` in `app.modules.json`) **and still replace
+the main/renderer bundle** — module rows alone cannot carry the pane/header fixes.
+
+**Verify the running build, not just the build output.** Use the MCP endpoint the launch prints
+(`http://127.0.0.1:3787/mcp` with `--mcp-transport=http`) and check:
+
+- `module.list` carries `menus` and `workspace` with `status.loaded === true`, and a fresh profile carries no `demo` row;
+- `provident.get_rendered_html` contains `pane-menus`, `pane-inspector`, `gutter-zone` and the panes' derived
+  `pane-head-*`/`resize-*` nodes;
+- in a `top`/`bottom` zone the pane header is the vertical left lane (`⠿` at its foot, title above, collapse control at
+  its head), and the pane's size strip is the vertical right lane;
+- in a `left`/`right` zone the header is horizontal and the size strip is the horizontal bottom bar;
+- the menus pane wraps its four names into rows when the body is tall enough, and returns to one row with horizontal
+  scrolling when it is not.
+
+If any of those are absent, the downstream is still running the old renderer or an old profile; check `dist/renderer` and
+the profile before changing application code.
+
 ---
 
 ## 2. Populating new panes

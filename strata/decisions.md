@@ -8785,6 +8785,16 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `src/renderer/renderer.ts` (the measured turn), `src/renderer/index.html` (the wrapped form and its rule), and the rebuilt `demo/pane-drag-demo/demo.mjs` (`D-118`). No foundation package is modified.
 
+## D-479 — THE DOWNSTREAM REFRESH IS WRITTEN DOWN: THE WHOLE `dist/` TREE, A FRESH PROFILE, AND A VERIFIED FOUNDATION SET
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source (user, verbatim):** *"Update guide docs to show how to use current foundation build, downstream app is stuck on earlier broken version."*
+
+**THE FAILURE MODE THE GUIDE NOW NAMES.** A downstream that copies only `dist/modules` has the current module artifacts and the OLD renderer/main bundle. The pane/header fixes live in `dist/renderer/renderer.js` and `dist/renderer/index.html` (and the main bundle), so replaying modules cannot deliver them. The second stale source is the PROFILE: the seed is forward-only (`D-16`, `D-352`), so an existing profile keeps its old rows — including an old `demo` row and old module sources — and a fresh profile is the reliable way to see the current set. The guide had the build command but not this refresh path.
+
+**WHAT THE GUIDES NOW SAY.** `docs/guides/forking.md` §1.3 is the checklist: update the checkout and `npm ci`; run `npm run build:foundation` and require the measured verdict `artifact set: menus, workspace`; replace the WHOLE `dist/` tree in the downstream app (main, preload, renderer, modules), not one directory; launch with `--provident-user-data=<new-directory>`; and verify `module.list` (menus + workspace loaded, no demo on the fresh profile) and `provident.get_rendered_html` (the panes, heads and strips), then the current UI forms (vertical top/bottom header lane, horizontal sidebar size bar, wrapping menus at height). `README.md` gains the `build:foundation`/`start:foundation` lines and the same whole-tree/fresh-profile rule in its deployment paragraph. `docs/guides/modules.md` points its foundation-module paragraph at the same checklist.
+
+**SCOPE.** Documentation only: `docs/guides/forking.md`, `docs/guides/modules.md`, `README.md`. No source, test or artifact moves; `D-341` makes the boundary battery the leg for this page, not the suite.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-478","why":"D-478: the menus pane's measured wrap-or-scroll turn"},{"path":"src/renderer/index.html","d":"D-478","why":"D-478: the wrapped form and the body's measured-fit rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-478","why":"D-478: D-118's rebuilt bundle for the changed renderer source"},{"path":"strata/decisions.md","d":"D-478","why":"D-478: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/forking.md","d":"D-479","why":"D-479: the downstream refresh checklist, whole dist tree and fresh profile"},{"path":"docs/guides/modules.md","d":"D-479","why":"D-479: the foundation-module paragraph points at the refresh checklist"},{"path":"README.md","d":"D-479","why":"D-479: the foundation build commands and the whole-tree/fresh-profile rule"},{"path":"strata/decisions.md","d":"D-479","why":"D-479: this row and its declaration"}]}
 ```

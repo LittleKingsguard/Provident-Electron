@@ -32,9 +32,18 @@ npm install && npm run build   # main (esm), preload (cjs), standalone, battery 
 npm test && npm run typecheck && npm run typecheck:tests
 npm start                      # build + launch, HTTP MCP on :3787 (stdio: -- --mcp-transport=stdio,
                                # or PROVIDENT_MCP_TRANSPORT / PROVIDENT_MCP_PORT)
+npm run build:foundation       # the downstream prebuild: menus + workspace, no demo artifact
+npm run start:foundation       # build:foundation + launch
 npm run mcp -- --help          # the local MCP CLI
 npm run battery | npm run divergence | npm run ui | npm run panes   # Electron legs; ui/panes need a DISPLAY
 ```
+
+**Updating a downstream app to the current foundation build.** `npm run build:foundation` cleans and rebuilds the whole
+`dist/` tree, and the downstream must take that whole tree — `dist/main`, `dist/renderer` and `dist/modules`. Replacing
+only `dist/modules` keeps the old renderer and the old pane/header behaviour. Verify the build ends with
+`[build-foundation] artifact set: menus, workspace`, copy `dist/` into the downstream app or package, and launch a
+**fresh** profile (`--provident-user-data=<new-directory>`); an existing profile keeps the rows it already holds. The full
+checklist, including `module.list` and rendered-HTML verification, is `docs/guides/forking.md` §1.3.
 
 ## The MCP surface
 
@@ -118,8 +127,11 @@ excludes only that sample.
 
 **Deployment set.** An app may place `app.modules.json` at its package root (`modulesDir`, `disable` on a fresh profile
 only, `update: never|on-change`); absent is today's `dist/modules` seed. The descriptor is deployment config, never a
-module capability. The implementer's guide is `docs/guides/modules.md`; the fork guide is `docs/guides/forking.md`; the
-contract is `src/shared/module-contract.ts`; the design is `docs/L2/module-system/` and `docs/L3/module-system/`.
+module capability. **A refresh of the foundation replaces the whole `dist/` tree, not only `dist/modules`**: the current
+renderer and main bundle carry the pane/header behaviour, and a fresh profile is the reliable way to seed the current set.
+The checklist is `docs/guides/forking.md` §1.3. The implementer's guide is `docs/guides/modules.md`; the fork guide is
+`docs/guides/forking.md`; the contract is `src/shared/module-contract.ts`; the design is `docs/L2/module-system/` and
+`docs/L3/module-system/`.
 
 ## License
 
