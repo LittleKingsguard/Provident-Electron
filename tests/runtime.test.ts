@@ -6,7 +6,7 @@
 // mutates the graph + re-renders, SSR re-emit parity, and the shared 0.1.1
 // dispatch-report surface (Supervisor.dispatchAndReport + requestId dedup +
 // the opt-in data-node-id render option).
-import { describe, it, expect, beforeAll } from 'vitest'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
 import { installShim, mountEl } from '../src/shared/dom-shim.js'
 import { Runtime } from '../src/renderer/runtime.js'
 import { demoEnvelope } from '../src/shared/demo-envelope.js'
@@ -112,6 +112,58 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
     // the counter did NOT advance a second time
     expect(runtime.renderedHtmlResult().renderedHtml).toContain('>1<')
     expect(runtime.renderedHtmlResult().renderedHtml).not.toContain('>2<')
+  })
+
+  it('D-487 — **A BATCH APPLIES MANY COMMANDS AND RENDERS ONCE AT ITS END** — inside it the DOM still carries the previous frame, and the final render carries the last write', () => {
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
+    runtime.bootstrap()
+    const html = (): string => runtime.renderedHtmlResult().renderedHtml
+    const before = html()
+    const slice = (value: string): { status: string } => runtime.applyCommand({
+      kind: 'state-slice',
+      node: 'counter',
+      mutation: [{ targetProp: 'content', mode: 'replace', value }],
+    })
+    runtime.beginBatch()
+    expect(slice('71').status, 'the first write applied in the batch').toBe('applied')
+    expect(html(), 'the batch DEFERS the render: the DOM still carries the bootstrap frame').toBe(before)
+    expect(slice('72').status, 'so does the second').toBe('applied')
+    expect(html(), 'still the previous frame').toBe(before)
+    runtime.endBatch()
+    expect(html(), 'the batch-end render carries the LAST write').toContain('>72<')
+
+    // NESTED BATCHES COMPOSE: the inner end does not render while the outer is open.
+    runtime.beginBatch()
+    runtime.beginBatch()
+    slice('73')
+    runtime.endBatch()
+    expect(html(), 'the inner end at depth one renders nothing').toContain('>72<')
+    runtime.endBatch()
+    expect(html(), 'the outer end renders once').toContain('>73<')
+
+    // TOTAL AT THE ENDS: an empty batch writes nothing, and an unmatched end at depth zero is not a throw.
+    expect(() => runtime.endBatch(), 'an unmatched end at depth zero is total').not.toThrow()
+    const settledHtml = html()
+    runtime.beginBatch()
+    runtime.endBatch()
+    expect(html(), 'an empty batch renders nothing').toBe(settledHtml)
+  })
+
+  it('D-487 — **THE ID INDEX IS REBUILT ONLY WHEN A COMMAND CAN MOVE AN `id`** — a style/handler write skips it; a destroy and an id write rebuild it', () => {
+    const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
+    runtime.bootstrap()
+    const rebuild = vi.spyOn(runtime as unknown as { rebuildIdIndex: () => void }, 'rebuildIdIndex')
+    runtime.applyCommand({ kind: 'state-slice', node: 'counter', mutation: [{ targetProp: 'css.style', mode: 'replace', value: 'color: red' }] })
+    expect(rebuild, 'a style write cannot move an id and does not rebuild the index').not.toHaveBeenCalled()
+    runtime.applyCommand({ kind: 'state-slice', node: 'counter', mutation: [{ targetProp: 'handlers', mode: 'replace', value: [] }] })
+    expect(rebuild, 'nor does a handler-body install').not.toHaveBeenCalled()
+    runtime.applyCommand({ kind: 'state-slice', node: 'counter', mutation: [{ targetProp: 'props.id', mode: 'replace', value: 'counter-renamed' }] })
+    expect(rebuild, 'an id-bearing write rebuilds').toHaveBeenCalledTimes(1)
+    expect(runtime.liveNodeHandle('counter-renamed'), 'and the new props.id resolves').not.toBeNull()
+    runtime.applyCommand({ kind: 'destroy', node: 'inc' })
+    expect(rebuild, 'a destroy rebuilds too').toHaveBeenCalledTimes(2)
+    expect(runtime.liveNodeHandle('inc'), 'and the destroyed id is gone').toBeNull()
+    rebuild.mockRestore()
   })
 
   it('nodeState returns the resolved pass-2 states for a target', () => {

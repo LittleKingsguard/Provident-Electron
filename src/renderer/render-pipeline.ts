@@ -22,6 +22,19 @@ import type {
 export interface RenderPipelineRuntime {
   applyCommand(command: unknown): { readonly status?: unknown; readonly minted?: unknown }
   liveNodeHandle(nodeId: string): unknown | null
+  /** **THE APPLY BATCH** (`D-487`): a runtime that supports it defers one `render()` to `endBatch()`, so the pipeline's
+   *  destroy/mint/move/component-bind sequence (and the after-apply turn it triggers) renders ONCE. A stub without the
+   *  members is the unbatched behaviour and is still lawful. */
+  beginBatch?(): void
+  endBatch?(): void
+}
+
+/** **WHAT THE AFTER-APPLY TURN IS TOLD** (`D-487`): the space just applied, its target and the ids the mint added. The
+ *  host uses it to install module actions ONLY on the new nodes and to skip a stage render's pane/tabs re-drive. */
+export interface RenderAfterApplyInfo {
+  readonly space: string
+  readonly targetId: string
+  readonly minted: readonly string[]
 }
 
 export interface RenderPipelineOwnership {
@@ -50,8 +63,13 @@ export interface RenderPipelineOptions {
   /** **THE MAIN SSR TWIN'S MIRROR** (`D-483`): the same final forest is handed to the headless host, which applies it to
    *  its own target. It is a read-only mirror of the render, never a second displayed root. */
   readonly mirror?: (targetId: string, forest: readonly RenderForestNode[]) => void
-  /** Re-install module actions / re-drive the shape paints after an apply. */
-  readonly afterApply?: () => void
+  /** **THE NON-MEASURING TURN, INSIDE THE MUTATION'S BATCH** (`D-487`): module-action installation writes authored handlers
+   *  on the minted nodes and never measures the DOM, so it belongs with the mutation's one render. It is called before
+   *  `endBatch`; a stub may omit it. */
+  readonly afterMutation?: (info: RenderAfterApplyInfo) => void
+  /** **THE MEASURING TURN, AFTER THE BATCH'S RENDER** (`D-487`): the pane/tabs re-drive reads live boxes, so it runs once the
+   *  DOM the mutation and action install wrote is in place. Told WHAT the apply minted. */
+  readonly afterApply?: (info: RenderAfterApplyInfo) => void
   readonly log?: (line: string, detail?: unknown) => void
 }
 
@@ -236,6 +254,14 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       log('render-refused', { space, reason: checked.answer.reason, subject: checked.answer.subject })
       return
     }
+    // **ONE RENDER FOR THE WHOLE MUTATION** (`D-487`): the destroy/mint/move/component-bind sequence is one batch, so a
+    // stage switch costs ONE render instead of one per command. The batch ends BEFORE the after-apply turn, because that
+    // turn's drives MEASURE the DOM (`driveMenuWrap`, `drivePaneTitleFit`) and a deferred render would have it measuring
+    // the previous frame.
+    const revision = state.revision
+    let mintedIds: readonly string[] = []
+    options.runtime.beginBatch?.()
+    try {
     // TAKE THE PREVIOUS ROOTS BACK FIRST: a reused authored id must not collide with the new mint.
     for (const root of state.appliedRoots) {
       try {
@@ -244,7 +270,6 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
         log('render-destroy-threw', { space, root, message: error instanceof Error ? error.message : String(error) })
       }
     }
-    const revision = state.revision
     const layer = layerIdOf(space, revision)
     const minted = options.runtime.applyCommand({
       kind: 'layer-apply',
@@ -260,6 +285,7 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       log('render-refused', { space, reason: 'render-node-unaddressable', subject: layer, status })
       return
     }
+    mintedIds = Array.isArray(minted?.minted) ? (minted.minted as readonly string[]) : []
     // **THE COMPONENT BINDINGS JOIN THE MINTED NODES** (`D-484`; upstream 0.7.0's `component-bind`): the op plans the same
     // translate-shaped binding set on the live node as one removable node-local layer. `layer-apply` rejects seed anchors
     // and `NodeBaseData` has no `component`, so this is the one path that carries provider/consumer bindings incrementally.
@@ -294,6 +320,14 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       }
     }
     moveChildren(forest)
+    try {
+      options.afterMutation?.({ space, targetId: state.targetId, minted: mintedIds })
+    } catch (error) {
+      log('render-after-mutation-threw', { space, message: error instanceof Error ? error.message : String(error) })
+    }
+    } finally {
+      options.runtime.endBatch?.()
+    }
     const roots = rootsOf(forest)
     state.forest = forest
     state.appliedRevision = revision
@@ -302,7 +336,7 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
     for (const id of checked.ids) all.add(id)
     owned.set(state.owner, all)
     try {
-      options.afterApply?.()
+      options.afterApply?.({ space, targetId: state.targetId, minted: mintedIds })
     } catch (error) {
       log('render-after-apply-threw', { space, message: error instanceof Error ? error.message : String(error) })
     }
@@ -377,17 +411,22 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
         const all = ownedOf(module)
         const foreign = ids.find((id) => !all.has(id))
         if (foreign !== undefined) return REFUSE('render-foreign', foreign, `'${foreign}' is not an id this module rendered`)
-        for (const id of ids) {
-          try {
-            options.runtime.applyCommand({ kind: 'destroy', node: id })
-          } catch (error) {
-            log('render-destroy-threw', { module, id, message: error instanceof Error ? error.message : String(error) })
-          }
-          all.delete(id)
-        }
-        owned.set(module, all)
+        options.runtime.beginBatch?.()
         try {
-          options.afterApply?.()
+          for (const id of ids) {
+            try {
+              options.runtime.applyCommand({ kind: 'destroy', node: id })
+            } catch (error) {
+              log('render-destroy-threw', { module, id, message: error instanceof Error ? error.message : String(error) })
+            }
+            all.delete(id)
+          }
+          owned.set(module, all)
+        } finally {
+          options.runtime.endBatch?.()
+        }
+        try {
+          options.afterApply?.({ space: 'withdraw', targetId: '', minted: [] })
         } catch {
           // the caller's after-apply is its own
         }
@@ -437,18 +476,23 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
     },
     withdrawModule: (module) => {
       const removed: string[] = []
-      for (const [space, state] of [...spaces.entries()]) {
-        if (state.owner !== module) continue
-        for (const root of state.appliedRoots) {
-          try {
-            options.runtime.applyCommand({ kind: 'destroy', node: root })
-            removed.push(root)
-          } catch {
-            // the state is dropped regardless; a destroy that cannot resolve leaves nothing this pipeline owns
+      options.runtime.beginBatch?.()
+      try {
+        for (const [space, state] of [...spaces.entries()]) {
+          if (state.owner !== module) continue
+          for (const root of state.appliedRoots) {
+            try {
+              options.runtime.applyCommand({ kind: 'destroy', node: root })
+              removed.push(root)
+            } catch {
+              // the state is dropped regardless; a destroy that cannot resolve leaves nothing this pipeline owns
+            }
           }
+          spaces.delete(space)
+          interceptors.delete(space)
         }
-        spaces.delete(space)
-        interceptors.delete(space)
+      } finally {
+        options.runtime.endBatch?.()
       }
       for (const [space, held] of [...interceptors.entries()]) {
         const kept = held.filter((entry) => entry.module !== module)
@@ -457,7 +501,7 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       }
       owned.delete(module)
       try {
-        options.afterApply?.()
+        options.afterApply?.({ space: 'withdraw', targetId: '', minted: [] })
       } catch {
         // the caller's after-apply is its own; the withdrawal is complete
       }

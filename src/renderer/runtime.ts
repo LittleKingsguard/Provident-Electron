@@ -127,6 +127,13 @@ export class Runtime {
   private rootNode: Node
   private nodes: Node[]
   private readonly prevStates = new Map<string, CompiledState[]>()
+  /** **THE APPLY BATCH** (`D-487`): while a caller holds a batch open, `applyCommand` still applies + compiles its dirty
+   *  slice into `prevStates` but DEFERS the one `render()` to `endBatch()`. A turn that issues many commands — the render
+   *  pipeline's destroy/mint/move/component-bind sequence, or the after-apply action install and shape re-drive — then
+   *  costs ONE render instead of one per command. A batch is a depth, so nested holders compose; a batch that issues no
+   *  command renders nothing. */
+  private batchDepth = 0
+  private batchPending = false
   private domPrevMap: Map<string, unknown> | null = null
   private ssrPrevMap: Map<string, unknown> | null = null
   private bootstrapped = false
@@ -377,10 +384,32 @@ export class Runtime {
     return null
   }
 
-  /** Wire real DOM events (browser interaction) to the same graph dispatch
-   *  the MCP synthetic path uses, then re-render. Phase A dispatch is a
-   *  trigger; the public `flush()` settles the cascade (the 0.1.1 shared
-   *  surface — no hand-rolled tick loop), then we drain + re-emit. */
+  /** **THE ONE POST-DISPATCH RENDER STRATEGY — A REAL DOM EVENT AND THE MCP DISPATCH TOOL TAKE THE SAME PATH**
+   *  (`D-487`; the downstream's D-32: a click's paint was 1.2–2.0 s while the same switch through `provident.dispatch`
+   *  was ~90 ms). `dispatchAndReport` settles the pass-2 cascade, then the render baseline is refreshed FOR THE DIRTIED
+   *  NODES ONLY — `getResolvedStates(id)`, the supervisor's non-draining mirror — and `render()` re-emits from
+   *  `prevStates`. **WHY THE DIRTY SLICE IS THE WHOLE OF IT**: `renderProducingProcess` diffs each compiled state against
+   *  the previous map, and the states of every node the dispatch did not touch keep their IDENTITY; merging the WHOLE
+   *  pass-2 map (the retired `mergePass2()` arm) replaced every node's state with a fresh array, so the diff had to walk
+   *  and re-emit the entire graph — measured at `diffMinimal` 390 ms + `emitOne` 254 ms + `emitElements` 212 ms on a warm
+   *  click. Refreshing only the dirtied ids is what the MCP `dispatch()` route has always done, and it is now the ONE
+   *  strategy for both causes: the DOM listener calls this helper and `dispatch()` calls it too. */
+  private async dispatchAndRender(nodeId: string, eventName: string, extra: readonly unknown[] = [], options: { readonly requestId?: string } = {}): Promise<{ readonly results: readonly unknown[]; readonly dirtied: string[] }> {
+    const report = await this.supervisor.dispatchAndReport(nodeId, eventName, options, ...(extra as never[]))
+    // THE DIRTY SLICE'S FRESH STATES — and nothing else. `getResolvedStates` never drains (the report's caller already
+    // took the snapshot), so a node outside the dispatch keeps the state identity the diff short-circuits on.
+    for (const id of report.dirtied) {
+      const resolved = this.supervisor.getResolvedStates(id)
+      if (resolved.length > 0) this.prevStates.set(id, resolved)
+    }
+    this.render()
+    return report
+  }
+
+  /** Wire real DOM events (browser interaction) to the same graph dispatch the MCP synthetic path uses — and to the SAME
+   *  render strategy (`D-487`): `dispatchAndRender` above is the one path, so a human's click and an agent's
+   *  `provident.dispatch` cannot render differently. A rejection is CONTAINED here, because this is an event listener and
+   *  an unhandled rejection would be a turn nobody sees. */
   private handleDomEvent = (wire: string, domEvent: Event): void => {
     const node = this.supervisor.getNode(wire)
     if (!node) return
@@ -388,10 +417,8 @@ export class Runtime {
     const extra = domEvent?.target && 'value' in domEvent.target
       ? [String((domEvent.target as HTMLInputElement).value)]
       : []
-    this.supervisor.dispatchEvent(node.id, eventName, ...extra)
-    void this.supervisor.flush().then(() => {
-      this.mergePass2()
-      this.render()
+    void this.dispatchAndRender(node.id, eventName, extra).catch((error: unknown) => {
+      console.error(`[provident-runtime] the DOM event render turn failed: ${error instanceof Error ? error.message : String(error)}`)
     })
   }
 
@@ -678,6 +705,31 @@ export class Runtime {
     }
   }
 
+  /** **THE BATCH'S TWO ENDS** (`D-487`): a holder wraps a turn that issues many `applyCommand`s. The commands apply and
+   *  compile their slices as they always did; only the render is deferred, and `endBatch` at depth zero renders once. The
+   *  members are total and idempotent at the ends: an unmatched `endBatch` at depth zero renders any pending work and never
+   *  throws, and a batch that issues nothing writes nothing. */
+  beginBatch(): void {
+    this.batchDepth += 1
+  }
+
+  endBatch(): void {
+    if (this.batchDepth > 0) this.batchDepth -= 1
+    if (this.batchDepth > 0) return
+    if (!this.batchPending) return
+    this.batchPending = false
+    this.render()
+  }
+
+  /** **THE ONE RENDER GATE `applyCommand` USES**: deferred inside a batch, immediate outside it. */
+  private commitRender(): void {
+    if (this.batchDepth > 0) {
+      this.batchPending = true
+      return
+    }
+    this.render()
+  }
+
   /** A3 — a single managed-channel op: resolve the string `node` to a Node,
    *  supervisor.apply → flush() → drain takePass2States once → render. */
   applyCommand(cmd: { kind: string; node?: string; target?: string; [k: string]: unknown } | null | undefined): { status: string; dirtied?: string[]; minted?: string[] } {
@@ -817,11 +869,18 @@ export class Runtime {
         if (this.supervisor.getNode(gid)?.isInTree) this.prevStates.set(gid, arr)
       }
     }
-    this.render()
+    this.commitRender()
     const out: { status: string; dirtied?: string[]; minted?: string[] } = { status: result.status }
     if (result.dirtied) out.dirtied = result.dirtied as string[]
     if (result.minted) out.minted = result.minted as string[]
-    this.rebuildIdIndex()
+    // **THE ID INDEX IS REBUILT ONLY WHEN THE COMMAND CAN HAVE MOVED AN ID** (`D-487`): a `state-slice` that paints a style,
+    // a class, a collapsed/status attribute or a handler body cannot change `css.id`/`props.id`, and a `move` keeps both.
+    // Rebuilding the whole index after every write was a measured ~30 ms (`rebuildIdIndex`/`stateFrom`, downstream D-32's
+    // click profile), paid again for each of the action-install writes and the layout paint's several nodes. A mint, a
+    // destroy, or a mutation that names an `id`-bearing path still rebuilds, so resolution can never lag a structural move.
+    if ((Array.isArray(result.minted) && result.minted.length > 0) || payload.kind === 'destroy' || Runtime.mutationTouchesIdentity(payload)) {
+      this.rebuildIdIndex()
+    }
     return out
   }
 
@@ -848,6 +907,22 @@ export class Runtime {
    *  writes reach `supervisor.apply` directly and are OUTSIDE this predicate, and
    *  no attempt is made to wrap or patch the engine to widen it (a REJECTED
    *  option, §2.3/§1). */
+  /** **CAN THIS COMMAND HAVE MOVED AN `id`?** (`D-487`): the conservative read behind the index-rebuild gate. A mutation
+   *  that names an `id` member — `id`, `css.id`, `props.id`, the colon twins, or a whole `props`/`css` replace — returns
+   *  `true`, and so does a malformed shape (the gate leans to a rebuild). Everything else is an id-preserving write. */
+  private static mutationTouchesIdentity(cmd: { readonly kind?: unknown; readonly mutation?: unknown }): boolean {
+    if (cmd.kind !== 'state-slice' && cmd.kind !== 'layer-apply') return false
+    const mutation = Array.isArray(cmd.mutation) ? cmd.mutation : []
+    for (const entry of mutation) {
+      const prop = (entry as { readonly targetProp?: unknown } | null | undefined)?.targetProp
+      if (typeof prop !== 'string') return true
+      const tail = prop.includes(':') ? prop.split(':').pop() ?? prop : prop
+      const last = tail.split('.').pop() ?? tail
+      if (last === 'id' || tail === 'props' || tail === 'css') return true
+    }
+    return false
+  }
+
   private static mutationPropsValid(mutation: unknown): boolean {
     if (!Array.isArray(mutation)) return false
     for (const m of mutation) {
@@ -1495,21 +1570,15 @@ export class Runtime {
     // the public flush() internally, derives `dirtied` (apply().dirtied ∪
     // pass-2 keys), and applies the opt-in bounded requestId dedup (echo
     // semantics — a duplicate returns the FIRST caller's report).
-    const report = await this.supervisor.dispatchAndReport(
+    // **THE RENDER IS THE ONE STRATEGY (`D-487`)**: `dispatchAndRender` refreshes the baseline for the dirtied nodes only
+    // and re-emits — the same path a real DOM event takes, so the two causes cannot diverge (P4: the graph mutated, the
+    // fragment is untouched until the host explicitly re-renders).
+    const report = await this.dispatchAndRender(
       nodeId,
       req.event,
+      req.args ?? [],
       req.requestId !== undefined ? { requestId: req.requestId } : {},
-      ...(req.args ?? []),
     )
-    // dispatchAndReport consumed the pass-2 drain as the report's caller; the
-    // NON-draining resolved store carries the fresh states for the dirtied
-    // nodes — refresh the render baseline from it (P4: the graph mutated, the
-    // fragment is untouched until the host explicitly re-renders).
-    for (const id of report.dirtied) {
-      const resolved = this.supervisor.getResolvedStates(id)
-      if (resolved.length > 0) this.prevStates.set(id, resolved)
-    }
-    this.render()
     return {
       results: report.results.map((r) => (r instanceof Error ? { error: { message: r.message, name: r.name } } : r)),
       dirtied: report.dirtied,

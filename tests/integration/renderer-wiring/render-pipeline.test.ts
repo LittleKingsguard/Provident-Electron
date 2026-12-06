@@ -1,6 +1,6 @@
 // THE FOUNDATION RENDER PIPELINE (`D-483`): a module authors a graph and emits an intent; the foundation applies it.
 // UNMARKED and GATING.
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
 import { Runtime } from '../../../src/renderer/runtime.js'
@@ -17,7 +17,10 @@ const envelope = (): never => ({
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
-const setup = (requires: Record<string, readonly string[]> = {}) => {
+const setup = (
+  requires: Record<string, readonly string[]> = {},
+  hooks: { readonly afterMutation?: (info: unknown) => void; readonly afterApply?: (info: unknown) => void } = {},
+) => {
   const runtime = new Runtime({ mount: mountEl() as never, envelope: envelope() })
   runtime.bootstrap()
   const handlers = new Map<string, ((event: { readonly data?: unknown }) => void)[]>()
@@ -47,6 +50,8 @@ const setup = (requires: Record<string, readonly string[]> = {}) => {
     requires: (module) => requires[module] ?? [],
     subscribe,
     emit,
+    ...(hooks.afterMutation === undefined ? {} : { afterMutation: hooks.afterMutation }),
+    ...(hooks.afterApply === undefined ? {} : { afterApply: hooks.afterApply }),
     log: () => undefined,
   })
   const ids = (): string[] => runtime.listTargets().nodes.map((node) => node.cssId ?? '').filter((id) => id !== '')
@@ -128,6 +133,41 @@ describe('renderer-wiring · the foundation render pipeline (`D-483`)', () => {
     const consumer = runtime.elementForNodeId('consumer') as { readonly className?: string } | null
     expect(runtime.liveNodeHandle('consumer'), 'the component-bound node is live').not.toBe(null)
     expect(consumer?.className ?? '', 'the consumer resolves the provider into its class').toContain('pane-in-top')
+  })
+
+  it('RP-7 · THE APPLY IS ONE BATCH, AND ITS TWO AFTER-TURNS SPLIT BY MEASUREMENT — `afterMutation` inside the batch, `afterApply` after its render (`D-487`)', async () => {
+    const events: string[] = []
+    const infos: unknown[] = []
+    let endCallsAtMutation = -1
+    const begin = vi.spyOn(Runtime.prototype as unknown as { beginBatch: () => void }, 'beginBatch')
+    const end = vi.spyOn(Runtime.prototype as unknown as { endBatch: () => void }, 'endBatch')
+    const { runtime, pipeline } = setup({}, {
+      afterMutation: (info) => {
+        events.push('mutation')
+        infos.push(info)
+        endCallsAtMutation = end.mock.calls.length
+      },
+      afterApply: (info) => {
+        events.push('apply')
+        infos.push(info)
+      },
+    })
+    pipeline.forModule('alpha').pane('pane-a').author([
+      { type: 'div', css: { id: 'row-1' }, content: 'one' },
+      { type: 'div', css: { id: 'row-2' }, content: 'two' },
+    ])
+    await settled()
+    const minted = (infos[0] as { readonly minted?: readonly string[] } | undefined)?.minted ?? []
+    expect(events, 'both after-turns ran, in the declared order').toEqual(['mutation', 'apply'])
+    expect((infos[0] as { readonly space?: string }).space, 'the info names the applied space').toBe('pane:pane-a')
+    expect((infos[0] as { readonly targetId?: string }).targetId, 'and its target').toBe('host')
+    expect(minted.length, 'and the ids the mint added').toBeGreaterThan(0)
+    expect(minted).toContain((runtime.liveNodeHandle('row-1') as { readonly nodeId?: string } | null)?.nodeId)
+    expect(begin.mock.calls.length, 'the apply opened a batch').toBeGreaterThan(0)
+    expect(endCallsAtMutation, 'the non-measuring turn ran INSIDE the batch (end not yet called)').toBe(0)
+    expect(end.mock.calls.length, 'and the batch ended before the measuring turn ran').toBeGreaterThan(0)
+    begin.mockRestore()
+    end.mockRestore()
   })
 
   it('RP-3 · a second intent replaces the first, and `withdrawModule` takes the rendered ids back', async () => {

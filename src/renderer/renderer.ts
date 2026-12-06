@@ -3116,9 +3116,17 @@ async function main(): Promise<void> {
           if (entry !== undefined) emitRenderEvent('stage', entry[0], targetId)
         }
       },
-      afterApply: () => {
-        installModuleActions(runtime, renderRouter)
-        reDriveModuleShapePaints(runtime)
+      // **THE AFTER-APPLY TURN DOES ONLY WHAT THE APPLY MADE NECESSARY** (`D-487`; the downstream's D-32 measured a click's
+      // after-apply at 1.3 s: `installModuleActions` re-walking every node — one `state-slice`/render each — plus a
+      // whole-app pane/tabs re-drive). The mint's nodes are the only ones whose authored handlers have no body yet, so the
+      // action install names them (`info.minted`) and runs INSIDE the mutation's batch (a write, no measurement). The
+      // pane/tabs re-drive is the measuring half and runs after the batch's render; a STAGE apply changes no pane, zone or
+      // tab page, so it is skipped there — the tabs record's own delivery drives the stage pages.
+      afterMutation: (info) => {
+        installModuleActions(runtime, renderRouter, undefined, info.minted)
+      },
+      afterApply: (info) => {
+        if (info.space !== 'stage') reDriveModuleShapePaints(runtime)
       },
       mirror: (targetId, forest) => moduleChannel.mirrorForest(targetId, forest),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
@@ -3387,8 +3395,10 @@ export function startModuleShape(
   // **THE PAINTS ARE RE-DRIVEN ON EVERY SHAPE TURN** (`D-396`): the composition's contributions RE-LOAD the authored document
   // (`D-317`), which drops every painted style and every painted attribute — and `changed` cannot see a turn whose nodes were
   // already live (a re-sent census, a template that stood). The turn is idempotent (a style already equal is not rewritten),
-  // so the cost is one read per frame and the guarantee is that no composition can leave a pane unpainted.
-  reDriveModuleShapePaints(runtime)
+  // so the cost is one read per frame and the guarantee is that no composition can leave a pane unpainted. **AND THIS TURN
+  // FORCES THE DRIVE** (`D-487`): the re-load DROPS the painted styles, so the layout version's gate — which the after-apply
+  // turn uses — cannot skip it here.
+  reDriveModuleShapePaints(runtime, true)
   return { standing: [...router.modules()], added: composed.added, skipped: composed.skipped, actions, withdrawn: [] }
 }
 
@@ -3452,10 +3462,19 @@ function contributionNodeIds(contribution: { readonly nodes: readonly unknown[] 
   return ids
 }
 
-export function installModuleActions(runtime: Runtime, router: CapabilityRouter, installedModule?: string): number {
+export function installModuleActions(
+  runtime: Runtime,
+  router: CapabilityRouter,
+  installedModule?: string,
+  /** **THE MINT'S OWN NODES, WHERE THE CALLER HAS THEM** (`D-487`): an after-apply turn installs the module bodies only on
+   *  the nodes its apply just minted — those are the only authored handlers that have no body yet. The boot and a module
+   *  install pass nothing and walk every node, as they always have. */
+  onlyNodeIds?: readonly string[],
+): number {
   const records = router.actions()
   const actions = installedModule === undefined ? records : records.filter((record) => record.module === installedModule)
   if (actions.length === 0) return 0
+  const only = onlyNodeIds === undefined ? null : new Set(onlyNodeIds)
   const byModule = new Map<string, Map<string, (ctx: never, ...args: unknown[]) => unknown>>()
   for (const record of actions) {
     const held = byModule.get(record.module) ?? new Map<string, (ctx: never, ...args: unknown[]) => unknown>()
@@ -3482,6 +3501,7 @@ export function installModuleActions(runtime: Runtime, router: CapabilityRouter,
   }
   let installed = 0
   for (const node of runtime.listTargets().nodes) {
+    if (only !== null && !only.has(node.nodeId)) continue
     const id = typeof node.cssId === 'string' ? node.cssId : typeof node.propsId === 'string' ? node.propsId : null
     if (id === null) continue
     const owner = moduleOfNode.get(id)
@@ -3550,8 +3570,22 @@ export function replaceModule(
   return { ...startModuleShape(runtime, router, module, paneDeclarations, templates), withdrawn }
 }
 
-function reDriveModuleShapePaints(runtime: Runtime): void {
-  if (tabsClientReading !== null) holdTabsReading(tabsClientReading, runtime)
+function reDriveModuleShapePaints(runtime: Runtime, force = false): void {
+  // **THE TAB/STAGE DRIVES ARE WRITES AND ONE RENDER** (`D-487`): they read the tabs reading this realm already holds and
+  // write page display/rows — no box is measured — so they share the runtime's batch and cost one render, where the
+  // downstream's D-32 profile paid `driveTabsRows`/`driveStageDisplay`/`driveTabsLandingPage` a render each (~53 ms).
+  runtime.beginBatch()
+  try {
+    if (tabsClientReading !== null) holdTabsReading(tabsClientReading, runtime)
+  } finally {
+    runtime.endBatch()
+  }
+  // **THE LAYOUT PAINT IS THE MEASURING HALF AND STAYS OUTSIDE THE BATCH** (`D-487`, `D-486`): its pane/title/menu drives read
+  // live boxes, so it runs after the writes above have rendered, and its own version gate skips it when the panes/zones
+  // families did not move.
+  const layout = getViewClient().layoutVersion()
+  if (!force && layout === lastDrivenLayout) return
+  lastDrivenLayout = layout
   driveLayoutRegions(getViewClient().reading(), runtime)
 }
 
@@ -3969,6 +4003,14 @@ let handedNewTabTarget: string | null = null
  *  the look — a collapsed pane cannot be looked at, which is the whole reason the indicator exists for collapsed panes.
  *  A pane it does not name answers `null`, and `paneStatusOf`'s `T4` clears nothing on a `null` stamp. */
 const lastViewedPanes = new Map<string, number>()
+
+/** **THE LAYOUT PAINT'S LAST DRIVEN VERSION** (`D-487`): `reDriveModuleShapePaints` runs after a shape turn AND after every
+ *  incremental apply. Its pane/zone paint reads the view record's layout families, and an apply that moved no pane and no
+ *  zone cannot change what those writes say — yet the turn re-wrote every pane and re-rendered (the downstream's D-32
+ *  profile: `driveLayoutRegions` 143 ms inside one click's after-apply). The version is `ViewClient.layoutVersion()`, the
+ *  same counter the delivery body gates on (`D-486`), so the two turn sites answer one fact. `-1` means nothing has been
+ *  driven, and the module-shape turn FORCES its drive because a contribution's re-load drops the painted styles. */
+let lastDrivenLayout = -1
 
 /** **THE TITLE'S MEASURED LENGTH, PER PANE** (`D-477`): the vertical header lane of a `top`/`bottom` pane hides the title
  *  when the lane is shorter than the glyph, the title's full run and the collapse control together. The run is measured from
