@@ -1638,7 +1638,10 @@ export class Runtime {
       // Only in-tree, not-destroyed nodes are ADDRESSABLE — a torn-down
       // unplaced/destroyed node must not appear as a dispatch target (the
       // ghost-tree adversarial fix).
-      if (n.destroyed || !n.isInTree) continue
+      // **ONE STATE READ PER NODE** (`D-491`): `isInTree` is `state === 'in-tree'`, so asking both re-ran the engine's
+      // uncached `stateFrom` walk twice for every node. The state is read once and the two answers are derived from it.
+      const state = n.destroyed ? 'destroyed' : n.state
+      if (state !== 'in-tree') continue
       const cssId = (n.css as { id?: string })?.id
       const propsId = (n.props as { id?: string })?.id
       nodes.push({
@@ -1647,8 +1650,8 @@ export class Runtime {
         ...(propsId !== undefined ? { propsId } : {}),
         type: n.type,
         content: n.content,
-        state: n.state,
-        inTree: !!n.isInTree,
+        state,
+        inTree: true,
         handlers: (n.handlers as Array<{ name?: string; event?: string; phase?: string }> | undefined)?.map((h) => ({
           ...(h.name !== undefined ? { name: h.name } : {}),
           ...(h.event !== undefined ? { event: h.event } : {}),
@@ -1772,12 +1775,24 @@ export class Runtime {
 
   private census(): Census {
     const all = this.supervisor.allNodes()
-    return {
-      registered: all.length,
-      inTree: all.filter((n) => !n.destroyed && n.isInTree).length,
-      unplaced: all.filter((n) => !n.destroyed && n.state === 'unplaced').length,
-      destroyed: all.filter((n) => n.destroyed).length,
-      prototypes: all.filter((n) => n.state === 'prototype').length,
+    // **ONE STATE READ PER NODE, AND THE FOUR COUNTS FROM IT** (`D-491`): the four filters each re-derived `state` (and
+    // `isInTree` re-derived it once more), so a census over N nodes paid N uncached `stateFrom` walks four or five times.
+    // The state set is closed (`in-tree`/`unplaced`/`prototype`/`destroyed`); every count below is a partition of the same
+    // one reading.
+    let inTree = 0
+    let unplaced = 0
+    let destroyed = 0
+    let prototypes = 0
+    for (const n of all) {
+      if (n.destroyed) {
+        destroyed += 1
+        continue
+      }
+      const state = n.state
+      if (state === 'in-tree') inTree += 1
+      else if (state === 'unplaced') unplaced += 1
+      else if (state === 'prototype') prototypes += 1
     }
+    return { registered: all.length, inTree, unplaced, destroyed, prototypes }
   }
 }

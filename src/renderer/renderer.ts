@@ -4253,9 +4253,17 @@ function paneMoveCensusOf(runtime: Runtime): { readonly grips: readonly PaneMove
     if (entry === null || typeof entry !== 'object') continue
     const nodeId = (entry as { readonly nodeId?: unknown }).nodeId
     if (typeof nodeId !== 'string' || nodeId === '') continue
-    const held = authoredPropOf(runtime, nodeId, 'id')
-    if (!held.readable || typeof held.held !== 'string') continue
-    const name = held.held as string
+    // **THE ID IS THE LISTING'S OWN, AND ASKING `nodeState` FOR IT WAS O(N²)** (`D-491`): `listTargets` already carries the
+    // authored `propsId`/`cssId`, while `nodeState` builds a WHOLE-GRAPH `census()` on every call — so the old
+    // `authoredPropOf(…, 'id')` per entry ran a full `stateFrom` census per node (the downstream's D-33 and this demo's
+    // 79 ms click both landed on it). The listing's id is the same authored operand; no census is needed here.
+    const listed = entry as { readonly propsId?: unknown; readonly cssId?: unknown }
+    const name = typeof listed.propsId === 'string' && listed.propsId !== ''
+      ? listed.propsId
+      : typeof listed.cssId === 'string' && listed.cssId !== ''
+        ? listed.cssId
+        : null
+    if (name === null) continue
     const composedGrips = [...composedPanes.values()].map((pane) => pane.gripId)
     if (PANE_MOVE_GRIP_IDS.includes(name) || composedGrips.includes(name)) {
       grips.push({ id: name, nodeId })

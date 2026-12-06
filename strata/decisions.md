@@ -8953,6 +8953,22 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `src/renderer/index.html`, the sheet row in the zone-bounds test file, and this row. No record, store, module or package byte moves.
 
+## D-491 — THE PRESS-TIME PANE CENSUS IS ONE GRAPH READ: `nodeState`'s WHOLE-GRAPH `census` IS OFF THE PER-NODE LOOP, AND THE STATE IS READ ONCE
+
+**Status:** ACTIVE · **Date:** 2026-12-06 · **Source:** the downstream's **D-33** (`DEFECTS.md`, `BUG-REPORT.md` §3c) — *"`stateFrom` is not a data step — it is the runtime's tree-state resolution, and it recomputes on every read"* — and this tree's own click profile, which showed most of that time coming through the foundation's `paneMoveCensusOf`.
+
+**THE DOWNSTREAM FINDING, CARRIED UPSTREAM-OWNED.** `provident-ssr@0.7.0` has no memoization for `Node.state`; `stateFrom` scans anchors, allocates a fresh `Set` and walks the parent chain on every read, and the supervisor reads it per node in dispatch/compile/diff/emit. The fix shape is recorded in `strata/records/module-render-surface.md` ("The state-resolution hot path"): memoize per node for the current attach generation, invalidating on attach/detach/reparent/component-resolution, not on content writes; or resolve in one pass with a shared seen/stack. **No local patch of the package** (`D-5`, `D-52`); the downstream's D-33 is the filed report.
+
+**THE HOST HALF, AND WHY IT WAS O(N²).** A trusted CDP press on the demo's `#inc` profiled **79.29 ms of `stateFrom` self time**. Attribution put most of it under `census` → `nodeState` → `authoredPropOf` → `paneMoveCensusOf`: the lazy pane-affordance capture runs `paneMoveCensusOf` on every press, and that turn asked `authoredPropOf(…, 'id')` for **every listed node** — while `authoredPropOf` goes through `Runtime.nodeState`, which appends a whole-graph `census()`. One census per node is O(N) censuses, i.e. O(N²) uncached state walks per click; `listTargets` also read `state` and `isInTree` (a second walk) per node, and `census` re-derived state in four filter passes.
+
+**THE FIX.** `paneMoveCensusOf` reads the authored id from the listing it already holds (`propsId`, then `cssId`) and never calls `nodeState`/`authoredPropOf` in the loop. `listTargets` reads `state` once per node and derives `inTree` from it. `census` walks the registry once, reads `state` once per node and partitions the four closed counts from that single reading. Behavior is unchanged: the listing still carries only in-tree nodes; the census still answers the same four counts; `authoredPropOf` remains for its single-node callers.
+
+**THE READINGS.** The same `#inc` click profile after the fix: `stateFrom` **1.13 ms** (from 79.29 ms), with `emitElements` 0.91, `renderProducingProcess` 0.80, `diffMinimal` 0.67 — the host's O(N²) is gone. The downstream's `element.click()` reproducer does not dispatch `pointerdown`, so its 53 ms is the engine's render path and remains upstream; a real human press pays both. The app-side lever for the remaining engine cost is node count/depth.
+
+**THE ROWS.** `tests/unit/renderer-wiring/pane-move-census.test.ts` — `PMC-1` (the census reads the listing's ids and never calls `nodeState`/`authoredPropOf` per node), `PMC-2` (`listTargets` one state read, `inTree` derived, no second `n.isInTree`), `PMC-3` (`census` one walk and one state read, no four filter passes).
+
+**SCOPE.** `src/renderer/renderer.ts`, `src/renderer/runtime.ts`, `tests/unit/renderer-wiring/pane-move-census.test.ts`, `strata/records/module-render-surface.md` (the upstream finding and fix shape), and this row. No `provident-ssr` byte moves.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/index.html","d":"D-490","why":"D-490: a collapsed zone's strip leaves the flow, returning its 14px lane to the stage"},{"path":"tests/unit/renderer-wiring/zone-pane-bounds.test.ts","d":"D-490","why":"D-490: ZB-6 pins display:none on the collapsed strip arm"},{"path":"strata/decisions.md","d":"D-490","why":"D-490: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-491","why":"D-491: the press census reads the listing's ids, not a census per node"},{"path":"src/renderer/runtime.ts","d":"D-491","why":"D-491: listTargets/census read Node.state once per node"},{"path":"tests/unit/renderer-wiring/pane-move-census.test.ts","d":"D-491","why":"D-491: PMC-1…PMC-3 pin the three host shapes"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-491","why":"D-491: the D-118 bundle rebuilt against the single-read runtime/census"},{"path":"strata/decisions.md","d":"D-491","why":"D-491: this row and its declaration"}]}
 ```

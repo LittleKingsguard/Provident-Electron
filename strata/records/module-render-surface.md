@@ -246,3 +246,60 @@ A pane/stage forest that carries a component binding therefore renders its nodes
 applies it as one removable node-local layer. The pipeline mints the forest with `layer-apply`, then binds each node's
 `component` with a revision-scoped layer id; the main twin's `mirrorForest` does the same. `RP-6` drives a
 provider/consumer pair (`zone-format` → `css.classes`) through the incremental path, and `TW-3` drives the mirrored twin.
+
+## The state-resolution hot path — upstream `stateFrom` (`D-33`; the host half at `D-491`)
+
+**Status: UPSTREAM-OWNED AND OPEN.** `provident-ssr@0.7.0` — the latest version on npm at this head — has no memoization
+for a node's resolved state. This tree does not patch the package (`D-5`, `D-52`); the finding is carried here with its
+symptom, reproduction, cause and fix shape. The host's own O(N²) use of the same reads was fixed at `D-491`.
+
+**The symptom the downstream reports (`DEFECTS.md` D-33, `BUG-REPORT.md` §3c).** A person's click renders a 206-node
+graph with 41 dirtied nodes and a depth of 6–10; the click's CPU profile carries **53 ms in `stateFrom`**, while the same
+switch through `provident.dispatch` is cheaper. The app's own work is 2–4 ms. This is not a data step and not a module's
+cost: it is the runtime's tree-state resolution, re-derived on every read.
+
+**The code.** `node_modules/provident-ssr/dist/core/node.js` (≈596):
+
+```ts
+get state() {                                 // a GETTER: every read recomputes
+  const child = this.stateChildAnchor()       // anchors.find(...) — a scan, every read
+  return this.stateFrom(child, 0, new Set())  // a fresh Set per read, then:
+}
+stateFrom(child, depth, seen) {
+  const parentAnchor = linkOf(child).anchorsOf('parent')[0]
+  if (target === 'rootNode' || target === 'contentNodes') return 'in-tree'
+  if (target === 'component') return 'prototype'
+  return owner.stateFrom(ownerChild, depth + 1, seen)   // walks the whole ancestor chain
+}
+```
+
+It answers one question — does this node stand in the displayed tree (`prototype`/`unplaced`/`in-tree`/`destroyed`) — and
+the supervisor reads it repeatedly per render: the dispatch paths (`supervisor.js:402/473/1478/1915`), the compile pass,
+the diff and the emit. `isInTree` is `state === 'in-tree'`, so every separate `isInTree` read re-walks the same chain. No
+read is cached, and each allocates a fresh `Set` and scans the node's anchors for its state child.
+
+**Reproduction on this tree, and the host half.** A trusted CDP press on the demo's `#inc` (the counter button) profiled
+**79.29 ms of `stateFrom` self time**. Caller attribution put most of it under `census` → `nodeState` → `authoredPropOf` →
+`paneMoveCensusOf`: the lazy pane-affordance press capture built `paneMoveCensusOf(runtime)` on every press, and that turn
+asked `authoredPropOf(…, 'id')` for every listed node — while `authoredPropOf` goes through `Runtime.nodeState`, which
+appends a **whole-graph `census()`**. One census per listed node is O(N) censuses, i.e. O(N²) uncached `stateFrom` walks
+on one click. `listTargets` also read `state` and `isInTree` (a second `state` walk) for every node, and `census` re-derived
+state in four filter passes. **`D-491` fixes the host half:** the census reads the authored id off the listing's own
+`propsId`/`cssId`; `listTargets` reads state once per node; `census` partitions the four closed counts from one read. The
+same click profile after the fix measures **1.13 ms of `stateFrom`**.
+
+The downstream's `element.click()` reproducer does **not** dispatch `pointerdown`, so its 53 ms is the engine's own render
+path and not the host census above; a real human press pays both. The host half is worth a foundation row on its own (it is
+O(N²) per press and grows with the graph), and it is fixed here.
+
+**What remains (upstream-owned).** The supervisor's compile/diff/emit reads are still uncached. Fix shape: **memoize the
+resolved state per node for the current attach generation — invalidate on attach/detach/reparent/component-resolution, not
+on content writes** (content edits, dirty turns and pipeline applies do not change it) — or resolve all states in one pass
+with a shared seen/stack and cache the state-child anchor. The app-side lever is node count and depth. A local patch of
+`provident-ssr` is refused (`D-5`, `D-52`); the downstream's D-33 is the filed report and this section is its foundation
+record.
+
+**The rows.** `tests/unit/renderer-wiring/pane-move-census.test.ts` (`PMC-1`…`PMC-3`) pins the host shapes: the census
+reads the listing's ids and never calls `nodeState`/`authoredPropOf` per node; `listTargets` takes one state read per node;
+`census` derives its four counts from one state read per node. The engine's remaining reads are a live-profile subject, not a
+node-suite one (`D-27`).
