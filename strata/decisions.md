@@ -8921,6 +8921,22 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `src/renderer/index.html`, the sheet row in the zone-bounds test file, and this row. No module, record, store or package byte moves. The downstream's `DEFECTS.md` is its own corpus and is not edited here.
 
+## D-489 — THE TEST LEGS LIVE ON THEIR OWN DISPLAY: EVERY SPAWNING COMMAND RUNS UNDER `xvfb-run -a`, AND THE APP'S WINDOW LITERAL STAYS THE DESIGN'S
+
+**Status:** ACTIVE · **Date:** 2026-12-06 · **Source:** the user's *"Make the test instances stop stealing focus"*.
+
+**SYMPTOM.** Running the suite or a leg — `npm test`, `npm run panes`, `npm run ui`, `npm run battery` — made Electron windows appear on the person's desktop and take the keyboard. The instances inherit the session's `DISPLAY`; the app creates its one window with `show` absent (Electron's focused show) by design, so every boot was a real, focus-taking window.
+
+**WHAT DID NOT WORK, AND WHY IT IS NOT THE FIX.** A `--provident-no-focus` flag that created the window with `show: false` and called `showInactive()` (or `setFocusable(false)` after construction) was tried and measured: the first violates the app-shell design's window contract (`show` absent, no option beyond the title-bar pair; `tests/ui-leg-contract.test.ts`'s DIS-3 row forbids `show:false`), and the second does not stop KWin from activating the window — measured on the user's display: with the person's instance active, a test instance carrying the flag still became `_NET_ACTIVE_WINDOW`. The focus belongs to the WINDOW, and the app's window is the design's; the isolation belongs to the HARNESS.
+
+**THE FIX.** The spawning commands run under **`xvfb-run -a`**: `test` (so the e2e project's boots), `battery`, `divergence`, `ui`, `panes` and `crossings`. Every test/leg Electron inherits that virtual `DISPLAY` (the harnesses already pass `--ozone-platform=x11` and take `DISPLAY` from the environment), so its windows never map on the person's desktop and cannot take focus. The app's source keeps `show` absent and gains no flag; `npm start` and a downstream app still open a normal focused window.
+
+**THE READINGS.** With a person-side instance active (`_NET_ACTIVE_WINDOW` = it), a pane-drag e2e boot under Xvfb left the active window unchanged; the same boot without the wrapper took it (the control). `npm run panes` under the wrapper is **7/7** (the CDP gestures and layout reads work on the virtual display), and the full suite runs under it with all e2e boots green. The ui leg's own divergence precondition is red for an unrelated fixture drift (the divergence fixture imports `demoEnvelope()`, which has carried no demo contents since the module split; the shim host therefore has no `#inc`), which is not caused by the wrapper and is recorded here rather than silently absorbed.
+
+**THE ROW.** `tests/focus-isolation.test.ts` (`FI-1`/`FI-2`) pins all six spawning scripts to contain `xvfb-run -a` and pins the app's window literal back to the design: no `show:false` and no test-only focus flag. `tests/ui-leg-contract.test.ts`'s `L-1` is re-grained from the old pinned `ui` command to the wrapped one, with the reason named.
+
+**SCOPE.** `package.json` (the six scripts), `tests/ui-leg-contract.test.ts` (`L-1`), `tests/focus-isolation.test.ts`, the rebuilt `demo/pane-drag-demo/demo.mjs` (its digest list includes `package.json`, `D-118`), and this row. No `src/main` byte moves; the app's window contract is untouched.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/index.html","d":"D-488","why":"D-488: the collapsed top/bottom head row restores the 14px zone extent"},{"path":"tests/unit/renderer-wiring/zone-pane-bounds.test.ts","d":"D-488","why":"D-488: ZB-5 pins the sheet rule and the grip's re-stated 14px"},{"path":"strata/decisions.md","d":"D-488","why":"D-488: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-489","why":"D-489: the six spawning test/leg scripts run under xvfb-run -a"},{"path":"tests/ui-leg-contract.test.ts","d":"D-489","why":"D-489: L-1 re-grained to the wrapped ui command"},{"path":"tests/focus-isolation.test.ts","d":"D-489","why":"D-489: FI-1/FI-2 pin the wrapper and the untouched window literal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-489","why":"D-489: the D-118 bundle's package.json digest follows the script edit"},{"path":"strata/decisions.md","d":"D-489","why":"D-489: this row and its declaration"}]}
 ```

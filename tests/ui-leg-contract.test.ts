@@ -196,8 +196,8 @@ describe('U-REALDOM-BOOT — the leg surface (§2, §3.0 R0–R4, §3.1–§3.6,
     const scripts = pkg.scripts ?? {}
     expect(
       scripts.ui,
-      'package.json has no "ui" key — §2 item 3 pins the shape `npm run build && node scripts/electron-ui.mjs` (mirroring "divergence")',
-    ).toBe('npm run build && node scripts/electron-ui.mjs')
+      'package.json has no "ui" key — §2 item 3 pinned the shape `npm run build && node scripts/electron-ui.mjs` (mirroring "divergence"); `D-489` wraps the leg in `xvfb-run -a` so its windows live on a virtual display and can never take the person’s focus',
+    ).toBe('npm run build && xvfb-run -a node scripts/electron-ui.mjs')
     expect(
       Object.keys(scripts).filter((k) => !LANDED_SCRIPT_KEYS.includes(k)),
       '§2 item 3/§8 N-8: `ui` is the ONE additive key — no other script key may appear in this unit. ⟶ EXTENDED 2026-09-27 (`AGENTS.md` item 4, the additive `typecheck:tests` test-layer leg): the ADDITIVE key `typecheck:tests` is now part of the LANDED set above (it was added BESIDE the unchanged trio by a separate process pass, and this row\'s own rule — quoted in `AGENTS.md` item 4 — is that the row must be extended, never that the config change is wrong). The DELTA this assertion pins is UNCHANGED: exactly `ui`',
