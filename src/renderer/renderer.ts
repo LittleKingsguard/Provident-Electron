@@ -3916,6 +3916,13 @@ let handedNewTabTarget: string | null = null
  *  A pane it does not name answers `null`, and `paneStatusOf`'s `T4` clears nothing on a `null` stamp. */
 const lastViewedPanes = new Map<string, number>()
 
+/** **THE TITLE'S MEASURED LENGTH, PER PANE** (`D-477`): the vertical header lane of a `top`/`bottom` pane hides the title
+ *  when the lane is shorter than the glyph, the title's full run and the collapse control together. The run is measured from
+ *  the live title slot; when the title is already hidden the slot measures nothing, so the last measured requirement is held
+ *  here and a lane that GROWS is compared against the requirement it hid for — otherwise the title would hide on one
+ *  delivery, measure `0`, return on the next and flicker. A pane's entry is overwritten only while its title is visible. */
+const paneTitleRequired = new Map<string, number>()
+
 /** **THE DISTINCT TARGET, DERIVED OFF THE RECORD'S OWN ROWS** — the first `untitled-<n>`, from `n = 1` upward, that no
  *  row's `target` carries and that this turn has not just handed. **TERMINATION IS BY ARGUMENT**, the same one `seatOf`
  *  makes for its ids: only finitely many candidates are members of a finite `rows`, and the handed guard covers one more.
@@ -4696,6 +4703,60 @@ function drivePaneHeads (panes: readonly ViewPaneGeometry[], runtime: TabsPageRu
     }
     if (status !== 'applied') {
       console.error(`[provident-renderer] pane head: the head row ${headId} answered ${status} for its \`status\``)
+    }
+  }
+}
+
+/** **THE TOP/BOTTOM TITLE'S ONE MEASURED DECISION** (`D-477`): the head lane is vertical, so the title's full run is a
+ *  LENGTH along the lane. When the pane is too short to hold the glyph, the run and the collapse control together, the title
+ *  is HIDDEN WHOLE — never clipped, never wrapped, never half a name — by writing `props.title-hidden` on the head; a lane
+ *  that grows removes the member and the title returns. The figures are measured from the rendered elements, not derived from
+ *  the record: the title's run is its box's inline extent (`sideways-lr` makes that the physical height), the fixed chrome is
+ *  the glyph's `14px`, the two `0.25rem` gaps, the head's two logical insets and the `14px` control. A realm with no layout
+ *  (the node suite's shim) answers no box and writes nothing, so the title stays as authored there. */
+function drivePaneTitleFit(panes: readonly ViewPaneGeometry[], runtime: TabsPageRuntime): void {
+  for (const pane of panes) {
+    const zone = pane.zone
+    if (zone !== 'top' && zone !== 'bottom') continue
+    const headId = headIdForPane(pane.id)
+    if (headId === null) continue
+    const titleId = `title-slot-${pane.id}`
+    const measure = (element: unknown): number | null => {
+      if (element === null || element === undefined || typeof element !== 'object') return null
+      try {
+        const rect = (element as { readonly getBoundingClientRect?: () => { readonly height?: unknown } }).getBoundingClientRect
+        if (typeof rect !== 'function') return null
+        const held = (rect as () => { readonly height?: unknown }).call(element).height
+        return typeof held === 'number' && Number.isFinite(held) && held > 0 ? held : null
+      } catch {
+        return null
+      }
+    }
+    let head: unknown = null
+    let title: unknown = null
+    try {
+      head = runtime.elementForNodeId(headId)
+      title = runtime.elementForNodeId(titleId)
+    } catch {
+      head = null
+      title = null
+    }
+    const lane = measure(head)
+    if (lane === null) continue
+    const run = measure(title)
+    // THE FIXED CHROME: glyph 14 + grip gap 4 + head gap 4 + the head's two .25rem insets (8) + control 14.
+    const required = run === null ? paneTitleRequired.get(pane.id) : run + 14 + 4 + 4 + 8 + 14
+    if (required === undefined) continue
+    if (run !== null) paneTitleRequired.set(pane.id, required)
+    const hidden = lane < required - 0.5
+    try {
+      runtime.applyCommand({
+        kind: 'state-slice',
+        node: headId,
+        mutation: [{ targetProp: 'props.title-hidden', mode: 'replace', value: hidden ? 'true' : undefined }],
+      })
+    } catch {
+      // a realm that refuses the attribute keeps the title visible: a refusal is reported by the next delivery's own reading
     }
   }
 }
@@ -7409,6 +7470,9 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
   //    `attr(status)` is read off. It stands AFTER the panes' style/state so a collapsed pane's head is painted against the
   //    box that delivery just composed.
   drivePaneHeads(reading.panes, runtime)
+  // **AND THE TITLE'S FIT, AFTER THE HEAD'S OWN WRITE AND ON THE SAME DELIVERY** (`D-477`): the vertical lane's measured
+  // height decides whether the title is shown whole or hidden whole; the write is on the head the indicator just addressed.
+  drivePaneTitleFit(reading.panes, runtime)
   // (c) THE STAGE'S CONTENT — THE ACTIVE TAB'S `target` THROUGH `drivePageDisplay`'s FORM, so a page's `display` keeps its ONE
   // author (`D-129`, `C-4`). The rows are the realm's HELD statement about the tab record: `holdTabsReading` writes that
   // binding and this turn reads it, so no second subscription, no second read route and no poll is added (`D-82` clause 4).

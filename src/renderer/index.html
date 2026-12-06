@@ -933,6 +933,51 @@
       min-height: 0;
       min-width: 0;
     }
+    /* ══ **IN A `top`/`bottom` PANE THE HEADER LANE TURNS WITH THE PANE** (`D-477`): the pane is a COLUMN of the zone, so
+       its header is a VERTICAL lane on the pane's LEFT edge — the grip, the title and the collapse control run DOWN it —
+       and the body fills the rest. The pane is a flex ROW (the head a fixed `14px` lane, the body the remainder), and the
+       head is laid out with `sideways-lr`, the value `D-272` already uses for a collapsed sidebar: the inline axis runs
+       BOTTOM-TO-TOP, so the grip is at the lane's foot and the control at its head, exactly as the rotated lane there.
+       **THE THICKNESS IS THE HEAD'S BLOCK SIZE AND THE BASE ROW'S `14px` BAND IS UNCHANGED**: `width: 14px` on the head,
+       `align-self: stretch` gives it the pane's height, and the base rule's `padding-inline` (`.25rem`) lands on the
+       lane's own axis, so the two ends keep the bar's own inset with no second physical pair. **THE GRIP'S AUTHORED
+       `height: 14px` IS ITS INLINE EXTENT HERE AND IS RELEASED** (`height: auto !important`), while `min-width: max-content`
+       is the block floor that keeps the glyph and the title inside the lane; the control takes `horizontal-tb` back so
+       nothing pressable turns (`D-272`'s own exemption), and its `14px` square is unchanged. **THE TITLE'S PADDING IS
+       ALREADY LOGICAL**, so the `D-277` pair follows the lane with no second declaration. A pane whose lane is too short
+       for the whole title is handled by the measured `[title-hidden]` arm below, not by clipping or wrapping. */
+    .pane-in-top:has(> .pane-head),
+    .pane-in-bottom:has(> .pane-head) {
+      flex-direction: row;
+    }
+    .pane-in-top > .pane-head,
+    .pane-in-bottom > .pane-head {
+      writing-mode: vertical-rl;           /* the stated degradation: a realm refusing the next line reads DOWN the lane */
+      writing-mode: sideways-lr;           /* THE ASK: the sideways value whose inline axis runs BOTTOM-TO-TOP */
+      width: 14px;                         /* the lane's thickness: under a vertical mode this is the BLOCK extent */
+      height: auto;
+      flex: 0 0 auto;
+      align-self: stretch;                 /* the lane spans the pane's height, which is its inline extent */
+    }
+    .pane-in-top > .pane-head > .pane-grab,
+    .pane-in-bottom > .pane-head > .pane-grab {
+      height: auto !important;             /* the base row's physical `14px` is the inline extent under `sideways-lr` */
+      min-width: max-content;              /* …and this the BLOCK floor, so the glyph and title stay inside the lane */
+    }
+    .pane-in-top > .pane-head > .pane-collapse,
+    .pane-in-bottom > .pane-head > .pane-collapse {
+      writing-mode: horizontal-tb;         /* NOTHING PRESSABLE TURNS: a square rotated is the same square */
+      height: 14px;
+      min-width: max-content;
+    }
+    /* **THE TITLE HIDES WHEN THE LANE CANNOT HOLD IT WHOLE** (`D-477`): the renderer writes `props.title-hidden="true"` on
+       the head when the measured lane is shorter than the glyph, the title's full run and the control together. The rule
+       removes the title's box rather than clipping or wrapping it, so a short `top`/`bottom` pane shows the grip and the
+       control and never half a name; an expanded lane removes the attribute and the title returns. */
+    .pane-in-top > .pane-head[title-hidden="true"] > .pane-grab > .pane-title,
+    .pane-in-bottom > .pane-head[title-hidden="true"] > .pane-grab > .pane-title {
+      display: none;
+    }
     /* ══ **THE CONTROL BAR: A HEAD ROW IN EVERY ZONE, HOLDING THE GRIP AND THE COLLAPSE CONTROL** ══════════════════
        The user's first report, verbatim: *"In the sidebar, move the grab handle to the top of the pane above the text (not
        to the side), and render the pane name as text to the right of it."* — and the second, which generalises it: the bar
