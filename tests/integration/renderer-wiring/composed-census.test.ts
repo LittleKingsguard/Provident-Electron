@@ -202,8 +202,22 @@ describe('renderer-wiring · the composed census (`S-18`, `documents/L3/renderer
       stripId: 'resize-pane-content',
     })
     const ids = runtime.listTargets().nodes.map((node) => node.cssId ?? node.propsId)
-    for (const id of ['pane-content', 'pane-head-pane-content', 'body-slot-pane-content', 'collapse-pane-content', 'move-pane-content', 'resize-pane-content', 'content-head', 'content-body']) {
+    for (const id of ['pane-content', 'pane-head-pane-content', 'body-slot-pane-content', 'collapse-pane-content', 'move-pane-content', 'title-slot-pane-content', 'resize-pane-content', 'content-head', 'content-body', 'move-pane-content-top', 'move-pane-content-bottom', 'move-pane-content-left', 'move-pane-content-right']) {
       expect(ids, `the template and the content both stand: ${id}`).toContain(id)
+    }
+    // **THE HEAD'S ORDER AND THE DROPS' POSITION ARE THE TEMPLATE'S OWN FACTS** (`D-475`): the title slot stands INSIDE the
+    // grip, after the glyph, so a `top`/`bottom` pane reads `⠿ Title` with the collapse control at the row's end; and each
+    // drop authors `position: fixed`, without which the press's `inset` windows measure `0×0` and a release resolves no
+    // drop. Both were measured on the running foundation app before they were rows here.
+    const grip = runtime.elementForNodeId('move-pane-content') as { readonly parent?: unknown } | null
+    const title = runtime.elementForNodeId('title-slot-pane-content') as { readonly parent?: unknown } | null
+    expect(title?.parent, 'the title slot is the grip\'s child, not the head row\'s sibling').toBe(grip)
+    const headEl = runtime.elementForNodeId('pane-head-pane-content') as { readonly children?: ArrayLike<unknown> } | null
+    expect(headEl?.children?.[0], 'the grip is the head row\'s first child').toBe(grip)
+    expect(headEl?.children?.[1], 'the collapse control stands after the grip').toBe(runtime.elementForNodeId('collapse-pane-content'))
+    for (const zone of ['top', 'bottom', 'left', 'right']) {
+      const drop = runtime.elementForNodeId(`move-pane-content-${zone}`) as { readonly style?: { readonly cssText?: unknown } } | null
+      expect(String(drop?.style?.cssText), `the ${zone} drop is positioned, so the press's inset box resolves`).toContain('position: fixed')
     }
   })
 

@@ -117,6 +117,25 @@ function compositeViewBridge(mainView: ViewClientBridge): ViewClientBridge {
   }
   viewNotify = notify
   mainView.onChanged(notify)
+  /** **A REALM COMMIT NOTIFIES ITS OWN SHAPE** (`D-475`): the realm view surface's write is a LEAF write
+   *  (`['zones', <id>, 'size']`, `['panes', <id>]`), and the view delivery's store listeners are registered at the FAMILY
+   *  ROOTS. The main crossing's write reaches the shape through `mainView.onChanged`, but a realm surface write does not
+   *  always reach this composite's fan-out — the zone's size and the pane's geometry moved in the record while the paint
+   *  kept the boot's figure. So a realm commit carries the same notification the main arm gets: after the write settles,
+   *  `notify()` runs, the client's subscription refills, and the paint reads the figure the record now holds. The write's
+   *  own answer is passed through unchanged. */
+  const commitRealm = (write: () => unknown): Promise<unknown> => {
+    let answer: unknown
+    try {
+      answer = write()
+    } catch (error) {
+      return Promise.reject(error)
+    }
+    return Promise.resolve(answer).then((settled) => {
+      notify()
+      return settled
+    })
+  }
   return {
     read: async (): Promise<unknown> => {
       // **FROM STAGE 2 THE REALM HOLDS ALL FOUR FAMILIES** (`D-360`): once the record stands, its reading IS the shape's
@@ -134,15 +153,15 @@ function compositeViewBridge(mainView: ViewClientBridge): ViewClientBridge {
       return mainView.read()
     },
     commitPane: (id: string, geometry: unknown): Promise<unknown> =>
-      realmView === null ? mainView.commitPane(id, geometry) : Promise.resolve(realmView.surface.commitPane(id, geometry)),
+      realmView === null ? mainView.commitPane(id, geometry) : commitRealm(() => realmView!.surface.commitPane(id, geometry)),
     commitZones: (id: string, zone: unknown): Promise<unknown> =>
-      realmView === null ? mainView.commitZones(id, zone) : Promise.resolve(realmView.surface.commitZones(id, zone)),
+      realmView === null ? mainView.commitZones(id, zone) : commitRealm(() => realmView!.surface.commitZones(id, zone)),
     commitTheme: (token: string, attributeName: string): Promise<unknown> =>
-      realmView === null ? mainView.commitTheme(token, attributeName) : Promise.resolve(realmView.surface.commitTheme(token, attributeName)),
+      realmView === null ? mainView.commitTheme(token, attributeName) : commitRealm(() => realmView!.surface.commitTheme(token, attributeName)),
     commitDrag: (id: string, geometry: unknown): Promise<unknown> =>
-      realmView === null ? mainView.commitDrag(id, geometry) : Promise.resolve(realmView.surface.commitDrag(id, geometry)),
+      realmView === null ? mainView.commitDrag(id, geometry) : commitRealm(() => realmView!.surface.commitDrag(id, geometry)),
     clearDrag: (): Promise<unknown> =>
-      realmView === null ? mainView.clearDrag() : Promise.resolve(realmView.surface.clearDrag()),
+      realmView === null ? mainView.clearDrag() : commitRealm(() => realmView!.surface.clearDrag()),
     onChanged: (handler: () => void): (() => void) => {
       handlers.add(handler)
       return () => {
@@ -1623,6 +1642,45 @@ export function startGutterAffordance (runtime: Runtime): {
    *  resolves no element and `attach()` refuses. `attachHandle` is that entry's second instant, and the set is what keeps
    *  a second call from installing a second listener on a handle that already stands. */
   const attachedHandles = new Map<string, unknown>()
+  /** **A STRIP'S NATIVE CLICK IS NOT ONE OF ITS CAUSES** (`D-475`): a `zone-*` strip authors a `click` body that calls its
+   *  own `commitZones` — the AGENT cause `provident.dispatch` reaches (`AL-15`, `D-339`) — and a browser emits a real
+   *  `click` on the same element after every pointer gesture whose press and release land on it (pointer capture keeps
+   *  both here). That click ran the agent body AFTER the gesture's own commit and wrote its fixed `160`, so a person's
+   *  resize snapped back to the body's figure on every release. **THE GRAPH'S DISPATCH PATH NEVER PASSES THROUGH THE DOM**,
+   *  so swallowing the native click costs the agent cause nothing and is the whole of the human fix. It is installed in
+   *  the CAPTURE phase on the handle itself, which is the only order that reaches a listener the graph registers on that
+   *  same element; a realm with no `addEventListener`, or one that refuses the options, is the declared no-op every other
+   *  listener turn in this wiring takes (`D-127`). */
+  const clickGuarded = new WeakSet<object>()
+  const swallowNativeClick = (element: unknown): void => {
+    if (element === null || element === undefined || typeof element !== 'object') return
+    const held = element as object
+    if (clickGuarded.has(held)) return
+    let add: unknown
+    try {
+      add = (element as { readonly addEventListener?: unknown }).addEventListener
+    } catch {
+      return
+    }
+    if (typeof add !== 'function') return
+    clickGuarded.add(held)
+    try {
+      ;(add as (type: string, handler: (event: unknown) => void, capture?: boolean) => void).call(element, 'click', (event: unknown): void => {
+        try {
+          ;(event as { readonly stopImmediatePropagation?: () => void }).stopImmediatePropagation?.()
+        } catch {
+          // a realm that refuses the stop is the same absence: the authored body may still run, and no throw escapes here
+        }
+        try {
+          ;(event as { readonly preventDefault?: () => void }).preventDefault?.()
+        } catch {
+          // the same arm
+        }
+      }, true)
+    } catch {
+      // a realm that refuses the registration keeps the click; nothing here throws out of a pointer turn
+    }
+  }
   const attachAddress = (address: GestureAddress): void => {
     const element = runtime.elementForNodeId(address.handleId)
     // **AND THE REALM MEETS ITS OWN OBLIGATION HERE, ON THE SAME RESOLVED ELEMENT** (`captureOnPress` above): one capture
@@ -1630,6 +1688,9 @@ export function startGutterAffordance (runtime: Runtime): {
     // gesture is the press that pins the pointer to this handle, and the moves and the release that follow stay here even
     // though the handle is `14px` thick and the preview re-lays the box under the pointer on the first observed move.
     captureOnPress(element)
+    // **AND THE NATIVE CLICK THE SAME PRESS WILL PRODUCE IS NOT A CAUSE OF THE STRIP'S AGENT BODY** (`swallowNativeClick`
+    // above): installed beside the capture, on the same resolved element, before the affordance attaches.
+    swallowNativeClick(element)
     // **AND THE SAME PRESS IS THE ANCHOR THIS HANDLE'S FIGURE IS MEASURED FROM** (`anchorOnPress` above): the coordinate
     // AND the axis it was read on are kept in THIS iteration's own closure, so each of the six handles anchors on its own
     // press and a gesture that never pressed — a stray move from a previous pointer — anchors on nothing and the mapping
@@ -6635,9 +6696,16 @@ export function composePaneTemplates(
     const handleStyle = vertical
       ? { position: 'absolute', top: '0', right: '0', width: '14px', height: '100%', cursor: 'col-resize' }
       : { cursor: 'row-resize', height: '14px' }
+    // **THE DROPS KEEP THE LEGACY'S BASE STYLE, AND WITHOUT IT THE DRAG HAS NO TARGETS** (`D-475`): the press's boxes
+    // (`paneMoveDropBoxWrite`) are `inset` declarations, which only a POSITIONED element resolves; the composed drop carried
+    // no `css.style` at all, so every window stayed static and measured `0×0` while the record and the paint were correct —
+    // `elementFromPoint` answered the pane and a release resolved no drop. The authored `position: fixed` is what makes the
+    // four windows the gesture's own transient (`D-248`/`D-260`); the sheet's closed arm still hides them (`display: none`,
+    // `opacity: 0`, `visibility: hidden`) and the press opens them. `cursor` is the affordance's own, and no figure of the
+    // record's is stated here.
     const drops = ['top', 'bottom', 'left', 'right'].map((zone) => ({
       type: 'div',
-      css: { id: `move-${pane.paneId}-${zone}` },
+      css: { id: `move-${pane.paneId}-${zone}`, style: { position: 'fixed', cursor: 'pointer' } },
       props: { id: `move-${pane.paneId}-${zone}`, pane: pane.paneId, zone },
     }))
     const nodes = [{
@@ -6674,10 +6742,19 @@ export function composePaneTemplates(
               props: { id: `move-${pane.paneId}`, tabindex: '0' },
               // THE GLYPH IS THE CHROME'S (`D-257` authored it on the grip); the pane's NAME is the module's, in the slot.
               content: '⠿',
-              children: drops,
+              // **THE TITLE STANDS BESIDE THE GLYPH — A TOP-BAR HEAD, IN EVERY ZONE** (`D-475`): the title slot was the grip's
+              // SIBLING and the collapse control stood between the two, so a `top`/`bottom` pane read `⠿ ▾ Menus` — the
+              // control wedged after the handle and the name pushed to the pane's far edge, which is the SIDEBAR order the
+              // user reported. The slot now stands inside the grip, directly after the glyph: the grip already spans the
+              // head's remainder (`flex: 1 1 auto`), so the title travels with the handle at the row's start and the
+              // collapse control keeps the row's end. The drops are absolute overlays and their order among the grip's
+              // children is immaterial (`D-249`/`D-260`); the module still owns the title's text and contributes it by id.
+              children: [
+                { type: 'div', css: { id: `title-slot-${pane.paneId}`, classes: ['pane-title'] }, props: { id: `title-slot-${pane.paneId}` } },
+                ...drops,
+              ],
             },
             { type: 'div', css: { id: `collapse-${pane.paneId}`, classes: ['pane-collapse'] }, props: { id: `collapse-${pane.paneId}`, tabindex: '0', pane: pane.paneId } },
-            { type: 'div', css: { id: `title-slot-${pane.paneId}` }, props: { id: `title-slot-${pane.paneId}` } },
           ],
         },
         { type: 'div', css: { id: `body-slot-${pane.paneId}`, classes: ['pane-body'] }, props: { id: `body-slot-${pane.paneId}` } },

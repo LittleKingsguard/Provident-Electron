@@ -1119,6 +1119,26 @@
       letter-spacing: 0.04em;
       white-space: nowrap;
     }
+    /* **THE MODULE'S TITLE SLOT STANDS BESIDE THE GLYPH, ON THE GRIP'S OWN LINE** (`D-475`): `composePaneTemplates` composes
+       the slot INSIDE `.pane-grab`, after the glyph, so a `top`/`bottom` pane reads `⠿ Menus` with the collapse control at
+       the row's far end — the top-bar order — rather than `⠿ ▾ Menus`, the order this sheet used to inherit from the head
+       row's sibling sequence. The slot authors no text of its own: the module's title node is its child and inherits these
+       figures, which are the grip's own name figures (`::after` above) so a module title and a fork's `props.name` read
+       alike. **NO FIGURE OF THE RECORD'S MOVES**: this is type and layout inside the head, which the paint's fill already
+       pays for (`D-269` §1). */
+    .pane-head > .pane-grab > .pane-title {
+      flex: 0 0 auto;
+      /* THE NAME CARRIER'S TWO INSETS, COPIED FROM THE `attr(name)` RULE ABOVE (`D-277`): `GLYPH→TITLE` and `TITLE→EDGE`
+         are the pair that row balanced, and the slot is the same carrier one owner over. Without them a content-sized
+         row (a collapsed pane) would put the title's last ink against the pill's right fill edge. */
+      padding-inline-start: 0.06em;
+      padding-inline-end: 0.59em;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 14px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
     /* ══ **THE COLLAPSE CONTROL: A NODE, BECAUSE IT IS PRESSED — AND THE GLYPH IS THE SHEET'S, BECAUSE IT IS READ ══**
        `src/shared/demo-envelope.ts` authors `<pane>-collapse` as a `div` with `props.tabindex: '0'`, `props.pane` (the
        record id its act addresses — read OFF THE NODE, never from a table in the renderer) and ONE no-op
