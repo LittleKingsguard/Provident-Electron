@@ -1841,15 +1841,16 @@
        `:has(+ …)` for the other two, while `:has(> <zone>[collapsed])` on the box that HOLDS both reads the same fact the
        same way in all four — **and it names no new node, no new class and nothing the paint has to write** (`D-129`: the
        attribute is the ONE spelling of the state, already read by two rules above and by nothing else in this sheet).
-       **IT IS `visibility: hidden` AND NOT `display: none`, AND THE LANE IS WHY**: the strip's box IS the `14px` column
-       (a `width` in the arrangement row, a `height` in the root column), so removing it would move the strip's own lane
-       back into the stage — every measured figure `D-278` and `D-281` pin would move with it, and the collapsed rail's
-       cross extent would stop being the zone's. `visibility` inherits into BOTH generated boxes, so the divider line and the
-       pill go with it in one declaration — and a `hidden` box is not hit-tested — **so the strip is neither seen nor
-       pressed, and the two are the same
-       declaration rather than a paint with a live target behind it** (`D-261`'s whole lesson). **THE EXPANDED ARM IS
-       UNTOUCHED BY CONSTRUCTION**: the selectors are `[collapsed="true"]` only, and absence is the one spelling of
-       EXPANDED (`D-253`), so the expanded strip keeps its `14px` box, its `7px` pill (`D-278`) and its five-point answer.
+       **THE COLLAPSED ARM REMOVES THE LANE, AND THE USER'S REPORT IS WHY** (`D-490`, verbatim: *"Still shows noticeable gap
+       over the collapsed bar"*): this rule first used `visibility: hidden`, which hid the paint but left the strip's box
+       standing at `flex: 0 0 14px` — so a collapsed `bottom` kept a blank 14px band between the stage and the zone, and the
+       stage stopped 14px short of the bar. `visibility` inherits into both generated boxes and a hidden box is not
+       hit-tested, but neither reclaims the LANE. The strip is a control with nothing to move while its zone presents
+       `auto`, so the collapsed arm now takes the box out of the flow (`display: none`) and gives the 14px back to the stage;
+       the expanded arm is untouched by construction (`[collapsed="true"]` only, absence ≡ EXPANDED, `D-253`), so every
+       measured figure `D-278`/`D-281` pin — the expanded strip's `14px` box, its `7px` pill and its five-point answer —
+       stands exactly where it stood. A `display: none` box is neither seen nor hit-tested, which is the same two-part
+       guarantee `D-261` asks for without a live target behind the paint.
        **AND THE HIDING IS CSS AND NEVER DELETION**, the discipline `D-249` set for the drops: all four strips stay in the
        markup for `provident.dispatch`, `list_targets`, `get_rendered_html` and `get_markdown`, and the census is unmoved.
        **ONE COST, STATED**: while a pane is DRAGGED over a collapsed zone's drop the zone paints its remembered extent
@@ -1859,7 +1860,7 @@
     :has(> #top[collapsed="true"]) > #zone-top-horizontal,
     :has(> #bottom[collapsed="true"]) > #zone-bottom-horizontal,
     :has(> #left[collapsed="true"]) > #zone-left-vertical,
-    :has(> #right[collapsed="true"]) > #zone-right-vertical { visibility: hidden; }
+    :has(> #right[collapsed="true"]) > #zone-right-vertical { display: none; }
 
     /* ⟶ **HEADSTONE (`D-386`): THE MENUS PANE'S GRIP IS THE HOST'S NOW** — `#move-pane-menus` with its four
        `#move-pane-menus-<zone>` drops, composed by `composePaneTemplates`; `#menus-grab` is retired, and the gutter pane's

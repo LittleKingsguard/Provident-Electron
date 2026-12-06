@@ -8937,6 +8937,22 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `package.json` (the six scripts), `tests/ui-leg-contract.test.ts` (`L-1`), `tests/focus-isolation.test.ts`, the rebuilt `demo/pane-drag-demo/demo.mjs` (its digest list includes `package.json`, `D-118`), and this row. No `src/main` byte moves; the app's window contract is untouched.
 
+## D-490 — A COLLAPSED ZONE'S RESIZE STRIP TAKES NO LANE: THE 14px IS THE STAGE'S, AND THE GAP OVER THE BAR CLOSES
+
+**Status:** ACTIVE · **Date:** 2026-12-06 · **Source:** the user's *"Still shows noticeable gap over the collapsed bar"*, after `D-488` made the collapsed `bottom` zone 14px.
+
+**SYMPTOM, MEASURED ON THE LIVE DEMO.** With `pane-menus` in `bottom` and the zone collapsed, the zone read `[0,918,980,14]` and the control below it `[0,932,980,14]`, but the stage read `[28,190,924,714]` — its bottom edge **904**, fourteen pixels ABOVE the zone. The band from 904 to 918 was the resize strip's box: `#zone-bottom-horizontal` still occupied `[0,904,980,14]` with `display: block`, hidden only by paint.
+
+**CAUSE — THE STRIP'S FIRST ARM KEPT ITS LANE.** `D-244`'s rule hides the strip of a collapsed zone with `visibility: hidden` on the reasoning that the strip's box IS a 14px lane (a height in the root column, a width in the arrangement row), so removing it would move the strip's lane into the stage. The paint was hidden and the box was not hit-tested, but the **lane stayed**, so a collapsed zone's stage stopped 14px short of the zone and the person saw a blank band above the collapsed bar. The strip is a control with nothing to move while its zone presents `auto` (`D-244`'s own finding), so the lane has no job in that state.
+
+**THE FIX.** The four collapsed arms use `display: none` instead of `visibility: hidden`. The strip leaves the flow, the root column's remaining space goes to the stage, and the stage's bottom edge meets the zone. The **expanded** arm is untouched by construction — the selectors are `[collapsed="true"]` only, absence ≡ EXPANDED (`D-253`) — so the expanded strip keeps its `14px` box, its `7px` pill and every figure `D-278`/`D-281` pin; those measurements are the expanded form's and stand exactly where they stood.
+
+**THE READINGS AFTER.** The same collapsed state: `#zone-bottom-horizontal` is `[0,0,0,0]` (`display: none`), the stage is `[28,190,924,728]` ending **918**, flush with the zone `[0,918,980,14]`; the control `[0,932,980,14]` follows. The blank band is gone, and expanding restores the strip's lane and the `140px` remembered zone unchanged.
+
+**THE ROW.** `tests/unit/renderer-wiring/zone-pane-bounds.test.ts`'s `ZB-6` reads the sheet: the collapsed-strip rule carries `display: none`, carries no `visibility: hidden`, and is scoped to `[collapsed="true"]` so the expanded strip's lane cannot be removed by the same edit. A rendered box is the live instrument (`D-27`, `D-178`); the figures above are its readings.
+
+**SCOPE.** `src/renderer/index.html`, the sheet row in the zone-bounds test file, and this row. No record, store, module or package byte moves.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-489","why":"D-489: the six spawning test/leg scripts run under xvfb-run -a"},{"path":"tests/ui-leg-contract.test.ts","d":"D-489","why":"D-489: L-1 re-grained to the wrapped ui command"},{"path":"tests/focus-isolation.test.ts","d":"D-489","why":"D-489: FI-1/FI-2 pin the wrapper and the untouched window literal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-489","why":"D-489: the D-118 bundle's package.json digest follows the script edit"},{"path":"strata/decisions.md","d":"D-489","why":"D-489: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/index.html","d":"D-490","why":"D-490: a collapsed zone's strip leaves the flow, returning its 14px lane to the stage"},{"path":"tests/unit/renderer-wiring/zone-pane-bounds.test.ts","d":"D-490","why":"D-490: ZB-6 pins display:none on the collapsed strip arm"},{"path":"strata/decisions.md","d":"D-490","why":"D-490: this row and its declaration"}]}
 ```

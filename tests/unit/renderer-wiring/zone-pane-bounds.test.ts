@@ -98,6 +98,16 @@ describe('D-485 · the zone-resident pane’s clamp and the sheet’s clipping b
     ).toEqual({ min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max })
   })
 
+  it('ZB-6 · **A COLLAPSED ZONE’S RESIZE STRIP TAKES NO LANE** — the 14px box is out of the flow, so the stage reaches the bar (`D-490`)', () => {
+    const sheet = readFileSync(SHEET, 'utf8')
+    const at = sheet.indexOf(':has(> #top[collapsed="true"]) > #zone-top-horizontal,')
+    expect(at, 'the collapsed-strip rule stands').toBeGreaterThan(-1)
+    const rule = sheet.slice(at, sheet.indexOf('}', at))
+    expect(rule, 'the collapsed arm REMOVES the lane (`display: none`)').toContain('display: none;')
+    expect(rule, 'and no hidden-but-standing 14px lane is left behind').not.toContain('visibility: hidden;')
+    expect(rule, 'the rule is scoped to collapsed zones, so the expanded strip keeps its lane').toContain('[collapsed="true"]')
+  })
+
   it('ZB-5 · **A COLLAPSED `top`/`bottom` ZONE PUTS ITS HEAD BACK IN THE HORIZONTAL ROW** — the vertical lane’s content length must not become the zone’s `auto` height (`D-488`)', () => {
     const sheet = readFileSync(SHEET, 'utf8')
     // THE EXPANDED FORM IS THE CONTROL: D-477's vertical lane still stands for a pane in its zone.
