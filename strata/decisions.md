@@ -8773,6 +8773,18 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `src/renderer/renderer.ts` (the measured fit turn), `src/renderer/index.html` (the lane), and the rebuilt `demo/pane-drag-demo/demo.mjs` (`D-118`). No foundation package is modified.
 
+## D-478 — THE MENUS PANE WRAPS WHEN THE BODY'S HEIGHT HAS ROOM, AND KEEPS ITS HORIZONTAL OVERFLOW WHEN IT DOES NOT
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source (user, verbatim):** *"Change the menus pane to wrap if the vertical height allows it, or go back to the scrolling overflow if not."*
+
+**THE FORM THE TREE HAD.** `:where(#pane-menus)` holds the four `.menus-menu` chips on ONE line (`white-space: nowrap`), and a top/bottom pane's body is `overflow-x: auto`; a narrow pane therefore scrolls the names horizontally. The request is conditional: wrap the names into rows when the pane's BODY height can hold the rows, otherwise keep the one line and its horizontal scroll.
+
+**THE DECISION IS MEASURED, NOT A MEDIA GUESS.** `driveMenusWrap` resolves the menus pane's body slot and, only while that pane stands in a `top`/`bottom` zone, writes `props.menus-wrap="true"` on it; the sheet's rule returns the body to `white-space: normal` (and hides the vertical rounding pixel), so the chips flow into rows. The live body's `scrollHeight` is then compared with its `clientHeight`: a fit keeps the member, and a body that would overflow removes it, restores `nowrap`, and lets the existing horizontal overflow stand. **THE TRY IS THE FORM THE BODY MEASURES**: the member is written first because the fit is a property of the wrapped layout; the comparison is the decision. A `left`/`right` pane and a stage pane remove the member, because their bodies are already the flex column whose stacked chips are `D-253`'s form, and a layout-less realm (the node suite's shim) resolves no body box and leaves the authored one-line form alone.
+
+**MEASURED ON THE RUNNING FOUNDATION APP.** A `top` pane at `140` high, body `86×140`: `menus-wrap="true"`, `white-space: normal`, the chips in three rows (`File/Edit` at `y=38`, `View` at `65`, `Window` at `93`), body `scrollWidth 86 = clientWidth` and `scrollHeight 140 = clientHeight` — wrapped, no horizontal or vertical scroll. Dragging the top zone to `60`: the member is removed, `white-space` is `nowrap`, the four chips stand one row at `y=38`, body `scrollWidth 196 > clientWidth 86` — the horizontal scrolling overflow is back. The same body flips both ways with the zone's own delivery; no second record and no second pane.
+
+**SCOPE.** `src/renderer/renderer.ts` (the measured turn), `src/renderer/index.html` (the wrapped form and its rule), and the rebuilt `demo/pane-drag-demo/demo.mjs` (`D-118`). No foundation package is modified.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-477","why":"D-477: the measured title-fit turn for a top/bottom pane's vertical header lane"},{"path":"src/renderer/index.html","d":"D-477","why":"D-477: the rotated header lane and the whole-title hide rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-477","why":"D-477: D-118's rebuilt bundle for the changed renderer source"},{"path":"strata/decisions.md","d":"D-477","why":"D-477: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-478","why":"D-478: the menus pane's measured wrap-or-scroll turn"},{"path":"src/renderer/index.html","d":"D-478","why":"D-478: the wrapped form and the body's measured-fit rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-478","why":"D-478: D-118's rebuilt bundle for the changed renderer source"},{"path":"strata/decisions.md","d":"D-478","why":"D-478: this row and its declaration"}]}
 ```

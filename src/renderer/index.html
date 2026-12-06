@@ -978,6 +978,19 @@
     .pane-in-bottom > .pane-head[title-hidden="true"] > .pane-grab > .pane-title {
       display: none;
     }
+    /* **THE MENUS PANE WRAPS WHEN THE LANE'S HEIGHT HAS ROOM FOR THE ROWS** (`D-478`): `:where(#pane-menus)` holds the four
+       chips on ONE line (`white-space: nowrap`) so a top/bottom pane that is too narrow scrolls horizontally. When the pane's
+       BODY is tall enough to hold the wrapped rows, the renderer writes `menus-wrap="true"` on the body slot and this rule
+       returns the body to normal wrapping; the chips flow into as many rows as the width needs, and the body's measured fit
+       is what decides. When the rows would not fit vertically the renderer removes the member, `nowrap` stands again, and
+       the body keeps its horizontal scrolling overflow — the two behaviours are the same node's, one measured hand-out.
+       **THE WRAP IS A TOP/BOTTOM FORM ONLY**: a sidebar's body is already a flex COLUMN (D-253), so the attribute is removed
+       there and the stacked chips are untouched. */
+    .pane-in-top > .pane-body[menus-wrap="true"],
+    .pane-in-bottom > .pane-body[menus-wrap="true"] {
+      white-space: normal;
+      overflow-y: hidden;                  /* the measured fit is the whole of the room; a rounding pixel is not a scrollbar */
+    }
     /* ══ **THE CONTROL BAR: A HEAD ROW IN EVERY ZONE, HOLDING THE GRIP AND THE COLLAPSE CONTROL** ══════════════════
        The user's first report, verbatim: *"In the sidebar, move the grab handle to the top of the pane above the text (not
        to the side), and render the pane name as text to the right of it."* — and the second, which generalises it: the bar

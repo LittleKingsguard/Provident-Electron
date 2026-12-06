@@ -4707,6 +4707,56 @@ function drivePaneHeads (panes: readonly ViewPaneGeometry[], runtime: TabsPageRu
   }
 }
 
+/** **THE MENUS PANE'S WRAP-OR-SCROLL DECISION** (`D-478`): the four menu chips are one `nowrap` line by `:where(#pane-menus)`,
+ *  so a narrow top/bottom pane scrolls them horizontally. When the BODY's height can hold the wrapped rows, the body slot
+ *  takes `menus-wrap="true"` and the chips flow into rows; when it cannot, the member is removed and the horizontal overflow
+ *  is the body's again. **THE MEASUREMENT IS THE DECISION**: the member is written first, the live body's `scrollHeight` is
+ *  compared with its `clientHeight`, and only a fit keeps it. A sidebar (or a stage pane) removes the member — its body is
+ *  already a flex column and the stacked chips are untouched (`D-253`). A realm with no layout (the node suite's shim) has no
+ *  body box and writes nothing, so the authored one-line form stands there. */
+function driveMenusWrap(panes: readonly ViewPaneGeometry[], runtime: TabsPageRuntime): void {
+  const bodyId = bodyIdForPane(MENUS_PANE_ID)
+  if (bodyId === null) return
+  const pane = panes.find((entry) => entry.id === MENUS_PANE_ID)
+  const topBottom = pane !== undefined && (pane.zone === 'top' || pane.zone === 'bottom')
+  const write = (value: string | undefined): void => {
+    try {
+      runtime.applyCommand({
+        kind: 'state-slice',
+        node: bodyId,
+        mutation: [{ targetProp: 'props.menus-wrap', mode: 'replace', value }],
+      })
+    } catch {
+      // a realm that refuses the member keeps the authored one-line form; the delivery's own next reading reports the fit
+    }
+  }
+  let element: unknown = null
+  try {
+    element = runtime.elementForNodeId(bodyId)
+  } catch {
+    element = null
+  }
+  if (!topBottom) {
+    write(undefined)
+    return
+  }
+  if (element === null || element === undefined || typeof element !== 'object') return
+  // THE WRAP FORM IS THE ONE MEASURED: written first, then the body's own two extents decide whether it stays.
+  write('true')
+  let fit = false
+  try {
+    const body = element as { readonly scrollHeight?: unknown; readonly clientHeight?: unknown }
+    const scrollHeight = body.scrollHeight
+    const clientHeight = body.clientHeight
+    fit = typeof scrollHeight === 'number' && Number.isFinite(scrollHeight) &&
+      typeof clientHeight === 'number' && Number.isFinite(clientHeight) &&
+      scrollHeight <= clientHeight + 0.5
+  } catch {
+    fit = false
+  }
+  if (!fit) write(undefined)
+}
+
 /** **THE TOP/BOTTOM TITLE'S ONE MEASURED DECISION** (`D-477`): the head lane is vertical, so the title's full run is a
  *  LENGTH along the lane. When the pane is too short to hold the glyph, the run and the collapse control together, the title
  *  is HIDDEN WHOLE — never clipped, never wrapped, never half a name — by writing `props.title-hidden` on the head; a lane
@@ -7473,6 +7523,9 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
   // **AND THE TITLE'S FIT, AFTER THE HEAD'S OWN WRITE AND ON THE SAME DELIVERY** (`D-477`): the vertical lane's measured
   // height decides whether the title is shown whole or hidden whole; the write is on the head the indicator just addressed.
   drivePaneTitleFit(reading.panes, runtime)
+  // **AND THE MENUS PANE'S WRAP-OR-SCROLL DECISION, ON THE SAME DELIVERY** (`D-478`): a top/bottom body that can hold the
+  // wrapped rows wraps them; one that cannot removes the member and keeps the horizontal scrolling overflow.
+  driveMenusWrap(reading.panes, runtime)
   // (c) THE STAGE'S CONTENT — THE ACTIVE TAB'S `target` THROUGH `drivePageDisplay`'s FORM, so a page's `display` keeps its ONE
   // author (`D-129`, `C-4`). The rows are the realm's HELD statement about the tab record: `holdTabsReading` writes that
   // binding and this turn reads it, so no second subscription, no second read route and no poll is added (`D-82` clause 4).
