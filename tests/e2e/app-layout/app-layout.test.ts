@@ -3039,6 +3039,25 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       if (fixed === 'width') return { fill: 'width', figure: 'height', scroll: 'overflow-y' }
       return null
     }
+    /** **THE STRIP'S FORM IS THE ZONE'S, AND IT MUST FOLLOW THE PANE** (`D-476`; `D-189`/`D-253`'s placement rule): a
+     *  `top`/`bottom` pane adjusts width, so its strip is the VERTICAL right-edge lane (`position: absolute; width: 14px;
+     *  height: 100%; cursor: col-resize`); a `left`/`right` pane adjusts height, so its strip is the HORIZONTAL in-flow bar on
+     *  the pane's bottom (`height: 14px; cursor: row-resize`, with no absolute box and no authored `width`). The authored
+     *  template style is one of the two, and a pane relocated after composition must not keep it — measured on the running
+     *  app, a sidebar pane kept the top form, the strip collapsed to a zero-width absolute box, and its 1px `::before` line
+     *  became the sidebar's always-present horizontal scrollbar. */
+    const stripFollowsZone = (style: string | null, zone: string): boolean => {
+      const vertical = zone === 'top' || zone === 'bottom'
+      return vertical
+        ? styleDeclares(style, 'position', 'absolute') &&
+            styleDeclares(style, 'width', '14px') &&
+            styleDeclares(style, 'height', '100%') &&
+            styleDeclares(style, 'cursor', 'col-resize')
+        : styleDeclares(style, 'height', '14px') &&
+            styleDeclares(style, 'cursor', 'row-resize') &&
+            !styleNames(style, 'position') &&
+            !styleNames(style, 'width')
+    }
     const paneReadBefore = await readAt(booted.client, [PANES])
     const paneRecord = asObject(memberOf(recordOf(paneReadBefore.value), PANE_MENUS))
     const paneZone = str(memberOf(paneRecord, 'zone')) ?? ''
@@ -3272,7 +3291,8 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       return (
         styleDeclares(style, movedAxes.fill, PANE_FILL) &&
         styleDeclares(style, movedAxes.figure, `${String(paneMemory)}px`) &&
-        styleDeclares(styleOf(text, MENUS_BODY_ID), movedAxes.scroll, PANE_SCROLL)
+        styleDeclares(styleOf(text, MENUS_BODY_ID), movedAxes.scroll, PANE_SCROLL) &&
+        stripFollowsZone(styleOf(text, MENUS_HANDLE_ID), otherZone)
       )
     })
     const movedStyle = styleOf(movedPainted.html, PANE_MENUS)
@@ -3321,6 +3341,15 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `reading rather than a sentence — and \`scrollOnThePane\` is the move's own guardrail: the pane names NEITHER ` +
         `axis's scroll, in either placement.`,
     ).toEqual({ fill: true, figure: true, scroll: true, scrollOnTheFixedAxis: false, scrollOnThePane: false })
+    // ── (d.2b) THE STRIP FLIPS WITH THE SAME ZONE, ON THE SAME DELIVERY ────────────────────────────────────────────────
+    expect(
+      stripFollowsZone(styleOf(movedPainted.html, MENUS_HANDLE_ID), otherZone),
+      `AL-10 CLAUSE 1, SECOND ARM — THE PANE'S SIZE STRIP IS THE ZONE'S FORM, NOT THE DECLARATION'S: with the record at ` +
+        `\`zone: '${otherZone}'\` the strip \`#${MENUS_HANDLE_ID}\` must be ${otherZone === 'top' ? 'the VERTICAL right-edge lane (`position: absolute; width: 14px; height: 100%; cursor: col-resize`)' : 'the HORIZONTAL in-flow bar on the pane\'s bottom (`height: 14px; cursor: row-resize`, no absolute box and no authored width)'} — ` +
+        `the strip's style read ${textOf(styleOf(movedPainted.html, MENUS_HANDLE_ID))}. A strip authored once at the ` +
+        `declaration's zone and never repainted leaves a sidebar pane with the top form: a zero-width absolute box whose ` +
+        `1px line becomes the sidebar's horizontal scrollbar (\`D-476\`).`,
+    ).toBe(true)
     // ── (d.3) AND THE RECORD GOES BACK WHERE THIS ROW MET IT ─────────────────────────────────────────────────────────
     const restoredZone = await writeAt(booted.client, [PANES, PANE_MENUS, 'zone'], 'file', paneZone)
     expect(
@@ -3333,13 +3362,15 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       return (
         styleDeclares(style, paneFillAxis, PANE_FILL) &&
         styleDeclares(style, paneFigureAxis, `${String(paneFigure)}px`) &&
-        styleDeclares(styleOf(text, MENUS_BODY_ID), paneScrollAxis, PANE_SCROLL)
+        styleDeclares(styleOf(text, MENUS_BODY_ID), paneScrollAxis, PANE_SCROLL) &&
+        stripFollowsZone(styleOf(text, MENUS_HANDLE_ID), paneZone)
       )
     })
     expect(
       {
         fill: styleDeclares(styleOf(backToTop.html, PANE_MENUS), paneFillAxis, PANE_FILL),
         scroll: styleDeclares(styleOf(backToTop.html, MENUS_BODY_ID), paneScrollAxis, PANE_SCROLL),
+        strip: stripFollowsZone(styleOf(backToTop.html, MENUS_HANDLE_ID), paneZone),
       },
       `AL-10 — AND THE \`${paneZone}\` PLACEMENT'S THREE PARTS MUST RETURN with the record, which is the same property ` +
         `read from the other side: a paint that answered an axis pair once and never again — or that kept the moved ` +
@@ -3348,7 +3379,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
         `${textOf(styleOf(backToTop.html, MENUS_BODY_ID))}, over ${String(backToTop.polls)} bounded re-read(s). **BOTH NODES ` +
         `ARE READ BECAUSE THE RETURN IS TWO WRITES** (\`D-270\`): a paint that restored the pane's pair and left the body's ` +
         `scroll on the moved axis would be half a return, and a pane-only reading of this arm would pass it.`,
-    ).toEqual({ fill: true, scroll: true })
+    ).toEqual({ fill: true, scroll: true, strip: true })
     // ══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
     // ── (e) THE PAINT'S NO-DEFAULT ARM, REACHED BY THE ONE WRITE THAT CAN STILL REACH IT (`D-233`) ───────────────────
     // **THIS IS THE HALF OF THE OLD CONTROL THAT STILL EXISTS, AND IT IS DRIVEN WHERE THE STATE IS STILL CONSTRUCTIBLE.**

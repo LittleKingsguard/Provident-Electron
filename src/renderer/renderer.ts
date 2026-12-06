@@ -6394,6 +6394,15 @@ export function bodyIdForPane(paneId: string): string | null {
   return composedPanes.get(paneId)?.bodyId ?? null
 }
 
+/** **THE PANE ↔ STRIP MAP: WHICH NODE IS ONE PANE'S RESIZE STRIP** (`D-476`; the host's `resize-<paneId>` for a composed
+ *  pane). It is `headIdForPane`/`bodyIdForPane`'s own shape one node down, and its subject is the one form that must
+ *  FOLLOW the pane rather than be authored once: the strip's orientation is a fact about the zone the pane stands in, and a
+ *  pane relocated from a sidebar to a `top`/`bottom` zone must not keep the sidebar's horizontal strip. A pane whose strip
+ *  the host did not compose answers `null` and is written nothing — the legacy forest's strip is its own author. */
+export function stripIdForPane(paneId: string): string | null {
+  return composedPanes.get(paneId)?.stripId ?? null
+}
+
 /** **THE THREE COLLAPSE CONTROLS' AUTHORED IDS — one per pane, LITERALS at both ends** (`app-envelope` rev 2 §2: `menus-collapse`,
  *  `inspector-collapse`, `gutter-collapse`). The wiring needs them as a census to install the act on each, and no entry
  *  carries a RECORD id: that operand is read OFF EACH NODE's `props.pane` at press time (`installPaneCollapse`, `C2`). */
@@ -7347,6 +7356,51 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
         console.error(`[provident-renderer] layout paint: the pane ${pane.id} declares no body node, so its ${Object.keys(paint.body).join('/')} was written nowhere`)
       } else if (!paintStyle(runtime, bodyId, paint.body)) {
         console.error(`[provident-renderer] layout paint: the pane ${pane.id} (body ${bodyId}) refused its ${Object.keys(paint.body).join('/')}`)
+      }
+    }
+    // ⟶ **AND THE STRIP'S ORIENTATION IS THE ZONE'S, ON EVERY DELIVERY** (`D-476`; `D-189`/`D-253`'s placement rule, lost when
+    //    the host began composing the template's strip once at its declared zone). A `top`/`bottom` pane adjusts WIDTH, so its
+    //    strip is the VERTICAL right-edge lane (`col-resize`); a `left`/`right` pane adjusts HEIGHT, so its strip is the
+    //    HORIZONTAL in-flow bar on the pane's bottom (`row-resize`). The authored template style is the DECLARATION's form, and
+    //    a pane relocated after composition kept it: measured on the running app, `pane-menus` in `left` still carried the
+    //    top form (`position: absolute; right: 0; width: 14px; height: 100%`), the sheet's sidebar arm could not reach the
+    //    inline `position`/`height`, and the 0-wide positioned strip's 1px `::before` line overflowed the pane by exactly one
+    //    pixel — which became the sidebar's always-present horizontal scrollbar. **THE SAME WRITE REPLACES THE WHOLE `css.style`**
+    //    (`paintStyle`'s one-key rule), so the form that no longer applies is REMOVED with it, and the axis token moves in the
+    //    same command so the sheet's `[axis$=…]` geometry follows the form rather than the declaration. **A STAGE PANE OR A
+    //    LEGACY STRIP ANSWERS `null` AND IS WRITTEN NOTHING** (`stripIdForPane`'s stated absence).
+    const stripId = stripIdForPane(pane.id)
+    if (stripId !== null) {
+      // THE SAME DERIVATION `composePaneTemplates` USES: the four foundation zones are the closed table; a module zone states
+      // its own `axis` (`gutter-zone`'s `horizontal` means side by side, so its strip is vertical), and an absent axis keeps
+      // the measured fallback rather than inventing one.
+      let zoneAxis = paneZoneId === 'top' || paneZoneId === 'bottom'
+        ? 'horizontal'
+        : paneZoneId === 'left' || paneZoneId === 'right'
+          ? 'vertical'
+          : zoneAxisOf(getModuleClient().shape(), paneZoneId)
+      // **A MODULE ZONE THE SHAPE CANNOT ANSWER KEEPS THE FORM THE STRIP ALREADY STANDS IN** (`D-476`): the template composed
+      // that form from the declaration's own axis (`gutter-zone`'s `horizontal`), so defaulting an unreadable answer to the
+      // horizontal form would flip `resize-pane-a` — a vertical right lane — to the sidebar bar on the first delivery, the
+      // regression `AL-1` measured. The strip's own `axis` token is the form's memory, and it is read here only where the
+      // zone's axis is absent; a module zone that states one is answered by the shape, never by the token.
+      if (zoneAxis === null) {
+        let token = ''
+        try {
+          const element = runtime.elementForNodeId(stripId) as { readonly getAttribute?: unknown } | null
+          const read = element?.getAttribute
+          if (typeof read === 'function') token = String((read as (name: string) => unknown).call(element, 'axis') ?? '')
+        } catch {
+          token = ''
+        }
+        zoneAxis = token.endsWith('-horizontal') ? 'vertical' : 'horizontal'
+      }
+      const vertical = zoneAxis === 'horizontal'
+      const stripStyle: Record<string, string> = vertical
+        ? { position: 'absolute', top: '0', right: '0', width: '14px', height: '100%', cursor: 'col-resize' }
+        : { cursor: 'row-resize', height: '14px' }
+      if (!paintStyle(runtime, stripId, stripStyle, { axis: `${pane.id}-${vertical ? 'vertical' : 'horizontal'}` })) {
+        console.error(`[provident-renderer] layout paint: the pane ${pane.id} (strip ${stripId}) refused its orientation`)
       }
     }
   }
