@@ -10001,26 +10001,30 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
   }
 
   /** §2.1 A's bounds read, also the shape's: the pair AS STORED, with its MINIMUM floored at the head row's measured
-   *  `min-content` extent (`withHeadFloor` above, this pass), and the measured default pair
-   *  (`{min: 0, max: 200}`, the authored pane's `props.min`/`props.max`) where the family names no such pane. A pair whose
-   *  members are not numbers is what `clampToBounds` turns into `NaN`, so the move is INVALID (§3.2 F-8) — that arm now
-   *  needs a shape the crossing's own admission refused, which is the boundary's business and not this read's.
+   *  `min-content` extent (`withHeadFloor` above, this pass), and — where the record stores none — the pane's own clamp.
+   *  A pair whose members are not numbers is what `clampToBounds` turns into `NaN`, so the move is INVALID (§3.2 F-8) —
+   *  that arm now needs a shape the crossing's own admission refused, which is the boundary's business and not this read's.
    *  **TOTAL BY THE SIZE READ'S OWN ARM** (`D-95`): a shape whose bounds read throws answers the measured pair, which is
    *  what an absent shape answers — the pair is COPIED, so no caller holds `DEFAULT_PANE_BOUNDS`.
-   *  **AND A LAWFUL `undefined` IS ANSWERED WITH THAT SAME PAIR** (`D-186`, `D-129`; `app-layout`'s `menus-handle-drag`):
-   *  a ZONE-RESIDENT pane stores NO `bounds` — its clamp is the LAYOUT's — so `paneBoundsOf(MENUS_PANE_ID)` answers
-   *  `undefined` by declaration, and handing that to `clampToBounds` answers `NaN`, which makes EVERY observed move
-   *  INVALID (`§3.2 F-8`) and the handle INERT with the mechanism reporting nothing. The declared pair this read already
-   *  computes for its other two degradation arms is the arm that serves this one, so the three arms of one read answer ONE
-   *  figure (the measured `{min: 0, max: 200}`) and the menus pane's width is clamped into it. **NOTHING IS INVENTED AND THE
-   *  RECORD IS NOT OVERRIDDEN**: a pane that DOES store a pair still answers the record's, and the ONE member this read now
-   *  raises is the MINIMUM, into the head's own measured extent — **because a pane's clamp minimum of `0` is what let a
-   *  person drag a pane narrower than the head it must contain** (this pass; the user: *"block the user from making the pane
+   *
+   *  **A ZONE-RESIDENT PANE IS CLAMPED BY THE WINDOW, NEVER BY THE STAGE'S `{min:0,max:200}` DEFAULT** (`D-485`; the user,
+   *  verbatim: *"Menus pane can't be widened enough to allow all items to fit in one row, stop overriding/capping user size
+   *  preference"*). A zone-resident pane stores NO `bounds` — its clamp is the LAYOUT's (`D-186`, `D-129`) — so
+   *  `paneBoundsOf(MENUS_PANE_ID)` answers `undefined`, and the old read answered the measured default pair, whose `max` is
+   *  the STAGE pane's `200`: the drag's `clampToBounds` then capped every figure at `200`, so the pane could not be widened
+   *  past the stage's own cap. **THE RECORD STILL WINS WHERE IT STATES A PAIR** (a pane that stores `bounds` answers it
+   *  verbatim, then the head floor); only an ABSENT pair falls through, and a zoned pane's absence is answered with the
+   *  window's extent on the axis that pane adjusts — `x` for `top`/`bottom` (width) and `y` for `left`/`right` (height). A
+   *  realm that cannot measure keeps the declared default, and a pane the layout does not clamp (the stage, which always
+   *  stores its own pair) is untouched.
+   *
+   *  **THE ONE MEMBER THIS READ RAISES IS THE MINIMUM**, into the head's own measured extent — a pane's clamp minimum of
+   *  `0` is what let a person drag a pane narrower than the head it must contain (*"block the user from making the pane
    *  small enough to cause them to overflow"*). **THE `M-3` GRAIN SURVIVES IN THE REALM IT WAS WRITTEN FOR**: `M-3` drives
-   *  this read under the LAYOUT-LESS shim, which answers no rect, so no floor exists there and the stored pair comes back
-   *  member-for-member as stored — the floor is a MEASUREMENT and an absent measurer is no bound, not a re-policy. **WHAT
-   *  THIS READ GUARANTEES IS A DRAG'S BOUND AND NEVER A LAYOUT**: a record write, a zone too small for its panes' heads and
-   *  a window narrower than its zone each still arrive past this floor (see the note on the wiring's own construction site), and
+   *  this read under the LAYOUT-LESS shim, which answers no rect, so no floor exists there and the pair comes back
+   *  member-for-member — the floor is a MEASUREMENT and an absent measurer is no bound, not a re-policy. **WHAT THIS READ
+   *  GUARANTEES IS A DRAG'S BOUND AND NEVER A LAYOUT**: a record write, a zone too small for its panes' heads and a window
+   *  narrower than its zone each still arrive past this floor (see the note on the wiring's own construction site), and
    *  nothing here claims otherwise. */
   const readPaneBounds = (element: unknown, token: unknown): unknown => {
     const id = paneIdOf(element, token)
@@ -10032,10 +10036,24 @@ export function createPaneDrag(backing: unknown, source: unknown): PaneDragSurfa
     const floor = headExtentOf(id)
     if (view === null) return withHeadFloor(fallback, floor)
     try {
+      // **THE RECORD FIRST** (`D-485`): a stored pair is the pane's own clamp and is answered verbatim (plus the floor).
       const stored = view.paneBoundsOf(id)
+      if (stored !== undefined) return withHeadFloor(stored, floor)
+      // **THEN THE ZONE** (`D-485`): a lawful absence on a zone-resident pane means the LAYOUT clamps it, so the ceiling is
+      // the window's extent on the axis the pane adjusts — never the stage's measured `200`. A realm that cannot measure
+      // (`zoneExtentOf` answers `null`) degrades to the declared pair below, exactly as an absent shape does.
+      let zone: string | undefined
+      try {
+        zone = view.shape().panes.find((pane) => pane.id === id)?.zone
+      } catch {
+        zone = undefined
+      }
+      if (zone !== undefined) {
+        const extent = zoneExtentOf(zone === 'top' || zone === 'bottom' ? 'x' : 'y')
+        if (extent !== null) return withHeadFloor({ min: fallback.min, max: extent }, floor)
+      }
       // THE LAWFUL ABSENCE AND THE THROWING SHAPE ANSWER ONE PAIR — the declared degradation, never a `NaN`-making `undefined`.
-      if (stored === undefined) return withHeadFloor({ min: fallback.min, max: fallback.max }, floor)
-      return withHeadFloor(stored, floor)
+      return withHeadFloor({ min: fallback.min, max: fallback.max }, floor)
     } catch {
       // A HOSTILE SHAPE MUST NEVER THROW OUT OF THE BOUNDS READ — the absent member's own pair, and no write.
       return withHeadFloor({ min: fallback.min, max: fallback.max }, floor)

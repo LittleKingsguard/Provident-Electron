@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 102
-// @body-sha256 de47c99b2ad90867a23c3a8c7784dd430d4480f756e685d75505e37976762bee
+// @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -76,7 +76,7 @@
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
 // @source dfc70fe25350143caf80022509e9afd5d5c7420654b2f2e072e64b88055ecbec src/renderer/render-pipeline.ts
-// @source 310193678696d5446d10cb34f64d8e2375239ab5cb7e1bd9b4f60ad5e038424b src/renderer/renderer.ts
+// @source edef48a3adee952845fd16ce5d881f87e05e8d3efc12cdc42822a9ee4a76790c src/renderer/renderer.ts
 // @source e6c5efa0f0385660a673ff3400ffc5878f3cb0ceb7c9a7716a37f82d115712d6 src/renderer/runtime.ts
 // @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -4649,6 +4649,15 @@ var REGISTER_READ_BODY = `function (ctx) {
 var EMPTY_ENTRIES = Object.freeze([]);
 
 // src/renderer/renderer.ts
+function zoneExtentOf(axis) {
+  try {
+    if (typeof window === "undefined") return null;
+    const raw = axis === "x" ? window.innerWidth : window.innerHeight;
+    return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : null;
+  } catch {
+    return null;
+  }
+}
 function dataRoute(verb, payload) {
   const member = typeof window === "undefined" ? void 0 : window.provident?.data;
   if (member === void 0) {
@@ -4866,8 +4875,18 @@ function createPaneDrag(backing, source2) {
     if (view === null) return withHeadFloor(fallback, floor);
     try {
       const stored = view.paneBoundsOf(id);
-      if (stored === void 0) return withHeadFloor({ min: fallback.min, max: fallback.max }, floor);
-      return withHeadFloor(stored, floor);
+      if (stored !== void 0) return withHeadFloor(stored, floor);
+      let zone;
+      try {
+        zone = view.shape().panes.find((pane) => pane.id === id)?.zone;
+      } catch {
+        zone = void 0;
+      }
+      if (zone !== void 0) {
+        const extent = zoneExtentOf(zone === "top" || zone === "bottom" ? "x" : "y");
+        if (extent !== null) return withHeadFloor({ min: fallback.min, max: extent }, floor);
+      }
+      return withHeadFloor({ min: fallback.min, max: fallback.max }, floor);
     } catch {
       return withHeadFloor({ min: fallback.min, max: fallback.max }, floor);
     }

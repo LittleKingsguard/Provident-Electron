@@ -536,6 +536,10 @@
        prevent, silently back. **THE PANE IS NOT IN THE LIST AND MUST NOT BE**: it carries no `overflow` at all any more, so
        a rule on it would be a declaration with no subject (`D-70`). */
     #menus-body:has(.menus-menu:focus-within),
+    /* **THE HOST'S BODY SLOT IS THE CLIPPING BOX** (`D-485`): `D-270` moved the pane's scroll to the template's
+       `body-slot-<paneId>` (`.pane-body`), so the old release on `#menus-body` alone left the open panel clipped by the
+       slot that actually scrolls. A focused menu releases its pane's body as well as the zone. */
+    .pane-body:has(.menus-menu:focus-within),
     #top:has(.menus-menu:focus-within),
     #bottom:has(.menus-menu:focus-within),
     #left:has(.menus-menu:focus-within),
