@@ -3,7 +3,8 @@
 // MCP-facing operations over the preload bridge (main process = MCP server).
 import { Runtime } from './runtime.js'
 import type { ContributionResult } from './runtime.js'
-import { createModuleRenderHost, unavailableRenderSurface, type ModuleRenderHost } from './module-render.js'
+import { unavailableRenderSurface } from './module-render.js'
+import { createRenderPipeline, type RenderPipeline } from './render-pipeline.js'
 import { effectiveScope, type ScopedCapabilities } from '../shared/store-scope.js'
 import { CapabilityRouter } from './extensions.js'
 import { createModuleChannelClient } from './module-channel-client.js'
@@ -2856,7 +2857,7 @@ async function main(): Promise<void> {
     let moduleRouter: CapabilityRouter | null = null
     /** **THE RUNTIME FOREST HOST** (`D-464`): late-bound for the same reason the router is — the ctx deps are composed at
      *  the router's construction and the host needs the router for its action re-install. */
-    let renderHost: ModuleRenderHost | null = null
+    let renderHost: RenderPipeline | null = null
     let emitRenderEvent: RenderEventSink | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,
@@ -3045,6 +3046,7 @@ async function main(): Promise<void> {
       // **THE RUNTIME FOREST SURFACE** (`D-464`): the host reads the SAME pane/stage census the composition holds, so a
       // pane a module did not declare is refused and its own body is the only parent it may replace.
       renderFor: (module) => renderHost?.forModule(module) ?? unavailableRenderSurface(),
+      graphFor: (module, contribution) => renderHost?.authorContribution(module, contribution.parent, contribution.nodes) ?? false,
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
       logFor: (module) => (line, detail) => {
         console.log(`[provident-module] ${line}`, detail)
@@ -3055,7 +3057,7 @@ async function main(): Promise<void> {
     // census (pane declarations, held stage pages, template ownership), and every successful render re-installs the module
     // actions and re-drives the shape's paints — the same two follow-ups a composition turn takes.
     const renderRouter = moduleRouter
-    renderHost = createModuleRenderHost({
+    renderHost = createRenderPipeline({
       runtime,
       ownership: {
         paneBody: (module, paneId) => {
@@ -3079,11 +3081,46 @@ async function main(): Promise<void> {
           }
           return false
         },
+        spaceOwner: (space) => {
+          if (space.startsWith('pane:')) {
+            const paneId = space.slice('pane:'.length)
+            return paneDeclarations.find((entry) => entry.pane.paneId === paneId)?.module ?? null
+          }
+          if (space === 'stage') {
+            for (const key of heldStages.keys()) {
+              const owner = templateOwnerOf(key)
+              if (owner !== null) return owner.owner
+            }
+          }
+          return null
+        },
+        spaceForParent: (module, parentId) => {
+          for (const declaration of paneDeclarations) {
+            if (declaration.module === module && declaration.pane.body === parentId) return `pane:${declaration.pane.paneId}`
+          }
+          for (const [key, page] of heldStages) {
+            const owner = templateOwnerOf(key)
+            if (owner !== null && owner.owner === module && page === parentId) return 'stage'
+          }
+          return null
+        },
       },
-      afterCompose: () => {
+      requires: (module) => (moduleChannel.declarationsFor(module)?.requires?.modules ?? []).map((dep) => dep.name),
+      subscribe: (name, handler) => moduleChannel.subscribeFoundation(name, (event) => handler(event as { readonly data?: unknown })),
+      emit: (module, name, data) => moduleChannel.eventsFor(module).emit(name, data),
+      rendered: (space, owner, targetId) => {
+        if (space.startsWith('pane:')) {
+          emitRenderEvent('pane', space.slice('pane:'.length), targetId)
+        } else if (space === 'stage') {
+          const entry = [...heldStages.entries()].find(([, page]) => page === targetId)
+          if (entry !== undefined) emitRenderEvent('stage', entry[0], targetId)
+        }
+      },
+      afterApply: () => {
         installModuleActions(runtime, renderRouter)
         reDriveModuleShapePaints(runtime)
       },
+      mirror: (targetId, forest) => moduleChannel.mirrorForest(targetId, forest),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
     })
     moduleChannel.start()

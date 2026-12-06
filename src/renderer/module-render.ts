@@ -64,12 +64,16 @@ export function unavailableRenderSurface(): RenderSurface {
     subject: verb,
     message: 'this realm has no runtime render host; the module client half is not hosted here',
   })
-  const target = (verb: string): RenderTarget => ({ render: () => refuse(verb) })
+  const target = (verb: string): RenderTarget => ({
+    render: () => refuse(verb),
+    author: () => refuse(verb),
+  })
   return {
     pane: (paneId) => target(`pane:${paneId}`),
     stage: () => target('stage'),
     mount: () => refuse('mount'),
     withdraw: () => refuse('withdraw'),
+    intercept: () => refuse('intercept'),
   }
 }
 
@@ -211,7 +215,8 @@ export function createModuleRenderHost(options: RenderHostOptions): ModuleRender
 
   const surfaceFor = (module: string): RenderSurface => {
     const pane = (paneId: string): RenderTarget => ({
-      render: (forest) => contain(module, `pane:${paneId}`, () => {
+      render: (forest) => pane(paneId).author(forest),
+      author: (forest) => contain(module, `pane:${paneId}`, () => {
         const body = options.ownership.paneBody(module, paneId)
         if (body === null) {
           const reason: RefusalName = options.ownership.paneExists(paneId) ? 'render-foreign' : 'render-target-unknown'
@@ -228,7 +233,8 @@ export function createModuleRenderHost(options: RenderHostOptions): ModuleRender
       }),
     })
     const stage = (): RenderTarget => ({
-      render: (forest) => contain(module, 'stage', () => {
+      render: (forest) => stage().author(forest),
+      author: (forest) => contain(module, 'stage', () => {
         const page = options.ownership.stagePage(module)
         if (page === null) {
           options.log('render-refused', { module, target: 'stage', reason: 'render-target-unknown' })
@@ -254,6 +260,7 @@ export function createModuleRenderHost(options: RenderHostOptions): ModuleRender
         options.log('render-refused', { module, target: `mount:${parentId}`, reason })
         return answer
       }),
+      intercept: () => REFUSE('render-unavailable', 'intercept', 'the compatibility render host does not intercept; the render pipeline does'),
       withdraw: (ids) => contain(module, 'withdraw', () => {
         if (!Array.isArray(ids) || ids.length === 0) return { status: 'rendered', removed: [] }
         const all = ownedOf(module)

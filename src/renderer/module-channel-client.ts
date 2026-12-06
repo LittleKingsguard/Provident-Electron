@@ -41,9 +41,15 @@ export interface ModuleChannelClient {
   callFor(module: string): (tool: string, args?: unknown, policy?: CallPolicy) => Promise<CallAnswer>
   /** **THE MODULE-TO-MODULE BUS** (`D-375`): emit namespaced, listen to any `module:*`. */
   eventsFor(module: string): ModuleEvents
+  /** **A FOUNDATION-OWNED SUBSCRIPTION** (`D-483`): the render pipeline listens for a module's render intent without
+   *  pretending to be a module. The router's owner label is `foundation`; the subscription is withdrawn with the caller. */
+  subscribeFoundation(name: string, handler: (event: BrokerEvent) => void): () => void
   /** **THE CROSS-CHANNEL RENDER MIRROR** (`D-461`): a displayed live apply hands the same `(nodeId, mutations)` to an
    *  active SSR twin. Foundation control event; no module can emit or subscribe to it. */
   mirrorRender(nodeId: string, mutations: unknown): void
+  /** **THE FOREST MIRROR** (`D-483`): the foundation hands the SAME final forest to the main SSR twin; the twin applies it
+   *  to its own target. Foundation-only; a module cannot reach it. */
+  mirrorForest(nodeId: string, forest: unknown): void
   declarationsFor(module: string): RegistrationFrame | undefined
   /** **THE MODULE IS GONE** (`D-372`/`D-373`): a pending retry, timeout or constraint edge is dropped, `aborted`. */
   withdraw(module: string): void
@@ -727,6 +733,14 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
         })
       }
     },
+    mirrorForest(nodeId, forest) {
+      router.dispatch({
+        name: BROKER_EVENTS.render,
+        span: `render-forest-${(eventSeq += 1)}`,
+        from: 'realm',
+        data: { nodeId, forest },
+      })
+    },
     mirrorRender(nodeId, mutations) {
       router.dispatch({
         name: BROKER_EVENTS.render,
@@ -737,6 +751,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
     },
     declarationsFor(module) {
       return declarations.get(module)
+    },
+    subscribeFoundation(name, handler) {
+      return router.subscribe(name, handler, 'foundation')
     },
     eventsFor(module) {
       const held = eventSurfaces.get(module)

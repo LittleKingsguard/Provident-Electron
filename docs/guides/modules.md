@@ -93,13 +93,13 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
-| `graph({parent, nodes})` | authored nodes merged into the composed authored envelope before translation; **registration-time, container-copied with functions preserved — see §3.1** |
+| `graph({parent, nodes})` | authored nodes: during the client source's evaluation this is the static composed envelope; after evaluation, under an owned pane body/stage page, it is a render intent for the foundation pipeline (`D-483`) |
 | `log(line, detail?)` | the module's own evidence |
 | `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared`. **`ctx.call` NEVER LEAVES THE CALLER'S MODULE**: the event bus is the only inter-module channel (§3) |
 | `events` | `emit` / `on`, the same bus, on this half |
 | `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
-| `render` | **the runtime forest surface** (`D-464`): `pane(id).render(forest)`, `stage().render(forest)`, `mount(parentId, forest)` and `withdraw(ids)` — a module replaces its own pane body or stage page with real authored nodes, bounded to what it declares; §3.1 |
+| `render` | **the foundation render pipeline** (`D-483`): `pane(id).author(forest)`, `stage().author(forest)`, `mount`, `withdraw` and a dependent's `intercept` — modules author; the foundation applies incrementally and emits the lifecycle event. `render` is the compatibility alias. |
 
 **The main SSR host.** The main half's `ctx.node` is backed by a lazy `provident-ssr` runtime under the DOM shim (`D-454`)
 — the headless/digital-twin host, not a third visible render root. When asked, it can load and render the same graph
@@ -130,65 +130,74 @@ with `createSsrHost({ envelope })` or replace it with `ssrHost.render(envelope)`
 | `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
 | `requests` | the tools a CLIENT half may `ctx.call` | §2 |
 
-## 3.1 The render surface — targeted events and the live handle (`D-453`/`D-454`/`D-455`)
+## 3.1 The render pipeline — author, intercept, and the foundation's apply (`D-483`)
 
-**The supported path is an event plus `ctx.node`, not a forest handed through `ctx.graph`.** When a composition lands a
-module's pane or shows its stage, the host emits a **module-targeted** event — `pane-rendered` or `stage-rendered` — with a
-portable descriptor `{kind, module, template, nodeId}`. The module's own subscription receives it and resolves the
-descriptor to a live handle:
+**Modules author; the foundation renders.** The dynamic path is `author`, not a ClientAPI call:
 
 ```ts
-ctx.events.on('pane-rendered', (event) => {
-  const live = ctx.node(event.data)          // { nodeId, tree, clientAPI } — a live reference
-  if (live === null) return
-  live.clientAPI.apply(live.nodeId, [{ targetProp: 'content', mode: 'replace', value: renderText(state) }])
+ctx.render.pane('doc-nav').author([
+  { type: 'button', css: { id: 'doc-42' }, content: 'The long now', handlers: [{ name: 'open', event: 'click' }] },
+])
+ctx.render.stage().author([{ type: 'div', css: { id: 'doc-title' }, content: title }, ...])
+```
+
+`author` records a render intent, emits `module:<owner>.render` on the module bus, and answers
+`{ status: 'accepted', revision }`. It never calls `Runtime.replace` or `ctx.node(...).clientAPI.apply` to trigger a
+render. `render(forest)` remains the compatibility spelling and delegates to `author`.
+
+- **The foundation is the only writer.** It listens for the owner's render event, runs the dependency-gated
+  interceptors, validates the final forest, and applies it to the space. The applied render is reported afterwards by
+  the existing `pane-rendered` / `stage-rendered` event, carrying the descriptor and the applied revision; `ctx.node`
+  resolves the live nodes.
+- **The apply is incremental, not a document load.** The pipeline takes the previous roots back with the engine's
+  `destroy` op, mints the new forest flat with `layer-apply`, and moves each non-root under its authored parent. No
+  `Runtime.replace` and no `Runtime.loadEnvelope` stands on this path; one space is applied once per turn.
+- **A dependent may intercept.** A module that declares the owner in `requires.modules` registers:
+
+```ts
+ctx.render.intercept('pane:doc-nav', (forest, context) => {
+  return [...forest, { type: 'div', css: { id: 'beta-note' }, content: context.owner }]
 })
 ```
 
-`template` is the pane id for a pane and the tab template key for a stage; the handle is bounded to the caller's own
-pane/template and a node that no longer stands answers `null`. The handle is the same `tree`/`clientAPI` surface a handler
-body holds, and it is **not** a clone or a callback-turn snapshot: its `tree`/`clientAPI` accessors resolve the CURRENT
-runtime on every read, and a client instance evaluated by an older router still resolves through the renderer's current
-resolver, so a held handle survives later compositions and a corpus event in a later turn can paint with it. Its
-`clientAPI.apply` is the runtime's synchronous write/render turn (`D-458`), applied through `applyCommand` and re-emitted
-through the graph's diff renderer — not a full-page HTML replacement, and not a queued handler-turn write. Every handle for
-that graph exposes the SAME singleton `clientAPI`. `apply` either lands a render or returns a verbose `{status:'rejected',
-error:{message}}` — it never says `applied` for a node that is not in the displayed runtime. A displayed apply mirrors the
-same operation to an active main-side SSR twin (`D-461`). The renderer-side client half always has `ctx.node`; a main-side host with an SSR
-runtime supplies the same member through its host. **This app's main host now runs a lazy, root-only SSR runtime** (`D-454`), so a main-half module can resolve a node it placed there; a renderer pane/stage descriptor does not cross processes and answers `null`.
+  The foundation runs interceptors in activation/dependency order before applying. A module without the dependency edge
+  answers `render-foreign`; a module cannot intercept its own space; a deactivation removes the interceptor and the
+  owner's next intent applies without it.
+- **`ctx.graph` is included.** A `ctx.graph` call during the client source's own evaluation is the static composition
+  path (the existing envelope merge). A `ctx.graph` call made later, from a handler or an event callback, under a pane
+  body or stage page the caller owns, is an authoring intent in the same pipeline and does not join the static
+  composition list. A parent outside every owned space keeps the static path.
+- **Ownership and refusals are values.** A foreign pane is `render-foreign`, an undeclared target is
+  `render-target-unknown`, an id-less top-level node or a duplicate id is `render-node-unaddressable`, and an interceptor
+  or render that throws is contained and logged with the previous paint standing. On deactivate (or a changed client
+  source) the host withdraws every forest the module rendered.
+- **The main SSR twin mirrors the final forest.** The same intent's applied forest crosses the foundation's reserved
+  `provident.render` control event; the lazy main-side `SsrHost.mirrorForest` mints the target in its own root-only
+  document and applies the forest there. The twin starts on the first render intent, so a main-half `ctx.node` can read
+  the mirrored rows; a renderer pane/stage descriptor still does not cross by itself.
+- **v1 applier scope.** The incremental applier maps the engine's `NodeBaseData` fields. A `component` binding in a
+  runtime forest is not carried yet; keep component-bound pane content in the static `ctx.graph` composition until the
+  pipeline carries the binding. The compatibility `module-render` host remains for the old test arms only; the app's
+  `ctx.render` is the pipeline.
+
+**The live handle is a read/paint surface, not the render trigger.** A `pane-rendered`/`stage-rendered` descriptor still
+resolves through `ctx.node(descriptor)` to `{ nodeId, tree, clientAPI }`, and `clientAPI.apply` remains the legacy
+in-place write for an existing node (the displayed apply mirrors to the twin). For a module-authored space update, author
+a forest through `ctx.render...author` (or `ctx.graph` after evaluation); do not use the ClientAPI as the render trigger.
+
+**The render event.** When a composition lands a module's pane or shows its stage, the host emits a module-targeted
+`pane-rendered` or `stage-rendered` event with `{ kind, module, template, nodeId, revision }`. The module's own
+subscription receives it and resolves the descriptor to a live handle. `template` is the pane id for a pane and the tab
+template key for a stage; the handle is bounded to the caller's own pane/template and a node that no longer stands answers
+`null`. The handle's `tree`/`clientAPI` accessors resolve the CURRENT runtime on every read, so a held handle survives a
+later composition. Every handle for that graph exposes the SAME singleton `clientAPI`. A displayed apply mirrors the same
+operation to an active main-side SSR twin (`D-461`).
 
 **The render-path `structuredClone` is gone** (`D-455`): `ctx.graph` is registration-time authored provident VDOM, and the
 runtime merges it through a **container copy that preserves every function/live value by reference** — no store clone, no
 uncloneable refusal. A contributed forest's closure survives. The runtime's node is a copy for document isolation, so when
 you need the live node use `ctx.node(descriptor)` above; object identity is not the runtime node. Only the store/data
-crossings clone. **The runtime forest surface below (`ctx.render`, `D-464`) is the full-control route**: it replaces the
-module's own pane body or stage page with an authored forest, while `ctx.node` + `clientAPI.apply` remains the way to paint
-an existing node in place.
-
-**The runtime forest surface** (`D-464`) is the full-control route the event path cannot give: a module replaces its own
-pane body or stage page with a forest of authored nodes at any turn — from a handler, an event callback, or a live handle.
-
-```ts
-ctx.render.pane('doc-nav').render([
-  { type: 'button', css: { id: 'doc-42' }, content: 'The long now', handlers: [{ name: 'open', event: 'click' }] },
-])
-ctx.render.stage().render([{ type: 'div', css: { id: 'doc-title' }, content: title }, ...])
-```
-
-- Every TOP-LEVEL node must carry its own non-empty `css.id` or `props.id`; the ids are the render's address, and an
-  id-less top-level node is refused `render-node-unaddressable` rather than silently unrepeatable.
-- A render **replaces** that target's previous forest: the host prunes the old ids and merges the new one through the same
-  contribution path in ONE document load (`Runtime.replace`), so the last render wins and a repeated row id is a
-  replacement. `mount(parentId, forest)` replaces what the module mounted under a parent it owns (its pane body, stage page
-  or a rendered node); `withdraw(ids)` takes back ids it rendered.
-- Nodes are **authored graph nodes**, not raw DOM: `provident.list_targets`, `provident.dispatch`,
-  `get_rendered_html` and `get_markdown` see them, and a synthetic click reaches the module's own `ctx.action` handler.
-- **The target is bounded to the caller's own declarations**: another module's pane is `render-foreign`, an undeclared one
-  or an absent parent is `render-target-unknown`, and a render whose code throws is `contained` (`render-threw`), the
-  previous paint standing, with the log naming it. On deactivate (or a changed client source) the host withdraws every
-  forest the module rendered. Every answer is a value, never a throw.
-- The engine's `children`/placement block is unchanged: a module never mutates children through a state-slice; the host
-  composes the forest through the contribution/merge path.
+crossings clone.
 
 **A tab template's `stage` is a builder ACTION, and its return contract is part of the declaration** (`D-25`): at
 composition the host calls it ONCE with NO arguments (`fn(undefined)`), and it must answer the stage page's non-empty
@@ -253,7 +262,7 @@ are kept. The event surface is withdrawn only when the source text changes or th
   module with several listeners, can tell which listener fired. **The store's body is the CHANNEL's, not the module's**
   (`D-471`): the host registers a body that publishes the module event `store-changed` with `{handle, name, address}`, and
   the module's handler is a BROKER subscription to that event — the store never holds the module's function. A write then
-  fires at the store's delivery instant, the broker delivers the event, and the handler may call `ctx.render` to repaint; a
+  fires at the store's delivery instant, the broker delivers the event, and the handler may author through `ctx.render...author` to repaint; a
   direct `provident.data.write` to the module's declared data therefore repaints through the channel, not around it. A
   client with no direct store (the wire arm) cannot cross a function and answers `client-registration-refused`. The
   listeners are removed on deactivate and on a changed client source, beside the constraint pairs.
@@ -403,7 +412,7 @@ function (ctx) {
     if (name !== 'notes-changed') return
     // The handler runs INSIDE the store's delivery: schedule the read/repaint after it settles.
     Promise.resolve().then(() => ctx.store.read(['notes'])).then((held) => {
-      ctx.render.pane('doc-nav').render(rowsFrom(held))
+      ctx.render.pane('doc-nav').author(rowsFrom(held))
     })
   })
 }
@@ -426,7 +435,7 @@ function (ctx) {
   ctx.store.write(['notes'], 'mem', { version: 1, items: [] })  // journaled turn through the channel
   ctx.store.listen('module:notes:store:main', [['notes']], 'notes-main')
   ctx.store.register('module:notes:store:main', (address, name) => {
-    // main-process reaction; a repaint of the visible window needs the client half's listener + ctx.render
+    // main-process reaction; a repaint of the visible window needs the client half's listener + `ctx.render...author`
   })
 }
 ```
@@ -440,7 +449,7 @@ listener body runs in the main process; use the client half's listener when the 
 Agent: `provident.data.write({ path: ["corpus"], value: { version: 1, items: [] }, tier: "mem" })` — omit `host` and the
 root decides (the family is a realm root); `tier: "mem"` matches a `mem` family (the data tool's default tier is `file`).
 The module's family record, its shape pair, and its `store-changed` listener complete the loop: the write is guarded, the
-listener fires through the channel, and `ctx.render` repaints.
+listener fires through the channel, and `ctx.render...author` repaints through the foundation pipeline.
 
 ## 5. A declared service — connecting to an external app
 

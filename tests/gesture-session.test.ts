@@ -1621,6 +1621,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // declared here so the change-set half NAMES it rather than charging it to the gutter unit; the DENIED predicate and the
   // `src/renderer/**` positive control are untouched.
   'src/renderer/module-render.ts', // `D-464` — the host over `Runtime.replace`
+  // **ADDED 2026-12-06 (`D-483`)**: the foundation render pipeline — the `modularity` unit's successor to the direct
+  // `ctx.render` host. A later unit's declared artifact, excluded BY NAME; the DENIED predicate and the positive control
+  // are untouched.
+  'src/renderer/render-pipeline.ts', // `strata/decisions.md` D-483 — the authored-intent pipeline and the incremental applier
   // **ADDED 2026-11-28 (`D-331`)**: the co-effect classifier's page gained the shared facts type and the executor reads it —
   // the `modularity` unit's own artifact, excluded BY NAME as its siblings above.
   'src/main/modules/coeffects.ts', // `strata/decisions.md` D-331 — the classifier and the shared `CoeffectFacts`

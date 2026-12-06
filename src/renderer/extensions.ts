@@ -98,6 +98,10 @@ export interface ClientHalfDeps {
    *  surface. Absent answers `render-unavailable` on every member — a node fixture has no runtime, an absence and not an
    *  inert target (`D-129`). */
   readonly renderFor?: (module: string) => RenderSurface
+  /** **THE GRAPH AUTHORING HOOK** (`D-483`): a `ctx.graph` call made AFTER the client source's evaluation (a handler/event
+   *  turn) is a render intent for an owned space; returning `true` means the pipeline took it and the static record is not
+   *  written. Absent or `false` is the definition-time/static contribution path. */
+  readonly graphFor?: (module: string, contribution: GraphContribution) => boolean
 }
 
 /** **THE ABSENT TAB DOOR** (`C-22`): a realm with no record still resolves the member and refuses every verb by name — a
@@ -158,6 +162,8 @@ export class CapabilityRouter {
    *  a marker, because the in-tree arm has no text to compare. */
   private readonly sources = new Map<string, string>()
   private noHost: ClientStoreSurface | null = null
+  /** True only while the client source is being evaluated: `ctx.graph` then authors the static composition. */
+  private evaluating = false
 
   /** Zero-arg stays lawful (`L2` §12's `I-2` constructs it so). */
   constructor(deps: ClientHalfDeps = {}) {
@@ -203,6 +209,11 @@ export class CapabilityRouter {
           this.log(`menus-contribution-refused: ${refusal}`, { module, parent: contribution.parent })
           return moduleHandle(module, `graph:${contribution.parent}`)
         }
+        // **A POST-EVALUATION `ctx.graph` IS AN AUTHORING INTENT** (`D-483`): the pipeline owns the owned space and the
+        // foundation applies it; the static composition list grows only during the client source's own evaluation.
+        if (!this.evaluating && this.deps.graphFor?.(module, contribution) === true) {
+          return moduleHandle(module, `graph:${contribution.parent}`)
+        }
         this.contributionRecords = [...this.contributionRecords, { module, contribution }]
         return moduleHandle(module, `graph:${contribution.parent}`)
       },
@@ -222,17 +233,23 @@ export class CapabilityRouter {
         this.log('entry-malformed', message(error))
         return { registered: true, withdrawn }
       }
+      this.evaluating = true
       try {
         run(ctx)
       } catch (error) {
         this.log('entry-threw', message(error))
+      } finally {
+        this.evaluating = false
       }
       return { registered: true, withdrawn }
     }
+    this.evaluating = true
     try {
       entry(ctx)
     } catch (error) {
       this.log('entry-threw', message(error))
+    } finally {
+      this.evaluating = false
     }
     return { registered: true, withdrawn }
   }

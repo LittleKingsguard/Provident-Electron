@@ -381,18 +381,31 @@ export type RenderForestNode = Readonly<Record<string, unknown>>
 /** What a runtime render did (`D-464`): the ids it added and removed, or a refusal/containment naming why. A value, never a
  *  throw — the same rule the door and every capability door follow (`D-105`). */
 export interface RenderAnswer {
-  readonly status: 'rendered' | 'refused' | 'contained'
+  readonly status: 'rendered' | 'refused' | 'contained' | 'accepted'
   readonly reason?: RefusalName
   readonly subject?: string
   readonly added?: readonly string[]
   readonly removed?: readonly string[]
   readonly message?: string
+  /** **THE INTENT'S REVISION** (`D-483`): present on an `accepted` answer, and carried back on the lifecycle event that
+   *  reports the applied render. The module never sees a render claim before the foundation has rendered. */
+  readonly revision?: number
 }
 
-/** **A REPLACE-ONLY TARGET** (`D-464`): `render` replaces THIS target's previous runtime forest; the last render wins. */
+/** **A REPLACE-ONLY TARGET** (`D-464`): `render` replaces THIS target's previous runtime forest; the last render wins.
+ *  **`author` IS THE PIPELINE'S VERB** (`D-483`): it records an intent and emits the owner's render event; the foundation
+ *  is the only writer. `render` stays as the compatibility spelling and delegates to `author`. */
 export interface RenderTarget {
   render(forest: readonly RenderForestNode[]): RenderAnswer
+  author(forest: readonly RenderForestNode[], options?: { readonly revision?: number }): RenderAnswer
 }
+
+/** **ONE DEPENDENT'S GRAPH TRANSFORM** (`D-483`): the interceptor receives the owner's forest and the intent context, and
+ *  returns the forest the foundation will apply. It runs only when the interceptor's module requires the owner. */
+export type RenderInterceptor = (
+  forest: readonly RenderForestNode[],
+  context: { readonly space: string; readonly owner: string; readonly revision: number },
+) => readonly RenderForestNode[]
 
 /** **THE MODULE'S RUNTIME RENDER SURFACE** (`D-464`): the pane/stage forest replace the downstream's FR-14 A-3/A-4 asks
  *  for, plus a bounded mount and withdraw. Every node it composes is a REAL authored graph node — addressable by
@@ -408,6 +421,9 @@ export interface RenderSurface {
   mount(parentId: string, forest: readonly RenderForestNode[]): RenderAnswer
   /** Remove ids this caller rendered; anything else is refused by name. */
   withdraw(ids: readonly string[]): RenderAnswer
+  /** **A DEPENDENT'S INTERCEPTOR** (`D-483`): register a graph transform for a space the caller requires the owner of.
+   *  The foundation runs interceptors in dependency order before it applies the owner's intent. */
+  intercept(space: string, fn: RenderInterceptor): RenderAnswer
 }
 
 /** **TEN KEYS PLUS THE LIVE NODE HANDLE AND THE RUNTIME RENDER SURFACE** (`L2` §3, `ASM-MS-1`; the sixth is the call

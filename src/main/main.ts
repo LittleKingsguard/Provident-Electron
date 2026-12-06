@@ -473,6 +473,15 @@ async function main(): Promise<void> {
       if (ssrHost === null) return
       ssrHost.apply(nodeId, mutations)
     },
+    // **THE FINAL FOREST MIRRORS INTO THE SAME TWIN** (`D-483`): the foundation's renderer has already applied it; the
+    // lazy host applies the same authored forest to its own target so a main-half `ctx.node` reads the same content.
+    renderForestFor: (nodeId, forest) => {
+      // **THE TWIN STARTS ON THE FIRST RENDER INTENT** (`D-483`): the same lazy host the main half's `ctx.node` would
+      // create is brought up here, so the foundation's forest has a twin target from phase 1 rather than only after a
+      // main-half reader happens to ask.
+      ssrHost ??= createSsrHost({ envelope: demoEnvelope() })
+      ssrHost.mirrorForest(nodeId, forest)
+    },
     // **THE BROKER JOURNAL FOLLOWS THE ONE `maxJournalLength` BUDGET** (`D-376`): the same setting the renderer's
     // secure-panels journal reads; a later set re-sizes it at the setter below.
     journalLimit: settingsSurface.read().maxJournalLength,

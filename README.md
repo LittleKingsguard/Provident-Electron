@@ -110,12 +110,15 @@ roots and its dependencies' declarations) are its own data, and the client half 
 `module:`/`family-` pair id is `constraint-id-refused`, and the four listener verbs stay the foundation's. A family with
 `authority: "module+agent"` also admits the agent's data write, which now follows the root when `host` is omitted.
 
-**The module owns the paint.** The client half's `ctx.render` replaces its own pane body or stage page with a forest of
-authored nodes at any turn (a handler, an event callback): `pane(id).render(forest)`, `stage().render(forest)`,
-`mount(parentId, forest)`, `withdraw(ids)`. The host prunes the previous forest and merges the next through the same
-contribution path in one load, so the last render wins; the nodes are real graph targets for `list_targets` and
-`dispatch`, a foreign pane is refused by name, and a thrown render is contained with the previous paint standing. A
-template's `stage` is a builder action called with no arguments that must answer the stage page id (`D-25`).
+**Modules author, the foundation renders.** The client half authors a forest for its own pane or stage with
+`ctx.render.pane(id).author(forest)`, `stage().author(forest)`, `mount(...)` or `withdraw`; `author` emits a render intent
+and returns `{status:'accepted', revision}`. The foundation listens for the owner's event, runs dependency-gated
+interceptors, applies the final forest incrementally (`layer-apply` + `move` + `destroy`, no document load), and reports
+the applied render through `pane-rendered`/`stage-rendered`. A module that `requires` the owner can register
+`ctx.render.intercept(space, fn)` and modify the graph before it is applied; a foreign pane or an interceptor without the
+dependency edge is refused by name. A `ctx.graph` call after the client source's evaluation under an owned space follows
+the same pipeline. A template's `stage` is a builder action called with no arguments that must answer the stage page id
+(`D-25`).
 
 **Activation is observable.** Each `module.list` row carries `status: {loaded, refusal?: {reason, subject}}` from the
 executor when a module system stands, so a deployed module whose entry did not compile answers `loaded:false` with

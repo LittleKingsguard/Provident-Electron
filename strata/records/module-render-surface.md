@@ -62,8 +62,9 @@ module's authored object is not mutated by host chrome. **The store/data crossin
 sites.** The runtime's node is a container copy for document isolation; the live node reference is `ctx.node(descriptor)`.
 
 **What this closes:** `MR-1` (a live function no longer refuses the contribution) and the `structuredClone` half of `MR-2`.
-**What remains:** a full dynamic forest-replacement API; `ctx.graph` is still registration-time, and the event/handle path
-is the supported live repaint surface. Object identity is not shared with the runtime node — use `ctx.node` for that.
+**What remains (D-483):** the foundation render pipeline now supplies the dynamic forest-replacement path and includes a
+post-evaluation `ctx.graph`; the v1 applier maps `NodeBaseData`, so a `component` binding in a runtime forest is not carried
+yet. Object identity is not shared with the runtime node — use `ctx.node` for that.
 
 ## Current-runtime resolution — landed at `D-457`
 
@@ -187,3 +188,13 @@ Landed: the render-path clone fix and live handle (MR-1..MR-4), the event path (
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/module-render-surface.md","d":"D-464","why":"the runtime forest surface and FR-14 closure"}]}
 ```
+
+
+## The foundation render pipeline — landed at `D-483`
+
+Modules no longer call `Runtime.replace` or the live ClientAPI to trigger a render. `ctx.render...author` records a
+render intent and emits `module:<owner>.render`; the foundation runs dependency-gated `ctx.render.intercept` transforms,
+applies the final forest with incremental `layer-apply`/`move`/`destroy`, and emits the lifecycle event with a revision.
+The same final forest mirrors into the main SSR twin through `SsrHost.mirrorForest`. `ctx.graph` made after the client
+source's evaluation under an owned pane/stage is an authoring intent in the same pipeline. `RP-1`…`RP-5` and `TW-1`/`TW-2`
+are the rows; `docs/guides/modules.md` §3.1 is the guide.

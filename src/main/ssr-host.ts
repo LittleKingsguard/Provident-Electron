@@ -31,6 +31,10 @@ export interface SsrHost {
   apply(nodeId: string, mutations: unknown): unknown
   /** Resolve a pane/stage descriptor to the live handle, or `null` when the descriptor is foreign or the node is absent. */
   nodeFor(module: string, descriptor: RenderNodeDescriptor): LiveNodeHandle | null
+  /** **THE RENDER FOREST'S TWIN** (`D-483`): apply the foundation's final forest under the same authored target id, minting
+   *  the target in this root-only document when it does not stand. This is the mirror a main-half reader resolves through
+   *  `ctx.node`, never a second displayed root. */
+  mirrorForest(nodeId: string, forest: unknown): readonly string[]
 }
 
 export interface SsrHostOptions {
@@ -50,12 +54,76 @@ export function createSsrHost(options: SsrHostOptions = {}): SsrHost {
     ...(options.maxJournalLength === undefined ? {} : { maxJournalLength: options.maxJournalLength }),
   })
   runtime.bootstrap()
+  const mirroredRoots = new Map<string, readonly string[]>()
+  let layerSeq = 0
+  const authoredIdOf = (node: unknown): string | null => {
+    if (node === null || typeof node !== 'object') return null
+    const held = node as { readonly css?: { readonly id?: unknown }; readonly props?: Readonly<Record<string, unknown>> }
+    const cssId = held.css?.id
+    if (typeof cssId === 'string' && cssId !== '') return cssId
+    const propsId = held.props?.['id']
+    return typeof propsId === 'string' && propsId !== '' ? propsId : null
+  }
+  const childrenOf = (node: unknown): readonly unknown[] => {
+    const held = (node as { readonly children?: unknown } | null | undefined)?.children
+    return Array.isArray(held) ? held : []
+  }
+  const flatNodes = (nodes: readonly unknown[]): Record<string, unknown>[] => {
+    const out: Record<string, unknown>[] = []
+    const walk = (list: readonly unknown[]): void => {
+      for (const node of list) {
+        const { children, component, ...rest } = node as Record<string, unknown>
+        void children
+        void component
+        out.push(rest)
+        walk(childrenOf(node))
+      }
+    }
+    walk(nodes)
+    return out
+  }
+  const applyForest = (targetId: string, forest: readonly unknown[]): readonly string[] => {
+    const target = runtime.liveNodeHandle(targetId) === null
+      ? runtime.applyCommand({
+          kind: 'layer-apply', target: 'provident-ssr-root', layerId: `mirror-target:${targetId}`,
+          sourceName: 'render-mirror', decls: [], mutation: [],
+          nodes: [{ type: 'div', css: { id: targetId } }],
+        } as never)
+      : null
+    void target
+    for (const root of mirroredRoots.get(targetId) ?? []) {
+      try { runtime.applyCommand({ kind: 'destroy', node: root } as never) } catch { /* the mirror is best-effort */ }
+    }
+    const minted = runtime.applyCommand({
+      kind: 'layer-apply', target: targetId, layerId: `mirror:${targetId}:${(layerSeq += 1)}`,
+      sourceName: 'render-mirror', decls: [], mutation: [], nodes: flatNodes(forest),
+    } as never)
+    const status = minted?.status
+    if (status !== 'applied') return []
+    const move = (list: readonly unknown[]): void => {
+      for (const node of list) {
+        const parent = authoredIdOf(node)
+        if (parent === null) continue
+        for (const child of childrenOf(node)) {
+          const childId = authoredIdOf(child)
+          if (childId === null) continue
+          try { runtime.applyCommand({ kind: 'move', node: childId, to: { parent } } as never) } catch { /* best-effort */ }
+        }
+        move(childrenOf(node))
+      }
+    }
+    move(forest)
+    const roots = forest.map(authoredIdOf).filter((id): id is string => id !== null)
+    mirroredRoots.set(targetId, roots)
+    return roots
+  }
   return {
     runtime,
     render: (envelope) => runtime.loadEnvelope(envelope as never),
     apply: (nodeId, mutations) => runtime.applyCommand({
       kind: 'state-slice', node: nodeId, mutation: Array.isArray(mutations) ? mutations : [mutations],
     } as never),
+    mirrorForest: (nodeId, forest) => Array.isArray(forest) ? applyForest(nodeId, forest) : [],
     nodeFor: (module, descriptor) => {
       if (descriptor.module !== module) return null
       return runtime.liveNodeHandle(descriptor.nodeId)

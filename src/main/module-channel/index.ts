@@ -28,6 +28,9 @@ export interface ModuleChannelOptions {
   /** **THE SSR TWIN'S MIRROR APPLY** (`D-461`): a displayed renderer apply may send `{nodeId, mutations}`; the active
    *  headless host applies it to the twin. Absent means no SSR twin is active. */
   readonly renderFor?: (nodeId: string, mutations: unknown) => unknown
+  /** **THE FOREST MIRROR** (`D-483`): the foundation's final render forest is handed to the same lazy SSR twin. Absent
+   *  means no twin is active; a module cannot reach this route. */
+  readonly renderForestFor?: (nodeId: string, forest: unknown) => unknown
 }
 export interface ModuleChannel {
   /** The fifteen-member surface every consumer of the app's store is handed (`design.md` §3). */
@@ -141,10 +144,14 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
   // The realm's reports are delivered here so the journal records them; the handlers do nothing else (the record is the
   // subscription's own effect, composed in `onRecord`).
   router.subscribe(BROKER_EVENTS.render, (event) => {
-    const data = event.data as { readonly nodeId?: unknown; readonly mutations?: unknown } | undefined
-    if (options.renderFor === undefined || typeof data?.nodeId !== 'string' || data.nodeId === '') return
+    const data = event.data as { readonly nodeId?: unknown; readonly mutations?: unknown; readonly forest?: unknown } | undefined
+    if (typeof data?.nodeId !== 'string' || data.nodeId === '') return
     try {
-      options.renderFor(data.nodeId, data.mutations)
+      if (Array.isArray(data.forest)) {
+        options.renderForestFor?.(data.nodeId, data.forest)
+        return
+      }
+      options.renderFor?.(data.nodeId, data.mutations)
     } catch (error) {
       console.error(`[provident-main] SSR mirror: '${data.nodeId}' refused — ${messageOf(error)}`)
     }
