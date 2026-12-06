@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 101
+// @source-count 102
 // @body-sha256 de47c99b2ad90867a23c3a8c7784dd430d4480f756e685d75505e37976762bee
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -32,6 +32,7 @@
 // @source da6aee7fd52496ca42c1df0f254fb024f7b5a17537e0b232bcf5ec802f5fa9a4 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding.js
 // @source 9d281915b8926995e50243e19c77fb91745869d7b4ab7f88f03cf12e92e507f3 node_modules/@auspicion/provident-storeroom-js-wasm/storeroom_js_binding_bg.wasm
 // @source 75b6817e000498d6d9b5eb36d74def28d20202c5ce1af4ee155e2b99bfbe87fe node_modules/provident-ssr/dist/core/adapters.js
+// @source e442b9a5e5df72e0608b67a5bffcc915a4fa5ac4dc85a857d5061eb0538b4b66 node_modules/provident-ssr/dist/core/bindings.js
 // @source 4bd7c4c2528b8422835abd1ee4e3e51bab329691aac63d25e78933240d594f04 node_modules/provident-ssr/dist/core/body-runs.js
 // @source d399540bae257c5a3775132148d06867e9169265bfbd2eec98aee6504c7fa1bb node_modules/provident-ssr/dist/core/client.js
 // @source 576df50e0045ac9e62ae82a742696e6e2fd27c7a0a4595c5d85bd6c8f7e8ba5d node_modules/provident-ssr/dist/core/constants.js
@@ -43,7 +44,7 @@
 // @source e0a6c30fe69fee14c2115c7d0bc5ded4135e85268c8d8e024449182ec752d417 node_modules/provident-ssr/dist/core/legacy-handlers.js
 // @source 124948e95a6564037fd42b2877baf6e57a3fac621a7e8c2b82358153e99a5bac node_modules/provident-ssr/dist/core/link.js
 // @source efc0020a8c25b21cba5c63f12662bcdc9f7319799c346009bb83886b254599cc node_modules/provident-ssr/dist/core/node.js
-// @source cb7b570ccea313deddd13ee6a55a748a0f5a28031dc0e045729e62538b4ec076 node_modules/provident-ssr/dist/core/ops.js
+// @source 320648599c5950441a2691e2f4a921663df362af20e3cf9ed50ced1e3ba98f73 node_modules/provident-ssr/dist/core/ops.js
 // @source 1460ed89d1e616eb83a6ce87d1088a2dd2dbee5d180ab591061893d9bfe2467c node_modules/provident-ssr/dist/core/payload.js
 // @source 62a44a3d7cf59c75281263670a112d8654cc8ae2ff1c89ec6e668d4f850ea384 node_modules/provident-ssr/dist/core/registry.js
 // @source ebdcec97c50ed865b1fcf8d4443295b9dd94592dbe617eceb3aaa7cb28d351ba node_modules/provident-ssr/dist/core/render-helpers.js
@@ -51,11 +52,11 @@
 // @source 5ffebbd57730b298d1c9bdea7d2a73b89198b0e172aa48bf79e09b4d1bd690f6 node_modules/provident-ssr/dist/core/resolve.js
 // @source 59eddb0e1dafd5c6f418c03f804d7aa5d59aef569ef39ee3e83b37587f590810 node_modules/provident-ssr/dist/core/serialize.js
 // @source 768fa8bc800fe3c1ceb7a48601cadada3dfd40869e8a647ab7456350648d6814 node_modules/provident-ssr/dist/core/style.js
-// @source 4f9e3dacad74b5c1b79ea56e19ba80fbd5c09a30567d085828845da90682c6e1 node_modules/provident-ssr/dist/core/supervisor.js
-// @source 4665dd28d7ed73d734b5d647736e3046e5570d7f998f11016a90c874efeea314 node_modules/provident-ssr/dist/core/translate.js
+// @source 00ff35bc35d606cad9abeb55c45a0309eaba20de5127e017eddc808b37391ec9 node_modules/provident-ssr/dist/core/supervisor.js
+// @source 507e6339cba733ff5311ef72b7ea60361a13b8de048aefab623dbb0e979206f7 node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source 398f92de919067e3c628223bfbd6a2dda276174816f93bdf751ab705b37fc644 package.json
+// @source caaf45256a1088b4bc2fddaf1dcea5bae901945408afbb84b9b0f4788e7d4ab7 package.json
 // @source 1063850e0da01be31b17ac4333deb79f928c592935e433a51f4af959cbf5b889 src/main/data/args.ts
 // @source 06035289c9c2291a5b56ca8a421cc943a81682b32ee6bbc2a417294ba1270e8a src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
@@ -74,7 +75,7 @@
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source 62cdf3e497193488979c17f5cb0835f2b933b5aa4f54f7849256b6d58a91906c src/renderer/render-pipeline.ts
+// @source dfc70fe25350143caf80022509e9afd5d5c7420654b2f2e072e64b88055ecbec src/renderer/render-pipeline.ts
 // @source 310193678696d5446d10cb34f64d8e2375239ab5cb7e1bd9b4f60ad5e038424b src/renderer/renderer.ts
 // @source e6c5efa0f0385660a673ff3400ffc5878f3cb0ceb7c9a7716a37f82d115712d6 src/renderer/runtime.ts
 // @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts

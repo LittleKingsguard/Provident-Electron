@@ -175,10 +175,11 @@ ctx.render.intercept('pane:doc-nav', (forest, context) => {
   `provident.render` control event; the lazy main-side `SsrHost.mirrorForest` mints the target in its own root-only
   document and applies the forest there. The twin starts on the first render intent, so a main-half `ctx.node` can read
   the mirrored rows; a renderer pane/stage descriptor still does not cross by itself.
-- **v1 applier scope.** The incremental applier maps the engine's `NodeBaseData` fields. A `component` binding in a
-  runtime forest is not carried yet; keep component-bound pane content in the static `ctx.graph` composition until the
-  pipeline carries the binding. The compatibility `module-render` host remains for the old test arms only; the app's
-  `ctx.render` is the pipeline.
+- **Component bindings are carried.** Upstream `provident-ssr` 0.7.0 adds the `component-bind` op; after the flat mint the
+  pipeline applies each forest node's `component` as one node-local binding layer, so `reference`/`target` bindings
+  (including `css.classes` and the plain `props.<key>` targets the upstream v1 admits) resolve exactly as they do on the
+  static translate path. The compatibility `module-render` host remains for the old test arms only; the app's `ctx.render`
+  is the pipeline.
 
 **The live handle is a read/paint surface, not the render trigger.** A `pane-rendered`/`stage-rendered` descriptor still
 resolves through `ctx.node(descriptor)` to `{ nodeId, tree, clientAPI }`, and `clientAPI.apply` remains the legacy

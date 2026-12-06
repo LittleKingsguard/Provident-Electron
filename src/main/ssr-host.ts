@@ -82,6 +82,19 @@ export function createSsrHost(options: SsrHostOptions = {}): SsrHost {
     walk(nodes)
     return out
   }
+  const componentBindingsOf = (nodes: readonly unknown[]): Map<string, unknown> => {
+    const out = new Map<string, unknown>()
+    const walk = (list: readonly unknown[]): void => {
+      for (const node of list) {
+        const id = authoredIdOf(node)
+        const component = (node as { readonly component?: unknown }).component
+        if (id !== null && component !== undefined) out.set(id, component)
+        walk(childrenOf(node))
+      }
+    }
+    walk(nodes)
+    return out
+  }
   const applyForest = (targetId: string, forest: readonly unknown[]): readonly string[] => {
     const target = runtime.liveNodeHandle(targetId) === null
       ? runtime.applyCommand({
@@ -100,6 +113,19 @@ export function createSsrHost(options: SsrHostOptions = {}): SsrHost {
     } as never)
     const status = minted?.status
     if (status !== 'applied') return []
+    for (const [authoredId, component] of componentBindingsOf(forest)) {
+      try {
+        runtime.applyCommand({
+          kind: 'component-bind',
+          node: authoredId,
+          layerId: `mirror:${targetId}:${layerSeq}:component:${authoredId}`,
+          sourceName: 'render-mirror',
+          component,
+        } as never)
+      } catch {
+        // the twin is best-effort; the displayed render already carries the binding
+      }
+    }
     const move = (list: readonly unknown[]): void => {
       for (const node of list) {
         const parent = authoredIdOf(node)

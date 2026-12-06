@@ -112,6 +112,24 @@ describe('renderer-wiring · the foundation render pipeline (`D-483`)', () => {
     expect(router.contributions().length, 'and it does not join the static composition list').toBe(1)
   })
 
+  it('RP-6 · a component binding in an incremental forest is applied by 0.7.0 `component-bind`', async () => {
+    const { runtime, pipeline } = setup()
+    pipeline.forModule('alpha').pane('pane-a').author([
+      {
+        type: 'div',
+        css: { id: 'provider' },
+        component: { reference: 'zone-format', value: ['pane-in-top'] },
+        children: [
+          { type: 'div', css: { id: 'consumer' }, component: { reference: 'zone-format', target: 'css.classes' } },
+        ],
+      },
+    ])
+    await settled()
+    const consumer = runtime.elementForNodeId('consumer') as { readonly className?: string } | null
+    expect(runtime.liveNodeHandle('consumer'), 'the component-bound node is live').not.toBe(null)
+    expect(consumer?.className ?? '', 'the consumer resolves the provider into its class').toContain('pane-in-top')
+  })
+
   it('RP-3 · a second intent replaces the first, and `withdrawModule` takes the rendered ids back', async () => {
     const { runtime, pipeline, ids } = setup()
     pipeline.forModule('alpha').pane('pane-a').author([{ type: 'div', css: { id: 'old-row' }, content: 'old' }])

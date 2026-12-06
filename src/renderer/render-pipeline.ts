@@ -134,9 +134,24 @@ const flatNodes = (forest: readonly RenderForestNode[]): Record<string, unknown>
   const walk = (nodes: readonly RenderForestNode[]): void => {
     for (const node of nodes) {
       const { children, component, ...rest } = node as Record<string, unknown>
-      void component // the pipeline v1 mints family nodes; a component binding is a later layer
+      void component // a component binding is the separate `component-bind` op (0.7.0), never NodeBaseData
       void children
       out.push(rest)
+      walk(childrenOf(node))
+    }
+  }
+  walk(forest)
+  return out
+}
+
+/** The authored id → legacy component binding map the `component-bind` ops consume. */
+const componentBindingsOf = (forest: readonly RenderForestNode[]): Map<string, unknown> => {
+  const out = new Map<string, unknown>()
+  const walk = (nodes: readonly RenderForestNode[]): void => {
+    for (const node of nodes) {
+      const id = authoredIdOf(node)
+      const component = (node as { readonly component?: unknown }).component
+      if (id !== null && component !== undefined) out.set(id, component)
       walk(childrenOf(node))
     }
   }
@@ -244,6 +259,26 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
     if (status !== 'applied') {
       log('render-refused', { space, reason: 'render-node-unaddressable', subject: layer, status })
       return
+    }
+    // **THE COMPONENT BINDINGS JOIN THE MINTED NODES** (`D-484`; upstream 0.7.0's `component-bind`): the op plans the same
+    // translate-shaped binding set on the live node as one removable node-local layer. `layer-apply` rejects seed anchors
+    // and `NodeBaseData` has no `component`, so this is the one path that carries provider/consumer bindings incrementally.
+    for (const [authoredId, component] of componentBindingsOf(forest)) {
+      try {
+        const bound = options.runtime.applyCommand({
+          kind: 'component-bind',
+          node: authoredId,
+          layerId: `${layer}:component:${authoredId}`,
+          sourceName: 'render-pipeline',
+          component,
+        })
+        const boundStatus = typeof bound?.status === 'string' ? bound.status : 'no-answer'
+        if (boundStatus !== 'applied') {
+          log('render-component-refused', { space, node: authoredId, status: boundStatus })
+        }
+      } catch (error) {
+        log('render-component-refused', { space, node: authoredId, message: error instanceof Error ? error.message : String(error) })
+      }
     }
     // The mint is flat; move every non-root under its authored parent.
     const moveChildren = (nodes: readonly RenderForestNode[]): void => {

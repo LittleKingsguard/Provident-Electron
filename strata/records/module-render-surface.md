@@ -62,9 +62,10 @@ module's authored object is not mutated by host chrome. **The store/data crossin
 sites.** The runtime's node is a container copy for document isolation; the live node reference is `ctx.node(descriptor)`.
 
 **What this closes:** `MR-1` (a live function no longer refuses the contribution) and the `structuredClone` half of `MR-2`.
-**What remains (D-483):** the foundation render pipeline now supplies the dynamic forest-replacement path and includes a
-post-evaluation `ctx.graph`; the v1 applier maps `NodeBaseData`, so a `component` binding in a runtime forest is not carried
-yet. Object identity is not shared with the runtime node — use `ctx.node` for that.
+**What remains (D-483/D-484):** the foundation render pipeline supplies the dynamic forest-replacement path and includes a
+post-evaluation `ctx.graph`; upstream 0.7.0's `component-bind` now carries a forest node's `component` binding incrementally,
+so component-bound dynamic content is supported. Object identity is not shared with the runtime node — use `ctx.node` for
+that.
 
 ## Current-runtime resolution — landed at `D-457`
 
@@ -198,3 +199,50 @@ applies the final forest with incremental `layer-apply`/`move`/`destroy`, and em
 The same final forest mirrors into the main SSR twin through `SsrHost.mirrorForest`. `ctx.graph` made after the client
 source's evaluation under an owned pane/stage is an authoring intent in the same pipeline. `RP-1`…`RP-5` and `TW-1`/`TW-2`
 are the rows; `docs/guides/modules.md` §3.1 is the guide.
+
+## The component-binding gap — `RP-6` (upstream-owned; NOT carried by `D-483`)
+
+**Status:** **UPSTREAM LANDED 2026-12-06** — the engine now carries a `component-bind` op (`provident-ssr` tree; unreleased at the 0.6.2 pin); the downstream mapping (`flatNodes` → the op), the topology pin, and `SsrHost.mirrorForest` parity remain **OPEN**. This tree does not patch the package (`D-5`). **Date:** 2026-12-06.
+
+**The symptom.** `flatNodes` (`src/renderer/render-pipeline.ts:136`, and the main twin `src/main/ssr-host.ts:75`) destructures `component` out of every forest node and discards it:
+
+```ts
+const { children, component, ...rest } = node as Record<string, unknown>
+void component // the pipeline v1 mints family nodes; a component binding is a later layer
+```
+
+A pane/stage forest that carries a component binding therefore renders its nodes, but the binding never resolves: no provider/consumer edge is created, so the consumer's derived value/class is absent. The drop is silent — no refusal, no warn, and the lifecycle event still reports the revision as applied.
+
+**The reproduction.** `ctx.render.pane(id).render([...])` (or a `ctx.graph` under an owned parent) with a forest node carrying a **valid** legacy binding — `component: { reference: '<def>', target: 'type' }`, or `{ reference: 'theme', value: 'dark', target: 'props.mode' }`; the node is minted and addressable, its component edge is not. **`{ target: 'zone-format' }` is not a valid binding:** K3 needs a non-empty `reference`, and `target` is a local injection path, not a component name, so it creates nothing. The static path works because `Runtime.contribute` merges the forest into the authored envelope and runs `translateLegacy`.
+
+**Why the pipeline cannot carry it today.** `translateLegacy` is the only path that turns a legacy `component` value into anchors: `translateNodeData` calls `planBindings` (`src/core/translate.ts:597`) and `applyPlans` (`:719`) to create the source/target/duplex anchors on the per-name component Link (`hub.linkFor(reference, 'component')`). The incremental applier deliberately avoids `Runtime.replace`/`loadEnvelope` and uses `layer-apply` (`src/core/ops.ts:170`), whose mint is `new Node(NodeBaseData)` family children only; an `anchors` field is rejected (`layer-apply-anchors-rejected`) and `NodeBaseData` has no `component` member (`src/core/types.ts:345`), so a passed `component` would land inertly in `node.base` — never an anchor, and never reverse-emitted (`nodeToLegacy` whitelists base members). `layer-apply`'s `decls` can materialize anchors on the TARGET node (`materializeAnchors` → `addAnchor`), but not on the minted children, and a decl carries no provider value.
+
+**The precise asymmetry (and the correction to the first reading).** Authored *placement* links are also created at translate time. What placements additionally have is an apply-time op, `placement-attach` (`src/core/ops.ts:125`), that mints/ensures `content`/`container` anchors on live nodes. There is no component analogue in the op union (`state-slice` / `destroy` / `layer-apply` / `attach` / `detach` / `move` / `clone-instance` / `placement-attach` / `rows-mint` / `rows-clear`). So the parity target is **an incremental component-bind op (or a public live-node anchor API), not moving the binding plan out of translate**. Once anchors exist, component resolution is already compile-time (pass 1/2) like any binding: **the gap is in the incremental MINT path, not in resolution.**
+
+**The correction to the filed analysis.** There is no `createBindingAnchors` symbol in the package. The anchor-creating function is `applyPlans` (`src/core/translate.ts:719`); `planBindings` (`:597`) builds the plans. The fix must reuse THAT pair: the plan also owns target classification (`classifyTarget`), `bindings.<ref>` derived synthesis, def-prototype minting (`mintDefPrototypes`) and handler-def registration — none of which a bare `addAnchor` call reproduces.
+
+**What a fix requires (upstream-owned).**
+1. An incremental **managed op** that binds a live node (minted or authored) to legacy `component` declarations — reusing an extracted **pure** planner (`planBindings` + `applyPlans`), never reimplementing them. The op binds by node id after the mint; it does not add a `component` field to `NodeBaseData`.
+2. Pipeline mapping of `component` into that op, plus **shape** validation of the reference and target class — **not reachability**: resolution is path-scoped, so a sibling provider cannot resolve.
+3. Parity in the main twin (`SsrHost.mirrorForest`, `src/main/ssr-host.ts`), which uses the same `flatNodes`.
+4. A row proving a component-bound pane forest applies incrementally and resolves its derived class/value.
+
+**Interim disposition (this tree, until it pins a release carrying the op).** A component-bearing forest should be **refused by name** rather than silently minted without its binding — the same "every answer is a value / refuse loudly" rule the render surface already follows (`render-*`). Recorded here; not implemented in this pass.
+
+**Gate verdict (2026-12-06, upstream item 9): PROCEED-AS-RESHAPED** — `Preempt-Providence/docs/specs/rp6-component-binding-review.md`. The reshaped v1 is a post-mint, journaled `component-bind` op over an extracted pure planner, landing anchors + the synthesized `derived` as one removable layer; non-seam/handler targets only; never mint runtime def prototypes (allow only an authored-prepared reference); exact-inverse undo; atomic pre-flight; mint-side consumer walk; runtime-only until promotion. **Owner Q1 decides** whether D-483 actually needs incremental binding creation; if not, the honest disposition is refusal. **UPSTREAM LANDED 2026-12-06:** the op is implemented (`docs/specs/component-bind.md`; `tests/unit/component-bind.test.ts` 20/20; trio green). The downstream still owns the `flatNodes` mapping, the topology pin, and `mirrorForest` parity.
+
+**The resolvability constraint.** Resolution is path-scoped (self → descendants → path ancestors); a provider in a *sibling* pane cannot resolve, with or without the op. The pane forest must place the provider on the consumer's ancestor chain, a descendant, or the same node (duplex), and the assertion must run **after** the pipeline's `move` calls — `flatNodes` mints everything flat, then moves it into shape.
+
+### Acceptance row
+
+| # | Drive | Assertion |
+|---|---|---|
+| RP-6 | render a pane/stage forest whose node carries a **valid** `component` binding (`{reference, target?, value?}`), with the provider on the consumer's ancestor chain / a descendant / the same node (duplex), asserted **after** the pipeline's `move`s | the binding is carried: the provider/consumer edge resolves and the consumer's derived class/value is present in the emitted document. **Interim (until this tree adopts the op):** a component-bearing forest is refused by name before mint — never a silent drop. **Not claimed:** a sibling/cross-pane provider resolves (it cannot; resolution is path-scoped). |
+
+
+## The component path — upstream 0.7.0 and `D-484`
+
+`provident-ssr` 0.7.0 adds the `component-bind` op: it plans the SAME translate-shaped binding set on a LIVE node and
+applies it as one removable node-local layer. The pipeline mints the forest with `layer-apply`, then binds each node's
+`component` with a revision-scoped layer id; the main twin's `mirrorForest` does the same. `RP-6` drives a
+provider/consumer pair (`zone-format` → `css.classes`) through the incremental path, and `TW-3` drives the mirrored twin.
