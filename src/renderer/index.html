@@ -1509,6 +1509,26 @@
       height: 14px;                        /* THE GLYPH CONTROL'S OWN BOX, re-stated here where the lane is */
       min-width: max-content;
     }
+    /* ══ **A COLLAPSED `top`/`bottom` ZONE PUTS ITS HEAD BACK IN THE HORIZONTAL ROW** (`D-488`) ══ `D-477`'s vertical lane is
+       the EXPANDED form. With the zone's fixed axis at `auto` (the collapse's own extent), a vertical head's HEIGHT is its
+       content length — the grip, title and control stacked down the lane, measured `45px` for `Menus` on a live window — so
+       the collapsed zone kept that box instead of the `14px` head row `design-zone-collapse.md` §3 states, and a bottom zone
+       left a blank band under the stage. The base row is what the design's §4 clause assumed the collapsed `top`/`bottom`
+       head still was (the clause predates `D-477`); re-stating it here makes the zone's `auto` height the row's own `14px`
+       and gives the WIDTH back to the head. The grip's `height:auto !important` from the lane is re-stated to the authored
+       `14px` bar (hence `!important`), and `min-width` returns to the row's own sizing. */
+    [collapsed="true"] > .pane-in-top > .pane-head,
+    [collapsed="true"] > .pane-in-bottom > .pane-head {
+      writing-mode: horizontal-tb;
+      width: auto;
+      height: auto;
+      align-self: auto;
+    }
+    [collapsed="true"] > .pane-in-top > .pane-head > .pane-grab,
+    [collapsed="true"] > .pane-in-bottom > .pane-head > .pane-grab {
+      height: 14px !important;             /* the authored bar's basis, over D-477's `height:auto !important` */
+      min-width: 0;                        /* the row sizes the name; the lane's max-content floor is released */
+    }
     /* **AND THE NEW BOXES TAKE THEIR DARK PAIRS IN THE SAME EDIT** (`D-247`, `D-256`): an unpaired light fill under a dark page
        is a legibility bug and not a taste one. **THE ROTATED LANE STATES NO COLOUR OF ITS OWN** — it inherits the head row's
        and its controls' pairs above, so the dark page needs no rule for it. */

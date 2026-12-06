@@ -98,6 +98,21 @@ describe('D-485 · the zone-resident pane’s clamp and the sheet’s clipping b
     ).toEqual({ min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max })
   })
 
+  it('ZB-5 · **A COLLAPSED `top`/`bottom` ZONE PUTS ITS HEAD BACK IN THE HORIZONTAL ROW** — the vertical lane’s content length must not become the zone’s `auto` height (`D-488`)', () => {
+    const sheet = readFileSync(SHEET, 'utf8')
+    // THE EXPANDED FORM IS THE CONTROL: D-477's vertical lane still stands for a pane in its zone.
+    expect(sheet, 'the expanded top/bottom lane is still the sidebar-mode lane').toContain('writing-mode: sideways-lr;')
+    const collapsedAt = sheet.indexOf('[collapsed="true"] > .pane-in-top > .pane-head,')
+    expect(collapsedAt, 'a collapsed top/bottom head rule stands').toBeGreaterThan(-1)
+    const ruleEnd = sheet.indexOf('}', collapsedAt)
+    const rule = sheet.slice(collapsedAt, ruleEnd)
+    expect(rule, 'and it returns the head to the horizontal row').toContain('writing-mode: horizontal-tb;')
+    const gripAt = sheet.indexOf('[collapsed="true"] > .pane-in-top > .pane-head > .pane-grab,', collapsedAt)
+    expect(gripAt, 'the grip’s lane release is re-stated for the collapsed row').toBeGreaterThan(-1)
+    const gripRule = sheet.slice(gripAt, sheet.indexOf('}', gripAt))
+    expect(gripRule, 'to the authored 14px bar, over D-477’s height:auto !important').toContain('height: 14px !important;')
+  })
+
   it('ZB-4 · THE SHEET RELEASES THE HOST’S BODY SLOT — the box `D-270` moved the scroll to joins the open-menu release', () => {
     const sheet = readFileSync(SHEET, 'utf8')
     // THE RELEASE IS ONE RULE LIST (`D-485`): the body slot that actually scrolls must be in it, or the open panel is
