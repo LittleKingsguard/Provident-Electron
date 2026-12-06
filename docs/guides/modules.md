@@ -62,9 +62,12 @@ ships in **both** builds beside the operator's `menus` module. The normal `npm r
 **`npm run build:foundation` excludes the sample from `dist/modules`** (`D-439`) and its verdict requires `menus` **and**
 `workspace` — so a downstream prebuild keeps its panes, zones and resize affordances with nothing of the demo to uninstall.
 The source stays authored and tested; a downstream's own modules live beside the foundation's two.
-**A downstream refresh takes the whole `dist/` tree, not only `dist/modules`**: the current renderer and main bundle carry
-the pane/header behaviour, and an existing profile keeps the rows it already holds. The build-and-verify checklist is
-`docs/guides/forking.md` §1.3.
+**A late full-stack module no longer takes the foundation's pane affordances with it** (`D-480`): when a module's client
+frame re-loads the document, the grips, strips, drop overlays and collapse controls resolve the current element on their
+first press, and only that element is wired. The client-only UI split the downstream once needed as a workaround is not a
+requirement of the framework. **A downstream refresh takes the whole `dist/` tree, not only `dist/modules`**: the current
+renderer and main bundle carry the pane/header behaviour, and an existing profile keeps the rows it already holds. The
+build-and-verify checklist is `docs/guides/forking.md` §1.3.
 
 ## 2. The two ctxs — exact key sets
 

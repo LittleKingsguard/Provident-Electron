@@ -56,10 +56,11 @@ group's tools are absent from `tools/list` rather than present-and-refusing.
 the persisted `enabled` set in `<userData>/provident-operator-settings.json`. The act is manual-UI only and
 **never an MCP tool** — no agent can grant itself capabilities.
 
-**The pane grants every group the gate validates**, six of them: `src/renderer/secure-panels.ts` builds one
-toggle per entry of a label table the gate's own `ToolGroup` types, so `data` is an operator control like the
-other five, and a group the gate gains without a pane row is a `tsc` error rather than a silent gap
-(`docs/L1/secure-panels.md` §7 `E-1`; `strata/decisions.md` D-35, D-38).
+**The pane grants every group the foundation declares**, six of them: `src/shared/types.ts`'s
+`FOUNDATION_GROUPS` is the one label table, `TOOL_GROUP_IDS` is its projection, and `src/renderer/secure-panels.ts`
+builds one toggle per entry of that table. `data` is an operator control like the other five, and the pane's row
+set and the group domain cannot drift into a silent gap (`docs/L1/secure-panels.md` §7 `E-1`; `strata/decisions.md`
+D-35, D-38, `S-8`).
 
 A drive is `provident.dispatch` (by css.id, nodeId or wire); observations are `get_rendered_html`,
 `get_markdown`, `list_targets` and `get_node_state`; every emitted element carries `data-node-id`.

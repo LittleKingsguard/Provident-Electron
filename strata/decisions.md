@@ -8821,6 +8821,14 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `tests/e2e/secure-panels/panes-live.mjs` and this row. No source, artifact or demo bundle changes.
 
+## D-482 — THE GUIDES CARRY THE CURRENT GROUP DOMAIN AND THE LAZY PANE AFFORDANCE GUARANTEE
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source:** the user's *"Update guide docs"* after the foundation refresh, the lazy pane-affordance fix (`D-480`) and the panes-leg re-grain (`D-481`).
+
+**WHAT THE GUIDES NOW SAY.** `README.md`'s Settings-pane paragraph no longer describes a `ToolGroup`-typed label table and two `VALID_GROUPS` copies (retired by `S-8`): it names `src/shared/types.ts`'s `FOUNDATION_GROUPS`, says `TOOL_GROUP_IDS` is its projection, and keeps the six-group operator-control claim. `docs/guides/forking.md` §1.3's verification list gains the pane-affordance check after a module install — drag, resize, collapse and drop — and states that the current foundation resolves those controls on the first press (`D-480`), so a dead grip after a fresh install means a stale renderer or profile, not a wiring step. `docs/guides/modules.md` states the downstream consequence: a late full-stack module no longer requires the client-only UI split as a workaround; the framework wires the foundation's own panes on first press after the document reload.
+
+**SCOPE.** Documentation only: `README.md`, `docs/guides/forking.md`, `docs/guides/modules.md`, and this row. No source, test or artifact moves; `D-341` makes the boundary battery the leg.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"tests/e2e/secure-panels/panes-live.mjs","d":"D-481","why":"D-481: P-1 reads FOUNDATION_GROUPS and P-4/P-6 carry the six data tools"},{"path":"strata/decisions.md","d":"D-481","why":"D-481: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"README.md","d":"D-482","why":"D-482: the Settings-pane paragraph names FOUNDATION_GROUPS and TOOL_GROUP_IDS"},{"path":"docs/guides/forking.md","d":"D-482","why":"D-482: the refresh checklist verifies pane affordances after a module install"},{"path":"docs/guides/modules.md","d":"D-482","why":"D-482: the late full-stack module no longer requires a client-only UI split"},{"path":"strata/decisions.md","d":"D-482","why":"D-482: this row and its declaration"}]}
 ```

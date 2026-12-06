@@ -196,7 +196,11 @@ the main/renderer bundle** — module rows alone cannot carry the pane/header fi
   its head), and the pane's size strip is the vertical right lane;
 - in a `left`/`right` zone the header is horizontal and the size strip is the horizontal bottom bar;
 - the menus pane wraps its four names into rows when the body is tall enough, and returns to one row with horizontal
-  scrolling when it is not.
+  scrolling when it is not;
+- **the pane affordances still work after a module is installed**: drag a pane by its grip, resize it by its strip,
+  collapse it, and pick a drop. The current foundation resolves those controls on the press that first lands on them
+  (`D-480`), so a late module's document reload does not require a page-wide re-bind; a dead grip after a fresh install
+  means a stale renderer or profile, not a wiring step you are expected to perform.
 
 If any of those are absent, the downstream is still running the old renderer or an old profile; check `dist/renderer` and
 the profile before changing application code.
