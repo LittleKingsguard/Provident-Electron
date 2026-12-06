@@ -8809,6 +8809,18 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `src/renderer/renderer.ts` and `tests/integration/renderer-wiring/composed-census.test.ts`, plus the rebuilt `demo/pane-drag-demo/demo.mjs` (`D-118`). No foundation package is modified; no document-generation state and no page-wide re-bind remains.
 
+## D-481 — THE PANES LEG IS RE-GRAINED TO THE CURRENT GROUP DOMAIN AND THE SIXTH DATA TOOL
+
+**Status:** ACTIVE · **Date:** 2026-12-05 · **Source:** the user's *"Patch the reds"* after `npm run panes` reported 4 failures (P-1, P-2, P-4, P-6).
+
+**THE REDS WERE THE LEG'S, NOT THE PRODUCT'S.** P-1 still read `export type ToolGroup = ...` and two `VALID_GROUPS = new Set([...])` copies; `S-8` retired both (the union is `string`, the domain is `TOOL_GROUP_IDS` projected from `FOUNDATION_GROUPS`), so P-1 read an empty set and P-2's declared-side comparison was empty too. P-4/P-6 named five `provident.data.*` tools; the tree registers six — `rollback` joined `read`/`write`/`delete`/`list`/`journal`. The pane itself was green throughout (P-3/P-5/P-7).
+
+**THE PATCH.** `declaredGroupSet()` reads `src/shared/types.ts`'s `FOUNDATION_GROUPS` id list, and P-1 asserts six unique ids with `data` among them (no second `VALID_GROUPS` copy is asserted because none exists). `DATA_TOOLS` gains `provident.data.rollback`; P-4/P-5/P-6's subjects and messages say six. No product byte moves.
+
+**THE READING.** `npm run panes` — **PANES RESULT: 0 failure(s) — 7/7 of the design's rows green (P-1…P-7)**; tools/list 21 → 27 on the grant and 27 → 21 on the revoke, with exactly the six data names as the set difference.
+
+**SCOPE.** `tests/e2e/secure-panels/panes-live.mjs` and this row. No source, artifact or demo bundle changes.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-480","why":"D-480: lazy press resolution for pane grips/strips/collapse/drops, standing-template registration, and per-element guards"},{"path":"tests/integration/renderer-wiring/composed-census.test.ts","d":"D-480","why":"D-480: M-18(x) drives the lazy press and its single replay"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-480","why":"D-480: D-118's rebuilt bundle for the changed renderer source"},{"path":"strata/decisions.md","d":"D-480","why":"D-480: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"tests/e2e/secure-panels/panes-live.mjs","d":"D-481","why":"D-481: P-1 reads FOUNDATION_GROUPS and P-4/P-6 carry the six data tools"},{"path":"strata/decisions.md","d":"D-481","why":"D-481: this row and its declaration"}]}
 ```

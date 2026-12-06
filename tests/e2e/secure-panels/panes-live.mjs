@@ -100,14 +100,16 @@ const SEEDED_GROUPS = ['read', 'dispatch', 'graph', 'code']
 const SEED_FILE = 'provident-security.json'
 /** The instance's OWN file, at the record's address `['operator-settings']` (D-25; P-5). */
 const INSTANCE_FILE = 'provident-operator-settings.json'
-/** The five `provident.data.*` names central-data registered (D-11). P-4/P-6 assert these as a
- *  SET DIFFERENCE on `tools/list`, never as a count (ASM-4, D-26). */
+/** The six `provident.data.*` names central-data registers at this head — `rollback` joined the
+ *  five `D-11` names. P-4/P-6 assert these as a SET DIFFERENCE on `tools/list`, never as a
+ *  count (ASM-4, D-26). */
 const DATA_TOOLS = [
   'provident.data.read',
   'provident.data.write',
   'provident.data.delete',
   'provident.data.list',
   'provident.data.journal',
+  'provident.data.rollback',
 ]
 /** The pane's own address vocabulary — what `list_targets`/`get_rendered_html` must NEVER
  *  resolve, because the pane is an isolated graph (P-7; D-16, D-18). `toggle:<group>` is a
@@ -471,15 +473,15 @@ async function settleRecord(profile, until, what) {
  *  `VALID_GROUPS` copies (D-23). It asserts the declared set the pane must offer — never the
  *  pane's own list, which is this unit's subject. */
 function declaredGroupSet() {
-  const gate = readFileSync(join(root, 'src', 'main', 'security.ts'), 'utf8')
-  const instance = readFileSync(join(root, 'src', 'main', 'operator-settings', 'index.ts'), 'utf8')
-  const union = /export type ToolGroup\s*=([^\n]+)/.exec(gate)
-  const members = union === null ? [] : [...union[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1])
-  const copies = [['security.ts', gate], ['operator-settings/index.ts', instance]].map(([name, src]) => {
-    const m = /VALID_GROUPS[^=]*=\s*new Set\(\[([^\]]*)\]\)/.exec(src)
-    return { name, groups: m === null ? null : [...m[1].matchAll(/'([a-z]+)'/g)].map((x) => x[1]) }
-  })
-  return { members, copies }
+  // **THE FOUNDATION'S GROUP DOMAIN IS THE ID LIST, NOT A UNION TYPE AND NOT TWO VALID_GROUPS COPIES**
+  // (`D-480`; `S-8` retired the union and the copies): `src/shared/types.ts` owns `FOUNDATION_GROUPS` and
+  // `TOOL_GROUP_IDS` is its projection, so the tree reading is the pair list's own `id` members.
+  const types = readFileSync(join(root, 'src', 'shared', 'types.ts'), 'utf8')
+  const block = /export const FOUNDATION_GROUPS[^=]*=\s*\[([\s\S]*?)\n\]/.exec(types)
+  const members = block === null
+    ? []
+    : [...block[1].matchAll(/\{\s*id:\s*'([a-z]+)'/g)].map((m) => m[1])
+  return { members, copies: [] }
 }
 const sameSet = (a, b) =>
   Array.isArray(a) && Array.isArray(b) && a.length === b.length &&
@@ -512,13 +514,11 @@ if (!existsSync(mainBundle)) {
 try {
   // ---- P-1: the gate's declared set (a tree reading, the precondition) ------
   const declared = declaredGroupSet()
-  const copiesAgree = declared.copies.every((c) => c.groups !== null && sameSet(c.groups, declared.members))
   row(
     'P-1',
-    'the gate declares the group set the pane must offer: ToolGroup carries six members and `data` is one; both live VALID_GROUPS copies admit all six',
-    declared.members.length === 6 && declared.members.includes('data') && copiesAgree,
-    `ToolGroup={${declared.members.join(',')}} (${declared.members.length} members); ` +
-    declared.copies.map((c) => `VALID_GROUPS@${c.name}=${c.groups === null ? '(not found)' : `{${c.groups.join(',')}}`}`).join(' · '),
+    'the foundation declares the group set the pane must offer: `FOUNDATION_GROUPS` carries six ids, `data` is one, and the ids are unique',
+    declared.members.length === 6 && declared.members.includes('data') && new Set(declared.members).size === declared.members.length,
+    `FOUNDATION_GROUPS={${declared.members.join(',')}} (${declared.members.length} members); TOOL_GROUP_IDS is its projection`,
   )
   const declaredSet = [...declared.members].sort()
   console.log(`  · the declared set the rendered pane is read against: [${declaredSet.join(', ')}]`)
@@ -587,7 +587,7 @@ try {
   const lost = toolsA0.filter((n) => !toolsA1.includes(n))
   row(
     'P-4',
-    'the operator grants `data` from the pane: ONE click turns it on (`data-on="true"`, `☑`), the status line carries `data` in its `enabled:` composition, and `tools/list` gains EXACTLY the five `provident.data.*` names (a set difference, never a count)',
+    'the operator grants `data` from the pane: ONE click turns it on (`data-on="true"`, `☑`), the status line carries `data` in its `enabled:` composition, and `tools/list` gains EXACTLY the six `provident.data.*` names (a set difference, never a count)',
     dataRowPost !== null && dataRowPost.on === 'true' && dataRowPost.text.startsWith('☑') &&
       Array.isArray(postEnabled) && postEnabled.includes('data') &&
       sameSet(gained, DATA_TOOLS) && lost.length === 0 && clicksIssued === 1,
@@ -595,7 +595,7 @@ try {
       ? `NO \`data\` ROW TO CLICK (${clickNote(grantNote)}); tools/list ${toolsA0.length} → ${toolsA1.length}, gained [${gained.join(', ')}]`
       : `after ONE click (${clicksIssued} issued): data-on="${dataRowPost.on}", text="${dataRowPost.text}"; ` +
         `status enabled=[${(postEnabled ?? []).join(', ')}]; tools/list ${toolsA0.length} → ${toolsA1.length}; ` +
-        `GAINED [${gained.join(', ') || '(none)'}] vs the five declared [${DATA_TOOLS.join(', ')}]; LOST [${lost.join(', ') || '(none)'}]; ` +
+        `GAINED [${gained.join(', ') || '(none)'}] vs the six declared [${DATA_TOOLS.join(', ')}]; LOST [${lost.join(', ') || '(none)'}]; ` +
         `settle=${afterGrant.settled} after ${afterGrant.polls} read(s)`,
   )
 
@@ -641,10 +641,10 @@ try {
       Array.isArray(rec.enabled) && rec.enabled.includes('data') &&
       DATA_TOOLS.every((n) => toolsB0.includes(n)),
     restartDataRow === null
-      ? `NO \`data\` ROW AT BOOT B's FIRST PAINT (${restart.rows.length} row(s)); instance file ${recordText(rec)}; tools/list carries the five names: ${DATA_TOOLS.every((n) => toolsB0.includes(n))}`
+      ? `NO \`data\` ROW AT BOOT B's FIRST PAINT (${restart.rows.length} row(s)); instance file ${recordText(rec)}; tools/list carries the six names: ${DATA_TOOLS.every((n) => toolsB0.includes(n))}`
       : `data-on="${restartDataRow.on}", text="${restartDataRow.text}"; status enabled=[${(restartEnabled ?? []).join(', ')}]; ` +
         `instance file ${recordText(rec)} (${recordGrant.polls} read(s), settled=${recordGrant.settled}); ` +
-        `tools/list carries all five data names: ${DATA_TOOLS.every((n) => toolsB0.includes(n))} (gained at boot B: [${toolsB0.filter((n) => !toolsA0.includes(n)).join(', ') || '(none)'}])`,
+        `tools/list carries all six data names: ${DATA_TOOLS.every((n) => toolsB0.includes(n))} (gained at boot B: [${toolsB0.filter((n) => !toolsA0.includes(n)).join(', ') || '(none)'}])`,
   )
 
   // ---- P-6: the same control revokes ---------------------------------------
@@ -660,14 +660,14 @@ try {
   const recRevoked = recordAfterRevoke.read
   row(
     'P-6',
-    'the same control revokes: a second click turns the row off, the five names leave `tools/list`, and the file\'s record no longer carries `data` — a toggle, not a one-way grant',
+    'the same control revokes: a second click turns the row off, the six names leave `tools/list`, and the file\'s record no longer carries `data` — a toggle, not a one-way grant',
     revokedDataRow !== null && revokedDataRow.on === 'false' && revokedDataRow.text.startsWith('☐') &&
       sameSet(revokeLost, DATA_TOOLS) && revokeGained.length === 0 &&
       Array.isArray(recRevoked.enabled) && !recRevoked.enabled.includes('data') && clicksIssued === 2,
     revokedDataRow === null
       ? `NO \`data\` ROW TO CLICK AT BOOT B (${clickNote(revokeNote)}); tools/list ${toolsB0.length} → ${toolsB1.length}`
       : `after the SECOND click (${clicksIssued} issued across both boots): data-on="${revokedDataRow.on}", text="${revokedDataRow.text}"; ` +
-        `tools/list ${toolsB0.length} → ${toolsB1.length}; LOST [${revokeLost.join(', ') || '(none)'}] vs the five declared [${DATA_TOOLS.join(', ')}]; ` +
+        `tools/list ${toolsB0.length} → ${toolsB1.length}; LOST [${revokeLost.join(', ') || '(none)'}] vs the six declared [${DATA_TOOLS.join(', ')}]; ` +
         `GAINED [${revokeGained.join(', ') || '(none)'}]; instance file ${recordText(recRevoked)} ` +
         `(${recordAfterRevoke.polls} read(s), settled=${recordAfterRevoke.settled}); settle=${afterRevoke.settled} after ${afterRevoke.polls} read(s)`,
   )
