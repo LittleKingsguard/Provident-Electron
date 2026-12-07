@@ -249,9 +249,10 @@ provider/consumer pair (`zone-format` → `css.classes`) through the incremental
 
 ## The state-resolution hot path — upstream `stateFrom` (`D-33`; the host half at `D-491`)
 
-**Status: UPSTREAM-OWNED AND OPEN.** `provident-ssr@0.7.0` — the latest version on npm at this head — has no memoization
-for a node's resolved state. This tree does not patch the package (`D-5`, `D-52`); the finding is carried here with its
-symptom, reproduction, cause and fix shape. The host's own O(N²) use of the same reads was fixed at `D-491`.
+**Status: UPSTREAM LANDED 2026-12-07 in `provident-ssr@0.7.1`** (`D-492`). The package now memoizes a node's resolved
+state; this tree pins `^0.7.1` and validates the cache with its own `PP_STATE_CACHE_VERIFY=1` arm. The finding's history
+below — the uncached getter in `0.7.0` — is kept as the reading that asked for the patch; the host's own O(N²) use of the
+same reads was fixed at `D-491`.
 
 **The symptom the downstream reports (`DEFECTS.md` D-33, `BUG-REPORT.md` §3c).** A person's click renders a 206-node
 graph with 41 dirtied nodes and a depth of 6–10; the click's CPU profile carries **53 ms in `stateFrom`**, while the same
@@ -292,12 +293,23 @@ The downstream's `element.click()` reproducer does **not** dispatch `pointerdown
 path and not the host census above; a real human press pays both. The host half is worth a foundation row on its own (it is
 O(N²) per press and grows with the graph), and it is fixed here.
 
-**What remains (upstream-owned).** The supervisor's compile/diff/emit reads are still uncached. Fix shape: **memoize the
-resolved state per node for the current attach generation — invalidate on attach/detach/reparent/component-resolution, not
-on content writes** (content edits, dirty turns and pipeline applies do not change it) — or resolve all states in one pass
-with a shared seen/stack and cache the state-child anchor. The app-side lever is node count and depth. A local patch of
-`provident-ssr` is refused (`D-5`, `D-52`); the downstream's D-33 is the filed report and this section is its foundation
-record.
+**The fix that landed (0.7.1).** `dist/core/state-cache.js` is a monotonic module-global **structural epoch** over two
+weak maps (`state` and `pathKey`). `Node.get state()` reads the cache under the current epoch, computes only on a miss, and
+stores; the epoch is bumped (`bumpStateEpoch`) at the structural sites — link attach/detach/relink (`link.js:96/123/148`),
+the node sites (`node.js:989/1751/2144`), the managed ops (`ops.js:77`) and the registry (`registry.js:332`) — so
+attach/detach/reparent/component-resolution invalidate and content writes do not. `PP_STATE_CACHE_VERIFY=1` makes every HIT
+recompute and throws on a mismatch (`state-memo.md` §4); `stateCacheStats()` and `resetStateCacheForTests()` are deep-import
+test surfaces, not index exports. This is the fix shape this section asked for (per-node memoization under a structural
+generation, with the state-child anchor's `pathKey` cached beside it), delivered upstream; no local patch of the package
+(`D-5`, `D-52`).
+
+**The validation at this head (`D-492`).** The targeted node suite under `PP_STATE_CACHE_VERIFY=1` — `Runtime` commands,
+the render pipeline, the render surface and the press-census rows — is **37/37** with no cache mismatch (the full suite
+under verification times out only in `theme-control`'s 5-second `ADV-TC-2`, because verification deliberately recomputes
+every hit; the normal suite is green). The downstream's `npm run profile:click` (same app, Xvfb) moves from
+**208 / 133 / 126 ms** at `0.7.0` to **146 / 74 / 81 ms** at `0.7.1` — the idle and immediate clicks are at or below the
+~91 ms `provident.dispatch` reference. The app-side lever (node count/depth) remains the app's; the engine is no longer the
+repeated-work cost.
 
 **The rows.** `tests/unit/renderer-wiring/pane-move-census.test.ts` (`PMC-1`…`PMC-3`) pins the host shapes: the census
 reads the listing's ids and never calls `nodeState`/`authoredPropOf` per node; `listTargets` takes one state read per node;
