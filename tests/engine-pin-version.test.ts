@@ -8,10 +8,10 @@
 // `package.json`'s `dependencies['provident-ssr']`, moving `^0.2.1` → `^0.5.2`
 // (RE-GRAINED FROM `^0.5.1`), at REV 15 `^0.5.2` → `^0.6.0` (a CARET cannot admit it — on `^0.x.y`
 // the MINOR is pinned exactly), at REV 26 `^0.6.0` → `^0.6.1` and at REV 30 `^0.6.1` → `^0.6.2` (PATCHes the old caret ALREADY
-// admitted; at REV 31 `^0.6.2` → `^0.7.0` for upstream's `component-bind`, D-484, and at REV 32 `^0.7.0` → `^0.7.1` for the
-// state memoization, D-492); `R-14`'s own comment says
+// admitted; at REV 31 `^0.6.2` → `^0.7.0` for upstream's `component-bind`, D-484, at REV 32 `^0.7.0` → `^0.7.1` for the
+// state memoization, D-492, and at REV 33 `^0.7.1` → `^0.7.2` for pass-1 freshness, D-494); `R-14`'s own comment says
 // WHY each bump came — see below; the row is re-pinned only with the sentence
-// that bought it; the installed dist must resolve to `0.7.1` (the skew protection — a stale
+// that bought it; the installed dist must resolve to `0.7.2` (the skew protection — a stale
 // `node_modules` beneath a moved pin is the signature of a half-installed tree
 // and must NOT be able to produce a green suite). No new MCP surface, no new
 // renderer RPC method, no shim member beyond the one (§2.2.4).
@@ -25,7 +25,7 @@
 // exception (`docs/L1/central-data-census-exception.md` §4), which adds the five
 // `provident.data.*` names in the SAME COMMIT as their registration and gate rows.
 //
-// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.7.1`, installed `0.7.1`),
+// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.7.2`, installed `0.7.2`),
 // so R-14 PASSES on this tree; R-15/R-14b and the static rows PASS and must stay
 // passing (§4.1: "PASSES until `U-FOCUS-TOOL` lands"). This file is the
 // version/AF-9 half of the second red cycle's re-write.
@@ -120,16 +120,21 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     // requested (`docs/specs/state-memo.md`): `Node.state` is cached per node under a monotonic structural epoch
     // (`dist/core/state-cache.js`), bumped at the attach/detach/link/node sites that can change the answer; content
     // writes do not bump it, and `pathKey` is cached beside it. This pin buys the repeated-work fix, not a surface
-    // change: the installed dist must read `0.7.1`, and the cache's own `PP_STATE_CACHE_VERIFY=1` arm is the
+    // change: the installed dist must read `0.7.2`, and the cache's own `PP_STATE_CACHE_VERIFY=1` arm is the
     // correctness witness the legs run with (`D-492`).
+    //
+    // REV 33 — `^0.7.1` → `^0.7.2` (`D-494`): the PATCH carries **pass-1 freshness** (`dist/core/node.js`, the
+    // `pass1From` snapshot in `compileLocal`): a node whose `layers` array is element-identical to the snapshot its
+    // current `pass1` was merged from is already fresh, so `compile(slice)`'s ancestor-chain visits no longer re-merge
+    // an unchanged chain on a one-node write. The pin buys the write-path patch; no surface moves.
     const pkg = readJson('package.json')
     const deps = pkg.dependencies as Record<string, string>
     const installed = readJson('node_modules/provident-ssr/package.json')
 
     // S1
-    expect(deps['provident-ssr']).toBe('^0.7.1')
+    expect(deps['provident-ssr']).toBe('^0.7.2')
     // S2
-    expect(installed.version).toBe('0.7.1')
+    expect(installed.version).toBe('0.7.2')
     // S3 — the declared range must be satisfied by the installed version: a
     // `^0.6.2` pin with a `0.6.1` dist is the half-installed signature, so the
     // caret is read as a caret and not as `minor >= 6`: on `^0.x.y` the MINOR is
@@ -140,7 +145,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     expect(installedParts.length, 'the installed version is a three-part semver').toBe(3)
     expect(installedMajor).toBe(0)
     expect(installedMinor).toBe(7)
-    expect(installedPatch).toBeGreaterThanOrEqual(1)
+    expect(installedPatch).toBeGreaterThanOrEqual(2)
     // S4 — THE REASON'S OWN WITNESS, so the paragraph above is a MEASURED reading
     // and not a comment (`D-43`: a declaration agreeing with itself is not
     // evidence). The installed supervisor carries the compile-mode surface

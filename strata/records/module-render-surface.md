@@ -346,3 +346,34 @@ coalescing and the residual levers on the upstream `RUNTIME-FORK-PASS2-RATIO` ro
 
 **No local patch.** The change is upstream-only (`D-5`, `D-52`); this record is the downstream note. `0.7.1` on the registry
 is unaffected; the memo is tagged upstream as **`v0.7.2`** (publish owed at this record's head).
+
+## The pass-1 freshness patch — upstream `0.7.2` (`D-494`)
+
+**Status: UPSTREAM LANDED 2026-12-07 in `provident-ssr@0.7.2`.** The patch is in `dist/core/node.js` only: a private
+`pass1From` snapshot on `Node` and a freshness check at the head of `compileLocal()`.
+
+**The repeat work it removes.** `Node.compile(slice)` calls `compileLocal()` on **every** slice member, and the focused
+slice the host hands it is the dirty node plus its ancestor chain (and descendants). Each `compileLocal()` rebuilds the
+whole pass-1 merge — copies of `base.props`, `base.css`, type/content/handlers and the derived plan — so a one-node write
+re-merged an unchanged ancestor chain on every compile. The fix: `compileLocal()` first compares the node's `layers` array
+with the snapshot its current `pass1` was merged from; if the two are element-identical (same length, same object
+identities in order) it returns without merging. Every layer mutation in the engine is a push/splice/filter (length or
+identity change) or an element replacement (identity change), and `base` is frozen, so **identity is the freshness key**;
+the spec's rule is that a layer is never mutated in place — a new/replaced layer is pushed. The host's `state-slice` and
+`layer-apply` writes go through the engine's layer sites, which comply; the full suite (including the pipeline's
+incremental applies and `RP-*`) is the correctness witness.
+
+**The controlled reading at this head.** A 40-deep chain (`translateLegacy` + `focusedSliceFor`, the slice = 41 members),
+2,000 repeated `leaf.compile(slice, {focusNodeId})` calls after a 20-call warm-up:
+
+| version | total (2,000 compiles) | per compile |
+|---|---|---|
+| 0.7.1 | 711.2 ms | 355.6 µs |
+| 0.7.2 | 635.8 ms | 317.9 µs |
+
+That is the patch's own subject: the unchanged ancestor chain no longer re-merges. The downstream's end-to-end
+`profile:click` under Xvfb measured **178–189 ms first / ~100–106 ms idle/immediate on 0.7.1** and **182–189 / ~101–113 on
+0.7.2** — no regression, but the click's ~90 ms read/IPC floor and run-to-run spread make it insensitive to a compile-local
+win; the controlled focused-compile reading is the instrument for this patch. `PP_STATE_CACHE_VERIFY` from 0.7.1 is a
+different cache (node `state`, `pathKey`), untouched by this patch; the pass-1 cache has no verification flag, and the
+package's identity rule plus the full apply/render suite stand in its place.
