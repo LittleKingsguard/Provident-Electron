@@ -315,3 +315,34 @@ repeated-work cost.
 reads the listing's ids and never calls `nodeState`/`authoredPropOf` per node; `listTargets` takes one state read per node;
 `census` derives its four counts from one state read per node. The engine's remaining reads are a live-profile subject, not a
 node-suite one (`D-27`).
+
+### `ClientAPI.apply` and the ancestor question (upstream, unreleased)
+
+**Question.** When a node is modified through `clientAPI.apply`, are its ancestor nodes dirtied?
+
+**Answer: no — not as ancestors.** `apply` builds a `state-slice` op; the engine's dirty set is the modified node
+(`dirtied = [node.id]`, `markPass2(node.id)`) plus every **consumer** whose source/duplex binding resolves the written
+name (the source/duplex anchor walk). Ancestors are not queued. The ancestor chain is in the compile **slice**
+(`focusedSliceFor` prepends the parent path) because the slice is the compile's resolution universe and path context;
+`compile(slice)` re-derives every member, so the ancestors were being *recomputed* without being *dirty*. Only two edge
+cases dirty an ancestor: it is a consumer of the written name, or the write moves the node's wire/`pathKey` (then the
+parent's `childOrder` genuinely moves).
+
+**The upstream change (landed 2026-12-07, not yet released).** `Node.compileLocal()` now returns without rebuilding while
+the node's `layers` array is element-identical to the snapshot its current `pass1` was merged from (the merge is a pure
+function of the frozen `base` + `layers`). The ancestor chain stays in the slice as **context**; only the dirty node
+re-merges pass-1. Upstream contract `docs/specs/pass1-freshness.md`, decision `PASS1-FRESHNESS-MEMO`, defect row
+`PASS1-ANCESTOR-REMERGE`, red set `tests/unit/pass1-freshness.test.ts` PF-1..PF-9.
+
+**What it does and does not buy.** It removes the redundant pass-1 re-merge on a tree built by repeated
+`ClientAPI.apply` calls on an existing render (root rendered first, one render per level through the engine's own
+microtask drain, no forced flush): existing-node re-merges per dirty node drop from `6-25` (the ancestor-chain size)
+to `1`, the d9 build leg issues `12,802 → 511`, and a one-node content write goes `11 → 1` per apply — with
+byte-identical emitted output (`docs/probes/pass1-freshness-2026-12-07.md`). The d9 build leg is ~6.5% faster.
+It is **not** a wall-clock win: pass-1 merging was ~28ms of a ~1,590ms pass-2 on the stress pages, and the measured d12
+fork-page pass-2 difference is inside the noise band (median 0.6%, `docs/probes/pass1-freshness-2026-12-07.md`). The
+remaining ancestor-recompile cost is slice construction + reference resolution, not pass-1 — the parked R2 union
+coalescing and the residual levers on the upstream `RUNTIME-FORK-PASS2-RATIO` row are the next owners.
+
+**No local patch.** The change is upstream-only (`D-5`, `D-52`); this record is the downstream note. `0.7.1` on the registry
+is unaffected; the memo is tagged upstream as **`v0.7.2`** (publish owed at this record's head).
