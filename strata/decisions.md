@@ -9042,6 +9042,20 @@ provenance), and this row. No package is modified.
 
 **SCOPE.** `strata/records/module-render-surface.md` (the measured section) and this row. No `src/` byte moves; the profile is a reading, not a patch.
 
+## D-496 — `provident-ssr` 0.8.0 CARRIES THE R2 UNION PASS-2: THE PIN MOVES, THE SUITE IS GREEN, AND THE CLICK IS NEUTRAL (THE UNION'S TARGET IS THE MULTI-SURVIVOR FLUSH)
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"Another performance update for provident-ssr 0.8.0"*.
+
+**AVAILABILITY.** `0.8.0` was fully published: `dist-tags.latest` and the tarball both answered (`200`) at `2026-12-07T20:50:47Z`; no wait was needed. `^0.7.2` does **not** admit it (`^0.x` pins the minor), so the pin is a caret change, not a patch move.
+
+**WHAT 0.8.0 IS.** `compile-focus.js` is added and `node.js`/`resolve.js`/`supervisor.js` change. The supervisor builds **one union slice per flush** (`unionSliceFor`: per-survivor ancestor+subtree closure, ONE provider-universe scan, pinned by depth/id) instead of `focusedSliceFor` per survivor; the compile runs under a union **focus set** (non-focus members are resolution context, never output; no `dropped` entries), consumption is **reachability-scoped** (a disjoint subtree cannot supply a consume/drop reason), `nonPlacementDirty` separates placement-only dirt from other work, and `takeSilencedWarnings()` is the additive focus-warning count. `Node.compile` options/`CompileResult` are unchanged; the per-focus path is byte-compatible.
+
+**THE PIN AND THE ROWS.** `package.json`/lock move `^0.7.2` → `^0.8.0` (installed `0.8.0`); `R-14` re-pins declared/installed, the minor moves `7 → 8`, the patch floor to `0`, with the reason (R2 union pass-2) beside it. The demo bundle is 104 inputs (`compile-focus.js` is in its provenance). The code rows pass: the loaded full run read **3,439 passed / 2 skipped of 3,442**, its one red (`theme-control`'s 5-second `ADV-TC-2`) passing alone (**61/61**) and in the pre-bundle run; the only expected reds were the stale bundle/boundary bookkeeping rows, now green. Typecheck/typecheck:tests/build 0; panes and boundary/demo rows pass.
+
+**THE READINGS.** The downstream `profile:click` A/B under the same load (Xvfb, three runs each) is **equivalent** — 0.7.2 **198 / 205 / 199 ms** first, 102–263 idle, 107–131 immediate; 0.8.0 **215 / 192 / 195**, 111–135, 104–115 — no regression, but the click's small dirty set does not exercise the multi-survivor flush the union targets. A controlled flat-graph slice-build reading: 2,000 nodes/1,000 survivors **19.9 → 15.0 ms** (union faster); 4,096/4,096 **64.4 → 122.8 ms** (union slower — the one `pinOrder` sort over 4,097 members dominates a graph whose per-survivor slices are two nodes). The builder is one half of the pass-2 change; the compile/emit focus-only arm is the other, and the upstream d12 reading (union slice build 1503.7 ms of 2377.9 ms vs union compile 247.9 ms; 4,216 per-survivor calls over 4,095 nodes) is the deep-graph case. The click is neutral; the suite and the upstream shape reading are the evidence.
+
+**SCOPE.** `package.json`, `package-lock.json`, `tests/engine-pin-version.test.ts`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle, 104 inputs), `strata/records/module-render-surface.md`, and this row. No `src/` byte moves.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-495","why":"D-495: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-496","why":"D-496: provident-ssr ^0.7.2 → ^0.8.0 for the R2 union pass-2"},{"path":"package-lock.json","d":"D-496","why":"D-496: the lockfile resolves provident-ssr 0.8.0"},{"path":"tests/engine-pin-version.test.ts","d":"D-496","why":"D-496: R-14 re-pins ^0.8.0 / 0.8.0 and records why"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-496","why":"D-496: the D-118 bundle rebuilt with compile-focus.js"},{"path":"strata/decisions.md","d":"D-496","why":"D-496: this row and its declaration"}]}
 ```

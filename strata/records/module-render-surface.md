@@ -405,3 +405,31 @@ path's own render) gave 5 samples: 3.9, 4.0, 5.2, 5.9 and **111.1 ms**. In the s
 So the open path's cost is the renderer's render/paint, not the crossing; the crossing's idle floor is ~4 ms (channel) or
 ~0.3–0.7 ms (raw invoke), and the foundation handler is effectively free. The lever is renderer scheduling and render cost
 (the 0.7.1/0.7.2 patches address compile-local work), not the IPC route.
+
+## The R2 union pass-2 — upstream `0.8.0` (`D-496`)
+
+**Status: UPSTREAM LANDED 2026-12-07 in `provident-ssr@0.8.0`.** A diff of 0.7.2/0.8.0 shows `compile-focus.js` added and
+`node.js`/`resolve.js`/`supervisor.js` changed. `Node.compile`'s public options and `CompileResult` are unchanged.
+
+**What the patch changes.** The supervisor's pass-2 now builds **one union slice per flush** (`unionSliceFor`) instead of
+calling `focusedSliceFor` once per survivor: each survivor contributes its ancestor chain (inclusive) and subtree closure,
+the provider universe is scanned once for the whole union, and the result is pinned by depth then id. The compile then runs
+with a **union focus set** (`compile-focus.js`): a non-focus union member is resolution CONTEXT — it gates and terminates
+arms but emits no output and pushes no `dropped` entry; consumption is **reachability-scoped** (a disjoint subtree cannot
+supply a consume/drop reason); a `nonPlacementDirty` set separates placement-only dirty nodes from nodes with another
+pending reason; and `Supervisor.takeSilencedWarnings()` exposes the focus-silenced warning count. The per-focus path (no
+focus set) is byte-compatible.
+
+**The readings.** The code rows pass on the 0.8.0 pin: the loaded full run read **3,439 passed / 2 skipped of 3,442**,
+with its one red — `theme-control`'s 5-second `ADV-TC-2` — passing alone (**61/61**; it also passed in the pre-bundle run),
+while the only expected reds were the stale bundle/boundary bookkeeping rows, now green. The downstream `profile:click` A/B under the same load (Xvfb, three
+runs each) is **equivalent**: 0.7.2 **198 / 205 / 199 ms** first, **102–263** idle and **107–131** immediate; 0.8.0
+**215 / 192 / 195** first, **111–135** idle, **104–115** immediate — no regression, but the click's small dirty set does not
+exercise the multi-survivor pass-2 the union targets. A controlled **slice-build** reading on a flat synthetic graph
+(unresolved `component` targets, so the universe pass runs): 2,000 nodes/1,000 survivors is **19.9 ms → 15.0 ms** per run
+(union faster); 4,096/4,096 is **64.4 ms → 122.8 ms** (union slower — the single `pinOrder` sort over 4,097 members
+dominates a flat graph whose per-survivor slices are two nodes). The slice builder is only one half of the pass-2 change;
+the compile/emit focus-only arm is the other, and the upstream d12 reading (union slice build **1503.7 ms of 2377.9 ms**
+vs union compile 247.9 ms; 4,216 per-survivor calls over 4,095 nodes) is the deep-graph case the patch targets. The
+downstream's 206-node/41-dirty click is not that shape, so its end-to-end number is neutral and the suite is the
+correctness witness.

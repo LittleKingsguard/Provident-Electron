@@ -9,9 +9,10 @@
 // (RE-GRAINED FROM `^0.5.1`), at REV 15 `^0.5.2` → `^0.6.0` (a CARET cannot admit it — on `^0.x.y`
 // the MINOR is pinned exactly), at REV 26 `^0.6.0` → `^0.6.1` and at REV 30 `^0.6.1` → `^0.6.2` (PATCHes the old caret ALREADY
 // admitted; at REV 31 `^0.6.2` → `^0.7.0` for upstream's `component-bind`, D-484, at REV 32 `^0.7.0` → `^0.7.1` for the
-// state memoization, D-492, and at REV 33 `^0.7.1` → `^0.7.2` for pass-1 freshness, D-494); `R-14`'s own comment says
+// state memoization, D-492, at REV 33 `^0.7.1` → `^0.7.2` for pass-1 freshness, D-494, and at REV 34 `^0.7.2` → `^0.8.0`
+// for the R2 union pass-2, D-496); `R-14`'s own comment says
 // WHY each bump came — see below; the row is re-pinned only with the sentence
-// that bought it; the installed dist must resolve to `0.7.2` (the skew protection — a stale
+// that bought it; the installed dist must resolve to `0.8.0` (the skew protection — a stale
 // `node_modules` beneath a moved pin is the signature of a half-installed tree
 // and must NOT be able to produce a green suite). No new MCP surface, no new
 // renderer RPC method, no shim member beyond the one (§2.2.4).
@@ -25,7 +26,7 @@
 // exception (`docs/L1/central-data-census-exception.md` §4), which adds the five
 // `provident.data.*` names in the SAME COMMIT as their registration and gate rows.
 //
-// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.7.2`, installed `0.7.2`),
+// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.8.0`, installed `0.8.0`),
 // so R-14 PASSES on this tree; R-15/R-14b and the static rows PASS and must stay
 // passing (§4.1: "PASSES until `U-FOCUS-TOOL` lands"). This file is the
 // version/AF-9 half of the second red cycle's re-write.
@@ -127,14 +128,20 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     // `pass1From` snapshot in `compileLocal`): a node whose `layers` array is element-identical to the snapshot its
     // current `pass1` was merged from is already fresh, so `compile(slice)`'s ancestor-chain visits no longer re-merge
     // an unchanged chain on a one-node write. The pin buys the write-path patch; no surface moves.
+    //
+    // REV 34 — `^0.7.2` → `^0.8.0` (`D-496`): the MINOR carries **R2 union pass-2** (`compile-focus.js` plus the
+    // node/resolve/supervisor changes): one union slice per flush instead of `focusedSliceFor` per survivor, focus-only
+    // resolution/emission (context members are resolution input, never output), reachability-scoped consumption, and
+    // the silenced-warning count on the supervisor. `^0.x` pins the minor exactly, so this is a caret change; the two
+    // new supervisor members (`unionSliceFor`, `takeSilencedWarnings`) are additive.
     const pkg = readJson('package.json')
     const deps = pkg.dependencies as Record<string, string>
     const installed = readJson('node_modules/provident-ssr/package.json')
 
     // S1
-    expect(deps['provident-ssr']).toBe('^0.7.2')
+    expect(deps['provident-ssr']).toBe('^0.8.0')
     // S2
-    expect(installed.version).toBe('0.7.2')
+    expect(installed.version).toBe('0.8.0')
     // S3 — the declared range must be satisfied by the installed version: a
     // `^0.6.2` pin with a `0.6.1` dist is the half-installed signature, so the
     // caret is read as a caret and not as `minor >= 6`: on `^0.x.y` the MINOR is
@@ -144,8 +151,8 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     const [installedMajor, installedMinor, installedPatch] = installedParts
     expect(installedParts.length, 'the installed version is a three-part semver').toBe(3)
     expect(installedMajor).toBe(0)
-    expect(installedMinor).toBe(7)
-    expect(installedPatch).toBeGreaterThanOrEqual(2)
+    expect(installedMinor).toBe(8)
+    expect(installedPatch).toBeGreaterThanOrEqual(0)
     // S4 — THE REASON'S OWN WITNESS, so the paragraph above is a MEASURED reading
     // and not a comment (`D-43`: a declaration agreeing with itself is not
     // evidence). The installed supervisor carries the compile-mode surface

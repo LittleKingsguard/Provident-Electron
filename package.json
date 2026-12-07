@@ -27,7 +27,7 @@
   "dependencies": {
     "@auspicion/provident-storeroom-js-wasm": "^2.2.1",
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "provident-ssr": "^0.7.2",
+    "provident-ssr": "^0.8.0",
     "provident-storeroom": "^2.2.1"
   },
   "devDependencies": {

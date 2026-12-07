@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 103
+// @source-count 104
 // @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -35,6 +35,7 @@
 // @source e442b9a5e5df72e0608b67a5bffcc915a4fa5ac4dc85a857d5061eb0538b4b66 node_modules/provident-ssr/dist/core/bindings.js
 // @source 4bd7c4c2528b8422835abd1ee4e3e51bab329691aac63d25e78933240d594f04 node_modules/provident-ssr/dist/core/body-runs.js
 // @source d399540bae257c5a3775132148d06867e9169265bfbd2eec98aee6504c7fa1bb node_modules/provident-ssr/dist/core/client.js
+// @source 62d7beea13cca903645ea2401e5e0e10a3f0156e4530ef294c228e8e5cff993e node_modules/provident-ssr/dist/core/compile-focus.js
 // @source 576df50e0045ac9e62ae82a742696e6e2fd27c7a0a4595c5d85bd6c8f7e8ba5d node_modules/provident-ssr/dist/core/constants.js
 // @source 569b4e100020edec7f18d77c6a15b57b49aeab12472a767ce06919a91549caf5 node_modules/provident-ssr/dist/core/debug.js
 // @source d6102419e8741d7c6b3c060230a927d202b9a54e829c710ae029c836c393173a node_modules/provident-ssr/dist/core/derived.js
@@ -43,21 +44,21 @@
 // @source 1ffd59d7b4b8e6c23215eeaf63c1289e4081c70a982c46b6fb73a6c1990c46dc node_modules/provident-ssr/dist/core/handlers.js
 // @source e0a6c30fe69fee14c2115c7d0bc5ded4135e85268c8d8e024449182ec752d417 node_modules/provident-ssr/dist/core/legacy-handlers.js
 // @source cf7e141416597c4c623e5c975032167e4a9e08f5d8eddf4ce243aa630be99d3d node_modules/provident-ssr/dist/core/link.js
-// @source 706931ed811b70a7d2b18df1375a3008d3cabf59c4df514950be1103b31f3eb1 node_modules/provident-ssr/dist/core/node.js
+// @source 08e0c4434e0bc551931c806dd6bc6ec2eb956885eda5f155af1e993eef691df6 node_modules/provident-ssr/dist/core/node.js
 // @source ccc54cba001bd7822742a776993fcb443f13912067bff7fd46b5b09637fd448f node_modules/provident-ssr/dist/core/ops.js
 // @source 1460ed89d1e616eb83a6ce87d1088a2dd2dbee5d180ab591061893d9bfe2467c node_modules/provident-ssr/dist/core/payload.js
 // @source 7fb41a98016e46c2390eee6c4cd81c5dc0749d478275820536720f6cd591a72b node_modules/provident-ssr/dist/core/registry.js
 // @source ebdcec97c50ed865b1fcf8d4443295b9dd94592dbe617eceb3aaa7cb28d351ba node_modules/provident-ssr/dist/core/render-helpers.js
 // @source e8de0718c7135710682eca323fa829b1e80f21143d088b3c844e349dbf17d5e1 node_modules/provident-ssr/dist/core/render.js
-// @source 5ffebbd57730b298d1c9bdea7d2a73b89198b0e172aa48bf79e09b4d1bd690f6 node_modules/provident-ssr/dist/core/resolve.js
+// @source 53f1bf3dd22998b6b8fc1f3f1ad1c96b9135db4399430e8280456de2ba69c3d1 node_modules/provident-ssr/dist/core/resolve.js
 // @source 59eddb0e1dafd5c6f418c03f804d7aa5d59aef569ef39ee3e83b37587f590810 node_modules/provident-ssr/dist/core/serialize.js
 // @source 480ca7d081af18ea7a7adfc2b061bcdc6b52b9fe077e7a39c28305af40ea6feb node_modules/provident-ssr/dist/core/state-cache.js
 // @source 768fa8bc800fe3c1ceb7a48601cadada3dfd40869e8a647ab7456350648d6814 node_modules/provident-ssr/dist/core/style.js
-// @source 00ff35bc35d606cad9abeb55c45a0309eaba20de5127e017eddc808b37391ec9 node_modules/provident-ssr/dist/core/supervisor.js
+// @source b1f4251bf5cb10d05125bf189d5f9341101745bcb0541f6c7550520a0e09ca07 node_modules/provident-ssr/dist/core/supervisor.js
 // @source 507e6339cba733ff5311ef72b7ea60361a13b8de048aefab623dbb0e979206f7 node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source c88241aa6a011c4e968a8ff8adee6d72f1f36f5b6983abbd1ffb1f260c50bc8c package.json
+// @source 78759edb0b178812dc0d1b7d18098aeffa41e3333d6542828f608a843e14cf74 package.json
 // @source 1063850e0da01be31b17ac4333deb79f928c592935e433a51f4af959cbf5b889 src/main/data/args.ts
 // @source 06035289c9c2291a5b56ca8a421cc943a81682b32ee6bbc2a417294ba1270e8a src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
