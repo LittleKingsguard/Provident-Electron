@@ -29,7 +29,7 @@ export interface Registrations {
   /** THE DECLARATION'S HANDLE (`listenerHandle`, client-keyed when it names one) -> its compiled main half, or null
    *  where it declared none — never the ADDRESS, which two declarations can share (`AN-23`). */
   readonly mains: ReadonlyMap<string, ((address: readonly string[]) => unknown) | null>
-  readonly handlers: ReadonlyMap<string, (args: unknown) => unknown>
+  readonly handlers: ReadonlyMap<string, (args: unknown) => unknown | Promise<unknown>>
   /** The one refusal a registration door itself raised, held until the comparison has had its say. */
   readonly refusal: Refusal | null
 }

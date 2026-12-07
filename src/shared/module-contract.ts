@@ -358,7 +358,9 @@ export interface MainHalfCtx {
    *  runtime answers `null`; this app's main host does. */
   node(descriptor: RenderNodeDescriptor): LiveNodeHandle | null
   declare(declaration: CapabilityDeclaration): DeclarationHandle
-  tool(tool: string, handler: (args: unknown) => unknown): ToolHandle
+  /** **A HANDLER MAY ANSWER A THENABLE** (`D-493`): a sync value is returned as it always was; a handler that answers a
+   *  promise is awaited by the door, and a rejection becomes the same `handler-threw` refusal a synchronous throw does. */
+  tool(tool: string, handler: (args: unknown) => unknown | Promise<unknown>): ToolHandle
   /** **THE SERVICE DOOR** (`C-17`): `service(name)` answers a handle for a DECLARED service, and a name the manifest did
    *  not declare answers a `service-unknown` refusal AT THE CALL — the module never composes a URL. */
   service(name: string): ServiceHandle
@@ -644,7 +646,7 @@ export interface ModuleExecutor {
   activations(): readonly Activation[]
   /** THE DOOR: reads the STANDING record's handler map at the turn, so a name `deactivate` deleted is
    *  refused by value; `args` travels BY IDENTITY, with no schema and no wrapper beside it. */
-  invoke(toolName: string, args: unknown): unknown
+  invoke(toolName: string, args: unknown): unknown | Promise<unknown>
   /** **RE-CLASSIFY EVERY ADMITTED MODULE AGAINST THE FACTS THAT STAND NOW** (`D-332`): the two sources the executor
    *  cannot observe — the gate's enabled groups (the crossing's `security.set`) and the registry's recomposition — call
    *  this after their write. It activates/deactivates only the DIFFERENCE, announces a changed set, and raises the moves

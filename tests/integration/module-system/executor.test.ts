@@ -201,6 +201,13 @@ const DEPENDENT_ENTRY = 'function (ctx) { ctx.tool("tick", function () { return 
 const CLIENT_ENTRY = 'function (ctx) { ctx.onDelivery("note", function (data) { return data }) }'
 const REENTRANT = 'function (ctx) { ctx.log("store-write", ctx.store.write(["probe"], "mem", 1)); ctx.log("store-listen", ctx.store.listen("module:matrix-main-store:store:log", [["probe"]])); ctx.log("store-register", ctx.store.register("module:matrix-main-store:store:log", function () { return 1 })); ctx.log("store-foreign-handle", ctx.store.listen("module:other:store:x", [["probe"]])); ctx.log("store-foreign-address", ctx.store.listen("module:matrix-main-store:store:other", [["tabs"]])) }'
 const THROWING_ENTRY = 'function (ctx) { ctx.tool("boom", function () { throw new Error("matrix-boom") }) }'
+/** **AN ASYNC TOOL** (`D-493`): one handler answers a Promise, one rejects, one stays sync — the three arms the door must
+ *  keep distinct (a value, a settled refusal, and a value that is not a promise). */
+const ASYNC_ENTRY = `function (ctx) {
+  ctx.tool("later", function (args) { return Promise.resolve({ from: "async", value: args && args.value }) })
+  ctx.tool("fail", function () { return Promise.reject(new Error("async-boom")) })
+  ctx.tool("sync", function () { return { from: "sync" } })
+}`
 
 describe('module-system — U1: the contract, the two halves, admission, the resolver and the crossing (docs/L2/module-system/interface.md §1-§11)', () => {
   it('I-1 — S-1: an installed source string and a bundled table reach ONE loader and BOTH activate (§2)', async () => {
@@ -479,6 +486,20 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect([str(memberOf(gone, 'status')), str(memberOf(gone, 'reason'))], '§11 — the door re-reads the standing records AT THE TURN, so a deactivated name is refused rather than run').toEqual(['refused', 'tool-unknown'])
     expect(callOn(executor, 'invoke', 'module:matrix-keep.answer', {}), 'the POSITIVE CONTROL: the still-standing handler answers, so the refusal above is an absent record and not a dead door').toEqual({ from: 'delivery-alpha', value: 42 })
   })
+  it('I-9b — D-493: **AN ASYNC HANDLER IS AWAITED, AND ITS REJECTION IS THE SAME `handler-threw` REFUSAL** — a sync handler still answers a value', async () => {
+    const { executor } = await harness()
+    const verdicts = verdictsOf('I-9b install', () =>
+      callOn(executor, 'install', { kind: 'source', source: manifestOf('matrix-async', '1.0.0', ASYNC_ENTRY, declares('later', 'fail', 'sync')) }))
+    expect(statusOf(verdicts[0]), `§11 — the async module activates: ${JSON.stringify(verdicts[0])}`).toBe('installed')
+    const late = callOn(executor, 'invoke', 'module:matrix-async.later', { value: 7 })
+    expect(typeof (late as { readonly then?: unknown } | null)?.then, 'an async handler answers a thenable, not a rendered promise').toBe('function')
+    expect(await late, 'and the door settles it to the handler\'s own value').toEqual({ from: 'async', value: 7 })
+    expect(await callOn(executor, 'invoke', 'module:matrix-async.fail', {}), 'a rejected async handler is the closed `handler-threw` refusal a throw is').toEqual({
+      status: 'refused', reason: 'handler-threw', subject: 'module:matrix-async.fail', message: 'async-boom',
+    })
+    expect(callOn(executor, 'invoke', 'module:matrix-async.sync', {}), 'a sync handler is unchanged: a value, never a promise').toEqual({ from: 'sync' })
+  })
+
   it('I-13 — ONE NAME, ONE MANIFEST: a delivery carrying two manifests under one name refuses BOTH, by name (`D-414`)', async () => {
     const { executor } = await harness()
     const duplicate = verdictsOf('I-13 duplicate name', () =>

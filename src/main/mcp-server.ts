@@ -78,7 +78,7 @@ export interface ActivationLike {
 export interface ModulePort {
   install(delivery: {readonly kind: 'source'; readonly source: string}): readonly unknown[]
   activations(): readonly ActivationLike[]
-  invoke(toolName: string, args: unknown): unknown
+  invoke(toolName: string, args: unknown): unknown | Promise<unknown>
   /** **THE ACTIVATION STATUS** (`D-463`): the census projects it onto each `module.list` row at the call. OPTIONAL, so a
    *  node fixture stays lawful; absent, the row carries no `status` member, exactly as before. */
   status?(name: string): ModuleStatus
@@ -174,7 +174,7 @@ function exclusionTurn(gate: () => SecurityGate) {
  *
  *  Standalone so the static `registerTools` can route SDK calls through it, and THE ONE SPELLING beside the
  *  class's own `invokeTool`, which delegates here rather than re-stating the arms (`design.md` §5). */
-export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, toolName: string, args: unknown): unknown {
+export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, toolName: string, args: unknown): unknown | Promise<unknown> {
   if (typeof toolName !== 'string' || !toolName.startsWith('module:')) {
     throw new Error(`invokeTool: not a module tool: ${String(toolName)}`)
   }
@@ -1232,7 +1232,7 @@ export class ProvidentMcpServer {
    *  §5): the null-door arm and the delegate are `invokeModuleTool`'s, over `this._modulePort`, so the class and
    *  the free function are ONE shape and there is no second spelling to drift. The two-gate is checked at THIS
    *  side before the door, and a refusal THROWS the error naming the pair (`G-6`'s one-door rule). */
-  invokeTool(toolName: string, args: unknown): unknown {
+  invokeTool(toolName: string, args: unknown): unknown | Promise<unknown> {
     const internal = this.aliasTarget(toolName) ?? toolName
     return invokeModuleTool(this._modulePort, this._gate, internal, args)
   }
@@ -1705,7 +1705,10 @@ export class ProvidentMcpServer {
             // THE PAIR IS CHECKED AT THIS SIDE BEFORE ENTRY, THEN THE NAME AND THE ARGS GO TO THE DOOR BY
             // IDENTITY; the door's answer — a handler's value OR its own refusal VALUE — is rendered by the
             // same `text` a landed answer takes, with `isError` absent (`design.md` §7).
-            const value = invokeModuleTool(liveDoor(), liveGate(), tool, args)
+            // **AN ASYNC MODULE TOOL IS AWAITED HERE** (`D-493`): the door returns a value for a sync handler and a
+            // settled promise for an async one (rejections are already the door's `handler-threw` refusal), so the SDK
+            // handler's body is the same one line for both and `text` never renders a pending thenable.
+            const value = await invokeModuleTool(liveDoor(), liveGate(), tool, args)
             return text(value)
           })))
         }
@@ -1722,7 +1725,7 @@ export class ProvidentMcpServer {
           description: `A module tool's app public name (${alias}) — the same handler as ${internal}, under the module AND code groups.`,
           inputSchema: z.preprocess((carried) => carried ?? {}, z.object({}).passthrough()),
         }, guarded(async (args: unknown) => {
-          const value = invokeModuleTool(liveDoor(), liveGate(), internal, args)
+          const value = await invokeModuleTool(liveDoor(), liveGate(), internal, args)
           return text(value)
         })))
       }

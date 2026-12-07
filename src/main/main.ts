@@ -1374,7 +1374,9 @@ async function main(): Promise<void> {
    *  **NO AGENT ROUTE REACHES THIS FUNCTION**: the only caller is the renderer's `key` preload member, and the listener
    *  has already refused a non-trusted event. A chord nobody declared is `ignored`; a module no longer active is a
    *  `key-inactive` refusal; a non-canonical chord is `key-malformed`. */
-  const keyAct = (chord: unknown): KeyActAnswer => {
+  /** **THE KEY ACT AWAITS A MODULE TOOL'S ASYNC ANSWER** (`D-493`): the rendered key's IPC reply carries the tool's
+   *  settled value (or its `handler-threw` refusal) and never a pending thenable, which Electron's reply cannot carry. */
+  const keyAct = async (chord: unknown): Promise<KeyActAnswer> => {
     const normalized = normalizeChord(chord)
     if (normalized === null) {
       return { status: 'refused', chord: typeof chord === 'string' ? chord : '', reason: 'key-malformed', message: 'a key act names a canonical chord' }
@@ -1392,7 +1394,7 @@ async function main(): Promise<void> {
       if (!modulePort.activations().some((activation) => activation.name === row.name)) {
         return { status: 'refused', chord: normalized, reason: 'key-inactive', message: `the module '${row.name}' is not active, so its key is inert` }
       }
-      return { status: 'handled', chord: normalized, act: 'module', module: row.name, tool: binding.tool, answer: modulePort.invoke(`module:${row.name}.${binding.tool}`, undefined) }
+      return { status: 'handled', chord: normalized, act: 'module', module: row.name, tool: binding.tool, answer: await modulePort.invoke(`module:${row.name}.${binding.tool}`, undefined) }
     }
     return { status: 'ignored', chord: normalized }
   }

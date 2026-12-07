@@ -38,7 +38,7 @@ export interface ActiveRecord {
   /** THE DOOR's map, keyed by the FULL published name: what this activation's run filled, and what
    *  `invoke` reads AT THE TURN. It rides the RECORD and never `Activation`, so no listing consumer is
    *  handed a callable that outlives its activation (`L2` §11, `ASM-MS-4`). */
-  readonly handlers: ReadonlyMap<string, (args: unknown) => unknown>
+  readonly handlers: ReadonlyMap<string, (args: unknown) => unknown | Promise<unknown>>
   /** **THE ACTIVATION'S SERVICE TABLE** (`C-17`, `D-350`): one aborter per activation, so `withdraw` has ONE inverse to
    *  run and an in-flight request cannot outlive the module that raised it. */
   readonly services: ServiceTable
@@ -63,7 +63,7 @@ export type ActivationOutcome =
 interface RegistrationState {
   readonly tools: Set<string>
   readonly mains: Map<string, ((address: readonly string[]) => unknown) | null>
-  readonly handlers: Map<string, (args: unknown) => unknown>
+  readonly handlers: Map<string, (args: unknown) => unknown | Promise<unknown>>
   refusal: Refusal | null
 }
 

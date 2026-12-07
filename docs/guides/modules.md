@@ -34,6 +34,12 @@ app, no bridge route, no second store.
 
 **THE CENSUS ROW CARRIES THE WHOLE DECLARATION SET** (`D-443`): whether a module is seeded from an artifact or installed through `module.install`, `module.list` and the renderer's registry/roster read the same `capabilities` — storage, families, styles, settings, dialogues, zones and the rest.
 
+**Async tools.** A main-half tool handler may answer a promise. `ctx.tool('search', async (args) => …)` is awaited by
+the executor's one door; the MCP `module:<name>.<tool>` call and its public alias render the settled value, a rejection
+renders the closed `handler-threw` refusal (never an SDK tool-error), and a synchronous handler is unchanged — a value,
+never a wrapped promise. A `keys` chord and a module menu item drive the same door; the chord's IPC reply awaits the
+answer, and a menu click contains a late rejection rather than leaving it unhandled.
+
 **The app's public names.** A module may add `capabilities.publicTools: [{tool, name}]` to publish one of its OWN
 declared tools under the app's boot-owned namespace (`--app-namespace=rag` / `PROVIDENT_APP_NAMESPACE=rag`). The internal
 `module:<name>.<tool>` stays the identity; `rag.query` is the same handler under the `module`+`code` gate. With no
@@ -78,7 +84,7 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `store` | **the host's own store** (`D-467`): the six data verbs read and write it through the channel's writer, so every write is a journaled turn; writes and store constraints are scoped to the declared addresses (§4, `D-468`); `listen(handle, addresses, name?)`/`register(handle, (address, name) => …)` install a scoped direct listener (`D-470`..`D-472`); a mutating verb during a delivery answers `reentrant-call` |
 | `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor; the main host runs a lazy root-only SSR runtime and answers for its own nodes (`D-453`, `D-454`) |
 | `declare({kind:'listener', address, main?, client?})` | a listener at run time; `main` is a function-STRING or the live function the entry already holds |
-| `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn |
+| `tool(name, handler)` | one `module:<name>.<name>` registration; the handler is the door's at the turn. **It may be async** (`async (args) => …`, or any function returning a promise): the door awaits it and a rejection becomes the same `{status:'refused', reason:'handler-threw', subject, message}` a synchronous throw answers. |
 | `service(name)` | a handle for a **declared** service (§5) — the call names a relative path, never a URL |
 | `storage(name)` | a handle for a **declared** storage root (§4) — the path is relative, never absolute |
 | `dialogue(name)` | a handle for a **declared** host dialogue (§4) — `open`, and the verb its kind carries |

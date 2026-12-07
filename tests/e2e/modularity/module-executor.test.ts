@@ -93,6 +93,9 @@ const BASE = 'matrix-base'
 const DEP = 'matrix-dep'
 const NOW = 'matrix-now'
 const PUBLISH = 'matrix-publish'
+/** **THE ASYNC ROW'S OWN MODULE** (`M-6`, `D-493`): two handlers — one settles a Promise, one rejects — so the live MCP
+ *  tool reads the settled value and the door's own `handler-threw` refusal, not a rendered thenable. */
+const ASYNC = 'matrix-async'
 
 // ---- the modules this battery installs --------------------------------------
 /** **EVERY SOURCE DECLARES EXACTLY THE TOOLS ITS ENTRY REGISTERS — AND WHERE THE TWO DISAGREE, THE DISAGREEMENT IS THE
@@ -126,6 +129,10 @@ const SQUATTER = 'function (ctx) { ctx.tool("provident.dispatch", function () { 
 const BASE_ENTRY = 'function (ctx) { ctx.tool("ping", function () { return { from: "matrix-base" } }) }'
 const DEP_ENTRY = 'function (ctx) { ctx.tool("tick", function () { return { from: "matrix-dep" } }) }'
 const NOW_ENTRY = 'function (ctx) { ctx.tool("clock", function () { return { from: "matrix-now" } }) }'
+const ASYNC_ENTRY = `function (ctx) {
+  ctx.tool("later", function (args) { return Promise.resolve({ from: "matrix-async", value: args && args.value }) })
+  ctx.tool("fail", function () { return Promise.reject(new Error("async-boom")) })
+}`
 /** One `requires` member of each kind: a module requirement in `ModuleDependency`'s own spelling, and the application
  *  requirement `C-11` names (`requires.app`) — the number the resolver judges against the ONE accessor's answer. */
 const requiresModule = (name: string, versionRange: string): Record<string, unknown> =>
@@ -406,6 +413,26 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     expect(answer.value, 'and it answers the module\'s own value — the entry was evaluated at the boot activation').toEqual({ from: ALPHA, value: 'two' })
     const tick = await call(second.client, `module:${DEP}.tick`, {})
     expect(tick.value, 'the dependent pair the resolver ordered at the first boot is active again, in the resolver\'s order').toEqual({ from: DEP })
+  }, ROW_MS)
+
+  it('M-6 — D-493: an ASYNC module tool answers its settled value over the live MCP tool, and its rejection is the door’s refusal VALUE', async () => {
+    const installed = await call(client(), 'module.install', {
+      name: ASYNC,
+      version: '1.0.0',
+      source: sourceOf(ASYNC, '1.0.0', ASYNC_ENTRY, declares('later', 'fail')),
+    })
+    expect(installed.ok, `module.install answered as a throw: ${installed.text}`).toBe(true)
+    expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
+    // THE SETTLED VALUE, NOT `{}` / `[object Promise]`: the tool handler awaits the door, so the SDK body is the answer.
+    const late = await call(client(), `module:${ASYNC}.later`, { value: 7 })
+    expect(late.ok, `an async tool did not answer: ${late.text}`).toBe(true)
+    expect(late.value, `module:${ASYNC}.later answered ${late.text}, not its settled value`).toEqual({ from: ASYNC, value: 7 })
+    // A REJECTION IS THE CLOSED REFUSAL, AND IT STAYS A VALUE (no SDK tool-error): the door settles it like a throw.
+    const failed = await call(client(), `module:${ASYNC}.fail`, {})
+    expect(failed.ok, `a handler refusal must be a VALUE with isError absent: ${failed.text}`).toBe(true)
+    expect(failed.value, `module:${ASYNC}.fail answered ${failed.text}`).toEqual({
+      status: 'refused', reason: 'handler-threw', subject: `module:${ASYNC}.fail`, message: 'async-boom',
+    })
   }, ROW_MS)
 })
 

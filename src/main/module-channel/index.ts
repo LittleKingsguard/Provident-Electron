@@ -19,7 +19,7 @@ export interface ModuleChannelOptions {
   /** The journal's ring depth; absent is the journal's own default. */
   readonly journalLimit?: number
   /** **THE EXECUTOR'S ONE DOOR** (`D-371`): a call's body. Absent answers `call-unavailable` (a node fixture). */
-  readonly invoke?: (toolName: string, args: unknown) => unknown
+  readonly invoke?: (toolName: string, args: unknown) => unknown | Promise<unknown>
   /** The declared page-callable tools of a module, for the door's own allow-list check. */
   readonly requests?: (module: string) => readonly string[]
   /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the client half's `ctx.storage` is executed against the SAME

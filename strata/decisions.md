@@ -8983,6 +8983,39 @@ The same command writes the axis token (`props.axis`, `<paneId>-vertical`/`-hori
 
 **SCOPE.** `package.json`, `package-lock.json`, `tests/engine-pin-version.test.ts`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), `strata/records/module-render-surface.md` (status and the upstream fix that landed), and this row. No `src/` byte moves and no package is modified.
 
+## D-493 — ASYNC MODULE TOOLS: THE DOOR AWAITS A THENABLE, A REJECTION IS THE SAME `handler-threw` REFUSAL, AND THE MCP TOOL RENDERS THE SETTLED VALUE
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"Add support for async module tools"*.
+
+**THE GAP.** A main-half tool handler is registered as `ctx.tool(name, (args) => …)`. A handler that answered a promise — an
+`async` function, an awaited store/service call, any function returning a thenable — reached the executor's door as the
+**promise itself**: `invoke` returned `handler(args)` raw, and only a synchronous `throw` became the closed
+`{status:'refused', reason:'handler-threw'}` value. Downstream of the door the MCP dynamic handler did
+`const value = invokeModuleTool(…)` and `text(value)`, so a pending thenable was serialized instead of awaited — an async
+tool answered `{}` or `[object Promise]`, never its value. The `ctx.call` route and the menu arm already carried a rejection
+arm (`Promise.resolve`), but the MCP tool surface — the agent's `module:<name>.<tool>` and its public alias — did not.
+
+**THE FIX, AT THE ONE DOOR AND THE ONE HANDLER.** `createModuleExecutor`'s `invoke` now recognises a thenable answer:
+`Promise.resolve(answer).then(settled => settled, error => refuse('handler-threw', toolName, message(error)))`. A sync
+handler still returns its value, synchronously and unwrapped; an async rejection settles to the SAME refusal a throw
+answers, so every caller reads one closed shape. The MCP dynamic tool handler and the public-alias handler now `await`
+`invokeModuleTool`; its return type (and `ModuleExecutor`/`ModulePort`/`MainHalfCtx.tool`/the two handler maps) states
+`unknown | Promise<unknown>` without changing a runtime shape. The `keys` chord's `keyAct` is async and awaits the same
+door, because an Electron IPC reply cannot carry a pending thenable; the menu arm keeps its contained late-rejection arm and
+its `admitted` answer (the act is started; the tool's value is its own). `ctx.call` and its `not-transport-safe` /
+`handler-threw` arms are unchanged.
+
+**THE ROWS.** `tests/integration/module-system/executor.test.ts`'s `I-9b` installs a module with three handlers — one
+settling `Promise.resolve`, one `Promise.reject`, one sync — and reads the value, the closed `handler-threw` refusal
+(`subject` and `message` carried), and the unchanged sync value. `tests/e2e/modularity/module-executor.test.ts`'s `M-6`
+installs the same shape over the LIVE stdio transport and reads the MCP tool's settled value and the refusal as a VALUE
+(`isError` absent), on the bundle the app actually ships.
+
+**SCOPE.** `src/main/modules/index.ts`, `src/main/modules/activation.ts`, `src/main/modules/admission.ts`,
+`src/shared/module-contract.ts`, `src/main/mcp-server.ts`, `src/main/main.ts`, `src/main/module-channel/index.ts`, the two
+test files, `docs/guides/modules.md`, the rebuilt `demo/pane-drag-demo/demo.mjs` (`D-118`; `module-contract.ts` is in its
+provenance), and this row. No package is modified.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-492","why":"D-492: provident-ssr ^0.7.0 → ^0.7.1 for the state memoization"},{"path":"package-lock.json","d":"D-492","why":"D-492: the lockfile resolves provident-ssr 0.7.1"},{"path":"tests/engine-pin-version.test.ts","d":"D-492","why":"D-492: R-14 re-pins ^0.7.1 / 0.7.1 and records why"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-492","why":"D-492: the D-118 bundle rebuilt with state-cache.js in its provenance"},{"path":"strata/decisions.md","d":"D-492","why":"D-492: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/main/modules/index.ts","d":"D-493","why":"D-493: the door awaits a thenable and settles a rejection to handler-threw"},{"path":"src/main/modules/activation.ts","d":"D-493","why":"D-493: the handler maps admit a Promise union"},{"path":"src/main/modules/admission.ts","d":"D-493","why":"D-493: the admitted handler map admits a Promise union"},{"path":"src/shared/module-contract.ts","d":"D-493","why":"D-493: ctx.tool and ModuleExecutor.invoke state the async arm"},{"path":"src/main/mcp-server.ts","d":"D-493","why":"D-493: the dynamic tool and alias handlers await the door"},{"path":"src/main/main.ts","d":"D-493","why":"D-493: the key act awaits a module tool's settled answer"},{"path":"src/main/module-channel/index.ts","d":"D-493","why":"D-493: the channel's invoke option states the async arm"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-493","why":"D-493: I-9b drives async value, async rejection and the sync control"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-493","why":"D-493: M-6 drives an async tool over the live MCP transport"},{"path":"docs/guides/modules.md","d":"D-493","why":"D-493: the module guide states the async tool contract"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-493","why":"D-493: the D-118 bundle rebuilt with the module-contract digest"},{"path":"strata/decisions.md","d":"D-493","why":"D-493: this row and its declaration"}]}
 ```

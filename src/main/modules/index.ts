@@ -476,12 +476,23 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   // THE DOOR (`L2` §11, `ASM-MS-4`): a standing record's handler map, READ AT THE TURN — never a table a listing handed
   // out, answering that handler's own value VERBATIM with `args` travelling BY IDENTITY, and its two refusals as VALUES
   // naming the name it could not run (`D-105`).
-  const invoke = (toolName: string, args: unknown): unknown => {
+  /** **THE DOOR, AND AN ASYNC HANDLER'S REJECTION IS THE SAME REFUSAL A THROW IS** (`D-493`): a sync handler returns
+   *  its value; a handler that answers a thenable returns a promise settled to that value — or to `handler-threw` with
+   *  the rejection's message, so the MCP tool, the menu arm and `ctx.call` all read one closed refusal shape and no
+   *  caller needs a second rejection arm. `args` still travels by identity, with no schema and no wrapper. */
+  const invoke = (toolName: string, args: unknown): unknown | Promise<unknown> => {
     for (const name of order) {
       const handler = records.get(name)?.handlers.get(toolName)
       if (handler === undefined) continue
       try {
-        return handler(args)
+        const answer = handler(args)
+        if (answer !== null && (typeof answer === 'object' || typeof answer === 'function') && typeof (answer as { readonly then?: unknown }).then === 'function') {
+          return Promise.resolve(answer).then(
+            (settled: unknown) => settled,
+            (error: unknown) => refuse('handler-threw', toolName, message(error)),
+          )
+        }
+        return answer
       } catch (error) {
         return refuse('handler-threw', toolName, message(error))
       }
