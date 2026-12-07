@@ -135,6 +135,7 @@ const detailFor = (logs: readonly LogLine[], line: string): unknown =>
 interface Harness {
   executor: Json
   received: unknown[]
+  branding: unknown[]
   logs: LogLine[]
   store: ReturnType<typeof createProfileStore>
   appVersion: string
@@ -165,16 +166,18 @@ async function harness(options: { readonly reentrant?: () => boolean } = {}): Pr
   scratch.push(dir)
   const store = createProfileStore({ filePath: join(dir, 'provident-profile.json') })
   const received: unknown[] = []
+  const branding: unknown[] = []
   const logs: LogLine[] = []
   const executor = asObject(callOn(surface, 'createModuleExecutor', {
     store,
     appVersion: accessor,
     sendRegistration: (frame: unknown) => { received.push(frame) },
+    appBranding: (app: unknown) => { branding.push(app) },
     log: (line: unknown, detail: unknown) => { logs.push({ line: String(line), detail }) },
     ...(options.reentrant === undefined ? {} : { reentrant: options.reentrant }),
   }))
   if (executor === null) throw new Error(`PREREQUISITE — \`createModuleExecutor\` did not answer an executor object. ${ABSENT}`)
-  return { executor, received, logs, store, appVersion: String(appVersion) }
+  return { executor, received, branding, logs, store, appVersion: String(appVersion) }
 }
 
 // ---- the manifests this battery installs -----------------------------------
@@ -498,6 +501,30 @@ describe('module-system — U1: the contract, the two halves, admission, the res
       status: 'refused', reason: 'handler-threw', subject: 'module:matrix-async.fail', message: 'async-boom',
     })
     expect(callOn(executor, 'invoke', 'module:matrix-async.sync', {}), 'a sync handler is unchanged: a value, never a promise').toEqual({ from: 'sync' })
+  })
+
+  it('I-18 — D-497: **THE LAST ACTIVE APP DECLARER BRANDS THE HOST, AND DEACTIVATION REVERTS** — a malformed branding is refused`', async () => {
+    const h = await harness()
+    const appOf = (name: string): Record<string, unknown> => ({ capabilities: { app: { name, icon: 'data:image/png;base64,iVBORw0KGgo=' } } })
+    const first = verdictsOf('I-18 first', () => callOn(h.executor, 'install', {
+      kind: 'source', source: manifestOf('matrix-brand-a', '1.0.0', DECLARED_ONLY, appOf('Matrix Alpha')),
+    }))
+    expect(statusOf(first[0]), 'the first branding activates').toBe('installed')
+    expect(h.branding.at(-1), 'the host is handed the name and icon').toEqual({ name: 'Matrix Alpha', icon: 'data:image/png;base64,iVBORw0KGgo=' })
+    const second = verdictsOf('I-18 second', () => callOn(h.executor, 'install', {
+      kind: 'source', source: manifestOf('matrix-brand-b', '1.0.0', DECLARED_ONLY, appOf('Matrix Beta')),
+    }))
+    expect(statusOf(second[0])).toBe('installed')
+    expect(h.branding.at(-1), 'the resolver-last active declarer wins').toEqual({ name: 'Matrix Beta', icon: 'data:image/png;base64,iVBORw0KGgo=' })
+    answered('I-18 deactivate second', () => callOn(h.executor, 'deactivate', 'matrix-brand-b'))
+    expect(h.branding.at(-1), 'deactivating the winner reverts to the standing declarer').toEqual({ name: 'Matrix Alpha', icon: 'data:image/png;base64,iVBORw0KGgo=' })
+    answered('I-18 deactivate first', () => callOn(h.executor, 'deactivate', 'matrix-brand-a'))
+    expect(h.branding.at(-1), 'and with none standing the host receives the default (null)').toBeNull()
+    const bad = verdictsOf('I-18 malformed', () => callOn(h.executor, 'install', {
+      kind: 'source', source: manifestOf('matrix-brand-bad', '1.0.0', DECLARED_ONLY, { capabilities: { app: { name: 'line\nbreak' } } }),
+    }))
+    expect(statusOf(bad[0]), 'a malformed name is refused at admission').toBe('rejected')
+    expect(reasonOf(bad[0]), 'and the refusal names the member').toContain('app-malformed')
   })
 
   it('I-13 — ONE NAME, ONE MANIFEST: a delivery carrying two manifests under one name refuses BOTH, by name (`D-414`)', async () => {

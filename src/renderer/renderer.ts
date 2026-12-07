@@ -31,7 +31,7 @@ import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-d
 import { TOOL_GROUP_IDS } from '../shared/types.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
-import type { ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
+import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import type { TabsDoor } from '../shared/module-contract.js'
 import { RENDER_EVENT_NAMES, type LiveNodeHandle, type RenderNodeDescriptor } from '../shared/module-contract.js'
 import { createTabsDoor } from './tabs-door.js'
@@ -39,8 +39,10 @@ import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
 import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
 import { createViewClient, type ViewClient, type ViewClientBridge, type ViewClientReading, type ViewCommittedReading, type ViewSubscription, type ViewWriteOutcome } from './view-client.js'
-import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleSubscription } from './module-client.js'
+import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleShape, type ModuleSubscription } from './module-client.js'
 import { createSecurityClient, type SecurityClient, type SecurityClientReading, type SecuritySubscription } from './security-client.js'
+import { createAppLoading, type AppLoadingPaint } from './app-loading.js'
+import { APP_DEFAULT_NAME, APP_NAME_ID } from '../shared/app-branding.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_BOUNDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID, defaultPaneGeometry, paneGeometryIn, zoneIn, type ViewPaneGeometry, type ViewThemeRecord, type ViewZone } from '../shared/view-shape.js'
 /** **THE APPEARANCE MECHANISM IS NO LONGER IMPORTED HERE, AND THAT IS THE INSTRUCTION THIS HEAD CARRIES** (`D-97`: *"No boot
  *  time declarations — use constraint repairs"*). `D-96` wired `resolveTheme`/`applyThemeDeclaration` into `startThemeDeclaration`
@@ -2673,6 +2675,55 @@ async function main(): Promise<void> {
   // The bridge's ELEVENTH member is the transport; the client source is evaluated in the router's ctx and each delivery
   // fires the listener's client half with the ENTRY (`ASM-MC-6`). **STARTED BEFORE `ready()`** so main's boot re-send of
   // the census's registration frames is received rather than dropped.
+  // **THE APP BRANDING AND THE LOADING INDICATOR** (`D-497`): one controller over the foundation's activity counter, and
+  // one paint turn that writes only the foundation-authored node (`#app-name` and its `::after` ring). A module's
+  // `capabilities.app` reaches this through the module-shape delivery; the module never writes the bar itself.
+  const appLoadingPaint = (state: AppLoadingPaint): void => {
+    // **NO LOADING NODE AND NO TIMER HERE** (`D-497`): the ring is `#app-name`'s `::after`, toggled by the node's own
+    // `data-loading` attribute; the CSS transition is the fade, and the controller's delay/min-visible timing is the only
+    // timer. The label is the node's accessible title, never a second text run in the bar.
+    try {
+      runtime.applyCommand({
+        kind: 'state-slice',
+        node: APP_NAME_ID,
+        mutation: [
+          { targetProp: 'props.data-loading', mode: 'replace', value: state.visible ? 'true' : undefined },
+          { targetProp: 'props.data-loading-label', mode: 'replace', value: state.visible && state.label !== '' ? state.label : undefined },
+          { targetProp: 'props.title', mode: 'replace', value: state.visible && state.label !== '' ? state.label : undefined },
+        ],
+      })
+    } catch {
+      // a refused write is the renderer's own report; the controller state still stands
+    }
+  }
+  const appLoading = createAppLoading({ paint: appLoadingPaint })
+  /** **THE ONE BRANDING APPLICATION IN THIS REALM** (`D-497`): the name content, the name node's inline icon style and the
+   *  loading fade, then the loading controller's configuration. `null` is the foundation default; the module-shape
+   *  delivery is the caller. */
+  const applyAppBranding = (app: ModuleAppDeclaration | null): void => {
+    const name = app?.name ?? APP_DEFAULT_NAME
+    const icon = app?.icon
+    const declarations: string[] = [`--app-loading-fade: ${String(app?.loading?.fadeMs ?? 200)}ms`]
+    if (icon !== undefined) {
+      declarations.push(`background-image: url("${icon}")`, 'background-size: 16px 16px', 'background-repeat: no-repeat', 'background-position: left center', 'padding-left: 20px')
+    }
+    try {
+      runtime.applyCommand({ kind: 'state-slice', node: APP_NAME_ID, mutation: [{ targetProp: 'content', mode: 'replace', value: name }] })
+      runtime.applyCommand({ kind: 'state-slice', node: APP_NAME_ID, mutation: [{ targetProp: 'css.style', mode: 'replace', value: `${declarations.join('; ')};` }] })
+    } catch {
+      // a realm whose graph does not hold the shell nodes paints nothing; the frame is still the module's answer
+    }
+    appLoading.configure(app?.loading ?? null)
+  }
+  const applyBrandingFromShape = (shape: ModuleShape): void => {
+    let held: ModuleAppDeclaration | null = null
+    for (const name of shape.loaded) {
+      const entry = shape.modules.find((module) => module.name === name)
+      if (entry?.capabilities?.app !== undefined) held = entry.capabilities.app
+    }
+    applyAppBranding(held)
+  }
+
   if (bridge?.channel) {
     // **THE RENDERER'S SECOND STORE — THE CENTRAL DATA REPOSITORY MODULES INTERACT WITH** (`D-343`): the wasm arm's
     // `initSync` (the package surface) answers the bindings, and `createRealmStore` constructs the store. It is
@@ -2861,6 +2912,9 @@ async function main(): Promise<void> {
     let emitRenderEvent: RenderEventSink | null = null
     const moduleChannel = createModuleChannelClient({
       transport: bridge.channel,
+      // **RENDERER DATA PASSING IS ACTIVITY** (`D-497`): a client half's `ctx.call` starts/ends the loading counter; the
+      // indicator is the foundation's, driven by this and the render pipeline's apply.
+      activity: { begin: () => appLoading.begin(), end: () => appLoading.end() },
       // **THE MODULE CLIENT HALF'S `ctx.store` IS THE RENDERER'S STORE** (`D-343`): the async data verbs — the constraint
       // reads included — are the realm store's, and the four listener-registration verbs are refused by the direct-store
       // arm. A module's store constraints (`addConstraint`/`removeConstraint`, `D-466`) are scoped to its declared family
@@ -3059,6 +3113,8 @@ async function main(): Promise<void> {
     const renderRouter = moduleRouter
     renderHost = createRenderPipeline({
       runtime,
+      // **RENDER BUILDING IS ACTIVITY TOO** (`D-497`): each incremental apply brackets the loading counter.
+      activity: { begin: () => appLoading.begin(), end: () => appLoading.end() },
       ownership: {
         paneBody: (module, paneId) => {
           const declaration = paneDeclarations.find((entry) => entry.pane.paneId === paneId)
@@ -3284,6 +3340,7 @@ async function main(): Promise<void> {
   //    DELIVERY from here on, and the request-time read `panels.refresh()` used to make is deleted. Started LAST and never
   //    awaited, for the reason the two sites above it are: every boot step including `bridge.ready()` has already run, so no
   //    step's order moves and a slow or failing crossing cannot delay or fail the boot.
+  appStateShapeSink = applyBrandingFromShape
   startAppStateShape(panels)
   // ⟶ **THE SECURITY RECORD'S SHAPE (`D-106`)** — the pane's `cfg` is filled from a DELIVERY from here on, and the
   //    request-time read `panels.refresh()` made at the boot, after every authored click and at the `dispatch()` seam is
@@ -6558,6 +6615,11 @@ let viewSubscription: ViewSubscription | null = null
 /** THE APP-STATE SHAPE'S SUBSCRIPTION — the third registration, held for the same discipline and for the same reason. */
 let appStateSubscription: ModuleSubscription | null = null
 
+/** **THE APP-STATE DELIVERY'S BRANDING SINK** (`D-497`): the one boot site assigns it immediately before
+ *  `startAppStateShape(panels)`, and every shape turn (delivery and boot fill) hands the shape to it after the pane. Held
+ *  here rather than as a parameter so `startAppStateShape`'s ONE stated boot call keeps the signature `AP-3` pins. */
+let appStateShapeSink: ((shape: ModuleShape) => void) | null = null
+
 /** **THE SECURITY SHAPE'S SUBSCRIPTION** (`D-106`) — the fourth registration, held for the P1-P7 release discipline the
  *  realm's other three are held for; this realm's teardown is the page's. **THESE FOUR AND NO FIFTH**: the realm holds one
  *  registration per crossing it reads — the tab record's, the view's, the app-state rows' and the security record's. */
@@ -8434,10 +8496,12 @@ function startAppStateShape(panels: SecurePanels | null): void {
   appStateSubscription = client.subscribe(() => {
     // A DELIVERY IS A RE-READ (the client has already adopted it) and the shape is what the consumer paints.
     panels?.applyAppState(client.shape())
+    appStateShapeSink?.(client.shape())
   })
   void client.fill().then(
     (reading) => {
       panels?.applyAppState(client.shape())
+      appStateShapeSink?.(client.shape())
       console.info(`[provident-renderer] app state: ${describeModuleReading(client.shape(), reading)}`)
     },
     (error: unknown) => {

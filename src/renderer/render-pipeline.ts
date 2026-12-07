@@ -63,6 +63,8 @@ export interface RenderPipelineOptions {
   /** **THE MAIN SSR TWIN'S MIRROR** (`D-483`): the same final forest is handed to the headless host, which applies it to
    *  its own target. It is a read-only mirror of the render, never a second displayed root. */
   readonly mirror?: (targetId: string, forest: readonly RenderForestNode[]) => void
+  /** **THE LOADING INDICATOR'S ACTIVITY BRACKET** (`D-497`): one incremental apply is one unit of render building. */
+  readonly activity?: { begin(): void; end(): void }
   /** **THE NON-MEASURING TURN, INSIDE THE MUTATION'S BATCH** (`D-487`): module-action installation writes authored handlers
    *  on the minted nodes and never measures the DOM, so it belongs with the mutation's one render. It is called before
    *  `endBatch`; a stub may omit it. */
@@ -238,93 +240,96 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
   }
 
   const apply = (space: string): void => {
-    const state = spaces.get(space)
-    if (state === undefined) return
-    if (state.appliedRevision === state.revision) return
-    let forest = state.forest
-    for (const interceptor of interceptors.get(space) ?? []) {
-      try {
-        forest = interceptor.fn(forest, { space, owner: state.owner, revision: state.revision })
-      } catch (error) {
-        log('render-interceptor-threw', { space, module: interceptor.module, message: error instanceof Error ? error.message : String(error) })
-      }
-    }
-    const checked = checkForest(forest)
-    if ('answer' in checked) {
-      log('render-refused', { space, reason: checked.answer.reason, subject: checked.answer.subject })
-      return
-    }
-    // **ONE RENDER FOR THE WHOLE MUTATION** (`D-487`): the destroy/mint/move/component-bind sequence is one batch, so a
-    // stage switch costs ONE render instead of one per command. The batch ends BEFORE the after-apply turn, because that
-    // turn's drives MEASURE the DOM (`driveMenuWrap`, `drivePaneTitleFit`) and a deferred render would have it measuring
-    // the previous frame.
-    const revision = state.revision
-    let mintedIds: readonly string[] = []
-    options.runtime.beginBatch?.()
+    const activity = options.activity
+    activity?.begin()
     try {
-    // TAKE THE PREVIOUS ROOTS BACK FIRST: a reused authored id must not collide with the new mint.
-    for (const root of state.appliedRoots) {
-      try {
-        options.runtime.applyCommand({ kind: 'destroy', node: root })
-      } catch (error) {
-        log('render-destroy-threw', { space, root, message: error instanceof Error ? error.message : String(error) })
-      }
-    }
-    const layer = layerIdOf(space, revision)
-    const minted = options.runtime.applyCommand({
-      kind: 'layer-apply',
-      target: state.targetId,
-      layerId: layer,
-      sourceName: 'render-pipeline',
-      decls: [],
-      mutation: [],
-      nodes: flatNodes(forest),
-    })
-    const status = typeof minted?.status === 'string' ? minted.status : 'no-answer'
-    if (status !== 'applied') {
-      log('render-refused', { space, reason: 'render-node-unaddressable', subject: layer, status })
-      return
-    }
-    mintedIds = Array.isArray(minted?.minted) ? (minted.minted as readonly string[]) : []
-    // **THE COMPONENT BINDINGS JOIN THE MINTED NODES** (`D-484`; upstream 0.7.0's `component-bind`): the op plans the same
-    // translate-shaped binding set on the live node as one removable node-local layer. `layer-apply` rejects seed anchors
-    // and `NodeBaseData` has no `component`, so this is the one path that carries provider/consumer bindings incrementally.
-    for (const [authoredId, component] of componentBindingsOf(forest)) {
-      try {
-        const bound = options.runtime.applyCommand({
-          kind: 'component-bind',
-          node: authoredId,
-          layerId: `${layer}:component:${authoredId}`,
-          sourceName: 'render-pipeline',
-          component,
-        })
-        const boundStatus = typeof bound?.status === 'string' ? bound.status : 'no-answer'
-        if (boundStatus !== 'applied') {
-          log('render-component-refused', { space, node: authoredId, status: boundStatus })
+      const state = spaces.get(space)
+      if (state === undefined) return
+      if (state.appliedRevision === state.revision) return
+      let forest = state.forest
+      for (const interceptor of interceptors.get(space) ?? []) {
+        try {
+          forest = interceptor.fn(forest, { space, owner: state.owner, revision: state.revision })
+        } catch (error) {
+          log('render-interceptor-threw', { space, module: interceptor.module, message: error instanceof Error ? error.message : String(error) })
         }
-      } catch (error) {
-        log('render-component-refused', { space, node: authoredId, message: error instanceof Error ? error.message : String(error) })
       }
-    }
-    // The mint is flat; move every non-root under its authored parent.
-    const moveChildren = (nodes: readonly RenderForestNode[]): void => {
-      for (const node of nodes) {
-        const parentId = authoredIdOf(node)
-        if (parentId === null) continue
-        for (const child of childrenOf(node)) {
-          const childId = authoredIdOf(child)
-          if (childId === null) continue
-          options.runtime.applyCommand({ kind: 'move', node: childId, to: { parent: parentId } })
+      const checked = checkForest(forest)
+      if ('answer' in checked) {
+        log('render-refused', { space, reason: checked.answer.reason, subject: checked.answer.subject })
+        return
+      }
+      // **ONE RENDER FOR THE WHOLE MUTATION** (`D-487`): the destroy/mint/move/component-bind sequence is one batch, so a
+      // stage switch costs ONE render instead of one per command. The batch ends BEFORE the after-apply turn, because that
+      // turn's drives MEASURE the DOM (`driveMenuWrap`, `drivePaneTitleFit`) and a deferred render would have it measuring
+      // the previous frame.
+      const revision = state.revision
+      let mintedIds: readonly string[] = []
+      options.runtime.beginBatch?.()
+      try {
+      // TAKE THE PREVIOUS ROOTS BACK FIRST: a reused authored id must not collide with the new mint.
+      for (const root of state.appliedRoots) {
+        try {
+          options.runtime.applyCommand({ kind: 'destroy', node: root })
+        } catch (error) {
+          log('render-destroy-threw', { space, root, message: error instanceof Error ? error.message : String(error) })
         }
-        moveChildren(childrenOf(node))
       }
-    }
-    moveChildren(forest)
-    try {
-      options.afterMutation?.({ space, targetId: state.targetId, minted: mintedIds })
-    } catch (error) {
-      log('render-after-mutation-threw', { space, message: error instanceof Error ? error.message : String(error) })
-    }
+      const layer = layerIdOf(space, revision)
+      const minted = options.runtime.applyCommand({
+        kind: 'layer-apply',
+        target: state.targetId,
+        layerId: layer,
+        sourceName: 'render-pipeline',
+        decls: [],
+        mutation: [],
+        nodes: flatNodes(forest),
+      })
+      const status = typeof minted?.status === 'string' ? minted.status : 'no-answer'
+      if (status !== 'applied') {
+        log('render-refused', { space, reason: 'render-node-unaddressable', subject: layer, status })
+        return
+      }
+      mintedIds = Array.isArray(minted?.minted) ? (minted.minted as readonly string[]) : []
+      // **THE COMPONENT BINDINGS JOIN THE MINTED NODES** (`D-484`; upstream 0.7.0's `component-bind`): the op plans the same
+      // translate-shaped binding set on the live node as one removable node-local layer. `layer-apply` rejects seed anchors
+      // and `NodeBaseData` has no `component`, so this is the one path that carries provider/consumer bindings incrementally.
+      for (const [authoredId, component] of componentBindingsOf(forest)) {
+        try {
+          const bound = options.runtime.applyCommand({
+            kind: 'component-bind',
+            node: authoredId,
+            layerId: `${layer}:component:${authoredId}`,
+            sourceName: 'render-pipeline',
+            component,
+          })
+          const boundStatus = typeof bound?.status === 'string' ? bound.status : 'no-answer'
+          if (boundStatus !== 'applied') {
+            log('render-component-refused', { space, node: authoredId, status: boundStatus })
+          }
+        } catch (error) {
+          log('render-component-refused', { space, node: authoredId, message: error instanceof Error ? error.message : String(error) })
+        }
+      }
+      // The mint is flat; move every non-root under its authored parent.
+      const moveChildren = (nodes: readonly RenderForestNode[]): void => {
+        for (const node of nodes) {
+          const parentId = authoredIdOf(node)
+          if (parentId === null) continue
+          for (const child of childrenOf(node)) {
+            const childId = authoredIdOf(child)
+            if (childId === null) continue
+            options.runtime.applyCommand({ kind: 'move', node: childId, to: { parent: parentId } })
+          }
+          moveChildren(childrenOf(node))
+        }
+      }
+      moveChildren(forest)
+      try {
+        options.afterMutation?.({ space, targetId: state.targetId, minted: mintedIds })
+      } catch (error) {
+        log('render-after-mutation-threw', { space, message: error instanceof Error ? error.message : String(error) })
+      }
     } finally {
       options.runtime.endBatch?.()
     }
@@ -345,6 +350,9 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       options.mirror?.(state.targetId, forest)
     } catch (error) {
       log('render-mirror-threw', { space, message: error instanceof Error ? error.message : String(error) })
+    }
+    } finally {
+      activity?.end()
     }
   }
 

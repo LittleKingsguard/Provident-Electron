@@ -74,6 +74,42 @@ export function declaredTools(capabilities: ModuleCapabilities): readonly string
   return (capabilities.tools ?? []).map(bareToolName)
 }
 
+/** **THE APP BRANDING'S ADMISSION** (`D-497`): the name is a short single-line string, the icon is a raster data URL
+ *  (PNG/JPEG/WebP — nativeImage's own formats; no path and no remote URL), and the loading configuration's three timings
+ *  are finite, non-negative and bounded. A malformed member is refused BY NAME; absent members are lawful. */
+export function admitApp(module: LoadedModule): Admission {
+  const app = module.manifest.capabilities?.app
+  if (app === undefined) return { ok: true }
+  if (app === null || typeof app !== 'object' || Array.isArray(app)) return { ok: false, reason: 'app-malformed', subject: '(not an object)' }
+  const held = app as { readonly name?: unknown; readonly icon?: unknown; readonly loading?: unknown }
+  if (held.name !== undefined) {
+    if (typeof held.name !== 'string' || held.name.trim() === '' || held.name.length > 64 || /[\u0000-\u001f]/.test(held.name)) {
+      return { ok: false, reason: 'app-malformed', subject: 'name' }
+    }
+  }
+  if (held.icon !== undefined) {
+    if (typeof held.icon !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(held.icon) || held.icon.length > 512_000) {
+      return { ok: false, reason: 'app-malformed', subject: 'icon' }
+    }
+  }
+  if (held.loading !== undefined) {
+    const loading = held.loading
+    if (loading === null || typeof loading !== 'object' || Array.isArray(loading)) return { ok: false, reason: 'app-malformed', subject: 'loading' }
+    const l = loading as { readonly label?: unknown; readonly delayMs?: unknown; readonly minVisibleMs?: unknown; readonly fadeMs?: unknown }
+    if (l.label !== undefined && (typeof l.label !== 'string' || l.label.length > 80 || /[\u0000-\u001f]/.test(l.label))) {
+      return { ok: false, reason: 'app-malformed', subject: 'loading.label' }
+    }
+    for (const [key, max] of [['delayMs', 5_000], ['minVisibleMs', 30_000], ['fadeMs', 5_000]] as const) {
+      const value = l[key]
+      if (value === undefined) continue
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > max) {
+        return { ok: false, reason: 'app-malformed', subject: `loading.${key}` }
+      }
+    }
+  }
+  return { ok: true }
+}
+
 /** `host-api-token`: the delivered source names a token that would leave the passthrough. */
 export function admitSource(module: LoadedModule): Admission {
   for (const token of HOST_API_TOKENS) {

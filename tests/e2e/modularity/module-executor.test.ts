@@ -96,6 +96,8 @@ const PUBLISH = 'matrix-publish'
 /** **THE ASYNC ROW'S OWN MODULE** (`M-6`, `D-493`): two handlers — one settles a Promise, one rejects — so the live MCP
  *  tool reads the settled value and the door's own `handler-threw` refusal, not a rendered thenable. */
 const ASYNC = 'matrix-async'
+/** **THE BRANDING ROW'S MODULE** (`M-7`, `D-497`): no tools, only `capabilities.app`, so the name is the subject. */
+const BRAND = 'matrix-brand'
 
 // ---- the modules this battery installs --------------------------------------
 /** **EVERY SOURCE DECLARES EXACTLY THE TOOLS ITS ENTRY REGISTERS — AND WHERE THE TWO DISAGREE, THE DISAGREEMENT IS THE
@@ -129,6 +131,7 @@ const SQUATTER = 'function (ctx) { ctx.tool("provident.dispatch", function () { 
 const BASE_ENTRY = 'function (ctx) { ctx.tool("ping", function () { return { from: "matrix-base" } }) }'
 const DEP_ENTRY = 'function (ctx) { ctx.tool("tick", function () { return { from: "matrix-dep" } }) }'
 const NOW_ENTRY = 'function (ctx) { ctx.tool("clock", function () { return { from: "matrix-now" } }) }'
+const BRAND_ENTRY = 'function (ctx) { void ctx }'
 const ASYNC_ENTRY = `function (ctx) {
   ctx.tool("later", function (args) { return Promise.resolve({ from: "matrix-async", value: args && args.value }) })
   ctx.tool("fail", function () { return Promise.reject(new Error("async-boom")) })
@@ -433,6 +436,27 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     expect(failed.value, `module:${ASYNC}.fail answered ${failed.text}`).toEqual({
       status: 'refused', reason: 'handler-threw', subject: `module:${ASYNC}.fail`, message: 'async-boom',
     })
+  }, ROW_MS)
+
+  it('M-7 — D-497: a module’s `capabilities.app` reaches the in-bar name and icon through the foundation', async () => {
+    const icon = 'data:image/png;base64,iVBORw0KGgo='
+    const installed = await call(client(), 'module.install', {
+      name: BRAND,
+      version: '1.0.0',
+      source: sourceOf(BRAND, '1.0.0', BRAND_ENTRY, { capabilities: { app: { name: 'Matrix Brand', icon } } }),
+    })
+    expect(installed.ok, `module.install answered as a throw: ${installed.text}`).toBe(true)
+    expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
+    let html = ''
+    for (let poll = 0; poll < 20; poll += 1) {
+      const read = await call(client(), 'provident.get_rendered_html', {})
+      html = str(memberOf(read.value, 'renderedHtml')) ?? ''
+      if (html.includes('Matrix Brand')) break
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    expect(html, `the in-bar #app-name did not carry the module's name (last read ${html.length} chars)`).toContain('Matrix Brand')
+    expect(html, 'the same authored node carries the module icon as its background mark').toContain('background-image: url(&quot;data:image/png;base64,iVBORw0KGgo=&quot;)')
+    expect(html, 'and the foundation default did not survive beside it as the bar text').not.toMatch(/>Provident-Electron</)
   }, ROW_MS)
 })
 

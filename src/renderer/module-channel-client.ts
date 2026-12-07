@@ -12,6 +12,10 @@ import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb
 
 export interface ModuleChannelClientOptions {
   readonly transport: ChannelTransport
+  /** **THE LOADING INDICATOR'S ACTIVITY BRACKET** (`D-497`): a client half's `ctx.call` is one unit of data passing. The
+   *  pair is called once per call, around the whole attempt/retry/timeout lifetime, and is the caller's (the renderer's)
+   *  indicator, never a second channel. Absent is a no-op. */
+  readonly activity?: { begin(): void; end(): void }
   /** `module-system`'s client-source evaluation: `CapabilityRouter.registerModule(module, client)` (`L3` §6). */
   readonly evaluate: (frame: RegistrationFrame) => void
   /** `module-system`'s ONE delivery entry, contained per handle; it answers whether the body settled (`ASM-MC-6`). */
@@ -794,93 +798,96 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       releaseModule(module)
     },
     callFor(module) {
-      return (tool, args, policy) => new Promise<CallAnswer>((resolve) => {
-        const declared = declarations.get(module)?.requests ?? []
-        if (tool.startsWith('module:')) {
-          resolve(refusal('call-foreign', tool, `a call names a bare tool of its own module (${tool})`))
-          return
-        }
-        const request = declared.find((entry) => entry.tool === tool)
-        if (request === undefined) {
-          resolve(refusal('call-undeclared', tool, `${module} does not declare a request for ${tool}`))
-          return
-        }
-        if (!callPolicyInBounds(policy)) {
-          resolve(refusal('call-policy-refused', tool, 'the call policy is outside its bounds'))
-          return
-        }
-        const retries = policy?.retries ?? 0
-        if (retries > 0 && request.retryable !== true) {
-          resolve(refusal('call-not-retryable', tool, `${module}'s ${tool} is not declared retryable`))
-          return
-        }
-        const attempts = 1 + retries
-        const interval = policy?.retryIntervalMs ?? 0
-        const timeoutMs = policy?.timeoutMs ?? 0
-        const generation = generationOf(module)
-        const callName = toolEvent(module, tool)
+      return (tool, args, policy) => {
+        options.activity?.begin()
+        return new Promise<CallAnswer>((resolve) => {
+          const declared = declarations.get(module)?.requests ?? []
+          if (tool.startsWith('module:')) {
+            resolve(refusal('call-foreign', tool, `a call names a bare tool of its own module (${tool})`))
+            return
+          }
+          const request = declared.find((entry) => entry.tool === tool)
+          if (request === undefined) {
+            resolve(refusal('call-undeclared', tool, `${module} does not declare a request for ${tool}`))
+            return
+          }
+          if (!callPolicyInBounds(policy)) {
+            resolve(refusal('call-policy-refused', tool, 'the call policy is outside its bounds'))
+            return
+          }
+          const retries = policy?.retries ?? 0
+          if (retries > 0 && request.retryable !== true) {
+            resolve(refusal('call-not-retryable', tool, `${module}'s ${tool} is not declared retryable`))
+            return
+          }
+          const attempts = 1 + retries
+          const interval = policy?.retryIntervalMs ?? 0
+          const timeoutMs = policy?.timeoutMs ?? 0
+          const generation = generationOf(module)
+          const callName = toolEvent(module, tool)
 
-        const attemptOnce = (attempt: number): Promise<CallAnswer> => new Promise((settle) => {
-          const span = `call-${(callSeq += 1)}`
-          const replyTo = `${span}:reply`
-          let answered = false
-          const off = router.subscribe(replyTo, (event) => {
-            const answer = event.data as CallAnswer | undefined
-            lastCall.set(callName, answer?.status === 'answered' ? 'answered' : 'refused')
-            if (answered) {
-              // **A LATE ANSWER AFTER A TIMEOUT IS RECORDED** (`D-372`): the caller already read `call-timeout`.
+          const attemptOnce = (attempt: number): Promise<CallAnswer> => new Promise((settle) => {
+            const span = `call-${(callSeq += 1)}`
+            const replyTo = `${span}:reply`
+            let answered = false
+            const off = router.subscribe(replyTo, (event) => {
+              const answer = event.data as CallAnswer | undefined
+              lastCall.set(callName, answer?.status === 'answered' ? 'answered' : 'refused')
+              if (answered) {
+                // **A LATE ANSWER AFTER A TIMEOUT IS RECORDED** (`D-372`): the caller already read `call-timeout`.
+                pending.delete(replyTo)
+                off()
+                deliverReport({ module, listener: tool, outcome: 'settledLate', attempt }, span)
+                return
+              }
+              answered = true
               pending.delete(replyTo)
               off()
-              deliverReport({ module, listener: tool, outcome: 'settledLate', attempt }, span)
-              return
-            }
-            answered = true
-            pending.delete(replyTo)
-            off()
-            settle(answer ?? refusal('call-unavailable', tool, `no answer stood on ${replyTo}`))
-          }, 'call')
-          pending.set(replyTo, {
-            module,
-            off,
-            abort: () => {
-              answered = true
-              settle(refusal('call-unavailable', tool, `${module} was withdrawn before ${tool} answered`))
-            },
-          })
-          router.dispatch({
-            name: callName,
-            span,
-            from: 'realm',
-            data: { module, ...(args === undefined ? {} : { args }), attempt },
-            replyTo,
-          })
-          if (timeoutMs > 0) {
-            void defer(timeoutMs).then(() => {
-              if (answered) return
-              answered = true
-              lastCall.set(callName, 'timeout')
-              settle(refusal('call-timeout', tool, `${module}'s ${tool} did not answer within ${timeoutMs} ms`))
-              deliverReport({ module, listener: tool, outcome: 'timeout', attempt }, span)
+              settle(answer ?? refusal('call-unavailable', tool, `no answer stood on ${replyTo}`))
+            }, 'call')
+            pending.set(replyTo, {
+              module,
+              off,
+              abort: () => {
+                answered = true
+                settle(refusal('call-unavailable', tool, `${module} was withdrawn before ${tool} answered`))
+              },
             })
-          }
-        })
+            router.dispatch({
+              name: callName,
+              span,
+              from: 'realm',
+              data: { module, ...(args === undefined ? {} : { args }), attempt },
+              replyTo,
+            })
+            if (timeoutMs > 0) {
+              void defer(timeoutMs).then(() => {
+                if (answered) return
+                answered = true
+                lastCall.set(callName, 'timeout')
+                settle(refusal('call-timeout', tool, `${module}'s ${tool} did not answer within ${timeoutMs} ms`))
+                deliverReport({ module, listener: tool, outcome: 'timeout', attempt }, span)
+              })
+            }
+          })
 
-        const run = async (): Promise<void> => {
-          for (let attempt = 1; attempt <= attempts; attempt += 1) {
-            if (generationOf(module) !== generation) {
-              resolve(refusal('call-unavailable', tool, `${module} was withdrawn`))
-              return
+          const run = async (): Promise<void> => {
+            for (let attempt = 1; attempt <= attempts; attempt += 1) {
+              if (generationOf(module) !== generation) {
+                resolve(refusal('call-unavailable', tool, `${module} was withdrawn`))
+                return
+              }
+              const answer = await attemptOnce(attempt)
+              if (answer.status === 'answered' || attempt === attempts) {
+                resolve(answer)
+                return
+              }
+              await defer(interval)
             }
-            const answer = await attemptOnce(attempt)
-            if (answer.status === 'answered' || attempt === attempts) {
-              resolve(answer)
-              return
-            }
-            await defer(interval)
           }
-        }
-        void run()
-      })
+          void run()
+      }).finally(() => options.activity?.end())
+      }
     },
     start() {
       if (stopMessages !== null) return stopMessages

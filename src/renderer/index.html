@@ -306,6 +306,32 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    /* **THE LOADING INDICATOR — A PSEUDO-ELEMENT OF THE NAME NODE, NO NEW NODE** (`D-497`): the activity counter toggles
+       `#app-name[data-loading="true"]`; the ring is `::after`, so the bar's direct children stay name/rows/`+` (`AL-1`) and
+       the authored census does not move. The module's `loading.label` rides `title`/`aria-label` on the same node. The
+       width/opacity transition is the fade, and `--app-loading-fade` is written by the branding application, so a module's
+       `fadeMs` reaches the sheet without a second stylesheet. */
+    #app-name::after {
+      content: '';
+      display: inline-block;
+      width: 0;
+      height: 0.7rem;
+      margin-left: 0;
+      border: 0 solid currentColor;
+      border-radius: 50%;
+      opacity: 0;
+      vertical-align: middle;
+      transition: opacity var(--app-loading-fade, 200ms) ease, width var(--app-loading-fade, 200ms) ease, margin-left var(--app-loading-fade, 200ms) ease;
+    }
+    #app-name[data-loading="true"]::after {
+      width: 0.7rem;
+      margin-left: 0.4rem;
+      border-width: 2px;
+      border-right-color: transparent;
+      opacity: 1;
+      animation: app-loading-spin 0.8s linear infinite;
+    }
+    @keyframes app-loading-spin { to { transform: rotate(360deg); } }
     #tab-rows { display: flex; align-items: center; gap: 0.375rem; height: 100%; overflow-x: auto; overflow-y: hidden; flex: 1 1 auto; min-width: 0; }
     .tab-row {
       /* THE CHIP DOES NOT YIELD (see `#tab-rows` above): the row scrolls, a chip keeps its label's own width. */

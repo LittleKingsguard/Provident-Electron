@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, TabsRecordRow } from './types.js'
+import type { ModuleAppDeclaration, ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, TabsRecordRow } from './types.js'
 import type { HandlerContext } from 'provident-ssr'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
@@ -172,6 +172,8 @@ export type RefusalName =
   | 'app-namespace-unset'
   | 'app-namespace-claimed'
   | 'app-namespace-malformed'
+  /** **THE APP BRANDING'S** (`D-497`): a malformed name, icon data URL or loading configuration. */
+  | 'app-malformed'
   /** **THE PUBLIC ALIAS'S TWO** (`UR-03a`, `D-447`): the mapping is malformed, or two modules claim one public name. */
   | 'public-tool-malformed'
   | 'public-tool-claimed'
@@ -603,6 +605,10 @@ export interface ModuleHost {
   /** **THE APP'S PUBLIC NAMESPACE** (`UR-03a`, `D-447`): boot/operator owned and never a module's. Absent is the older
    *  host shape, on which every `capabilities.publicTools` mapping is refused `app-namespace-unset`. */
   readonly appNamespace?: string | null
+  /** **THE APP BRANDING SINK** (`D-497`): the executor calls this with the last-active module's `capabilities.app`, or
+   *  `null` when no active module declares one. The HOST owns the process name, the window title and the window/dock icon;
+   *  a host without it simply applies no branding (a node fixture stays lawful). The call is CONTAINED by the executor. */
+  readonly appBranding?: (app: ModuleAppDeclaration | null) => void
   /** **THE HOST'S LIVE-NODE RESOLVER** (`D-453`): a main-side SSR host answers the live handle for a descriptor; this
    *  app's main host has no runtime and leaves it absent, where `ctx.node` answers `null`. */
   readonly nodeFor?: (module: string, descriptor: RenderNodeDescriptor) => LiveNodeHandle | null

@@ -45,6 +45,8 @@
 
 // Counter increment: find the counter node by authored props.id, write
 // content+1.
+import { APP_DEFAULT_NAME, APP_NAME_ID } from './app-branding.js'
+
 const INC_BODY = `function (ctx) {
   const all = ctx.tree.allNodes();
   const node = all.find(function (n) { return n && n.props && n.props.id === 'counter'; });
@@ -628,7 +630,6 @@ const topBarStyle: Record<string, string> = {
  *  design.md` §9): a further export moves the module's published-name surface, and no module resolves this node by id —
  *  its reader is the page sheet's `#app-name` rule (`D-240`'s lever, now writable) and the rendered markup `AL-1` reads.
  *  **ITS READER, IN ONE LINE**: the sheet's truncation rule and the rendered read — and, unlike the zones, nothing else. */
-const APP_NAME_ID = 'app-name'
 
 /** **THE ADD-A-TAB CONTROL'S TWO DECLARATIONS, AND ONE OF THEM IS THE DRAG REGION'S** (`C-10`'s rule applied
  *  to a node the chips do not own): `no-drag`, exactly as the row PROTOTYPE's `css` carries it for every minted
@@ -962,7 +963,7 @@ export function demoEnvelope() {
                     type: 'span',
                     css: { id: APP_NAME_ID },
                     props: { id: APP_NAME_ID },
-                    content: 'Provident-Electron',
+                    content: APP_DEFAULT_NAME,
                   },
                   // ---- THE TABS ROW (`D-179`, `D-182`) --------------------------------------------
                   // **NO `content`**: its rows are MINTED and their labels PAINTED, so an authored string

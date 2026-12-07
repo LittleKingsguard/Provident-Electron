@@ -391,6 +391,29 @@ export interface ModulePublicToolDeclaration {
   readonly name: string
 }
 
+/** **THE APP'S BRANDING, AS A MODULE DECLARES IT** (`D-497`): a display name for the process/title and the in-bar name, a
+ *  data-URL icon for both the in-bar mark and the window/dock, and the loading indicator's configuration. The module
+ *  DECLARES; the foundation applies both halves (main: process/window/dock; renderer: `#app-name` and the indicator) and
+ *  reverts on deactivation. One active claim stands; the resolver's last active declarer wins. */
+export interface ModuleAppDeclaration {
+  /** The app's display name, 1–64 characters with no control characters. */
+  readonly name?: string
+  /** A `data:image/png`/`jpeg`/`webp` base64 URL — the in-bar mark and the window/dock icon. */
+  readonly icon?: string
+  /** The loading indicator: shown automatically while renderer data/render work is in flight, then faded out. */
+  readonly loading?: ModuleLoadingDeclaration
+}
+
+/** **THE LOADING INDICATOR'S CONFIGURATION** (`D-497`): the label, the delay before showing (so a fast turn does not
+ *  flicker), the minimum visible time, and the fade. The foundation's activity counter drives it; a module never toggles
+ *  it by hand. */
+export interface ModuleLoadingDeclaration {
+  readonly label?: string
+  readonly delayMs?: number
+  readonly minVisibleMs?: number
+  readonly fadeMs?: number
+}
+
 export interface ModuleCapabilities {
   tools?: string[]
   /** **THE APP'S PUBLIC ALIASES** (`UR-03a`, `D-447`): each maps one of this module's OWN declared tools to a leaf under
@@ -450,6 +473,10 @@ export interface ModuleCapabilities {
   /** **THE PAGE-CALLABLE TOOLS** (`D-367`): each must name a tool this module already declares; `retryable` is false
    *  unless its author says otherwise. Stage 0 parses and admits them; `ctx.call` lands at Stage 2. */
   requests?: readonly RequestDeclaration[]
+  /** **THE APP'S BRANDING** (`D-497`): the display name, icon and loading configuration this module asks the foundation to
+   *  apply while it is active. Declarative and validated at admission; the foundation owns both applications and their
+   *  inverse. */
+  app?: ModuleAppDeclaration
 }
 
 /** **ONE TAB TEMPLATE A MODULE DECLARES** (`S-19`, `C-5`; `docs/L3/store-tabs-record/tab-template.md` §2): FOUR members,

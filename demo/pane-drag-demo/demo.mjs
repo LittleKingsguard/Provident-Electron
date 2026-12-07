@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 104
+// @source-count 106
 // @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -64,32 +64,34 @@
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
 // @source 1af6e253b7d52e882bbd275720f981399091a08fd870ac1bf7d151a5548c927a src/main/modules/activation.ts
-// @source dcd5dc9918109a71517b1c49fae7127b5368201a4afdeb4c2b84fb72d792c250 src/main/modules/admission.ts
+// @source 13917529afbc59a4cf79fd250d6b8b7b5091e3e4f713d391467224b11818fa1c src/main/modules/admission.ts
 // @source f0cb013c61efe9b971378402baf04926a023e2abff19f7ae1814283d72477453 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
 // @source f39ceeddd2a03eb9ab5be5976dfabab349198a9f81955e67e17ffa95581d4ac9 src/main/view-record/index.ts
 // @source cb6d4294f610573a68d1fcb78655c897238ef80752cdbe353fe9427be412d741 src/main/view-surface/index.ts
+// @source 4b8048edce2c96acd4e537aabb1633c6a5e6dbab78e9a3643dd72f8386a7e2a6 src/renderer/app-loading.ts
 // @source cf29b8938e7a559d1d06deaa8826e453551f9ac09a792d35156baf33ff37723f src/renderer/extensions.ts
-// @source b80964f32da5fd320e91be2b491d99b8fba0e57453fd375b92ef61c4de6d2a49 src/renderer/module-channel-client.ts
+// @source 5b7718321cf27479aa89eb7ef975a992b87484428162256d0dcb9ff1483a4147 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
 // @source 5a1b3e629ee0fac9752f9fc5a7615979293f7cb8d238ea85a6229f5bb740ee25 src/renderer/module-render.ts
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source 0c3d13a9389a2328a13f87cb835082c94e62ece05fe18ec09b3e57ba8bb67f94 src/renderer/render-pipeline.ts
-// @source 06abc7ae60d9dfaef159069dfa29aed0b880b775b061236ad70ade43b59707e2 src/renderer/renderer.ts
+// @source 35ddbe9fdf7facf5fd16b7bab61e6367e85ec31052613ce32f7ef826c0ed4cdf src/renderer/render-pipeline.ts
+// @source 6e30332dd81890e40ec9b8b5ebdbeda4a8072159e995b53ead050f3111e41af0 src/renderer/renderer.ts
 // @source 8061d564a9a67223032351617aa7ba96c56a21de86f0ad16d9150f01f61e33b0 src/renderer/runtime.ts
 // @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source a97cb5ed0a488668e0e9d9958af45bfd1c3eb27ac8c7392f5d0ed1cbe3ce1c61 src/renderer/tabs-door.ts
 // @source b51722564fb5a2c8833e63503162ff1eaba897ad50e0e8ee12c905c5f973ff68 src/renderer/view-client.ts
+// @source deaa2c68b0946c9d009c86b8cf0a644a5e207b599ccc6de8b2b8ee0ffd5b5cfd src/shared/app-branding.ts
 // @source ce72632dbe77c4f0d3d58da33690acfa350f78327781b67fab62d5bd70c613a0 src/shared/app-namespace.ts
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
-// @source 55b2d6d6bbfa3b8578b9b2cc0d34ed728038cb3ea5fe3ad7943f1e66cb23e502 src/shared/demo-envelope.ts
+// @source 0b227d279d51d2a6fb5cb3700e9250955401d1add2ee1a4a1f4008c4f045daad src/shared/demo-envelope.ts
 // @source e9d02ba7800d5abb69c895179250f12fb2b52e51a2092c138b0228a2ff642ca8 src/shared/dialogue-door.ts
 // @source db34e9bb81198c44fbc2bd14d399e9e5361923f17756c7ca7ab0391e123070f3 src/shared/family-door.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
@@ -97,7 +99,7 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
 // @source dedbeff25f008818b317232e855dd0ddc9120a1c4bd06b34244f4f2e25e4d712 src/shared/module-broker.ts
-// @source b92968149e5b16973d3227331555dc1b4ef6f548928392a2c88188cc3e2dfe98 src/shared/module-contract.ts
+// @source b408e1612f1247e258756150d7ca08538e901bfda4cf171d65a253b777cb9da7 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 704ab11b4ea047d124fe3720476b040cf474e83939c9de775754afddc4f947f7 src/shared/registry/index.ts
@@ -110,7 +112,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 7852a066a76618710f758fca6c6336d52ec7db7fded91d6861733f2bf1144814 src/shared/types.ts
+// @source b3730acb2557645ce0df56ea28f66e7cc731b03d6c79a00eaa5f69c8496cfa40 src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

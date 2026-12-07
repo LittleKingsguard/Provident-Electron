@@ -9056,6 +9056,65 @@ provenance), and this row. No package is modified.
 
 **SCOPE.** `package.json`, `package-lock.json`, `tests/engine-pin-version.test.ts`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle, 104 inputs), `strata/records/module-render-surface.md`, and this row. No `src/` byte moves.
 
+
+## D-497 — A MODULE MAY BRAND THE APP (NAME, ICON) AND CONFIGURE THE FOUNDATION'S LOADING INDICATOR; THE FOUNDATION APPLIES BOTH HALVES
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"we should have the ability for a module to control
+the app name and icon, and a loading animation that fades in/out automatically while data is passing or the render is
+being built"*.
+
+**THE DECLARATION.** `capabilities.app` carries `{name?, icon?, loading?}` (`ModuleAppDeclaration`,
+`ModuleLoadingDeclaration`). `name` is 1–64 characters with no control characters; `icon` is a
+`data:image/png|jpeg|webp;base64,…` URL (capped at 512 000 characters); `loading` is `{label?, delayMs?, minVisibleMs?,
+fadeMs?}` with integer bounds `delayMs ≤ 5 000`, `minVisibleMs ≤ 30 000`, `fadeMs ≤ 5 000` and `label ≤ 80` characters.
+A malformed member is refused `app-malformed` at admission, naming its subject (`name`, `icon`, `loading`,
+`loading.label`, `loading.delayMs`, …). `admitApp` runs in the executor's admission sequence beside the namespace,
+family, style, settings and address checks.
+
+**ONE GLOBAL BRAND, BY THE RESOLVER'S LAST WORD.** Branding is the app's, not a pane's, so exactly one declaration is
+effective: the last ACTIVE module in the resolver's `order` that declares `capabilities.app`. The executor computes it in
+`syncBranding()` on every activation change and calls the host's optional `appBranding` sink only when the effective
+declaration CHANGED — including `null` when the winner deactivates and no declarer stands. A host without the sink (a node
+fixture) applies no branding and stays lawful; the sink is contained, so a host that throws is logged
+`app-branding-threw` and never breaks an activation.
+
+**MAIN APPLIES THE PROCESS/WINDOW HALF.** `src/main/main.ts` answers the sink by applying `app.setName`,
+`process.title`, `win.setTitle` and `win.setIcon(nativeImage.createFromDataURL(icon))`; where `app.dock` exists the same
+image reaches the dock. `null` reverts to `APP_DEFAULT_NAME` and clears a custom window icon. The window creation calls
+the same application so a brand declared before the window stands when the window is made.
+
+**THE RENDERER PAINTS THE AUTHORED NODES.** `src/shared/app-branding.ts` spells the foundation's ids and default once
+(`APP_DEFAULT_NAME`, `APP_NAME_ID`); `src/shared/demo-envelope.ts` authors `#app-name` from them. The renderer reads the
+module census's `capabilities.app` for the same last-active rule, writes `#app-name`'s content, its icon
+(`background-image`, padding) and the loading fade variable through the runtime's `state-slice` — never DOM authored by a
+module, so `provident.dispatch`, `get_rendered_html` and `get_markdown` see the bar. `AL-1`'s direct bar children stay
+`[app-name, tab-rows, tab-add]`: the loading ring is `#app-name`'s `::after` pseudo-element, not a second node, so the
+authored census does not move. The name node's `data-loading` attribute toggles the ring; the module's `label` rides
+`title`/`aria-label`.
+
+**THE LOADING INDICATOR IS THE FOUNDATION'S STATE MACHINE.** `src/renderer/app-loading.ts` is a pure controller over an
+injected scheduler. The renderer's activity counter brackets ONE data call (`module-channel-client`'s `callFor`) and ONE
+incremental render apply (`render-pipeline`'s `apply`) with `begin`/`end`. The indicator shows only after `delayMs` of
+sustained activity (a fast turn paints nothing), stays visible at least `minVisibleMs` (measured from the show, so the
+minimum outlives the work), and fades over `fadeMs`; `configure(null)` hides at once and disables. The module configures
+timings and label; it never toggles the indicator itself, and the foundation owns application and inverse.
+
+**REVERT IS THE SAME PATH.** Deactivation, replacement or a shape with no declarer routes the winner recomputation; both
+halves fall back to the foundation default without a second inverse. The renderer's branding turn is assigned to the ONE
+app-state shape sink immediately before `startAppStateShape(panels)`, so `AP-3`'s one-stated-boot-read signature is
+untouched.
+
+**UPSTREAM.** No `provident-ssr` defect surfaced: branding is host application and the loading indicator is renderer
+scheduling, neither a framework requirement. Nothing in `../Preempt-Providence/` changed.
+
+**SCOPE.** `src/shared/types.ts`, `src/shared/module-contract.ts`, `src/shared/app-branding.ts`,
+`src/shared/demo-envelope.ts`, `src/main/modules/admission.ts`, `src/main/modules/index.ts`, `src/main/mcp-server.ts`,
+`src/main/main.ts`, `src/renderer/index.html`, `src/renderer/renderer.ts`, `src/renderer/render-pipeline.ts`,
+`src/renderer/module-channel-client.ts`, `src/renderer/app-loading.ts`, `tests/integration/module-system/executor.test.ts`,
+`tests/e2e/modularity/module-executor.test.ts`, `tests/unit/renderer-wiring/app-loading.test.ts`,
+`tests/gesture-session.test.ts` (the `F-9(b)` sibling list gains the new controller by name), `docs/guides/modules.md`,
+`demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-496","why":"D-496: provident-ssr ^0.7.2 → ^0.8.0 for the R2 union pass-2"},{"path":"package-lock.json","d":"D-496","why":"D-496: the lockfile resolves provident-ssr 0.8.0"},{"path":"tests/engine-pin-version.test.ts","d":"D-496","why":"D-496: R-14 re-pins ^0.8.0 / 0.8.0 and records why"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-496","why":"D-496: the D-118 bundle rebuilt with compile-focus.js"},{"path":"strata/decisions.md","d":"D-496","why":"D-496: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/types.ts","d":"D-497","why":"D-497: ModuleAppDeclaration / ModuleLoadingDeclaration / capabilities.app"},{"path":"src/shared/module-contract.ts","d":"D-497","why":"D-497: the host's optional appBranding sink and the app-malformed refusal name"},{"path":"src/shared/app-branding.ts","d":"D-497","why":"D-497: the foundation's app-name id and default, spelled once"},{"path":"src/shared/demo-envelope.ts","d":"D-497","why":"D-497: the authored #app-name reads the shared default"},{"path":"src/main/modules/admission.ts","d":"D-497","why":"D-497: admitApp validates name/icon/loading"},{"path":"src/main/modules/index.ts","d":"D-497","why":"D-497: syncBranding chooses the last active declarer and calls the host"},{"path":"src/main/mcp-server.ts","d":"D-497","why":"D-497: parseCapabilities keeps capabilities.app"},{"path":"src/main/main.ts","d":"D-497","why":"D-497: process/window/dock branding and its default"},{"path":"src/renderer/index.html","d":"D-497","why":"D-497: the #app-name loading ring pseudo-element and fade"},{"path":"src/renderer/renderer.ts","d":"D-497","why":"D-497: the renderer's branding turn and activity wiring"},{"path":"src/renderer/render-pipeline.ts","d":"D-497","why":"D-497: each apply brackets the loading activity counter"},{"path":"src/renderer/module-channel-client.ts","d":"D-497","why":"D-497: each ctx.call brackets the loading activity counter"},{"path":"src/renderer/app-loading.ts","d":"D-497","why":"D-497: the delay/min-visible/fade state machine"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-497","why":"D-497: the branding/admission row I-18"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-497","why":"D-497: M-7 proves the module name reaches #app-name"},{"path":"tests/unit/renderer-wiring/app-loading.test.ts","d":"D-497","why":"D-497: AL-1..AL-4 drive the timing state machine"},{"path":"tests/gesture-session.test.ts","d":"D-497","why":"D-497: F-9(b)'s sibling list names the new renderer controller"},{"path":"docs/guides/modules.md","d":"D-497","why":"D-497: the app capability and app-malformed in the guide"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-497","why":"D-497: the D-118 bundle rebuilt with the branding/loading sources"},{"path":"strata/decisions.md","d":"D-497","why":"D-497: this row and its declaration"}]}
 ```

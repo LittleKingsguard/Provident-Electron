@@ -2,12 +2,12 @@
 // (the renderer owns the provident-ssr graph + DOM), starts the MCP server
 // (stdio or Streamable HTTP), and bridges MCP tool calls to the renderer via
 // IPC.
-import {app, BrowserWindow, dialog, ipcMain, Menu} from 'electron'
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
 import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
-import type {KeyActAnswer} from '../shared/types.js'
+import type {KeyActAnswer, ModuleAppDeclaration} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
 import {createSettingsSurface} from './settings-surface/index.js'
@@ -33,6 +33,7 @@ import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
+import {APP_DEFAULT_NAME} from '../shared/app-branding.js'
 import {createSsrHost, type SsrHost} from './ssr-host.js'
 import {demoEnvelope} from '../shared/demo-envelope.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
@@ -674,6 +675,35 @@ async function main(): Promise<void> {
   let publishDynamic: (() => void) | null = null
   // **THE MAIN-SIDE SSR HOST IS LAZY AND OPTIONAL** (`D-454`): a module's main half only pays for the shim + runtime when
   // it actually calls `ctx.node`; the host is a separate, root-only SSR document, never the renderer's graph.
+  /** **THE APP BRANDING'S MAIN HALF** (`D-497`): the executor names the last-active module's `capabilities.app`; this
+   *  applies the process name, the window title and the window/dock icon, and reverts to the foundation default when the
+   *  declaration is `null`. The renderer paints the in-bar name/icon/loading from the same capability on its own side. */
+  let appliedBranding: ModuleAppDeclaration | null = null
+  let customWindowIcon = false
+  const applyAppBranding = (): void => {
+    const name = appliedBranding?.name ?? APP_DEFAULT_NAME
+    try { app.setName(name) } catch { /* pre-ready or a platform refusal: the window title still moves below */ }
+    try { process.title = name } catch { /* a hostile platform is the same absence */ }
+    const win = channelWindow
+    if (win === null || win.isDestroyed()) return
+    try { win.setTitle(name) } catch { /* a destroyed window between the read and the call */ }
+    try {
+      const icon = appliedBranding?.icon
+      if (typeof icon === 'string' && icon.startsWith('data:image/')) {
+        const image = nativeImage.createFromDataURL(icon)
+        if (!image.isEmpty()) {
+          win.setIcon(image)
+          customWindowIcon = true
+          // **THE DOCK IS THE PLATFORM'S OWN SIGNAL** (`D-497`): `app.dock` exists only where the OS keeps a dock icon,
+          // so its presence — never a platform-name literal — is what decides whether to mirror the window icon there.
+          if (app.dock !== undefined) app.dock.setIcon(image)
+        }
+      } else if (customWindowIcon) {
+        win.setIcon(nativeImage.createEmpty())
+        customWindowIcon = false
+      }
+    } catch { /* an image the platform refuses leaves the previous one; the bar's data-URL mark still paints */ }
+  }
   const moduleHost: ModuleHost = {
     store: appStore,
     appVersion,
@@ -681,6 +711,10 @@ async function main(): Promise<void> {
     // `reentrant-call`; a tool handler's and an activation's are the ordinary journaled turns.
     reentrant: () => moduleChannel.reentrant(),
     appNamespace,
+    appBranding: (branding) => {
+      appliedBranding = branding
+      applyAppBranding()
+    },
     nodeFor: (module, descriptor) => {
       ssrHost ??= createSsrHost({ envelope: demoEnvelope() })
       return ssrHost.nodeFor(module, descriptor)
@@ -1552,6 +1586,7 @@ async function main(): Promise<void> {
   })
   channelWindow = win
   backend.attachWindow(win)
+  applyAppBranding()
 
   // ═══ `A-8` — THE PAINTER, ASSIGNED WHERE BOTH OF ITS SUBJECTS STAND: THE RECORD AND THE WINDOW (`D-247`) ═══
   // It reads the appearance family through the surface's own route — a READ, which writes nothing (`D-82` clause 4) —

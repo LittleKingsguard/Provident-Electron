@@ -1731,6 +1731,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   //    is that no sibling may ever touch the sheet, which was never this unit's to assert (`docs/specs/gutter.md` §5.1's
   //    commit-range scope rule).** */
   'src/renderer/index.html', // `D-269`/`D-270` + `design-zone-collapse.md` §6 — the page sheet, `renderer-wiring`'s own path
+  // **ADDED 2026-12-07 (`D-497`)**: the app-branding/loading unit's renderer controller — `src/renderer/app-loading.ts`, the
+  // delay/min-visible/fade state machine the foundation drives from its activity counter. A later unit's declared artifact,
+  // excluded BY NAME as the entries above; the `src/renderer/**` positive control is untouched.
+  'src/renderer/app-loading.ts', // `strata/decisions.md` D-497 — the loading indicator's one state machine
   // **THE PREDICATE STILL BITES AND THE CONTROL BELOW STILL DRIVES IT**: the exclusion is a PATH-BY-PATH list, so a
   // `src/renderer/**` or `src/main/**` path that no declaration names — `src/main/security.ts`, or the synthetic
   // `src/renderer/gesture-session-panel.ts` the control two paragraphs down feeds to the same instrument — is STILL

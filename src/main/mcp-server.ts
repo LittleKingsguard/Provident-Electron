@@ -12,7 +12,7 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import {z} from 'zod'
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
-import type {RpcRequest, RpcReply, DispatchRequest, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
+import type {RpcRequest, RpcReply, DispatchRequest, ModuleAppDeclaration, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
 import {SERVICE_METHODS, type KeyDeclaration} from '../shared/types.js'
 import {isBarePrintable, normalizeChord, RESERVED_CHORDS} from '../shared/key-door.js'
 import {readConstraintDeclaration, readDeliveryPolicy, readRequestDeclaration} from '../shared/module-broker.js'
@@ -393,7 +393,7 @@ export function handleModuleTool(
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
+    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; app?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -603,6 +603,27 @@ export function handleModuleTool(
       }
       const heldConstraints = brokerConstraintsOf(c.constraints)
       const heldRequests = brokerRequestsOf(c.requests)
+      /** **THE APP BRANDING, KEPT BY SHAPE** (`D-497`): the admission judges its values; this projection carries the
+       *  members the census row and the renderer's branding turn read. An absent/invalid shape is simply absent. */
+      const appOf = (v: unknown): ModuleAppDeclaration | undefined => {
+        if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined
+        const held = v as { readonly name?: unknown; readonly icon?: unknown; readonly loading?: unknown }
+        const out: { name?: string; icon?: string; loading?: { label?: string; delayMs?: number; minVisibleMs?: number; fadeMs?: number } } = {}
+        if (typeof held.name === 'string') out.name = held.name
+        if (typeof held.icon === 'string') out.icon = held.icon
+        if (held.loading !== null && typeof held.loading === 'object' && !Array.isArray(held.loading)) {
+          const l = held.loading as { readonly label?: unknown; readonly delayMs?: unknown; readonly minVisibleMs?: unknown; readonly fadeMs?: unknown }
+          const loading: { label?: string; delayMs?: number; minVisibleMs?: number; fadeMs?: number } = {}
+          if (typeof l.label === 'string') loading.label = l.label
+          for (const key of ['delayMs', 'minVisibleMs', 'fadeMs'] as const) {
+            const value = l[key]
+            if (typeof value === 'number' && Number.isFinite(value)) loading[key] = value
+          }
+          out.loading = loading
+        }
+        return Object.keys(out).length === 0 ? undefined : out
+      }
+      const heldApp = appOf(c.app)
       if (heldConstraints.refused > 0) console.error(`[provident-mcp] ${heldConstraints.refused} constraint row(s) refused - constraint-malformed`)
       if (heldRequests.refused > 0) console.error(`[provident-mcp] ${heldRequests.refused} request row(s) refused - request-malformed`)
       return {
@@ -623,6 +644,7 @@ export function handleModuleTool(
         ...(heldTemplates.templates.length > 0 ? { templates: heldTemplates.templates } : {}),
         ...(heldConstraints.rows.length > 0 ? { constraints: heldConstraints.rows } : {}),
         ...(heldRequests.rows.length > 0 ? { requests: heldRequests.rows } : {}),
+        ...(heldApp === undefined ? {} : { app: heldApp }),
       }
     }
     return {}

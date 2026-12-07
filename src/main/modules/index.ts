@@ -22,7 +22,7 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitAddresses, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
+import { FOUNDATION, admitAddresses, admitApp, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -32,6 +32,7 @@ import { resolve, type Candidate } from './resolver.js'
 import { findConstraintCycle, type ConstraintRow } from '../../shared/module-broker.js'
 import { publicToolsOf } from '../../shared/app-namespace.js'
 import { effectiveScope, type ScopedCapabilities } from '../../shared/store-scope.js'
+import type { ModuleAppDeclaration } from '../../shared/types.js'
 
 /** The refusal shape both admission and the resolver answer with — a name AND its subject. */
 type Reasoned = { readonly reason: RefusalName; readonly subject: string }
@@ -96,12 +97,39 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
   /** **THE ONE ANNOUNCEMENT** (`D-330`): every change to the activator set calls this once, after its write. TOTAL — a host
    *  with no sink answers nothing, and a sink that throws is CONTAINED (the act it reports already landed). */
   const announce = (): void => {
+    // **THE BRANDING FOLLOWS THE SAME SET** (`D-497`): the last active declarer wins, and a deactivation recomputes the
+    // winner from the standing order, so a module that owns the app name/icon never outlives its activation. The sink is
+    // called whether or not a branding host stands; an absent one is the node-fixture arm.
+    syncBranding()
     const sink = host.onActivationChanged
     if (sink === undefined) return
     try {
       sink()
     } catch (error) {
       host.log('activation-sink-threw', message(error))
+    }
+  }
+
+  /** **THE ACTIVE BRANDING, BY THE RESOLVER'S LAST WORD** (`D-497`): the last active module in `order` that declares
+   *  `capabilities.app`. One global name/icon, so a second declarer wins only while it is active; the host is told only when
+   *  the effective declaration CHANGED, and `null` is the default (the foundation's own name, no custom icon, no loading). */
+  let lastBranding = ''
+  const effectiveBranding = (): ModuleAppDeclaration | null => {
+    for (let index = order.length - 1; index >= 0; index -= 1) {
+      const app = records.get(order[index])?.manifest.capabilities?.app
+      if (app !== undefined) return app
+    }
+    return null
+  }
+  const syncBranding = (): void => {
+    const app = effectiveBranding()
+    const key = app === null ? '' : JSON.stringify(app)
+    if (key === lastBranding) return
+    lastBranding = key
+    try {
+      host.appBranding?.(app)
+    } catch (error) {
+      host.log('app-branding-threw', message(error))
     }
   }
 
@@ -235,6 +263,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     for (const module of loaded) {
       for (const check of [
         admitSource,
+        admitApp,
         admitServices,
         admitStorage,
         admitFamilies,
