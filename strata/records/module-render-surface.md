@@ -377,3 +377,31 @@ That is the patch's own subject: the unchanged ancestor chain no longer re-merge
 win; the controlled focused-compile reading is the instrument for this patch. `PP_STATE_CACHE_VERIFY` from 0.7.1 is a
 different cache (node `state`, `pathKey`), untouched by this patch; the pass-1 cache has no verification flag, and the
 package's identity rule plus the full apply/render suite stand in its place.
+
+### The IPC floor — native, foundation and renderer scheduling (2026-12-07 probe)
+
+The downstream's *"get 90 ms"* is the client half's `ctx.call` (its `app.call`), so the probe measured that crossing directly
+on the 0.7.2 app under Xvfb, idle, 20 samples per row (`Date.now` at send/reply in the realm; the broker journal's `at` in
+main; both are host system time):
+
+| call | round trip p50 / avg | realm→main | main turn (journal req→reply) | main→realm |
+|---|---|---|---|---|
+| `ctx.call('rag_get_document')` | **3.9 / 4.0 ms** | 3.0–3.2 ms | **0.0–0.2 ms** | 0.55–0.65 ms |
+| `ctx.call('rag_list_documents')` | 4.0 / 3.9 ms | 3.1–3.3 ms | 0.0–0.1 ms | 0.75 ms |
+| `ctx.call('rag_journal')` | 3.6 / 3.6 ms | 3.0–3.3 ms | 0.0–0.1 ms | 0.55 ms |
+| `ipcRenderer.invoke` — `channel.journal` | **0.34 / 0.47 ms** | — | — | — |
+| `ipcRenderer.invoke` — `security.get` | **0.6 / 0.68 ms** | — | — | — |
+| `ipcRenderer.invoke` — `module.get` | **7.9 / 8.2 ms** | — | — | — |
+
+**The native floor is sub-millisecond**: an `ipcRenderer.invoke` round trip is **0.3–0.7 ms**. The channel's `send` + reply
+event path is **~4 ms**, and the broker journal puts the request and the reply in the **same millisecond** — the foundation
+executor + module handler is **≈0 ms**. `module.get`'s 8.2 ms is mostly foundation work (the module census/store read) on
+top of the same sub-ms crossing.
+
+**The ~90–110 ms is renderer scheduling, not IPC or foundation.** A call issued together with a nav-row click (the open
+path's own render) gave 5 samples: 3.9, 4.0, 5.2, 5.9 and **111.1 ms**. In the slow one the split was
+**realm→main 4 ms · main turn 0 ms · main→realm 107 ms**, and a `setTimeout(0)` scheduled with the click fired at
+**110.4 ms** — the renderer's main thread was blocked by the click's render, and the IPC reply waited in that same queue.
+So the open path's cost is the renderer's render/paint, not the crossing; the crossing's idle floor is ~4 ms (channel) or
+~0.3–0.7 ms (raw invoke), and the foundation handler is effectively free. The lever is renderer scheduling and render cost
+(the 0.7.1/0.7.2 patches address compile-local work), not the IPC route.

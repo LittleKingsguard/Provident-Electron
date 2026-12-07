@@ -9030,6 +9030,18 @@ provenance), and this row. No package is modified.
 
 **SCOPE.** `package.json`, `package-lock.json`, `tests/engine-pin-version.test.ts`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), `strata/records/module-render-surface.md` (the patch and its reading), and this row. No `src/` byte moves and no package is modified.
 
+## D-495 — THE IPC FLOOR IS SUB-MILLISECOND; THE OPEN PATH'S ~90 ms IS RENDERER SCHEDULING, NOT NATIVE IPC OR FOUNDATION WORK
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"Profile the IPC floor for how much of that is native electron code vs. foundation code"*, after the downstream's D-31/D-33 and the 0.7.2 adoption (`D-494`).
+
+**THE PROBE.** The downstream's *"get 90 ms"* is its client half's `ctx.call` (`app.call`), so the crossing was measured directly on the 0.7.2 app under Xvfb: 20 idle samples per row, `Date.now` at send/reply in the realm and the broker journal's `at` in main (host system time on both sides). The probe is the `/tmp` CDP harness (`probe-ipc.mjs`: `window.provident.channel.send`/`onEvent` with a crafted `module:<name>.<tool>` call, plus `ipcRenderer.invoke` controls); no source byte was added for it.
+
+**THE SPLIT.** `ctx.call('rag_get_document')` (and `rag_list_documents`/`rag_journal`) is **~4 ms** idle: **~3.1–3.3 ms** from the realm's send to main's journal record, **~0.0–0.2 ms** of main turn (the journal's request and reply land in the **same millisecond** — the foundation executor + module handler), and **~0.6 ms** from main's reply to the realm's promise. The raw `ipcRenderer.invoke` floor is **0.34–0.47 ms** (`channel.journal`) and **0.6–0.68 ms** (`security.get`); `module.get` is **7.9–8.2 ms**, almost all of it the foundation's module census/store read on top of the sub-ms crossing. **Native Electron IPC is therefore sub-millisecond, and the foundation handler is effectively free.**
+
+**THE 90 ms.** A call issued together with a nav-row click (the open path's own render) gave five samples: 3.9, 4.0, 5.2, 5.9 and **111.1 ms**. The slow one split as **realm→main 4 ms · main turn 0 ms · main→realm 107 ms**, and a `setTimeout(0)` scheduled with the click fired at **110.4 ms** — the renderer's main thread was blocked by the click's render and the IPC reply waited in that same queue. So the open path's ~90 ms is **renderer render/paint scheduling**, not the native crossing and not the foundation's handler; the idle crossing is ~4 ms (channel) or ~0.3–0.7 ms (raw invoke). The lever is renderer scheduling/render cost — what the 0.7.1 state memo and 0.7.2 pass-1 freshness address — not the IPC route.
+
+**SCOPE.** `strata/records/module-render-surface.md` (the measured section) and this row. No `src/` byte moves; the profile is a reading, not a patch.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-494","why":"D-494: provident-ssr ^0.7.1 → ^0.7.2 for pass-1 freshness"},{"path":"package-lock.json","d":"D-494","why":"D-494: the lockfile resolves provident-ssr 0.7.2"},{"path":"tests/engine-pin-version.test.ts","d":"D-494","why":"D-494: R-14 re-pins ^0.7.2 / 0.7.2 and records why"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-494","why":"D-494: the D-118 bundle rebuilt with the 0.7.2 node.js"},{"path":"strata/decisions.md","d":"D-494","why":"D-494: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-495","why":"D-495: this row and its declaration"}]}
 ```
