@@ -220,14 +220,18 @@ are kept. The event surface is withdrawn only when the source text changes or th
 
 ## 4. The declared capabilities, one paragraph each
 
-- **App branding and the loading indicator** (`D-497`). A module may declare `capabilities.app`: `name` (1–64 characters,
+- **App branding and the loading indicator** (`D-497`, `D-498`). A module may declare `capabilities.app`: `name` (1–64 characters,
   no control characters), `icon` (a `data:image/png|jpeg|webp;base64,…` URL) and `loading`
-  (`{label?, delayMs?, minVisibleMs?, fadeMs?}`). While the declaring module is active, the foundation applies the name to
+  (`{label?, delayMs?, minVisibleMs?, fadeMs?, animation?}`). `animation` is the CSS `animation` SHORTHAND applied to the
+  foundation's loading ring, e.g. `pulse 1.2s ease-in-out infinite`; the `@keyframes` it names travel through the module's
+  ordinary `styles` declaration (one CSS door, still bounded and `url()`/`@import`-free), and an omitted shorthand leaves the
+  foundation's default spinner. A module may also restyle the ring itself by targeting
+  `#app-name[data-loading="true"]::after` from its own sheet. While the declaring module is active, the foundation applies the name to
   the OS process name, the window title and the in-bar `#app-name`; the icon reaches the in-bar mark and the OS
   window/dock. **One global name and icon**: the LAST active module in the resolver's `order` that declares `capabilities.app`
   wins, and deactivating it reverts to the standing declarer (or to the foundation's own name/icon when none stands). The
   module never writes the bar itself — both halves read the same capability, main applying the process/window half and the
-  renderer painting the authored node. **The loading indicator is the foundation's**: the renderer's activity counter
+  renderer painting the authored node. **The loading indicator is the foundation's, its motion the module's**: the renderer's activity counter
   brackets every data call (`ctx.call`) and every render apply, shows the module's ring in `#app-name` only after
   `delayMs` of sustained work (a fast turn never flickers), keeps it visible at least `minVisibleMs`, then fades over
   `fadeMs`. A malformed declaration is refused `app-malformed` at admission.

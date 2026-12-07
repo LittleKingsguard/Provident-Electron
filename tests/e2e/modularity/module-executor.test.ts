@@ -443,7 +443,12 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     const installed = await call(client(), 'module.install', {
       name: BRAND,
       version: '1.0.0',
-      source: sourceOf(BRAND, '1.0.0', BRAND_ENTRY, { capabilities: { app: { name: 'Matrix Brand', icon } } }),
+      source: sourceOf(BRAND, '1.0.0', BRAND_ENTRY, {
+        capabilities: {
+          app: { name: 'Matrix Brand', icon, loading: { animation: 'brand-pulse 1s linear infinite' } },
+          styles: [{ id: 'brand-keyframes', text: '@keyframes brand-pulse { from { opacity: 0.4 } to { opacity: 1 } }' }],
+        },
+      }),
     })
     expect(installed.ok, `module.install answered as a throw: ${installed.text}`).toBe(true)
     expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
@@ -456,6 +461,8 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     }
     expect(html, `the in-bar #app-name did not carry the module's name (last read ${html.length} chars)`).toContain('Matrix Brand')
     expect(html, 'the same authored node carries the module icon as its background mark').toContain('background-image: url(&quot;data:image/png;base64,iVBORw0KGgo=&quot;)')
+    expect(html, 'the module animation shorthand reaches the ring custom property').toContain('--app-loading-animation: brand-pulse 1s linear infinite')
+    expect(html, 'and the keyframes it names are the module\'s own style node').toContain('@keyframes brand-pulse')
     expect(html, 'and the foundation default did not survive beside it as the bar text').not.toMatch(/>Provident-Electron</)
   }, ROW_MS)
 })

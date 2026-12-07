@@ -1,6 +1,27 @@
-// src/shared/app-branding.ts — **THE SHELL'S BRANDING NAMES, SPELLED ONCE** (`D-497`). The envelope authors the app-name
-// node and its loading child; the renderer paints them; main applies the process/window/dock half. The ids are private to
-// the foundation (the sheet still uses `#app-name`/`#app-loading` literals), but the envelope, the renderer's branding turn
-// and the main default all read these constants rather than three copies of one string.
+// src/shared/app-branding.ts — **THE SHELL'S BRANDING NAMES AND THE ANIMATION'S ONE GRAMMAR** (`D-497`, `D-498`). The
+// envelope authors the app-name node, the renderer paints it and its loading ring, and main applies the process/window/dock
+// half. The id is private to the foundation (the sheet still uses the `#app-name` literal), but the envelope, the renderer's
+// branding turn and the main default all read the constant rather than three copies of one string. The animation validator
+// lives here too because BOTH the admission and the renderer write the value into a style declaration: one grammar, so a
+// seeded or census-carried value cannot reach the sheet by a path that skipped admission.
 export const APP_DEFAULT_NAME = 'Provident-Electron'
 export const APP_NAME_ID = 'app-name'
+
+/** The shorthand's bound: an animation value is a handful of tokens, never a stylesheet. */
+export const APP_ANIMATION_LIMIT = 200
+/** The closed alphabet a CSS `animation` shorthand needs — identifiers, times, percentages, commas, and the two timing
+ *  functions (`steps()`/`cubic-bezier()`) plus `var()`/`calc()`; no quote, semicolon, brace, angle bracket or at-sign. */
+const APP_ANIMATION_ALPHABET = /^[A-Za-z0-9 ,.%()_+-]+$/
+
+/** **THE ANIMATION SHORTHAND'S ONE JUDGE** (`D-498`): `null` admits, a string names the fault. The value is applied as the
+ *  `--app-loading-animation` custom property, so a `;` or `}` here would be a second declaration and is refused; `url()`
+ *  and `expression()` are the external/script positions the style door also refuses; control characters never pass. */
+export function appAnimationRefusal(value: unknown): string | null {
+  if (typeof value !== 'string') return 'animation'
+  const text = value.trim()
+  if (text === '') return 'animation:empty'
+  if (text.length > APP_ANIMATION_LIMIT) return 'animation:size'
+  if (/[\u0000-\u001f]/.test(text) || !APP_ANIMATION_ALPHABET.test(text)) return 'animation:syntax'
+  if (/url\s*\(/i.test(text) || /expression\s*\(/i.test(text) || /@import/i.test(text)) return 'animation:external'
+  return null
+}

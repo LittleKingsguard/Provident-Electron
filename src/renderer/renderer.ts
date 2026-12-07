@@ -42,7 +42,7 @@ import { createViewClient, type ViewClient, type ViewClientBridge, type ViewClie
 import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleShape, type ModuleSubscription } from './module-client.js'
 import { createSecurityClient, type SecurityClient, type SecurityClientReading, type SecuritySubscription } from './security-client.js'
 import { createAppLoading, type AppLoadingPaint } from './app-loading.js'
-import { APP_DEFAULT_NAME, APP_NAME_ID } from '../shared/app-branding.js'
+import { APP_DEFAULT_NAME, APP_NAME_ID, appAnimationRefusal } from '../shared/app-branding.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_BOUNDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID, defaultPaneGeometry, paneGeometryIn, zoneIn, type ViewPaneGeometry, type ViewThemeRecord, type ViewZone } from '../shared/view-shape.js'
 /** **THE APPEARANCE MECHANISM IS NO LONGER IMPORTED HERE, AND THAT IS THE INSTRUCTION THIS HEAD CARRIES** (`D-97`: *"No boot
  *  time declarations — use constraint repairs"*). `D-96` wired `resolveTheme`/`applyThemeDeclaration` into `startThemeDeclaration`
@@ -2704,6 +2704,11 @@ async function main(): Promise<void> {
     const name = app?.name ?? APP_DEFAULT_NAME
     const icon = app?.icon
     const declarations: string[] = [`--app-loading-fade: ${String(app?.loading?.fadeMs ?? 200)}ms`]
+    // **THE MODULE'S ANIMATION, RE-JUDGED AT THE WRITE** (`D-498`): the census can carry a seeded row, so the same shared
+    // grammar the admission uses is asked here before the shorthand becomes a declaration; an omitted or refused value
+    // leaves the foundation's default spinner (the sheet's `var()` fallback).
+    const animation = app?.loading?.animation
+    if (animation !== undefined && appAnimationRefusal(animation) === null) declarations.push(`--app-loading-animation: ${animation.trim()}`)
     if (icon !== undefined) {
       declarations.push(`background-image: url("${icon}")`, 'background-size: 16px 16px', 'background-repeat: no-repeat', 'background-position: left center', 'padding-left: 20px')
     }

@@ -41,6 +41,7 @@ import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
 import type {DataAnswerSource} from './data/index.js'
+import { appAnimationRefusal } from '../shared/app-branding.js'
 
 const TOOL_PREFIX = 'provident.'
 
@@ -608,17 +609,20 @@ export function handleModuleTool(
       const appOf = (v: unknown): ModuleAppDeclaration | undefined => {
         if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined
         const held = v as { readonly name?: unknown; readonly icon?: unknown; readonly loading?: unknown }
-        const out: { name?: string; icon?: string; loading?: { label?: string; delayMs?: number; minVisibleMs?: number; fadeMs?: number } } = {}
+        const out: { name?: string; icon?: string; loading?: { label?: string; delayMs?: number; minVisibleMs?: number; fadeMs?: number; animation?: string } } = {}
         if (typeof held.name === 'string') out.name = held.name
         if (typeof held.icon === 'string') out.icon = held.icon
         if (held.loading !== null && typeof held.loading === 'object' && !Array.isArray(held.loading)) {
-          const l = held.loading as { readonly label?: unknown; readonly delayMs?: unknown; readonly minVisibleMs?: unknown; readonly fadeMs?: unknown }
-          const loading: { label?: string; delayMs?: number; minVisibleMs?: number; fadeMs?: number } = {}
+          const l = held.loading as { readonly label?: unknown; readonly delayMs?: unknown; readonly minVisibleMs?: unknown; readonly fadeMs?: unknown; readonly animation?: unknown }
+          const loading: { label?: string; delayMs?: number; minVisibleMs?: number; fadeMs?: number; animation?: string } = {}
           if (typeof l.label === 'string') loading.label = l.label
           for (const key of ['delayMs', 'minVisibleMs', 'fadeMs'] as const) {
             const value = l[key]
             if (typeof value === 'number' && Number.isFinite(value)) loading[key] = value
           }
+          // **THE SHORTHAND IS KEPT ONLY IF THE ONE JUDGE ADMITS IT** (`D-498`): the projection never becomes a second
+          // grammar, and the renderer re-judges on its write for the seeded/census paths.
+          if (appAnimationRefusal(l.animation) === null) loading.animation = l.animation as string
           out.loading = loading
         }
         return Object.keys(out).length === 0 ? undefined : out

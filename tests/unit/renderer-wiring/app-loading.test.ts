@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { APP_LOADING_DEFAULTS, createAppLoading, type AppLoadingPaint } from '../../../src/renderer/app-loading.js'
+import { appAnimationRefusal } from '../../../src/shared/app-branding.js'
 
 const setup = (config: Parameters<ReturnType<typeof createAppLoading>['configure']>[0] = { label: 'Loading', delayMs: 150, minVisibleMs: 400, fadeMs: 200 }) => {
   vi.useFakeTimers()
@@ -67,5 +68,21 @@ describe('D-497 · the loading indicator state machine', () => {
     loading.end()
     expect(paints.at(-1), 'zero minimum fades on the end turn').toEqual({ visible: false, label: '', fadeMs: 50 })
     advance(50)
+  })
+})
+
+
+describe('D-498 · the loading animation shorthand\'s grammar', () => {
+  it('AN-1 — a shorthand the ring can take is admitted; a second declaration is not', () => {
+    expect(appAnimationRefusal('brand-pulse 1.2s ease-in-out infinite')).toBeNull()
+    expect(appAnimationRefusal('spin 800ms steps(8, end) infinite')).toBeNull()
+    expect(appAnimationRefusal('none')).toBeNull()
+    expect(appAnimationRefusal('url(x) 1s linear')).toBe('animation:external')
+    expect(appAnimationRefusal('spin 1s; display:none')).toBe('animation:syntax')
+    expect(appAnimationRefusal('spin 1s } #app-name { display:none')).toBe('animation:syntax')
+    expect(appAnimationRefusal('spin 1s\nlinear')).toBe('animation:syntax')
+    expect(appAnimationRefusal('')).toBe('animation:empty')
+    expect(appAnimationRefusal('x'.repeat(201))).toBe('animation:size')
+    expect(appAnimationRefusal(7)).toBe('animation')
   })
 })

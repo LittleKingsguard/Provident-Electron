@@ -329,7 +329,10 @@
       border-width: 2px;
       border-right-color: transparent;
       opacity: 1;
-      animation: app-loading-spin 0.8s linear infinite;
+      /* **THE MODULE'S SHORTHAND, OR THE FOUNDATION'S SPINNER** (`D-498`): `--app-loading-animation` is written only from a
+         judged `capabilities.app.loading.animation`; the fallback keeps a module that declares none lawful, and the
+         `@keyframes` a module's shorthand names come from its ordinary `styles` sheet. */
+      animation: var(--app-loading-animation, app-loading-spin 0.8s linear infinite);
     }
     @keyframes app-loading-spin { to { transform: rotate(360deg); } }
     #tab-rows { display: flex; align-items: center; gap: 0.375rem; height: 100%; overflow-x: auto; overflow-y: hidden; flex: 1 1 auto; min-width: 0; }

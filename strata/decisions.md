@@ -9115,6 +9115,44 @@ scheduling, neither a framework requirement. Nothing in `../Preempt-Providence/`
 `tests/gesture-session.test.ts` (the `F-9(b)` sibling list gains the new controller by name), `docs/guides/modules.md`,
 `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row.
 
+
+## D-498 — THE LOADING ANIMATION IS THE MODULE'S: A BOUNDED `animation` SHORTHAND ON THE FOUNDATION'S RING, ITS KEYFRAMES THROUGH THE ONE STYLE DOOR
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"The module should be able to supply the animation"*,
+following `D-497`'s fixed spinner.
+
+**THE DECLARATION.** `capabilities.app.loading.animation` is the CSS `animation` SHORTHAND the module wants on the
+foundation's ring (`#app-name[data-loading="true"]::after`), e.g. `pulse 1.2s ease-in-out infinite` or `none`. The
+`@keyframes` the shorthand names are declared through the module's ordinary `styles` capability — one CSS door, already
+bounded and `url()`/`@import`-free (`D-406`) — so no second CSS channel is added. An omitted shorthand leaves the
+foundation's default `app-loading-spin`. A module may also restyle the ring itself from its own sheet by targeting the
+stable selector `#app-name[data-loading="true"]::after`; the foundation owns WHEN it shows, the module owns HOW it moves.
+
+**ONE GRAMMAR, THREE READERS.** `appAnimationRefusal` in `src/shared/app-branding.ts` is the one judge: a 200-character
+bound; the closed alphabet `A-Za-z0-9 ,.%()_+-` (identifiers, times, percentages, commas, `steps()`/`cubic-bezier()`/
+`var()`/`calc()`); no control character, quote, semicolon, brace, angle bracket or at-sign; and `url(`/`expression(`/
+`@import` refused as the external/script positions the style door already refuses. `admitApp` asks it (refusing
+`app-malformed` with subject `loading.animation`), `parseCapabilities` keeps only an admitted value, and the renderer
+re-judges at its WRITE because the seeded/census path can carry a manifest that admission did not compose. The renderer
+writes the admitted value as `--app-loading-animation` on `#app-name`; the sheet's ring rule is
+`animation: var(--app-loading-animation, app-loading-spin 0.8s linear infinite)`, so revert is the same style replace that
+already reverts the name/icon — no second inverse.
+
+**WHY NOT A SECOND CSS FIELD.** The keyframes are CSS the module already has a door for, and a `loading.keyframes` string
+would be a second, less-tested CSS channel on the same page. The shorthand is the only new spelling: it names WHAT runs,
+the style door carries the frames, and the admission's style judge keeps its existing guarantees. Animation names are
+document-global by CSS's own rule, so a module namespaces them as it namespaces its style ids.
+
+**UPSTREAM.** No `provident-ssr` defect: a CSS custom property and a module style node are ordinary data. Nothing in
+`../Preempt-Providence/` changed.
+
+**SCOPE.** `src/shared/app-branding.ts` (the grammar), `src/shared/types.ts` (`loading.animation`), `src/main/modules/
+admission.ts` (the admission arm), `src/main/mcp-server.ts` (the projection), `src/renderer/renderer.ts` (the judged
+write), `src/renderer/index.html` (the `var()` ring rule), `tests/integration/module-system/executor.test.ts`
+(admission valid/refused), `tests/unit/renderer-wiring/app-loading.test.ts` (the grammar's unit rows),
+`tests/e2e/modularity/module-executor.test.ts` (`M-7` carries the shorthand and its keyframes through a real boot),
+`docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/types.ts","d":"D-497","why":"D-497: ModuleAppDeclaration / ModuleLoadingDeclaration / capabilities.app"},{"path":"src/shared/module-contract.ts","d":"D-497","why":"D-497: the host's optional appBranding sink and the app-malformed refusal name"},{"path":"src/shared/app-branding.ts","d":"D-497","why":"D-497: the foundation's app-name id and default, spelled once"},{"path":"src/shared/demo-envelope.ts","d":"D-497","why":"D-497: the authored #app-name reads the shared default"},{"path":"src/main/modules/admission.ts","d":"D-497","why":"D-497: admitApp validates name/icon/loading"},{"path":"src/main/modules/index.ts","d":"D-497","why":"D-497: syncBranding chooses the last active declarer and calls the host"},{"path":"src/main/mcp-server.ts","d":"D-497","why":"D-497: parseCapabilities keeps capabilities.app"},{"path":"src/main/main.ts","d":"D-497","why":"D-497: process/window/dock branding and its default"},{"path":"src/renderer/index.html","d":"D-497","why":"D-497: the #app-name loading ring pseudo-element and fade"},{"path":"src/renderer/renderer.ts","d":"D-497","why":"D-497: the renderer's branding turn and activity wiring"},{"path":"src/renderer/render-pipeline.ts","d":"D-497","why":"D-497: each apply brackets the loading activity counter"},{"path":"src/renderer/module-channel-client.ts","d":"D-497","why":"D-497: each ctx.call brackets the loading activity counter"},{"path":"src/renderer/app-loading.ts","d":"D-497","why":"D-497: the delay/min-visible/fade state machine"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-497","why":"D-497: the branding/admission row I-18"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-497","why":"D-497: M-7 proves the module name reaches #app-name"},{"path":"tests/unit/renderer-wiring/app-loading.test.ts","d":"D-497","why":"D-497: AL-1..AL-4 drive the timing state machine"},{"path":"tests/gesture-session.test.ts","d":"D-497","why":"D-497: F-9(b)'s sibling list names the new renderer controller"},{"path":"docs/guides/modules.md","d":"D-497","why":"D-497: the app capability and app-malformed in the guide"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-497","why":"D-497: the D-118 bundle rebuilt with the branding/loading sources"},{"path":"strata/decisions.md","d":"D-497","why":"D-497: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/app-branding.ts","d":"D-498","why":"D-498: the animation shorthand's one grammar"},{"path":"src/shared/types.ts","d":"D-498","why":"D-498: loading.animation on ModuleLoadingDeclaration"},{"path":"src/main/modules/admission.ts","d":"D-498","why":"D-498: app-malformed loading.animation admission"},{"path":"src/main/mcp-server.ts","d":"D-498","why":"D-498: parseCapabilities keeps an admitted shorthand"},{"path":"src/renderer/renderer.ts","d":"D-498","why":"D-498: the renderer re-judges and writes --app-loading-animation"},{"path":"src/renderer/index.html","d":"D-498","why":"D-498: the ring animation is var(--app-loading-animation, default)"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-498","why":"D-498: I-18 admits the shorthand and refuses a second declaration"},{"path":"tests/unit/renderer-wiring/app-loading.test.ts","d":"D-498","why":"D-498: AN-1 pins the shorthand grammar"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-498","why":"D-498: M-7 proves shorthand and keyframes reach a real boot"},{"path":"docs/guides/modules.md","d":"D-498","why":"D-498: the guide's loading paragraph names animation"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-498","why":"D-498: the D-118 bundle rebuilt with the animation grammar"},{"path":"strata/decisions.md","d":"D-498","why":"D-498: this row and its declaration"}]}
 ```

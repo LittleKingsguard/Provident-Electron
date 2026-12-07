@@ -505,19 +505,19 @@ describe('module-system — U1: the contract, the two halves, admission, the res
 
   it('I-18 — D-497: **THE LAST ACTIVE APP DECLARER BRANDS THE HOST, AND DEACTIVATION REVERTS** — a malformed branding is refused`', async () => {
     const h = await harness()
-    const appOf = (name: string): Record<string, unknown> => ({ capabilities: { app: { name, icon: 'data:image/png;base64,iVBORw0KGgo=' } } })
+    const appOf = (name: string): Record<string, unknown> => ({ capabilities: { app: { name, icon: 'data:image/png;base64,iVBORw0KGgo=', loading: { animation: 'brand-pulse 1s linear infinite' } } } })
     const first = verdictsOf('I-18 first', () => callOn(h.executor, 'install', {
       kind: 'source', source: manifestOf('matrix-brand-a', '1.0.0', DECLARED_ONLY, appOf('Matrix Alpha')),
     }))
     expect(statusOf(first[0]), 'the first branding activates').toBe('installed')
-    expect(h.branding.at(-1), 'the host is handed the name and icon').toEqual({ name: 'Matrix Alpha', icon: 'data:image/png;base64,iVBORw0KGgo=' })
+    expect(h.branding.at(-1), 'the host is handed the name, icon and animation').toEqual({ name: 'Matrix Alpha', icon: 'data:image/png;base64,iVBORw0KGgo=', loading: { animation: 'brand-pulse 1s linear infinite' } })
     const second = verdictsOf('I-18 second', () => callOn(h.executor, 'install', {
       kind: 'source', source: manifestOf('matrix-brand-b', '1.0.0', DECLARED_ONLY, appOf('Matrix Beta')),
     }))
     expect(statusOf(second[0])).toBe('installed')
-    expect(h.branding.at(-1), 'the resolver-last active declarer wins').toEqual({ name: 'Matrix Beta', icon: 'data:image/png;base64,iVBORw0KGgo=' })
+    expect(h.branding.at(-1), 'the resolver-last active declarer wins').toEqual({ name: 'Matrix Beta', icon: 'data:image/png;base64,iVBORw0KGgo=', loading: { animation: 'brand-pulse 1s linear infinite' } })
     answered('I-18 deactivate second', () => callOn(h.executor, 'deactivate', 'matrix-brand-b'))
-    expect(h.branding.at(-1), 'deactivating the winner reverts to the standing declarer').toEqual({ name: 'Matrix Alpha', icon: 'data:image/png;base64,iVBORw0KGgo=' })
+    expect(h.branding.at(-1), 'deactivating the winner reverts to the standing declarer').toEqual({ name: 'Matrix Alpha', icon: 'data:image/png;base64,iVBORw0KGgo=', loading: { animation: 'brand-pulse 1s linear infinite' } })
     answered('I-18 deactivate first', () => callOn(h.executor, 'deactivate', 'matrix-brand-a'))
     expect(h.branding.at(-1), 'and with none standing the host receives the default (null)').toBeNull()
     const bad = verdictsOf('I-18 malformed', () => callOn(h.executor, 'install', {
@@ -525,6 +525,11 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     }))
     expect(statusOf(bad[0]), 'a malformed name is refused at admission').toBe('rejected')
     expect(reasonOf(bad[0]), 'and the refusal names the member').toContain('app-malformed')
+    const badAnimation = verdictsOf('I-18 malformed animation', () => callOn(h.executor, 'install', {
+      kind: 'source', source: manifestOf('matrix-brand-bad-anim', '1.0.0', DECLARED_ONLY, { capabilities: { app: { loading: { animation: 'url(x); display:none' } } } }),
+    }))
+    expect(statusOf(badAnimation[0]), 'an animation that would be a second declaration is refused').toBe('rejected')
+    expect(reasonOf(badAnimation[0]), 'and the refusal names the loading.animation subject').toContain('app-malformed')
   })
 
   it('I-13 — ONE NAME, ONE MANIFEST: a delivery carrying two manifests under one name refuses BOTH, by name (`D-414`)', async () => {

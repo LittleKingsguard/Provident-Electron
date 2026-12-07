@@ -19,6 +19,7 @@ import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'
 import { listenerHandle } from './handles.js'
 import type { LoadedModule } from './loader.js'
+import { appAnimationRefusal } from '../../shared/app-branding.js'
 
 export type Admission = { readonly ok: true } | { readonly ok: false; readonly reason: RefusalName; readonly subject: string }
 
@@ -95,9 +96,12 @@ export function admitApp(module: LoadedModule): Admission {
   if (held.loading !== undefined) {
     const loading = held.loading
     if (loading === null || typeof loading !== 'object' || Array.isArray(loading)) return { ok: false, reason: 'app-malformed', subject: 'loading' }
-    const l = loading as { readonly label?: unknown; readonly delayMs?: unknown; readonly minVisibleMs?: unknown; readonly fadeMs?: unknown }
+    const l = loading as { readonly label?: unknown; readonly delayMs?: unknown; readonly minVisibleMs?: unknown; readonly fadeMs?: unknown; readonly animation?: unknown }
     if (l.label !== undefined && (typeof l.label !== 'string' || l.label.length > 80 || /[\u0000-\u001f]/.test(l.label))) {
       return { ok: false, reason: 'app-malformed', subject: 'loading.label' }
+    }
+    if (l.animation !== undefined && appAnimationRefusal(l.animation) !== null) {
+      return { ok: false, reason: 'app-malformed', subject: 'loading.animation' }
     }
     for (const [key, max] of [['delayMs', 5_000], ['minVisibleMs', 30_000], ['fadeMs', 5_000]] as const) {
       const value = l[key]

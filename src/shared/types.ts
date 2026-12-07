@@ -412,6 +412,12 @@ export interface ModuleLoadingDeclaration {
   readonly delayMs?: number
   readonly minVisibleMs?: number
   readonly fadeMs?: number
+  /** **THE MODULE'S OWN ANIMATION** (`D-498`): the CSS `animation` SHORTHAND applied to the foundation's loading ring
+   *  (`#app-name[data-loading="true"]::after`), e.g. `pulse 1.2s ease-in-out infinite`. The `@keyframes` it names travel
+   *  through the module's ordinary `styles` declaration (the one CSS door), and an omitted shorthand leaves the
+   *  foundation's default spinner. The value is judged by `appAnimationRefusal` in `app-branding.ts` at BOTH admission and
+   *  the renderer's write, so a census-carried value cannot reach the sheet unchecked. */
+  readonly animation?: string
 }
 
 export interface ModuleCapabilities {
