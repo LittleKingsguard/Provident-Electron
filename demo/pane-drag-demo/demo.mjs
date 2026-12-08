@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 106
+// @source-count 107
 // @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -78,15 +78,16 @@
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
-// @source 35ddbe9fdf7facf5fd16b7bab61e6367e85ec31052613ce32f7ef826c0ed4cdf src/renderer/render-pipeline.ts
-// @source e434839df1a869d490017ade28ed80e001763c5e65b4271080bcbab12c4ee9e2 src/renderer/renderer.ts
+// @source 037b8b738be7732c4b0eeb0251101d89667579ff979cd8f00e84696db6c98c8d src/renderer/render-pipeline.ts
+// @source 867d811dd76c9337121deacaa320fc723aa4517ddfb4729f97ed39f4eac43a1e src/renderer/renderer.ts
 // @source 8061d564a9a67223032351617aa7ba96c56a21de86f0ad16d9150f01f61e33b0 src/renderer/runtime.ts
 // @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
+// @source ada7e6a1381a59c525fbededd07bc362f8734afc912c43e23f2e87ca4e65e1be src/renderer/space-loading.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
 // @source a97cb5ed0a488668e0e9d9958af45bfd1c3eb27ac8c7392f5d0ed1cbe3ce1c61 src/renderer/tabs-door.ts
 // @source b51722564fb5a2c8833e63503162ff1eaba897ad50e0e8ee12c905c5f973ff68 src/renderer/view-client.ts
-// @source 93d23820866fb72428ff3817a1e45dbae845e8c74abefacef678079f473d1722 src/shared/app-branding.ts
+// @source e19a26a99e528ab2e096dc95111c684f0cea053e71acb2f22042acb362cae37b src/shared/app-branding.ts
 // @source ce72632dbe77c4f0d3d58da33690acfa350f78327781b67fab62d5bd70c613a0 src/shared/app-namespace.ts
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts

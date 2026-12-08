@@ -234,7 +234,13 @@ are kept. The event surface is withdrawn only when the source text changes or th
   renderer painting the authored node. **The loading indicator is the foundation's, its motion the module's**: the renderer's activity counter
   brackets every data call (`ctx.call`) and every render apply, shows the module's ring in `#app-name` only after
   `delayMs` of sustained work (a fast turn never flickers), keeps it visible at least `minVisibleMs`, then fades over
-  `fadeMs`. A malformed declaration is refused `app-malformed` at admission.
+  `fadeMs`. **The bar ring is global; a pane or stage also gets its own mark** (`D-499`): each render-space apply names the
+  pane body or stage page it writes, and a target whose apply took at least `delayMs` carries
+  `data-space-loading="true"` for `minVisibleMs`. The foundation's mark is an inset outline pulse; a module may replace it
+  from its `styles` sheet with `[data-space-loading="true"] { animation: … }`. Because an apply is synchronous, the ring is
+  painted AFTER the block (the browser cannot animate mid-block), so it marks a slow render rather than a mid-render
+  spinner; an awaited apply (or the bar's `ctx.call` bracket) shows during the wait. A malformed declaration is refused
+  `app-malformed` at admission.
 - **Menu options.** The app's menus are a PANE, not a native menu (`C-6`). A module may add its own `.menu-item` nodes
   under one of the pane's four slot ids — `menu-file`, `menu-edit`, `menu-view`, `menu-window` — through `ctx.graph`, but
   **only if it declares the `menus` module in `requires.modules`**; a contribution without that dependency, naming another

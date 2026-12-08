@@ -42,7 +42,8 @@ import { createViewClient, type ViewClient, type ViewClientBridge, type ViewClie
 import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleShape, type ModuleSubscription } from './module-client.js'
 import { createSecurityClient, type SecurityClient, type SecurityClientReading, type SecuritySubscription } from './security-client.js'
 import { createAppLoading, type AppLoadingPaint } from './app-loading.js'
-import { APP_DEFAULT_NAME, APP_NAME_ID, appAnimationRefusal } from '../shared/app-branding.js'
+import { createSpaceLoading, type SpaceLoadingPaint } from './space-loading.js'
+import { APP_DEFAULT_NAME, APP_NAME_ID, APP_SPACE_LOADING_ATTR, appAnimationRefusal } from '../shared/app-branding.js'
 import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_BOUNDS, DEFAULT_PANE_ID, INSPECTOR_PANE_ID, MENUS_PANE_ID, defaultPaneGeometry, paneGeometryIn, zoneIn, type ViewPaneGeometry, type ViewThemeRecord, type ViewZone } from '../shared/view-shape.js'
 /** **THE APPEARANCE MECHANISM IS NO LONGER IMPORTED HERE, AND THAT IS THE INSTRUCTION THIS HEAD CARRIES** (`D-97`: *"No boot
  *  time declarations — use constraint repairs"*). `D-96` wired `resolveTheme`/`applyThemeDeclaration` into `startThemeDeclaration`
@@ -2697,6 +2698,20 @@ async function main(): Promise<void> {
     }
   }
   const appLoading = createAppLoading({ paint: appLoadingPaint })
+  /** **THE PER-SPACE MARK'S ONE PAINT** (`D-499`): the target is the pane body or stage page the pipeline names; the write is
+   *  the loading attribute and nothing else, so the element's authored children are never touched by the indicator. */
+  const spaceLoadingPaint = (state: SpaceLoadingPaint): void => {
+    try {
+      runtime.applyCommand({
+        kind: 'state-slice',
+        node: state.targetId,
+        mutation: [{ targetProp: `props.${APP_SPACE_LOADING_ATTR}`, mode: 'replace', value: state.loading ? 'true' : undefined }],
+      })
+    } catch {
+      // a target that left with its pane paints nothing; the controller's timers still run out
+    }
+  }
+  const spaceLoading = createSpaceLoading({ paint: spaceLoadingPaint })
   /** **THE ONE BRANDING APPLICATION IN THIS REALM** (`D-497`): the name content, the name node's inline icon style and the
    *  loading fade, then the loading controller's configuration. `null` is the foundation default; the module-shape
    *  delivery is the caller. */
@@ -2719,6 +2734,7 @@ async function main(): Promise<void> {
       // a realm whose graph does not hold the shell nodes paints nothing; the frame is still the module's answer
     }
     appLoading.configure(app?.loading ?? null)
+    spaceLoading.configure(app?.loading ?? null)
   }
   const applyBrandingFromShape = (shape: ModuleShape): void => {
     let held: ModuleAppDeclaration | null = null
@@ -3120,6 +3136,9 @@ async function main(): Promise<void> {
       runtime,
       // **RENDER BUILDING IS ACTIVITY TOO** (`D-497`): each incremental apply brackets the loading counter.
       activity: { begin: () => appLoading.begin(), end: () => appLoading.end() },
+      // **AND THE SPACE GETS ITS OWN MARK** (`D-499`): the same apply names the pane body or stage page it writes, so the
+      // ring can stand on that element instead of only in the bar.
+      spaceActivity: { begin: (_space, targetId) => spaceLoading.begin(targetId), end: (_space, targetId) => spaceLoading.end(targetId) },
       ownership: {
         paneBody: (module, paneId) => {
           const declaration = paneDeclarations.find((entry) => entry.pane.paneId === paneId)

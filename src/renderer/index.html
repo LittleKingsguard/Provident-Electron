@@ -335,6 +335,18 @@
       animation: var(--app-loading-animation, app-loading-spin 0.8s linear infinite);
     }
     @keyframes app-loading-spin { to { transform: rotate(360deg); } }
+    /* **THE SPACE'S OWN RING — THE ELEMENT, NOT THE PAGE** (`D-499`): the pipeline marks the pane body or stage page it
+       applies with `data-space-loading="true"`; the mark is an INSET OUTLINE, so it takes no box from the element, shifts no
+       layout and needs no positioned ancestor (a `position: relative` here would move every absolutely positioned
+       descendant, and a pane body has some). The pulse is the foundation default; a module may replace it from its own
+       `styles` sheet with `[data-space-loading="true"] { animation: ... }`. It is a separate attribute from the bar's
+       `data-loading`, so the two rings cannot inherit each other's rules. */
+    [data-space-loading="true"] {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+      animation: app-loading-space-pulse 1s ease-in-out infinite;
+    }
+    @keyframes app-loading-space-pulse { 50% { outline-color: transparent; } }
     #tab-rows { display: flex; align-items: center; gap: 0.375rem; height: 100%; overflow-x: auto; overflow-y: hidden; flex: 1 1 auto; min-width: 0; }
     .tab-row {
       /* THE CHIP DOES NOT YIELD (see `#tab-rows` above): the row scrolls, a chip keeps its label's own width. */

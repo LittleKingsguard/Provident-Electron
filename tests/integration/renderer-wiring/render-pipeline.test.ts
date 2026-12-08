@@ -19,7 +19,11 @@ const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve
 
 const setup = (
   requires: Record<string, readonly string[]> = {},
-  hooks: { readonly afterMutation?: (info: unknown) => void; readonly afterApply?: (info: unknown) => void } = {},
+  hooks: {
+    readonly afterMutation?: (info: unknown) => void
+    readonly afterApply?: (info: unknown) => void
+    readonly spaceActivity?: { begin(space: string, targetId: string): void; end(space: string, targetId: string): void }
+  } = {},
 ) => {
   const runtime = new Runtime({ mount: mountEl() as never, envelope: envelope() })
   runtime.bootstrap()
@@ -52,6 +56,7 @@ const setup = (
     emit,
     ...(hooks.afterMutation === undefined ? {} : { afterMutation: hooks.afterMutation }),
     ...(hooks.afterApply === undefined ? {} : { afterApply: hooks.afterApply }),
+    ...(hooks.spaceActivity === undefined ? {} : { spaceActivity: hooks.spaceActivity }),
     log: () => undefined,
   })
   const ids = (): string[] => runtime.listTargets().nodes.map((node) => node.cssId ?? '').filter((id) => id !== '')
@@ -168,6 +173,21 @@ describe('renderer-wiring · the foundation render pipeline (`D-483`)', () => {
     expect(end.mock.calls.length, 'and the batch ended before the measuring turn ran').toBeGreaterThan(0)
     begin.mockRestore()
     end.mockRestore()
+  })
+
+  it('RP-8 — D-499: each applied space brackets its own target, and a no-op turn brackets nothing', async () => {
+    const seen: string[] = []
+    const { pipeline } = setup({}, {
+      spaceActivity: {
+        begin: (space, targetId) => { seen.push(`begin:${space}:${targetId}`) },
+        end: (space, targetId) => { seen.push(`end:${space}:${targetId}`) },
+      },
+    })
+    pipeline.forModule('alpha').pane('pane-a').author([{ type: 'div', css: { id: 'row-1' }, content: 'one' }])
+    await settled()
+    expect(seen, 'the pane body is named on both ends of the one apply').toEqual(['begin:pane:pane-a:host', 'end:pane:pane-a:host'])
+    await settled()
+    expect(seen, 'a turn with no revision does not bracket again').toHaveLength(2)
   })
 
   it('RP-3 · a second intent replaces the first, and `withdrawModule` takes the rendered ids back', async () => {

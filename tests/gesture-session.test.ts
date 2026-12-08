@@ -1735,6 +1735,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // delay/min-visible/fade state machine the foundation drives from its activity counter. A later unit's declared artifact,
   // excluded BY NAME as the entries above; the `src/renderer/**` positive control is untouched.
   'src/renderer/app-loading.ts', // `strata/decisions.md` D-497 — the loading indicator's one state machine
+  // **ADDED 2026-12-07 (`D-499`)**: the per-space loading controller — `src/renderer/space-loading.ts`, the per-target
+  // delay/min-visible state machine the render pipeline names. A later unit's declared artifact, excluded BY NAME; the
+  // `src/renderer/**` positive control is untouched.
+  'src/renderer/space-loading.ts', // `strata/decisions.md` D-499 — the per-space loading mark
   // **THE PREDICATE STILL BITES AND THE CONTROL BELOW STILL DRIVES IT**: the exclusion is a PATH-BY-PATH list, so a
   // `src/renderer/**` or `src/main/**` path that no declaration names — `src/main/security.ts`, or the synthetic
   // `src/renderer/gesture-session-panel.ts` the control two paragraphs down feeds to the same instrument — is STILL

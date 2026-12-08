@@ -6,6 +6,10 @@
 // seeded or census-carried value cannot reach the sheet by a path that skipped admission.
 export const APP_DEFAULT_NAME = 'Provident-Electron'
 export const APP_NAME_ID = 'app-name'
+/** **THE PER-SPACE LOADING HOOK** (`D-499`): the attribute the foundation writes on a pane body or stage page whose apply
+ *  is in flight (or just finished, for a slow one). It is distinct from the bar ring's `data-loading`, because the two
+ *  rings are different surfaces and a module's own node carrying `data-loading` must not inherit the bar's rule. */
+export const APP_SPACE_LOADING_ATTR = 'data-space-loading'
 
 /** The shorthand's bound: an animation value is a handful of tokens, never a stylesheet. */
 export const APP_ANIMATION_LIMIT = 200

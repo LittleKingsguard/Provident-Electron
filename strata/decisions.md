@@ -9153,6 +9153,48 @@ write), `src/renderer/index.html` (the `var()` ring rule), `tests/integration/mo
 `tests/e2e/modularity/module-executor.test.ts` (`M-7` carries the shorthand and its keyframes through a real boot),
 `docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row.
 
+
+## D-499 — THE LOADING MARK IS PER SPACE TOO: A PANE BODY OR STAGE PAGE CARRIES ITS OWN `data-space-loading`, MEASURED BY ITS APPLY
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"Proceed on 1"*, choosing the per-element option after
+`D-497`'s app-bar ring.
+
+**THE SURFACES ARE TWO.** `D-497`/`D-498` own ONE ring in the bar; this row adds an ELEMENT mark: the render pipeline's
+`apply(space)` already knows the space and the target it writes, so a new `spaceActivity` pair names both
+(`begin(space, targetId)` / `end(space, targetId)`) and the renderer's `space-loading.ts` controller writes
+`data-space-loading="true"` on that target alone — a pane body (`body-slot-<paneId>`) or a stage page
+(`tabs-landing-page`, `tabs-error-page`, a module template page). The attribute is distinct from the bar's `data-loading`
+so neither ring inherits the other's rule.
+
+**THE MEASUREMENT IS HONEST ABOUT A SYNCHRONOUS APPLY.** `begin` records the start and schedules the usual delay show
+(what an awaited apply would use). A synchronous apply cannot let that timer fire, so `end` reads the elapsed work: an
+apply at or past `delayMs` marks the target NOW for `minVisibleMs`; a faster one paints nothing. The ring therefore
+appears after a slow block, not during it — the browser cannot animate while the main thread is inside the apply, and a
+post-block mark is better than a spinner that never appears. An awaited apply shows at the delay and keeps the minimum
+from the show, exactly as the bar controller does.
+
+**THE LOOK IS THE FOUNDATION'S, THE OVERRIDE IS THE MODULE'S.** The sheet's `[data-space-loading="true"]` rule is an
+INSET OUTLINE pulse: an outline takes no box, shifts no layout and needs no positioned ancestor. A `position: relative`
+on the pane body would move the absolutely positioned descendants a pane body already has (the sidebar gutter strips), so
+the mark deliberately does not claim one. A module may replace the pulse from its own `styles` sheet by targeting
+`[data-space-loading="true"]`; the attribute is the stable hook, the animation is the module's.
+
+**THE TWO CONTROLLERS ARE SIBLINGS, NOT ONE.** The bar controller (`app-loading.ts`) owns the module's `delayMs` /
+`minVisibleMs` / `fadeMs` and the global activity counter; the space controller (`space-loading.ts`) owns a per-target
+count and timer set, uses the same configured timings, and withdraws every mark when the branding is reconfigured to
+`null` (module deactivation or replacement). The pipeline brackets an ACTUAL apply only — a turn whose revision did not
+move neither marks nor counts.
+
+**UPSTREAM.** No `provident-ssr` defect: this is a renderer mark on a target the pipeline already names. Nothing in
+`../Preempt-Providence/` changed.
+
+**SCOPE.** `src/shared/app-branding.ts` (the attribute), `src/renderer/space-loading.ts` (the controller),
+`src/renderer/render-pipeline.ts` (the `spaceActivity` pair), `src/renderer/renderer.ts` (the paint and the wiring),
+`src/renderer/index.html` (the inset outline pulse), `tests/unit/renderer-wiring/app-loading.test.ts` (`SL-1`..`SL-5`),
+`tests/integration/renderer-wiring/render-pipeline.test.ts` (`RP-8`), `tests/gesture-session.test.ts` (`F-9(b)`'s sibling
+list names the new controller), `docs/guides/modules.md`,
+`demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/app-branding.ts","d":"D-498","why":"D-498: the animation shorthand's one grammar"},{"path":"src/shared/types.ts","d":"D-498","why":"D-498: loading.animation on ModuleLoadingDeclaration"},{"path":"src/main/modules/admission.ts","d":"D-498","why":"D-498: app-malformed loading.animation admission"},{"path":"src/main/mcp-server.ts","d":"D-498","why":"D-498: parseCapabilities keeps an admitted shorthand"},{"path":"src/renderer/renderer.ts","d":"D-498","why":"D-498: the renderer re-judges and writes --app-loading-animation"},{"path":"src/renderer/index.html","d":"D-498","why":"D-498: the ring animation is var(--app-loading-animation, default)"},{"path":"tests/integration/module-system/executor.test.ts","d":"D-498","why":"D-498: I-18 admits the shorthand and refuses a second declaration"},{"path":"tests/unit/renderer-wiring/app-loading.test.ts","d":"D-498","why":"D-498: AN-1 pins the shorthand grammar"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-498","why":"D-498: M-7 proves shorthand and keyframes reach a real boot"},{"path":"docs/guides/modules.md","d":"D-498","why":"D-498: the guide's loading paragraph names animation"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-498","why":"D-498: the D-118 bundle rebuilt with the animation grammar"},{"path":"strata/decisions.md","d":"D-498","why":"D-498: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/app-branding.ts","d":"D-499","why":"D-499: the per-space loading attribute's name"},{"path":"src/renderer/space-loading.ts","d":"D-499","why":"D-499: the per-target delay/min-visible controller"},{"path":"src/renderer/render-pipeline.ts","d":"D-499","why":"D-499: each applied space names its target on both ends"},{"path":"src/renderer/renderer.ts","d":"D-499","why":"D-499: the mark's paint and controller wiring"},{"path":"src/renderer/index.html","d":"D-499","why":"D-499: the inset outline pulse on data-space-loading"},{"path":"tests/unit/renderer-wiring/app-loading.test.ts","d":"D-499","why":"D-499: SL-1..SL-5 drive the per-space timing"},{"path":"tests/integration/renderer-wiring/render-pipeline.test.ts","d":"D-499","why":"D-499: RP-8 proves the applied target is bracketed"},{"path":"tests/gesture-session.test.ts","d":"D-499","why":"D-499: F-9(b)'s sibling list names the per-space controller"},{"path":"docs/guides/modules.md","d":"D-499","why":"D-499: the guide's per-space loading paragraph"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-499","why":"D-499: the D-118 bundle rebuilt with the space controller"},{"path":"strata/decisions.md","d":"D-499","why":"D-499: this row and its declaration"}]}
 ```

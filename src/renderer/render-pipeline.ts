@@ -65,6 +65,10 @@ export interface RenderPipelineOptions {
   readonly mirror?: (targetId: string, forest: readonly RenderForestNode[]) => void
   /** **THE LOADING INDICATOR'S ACTIVITY BRACKET** (`D-497`): one incremental apply is one unit of render building. */
   readonly activity?: { begin(): void; end(): void }
+  /** **THE PER-SPACE LOADING MARK** (`D-499`): the same apply, named by the space and by the pane body/stage page it writes,
+   *  so the renderer can mark THAT element rather than only the app bar. A separate pair because the app ring and the
+   *  element mark have different surfaces and different lifetimes. */
+  readonly spaceActivity?: { begin(space: string, targetId: string): void; end(space: string, targetId: string): void }
   /** **THE NON-MEASURING TURN, INSIDE THE MUTATION'S BATCH** (`D-487`): module-action installation writes authored handlers
    *  on the minted nodes and never measures the DOM, so it belongs with the mutation's one render. It is called before
    *  `endBatch`; a stub may omit it. */
@@ -240,12 +244,14 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
   }
 
   const apply = (space: string): void => {
+    const state = spaces.get(space)
+    if (state === undefined) return
+    if (state.appliedRevision === state.revision) return
     const activity = options.activity
+    const spaceActivity = options.spaceActivity
     activity?.begin()
+    spaceActivity?.begin(space, state.targetId)
     try {
-      const state = spaces.get(space)
-      if (state === undefined) return
-      if (state.appliedRevision === state.revision) return
       let forest = state.forest
       for (const interceptor of interceptors.get(space) ?? []) {
         try {
@@ -352,6 +358,7 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       log('render-mirror-threw', { space, message: error instanceof Error ? error.message : String(error) })
     }
     } finally {
+      spaceActivity?.end(space, state.targetId)
       activity?.end()
     }
   }
