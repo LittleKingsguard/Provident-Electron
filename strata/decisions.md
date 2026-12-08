@@ -9240,6 +9240,41 @@ remains compatible. Finding 1 is not mitigated by a module repaint; it is a slic
 `docs/guides/modules.md` (the author-facing rule), `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The
 upstream-owned record is declared by its own page (`strata/records/fr16-open-path-read-volume.md`).
 
+
+## D-501 — `provident-ssr` 0.8.1 CARRIES FR-16 FINDING 1: THE PROVIDER UNIVERSE IS NAME-SCOPED, THE PIN MOVES, AND THE PIN ROW SAYS WHY
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the user's *"0.8.1 has the upstream fix, update"*.
+
+**AVAILABILITY AND SHAPE.** `0.8.1` is `dist-tags.latest` and its tarball answered (`200`); `^0.8.0` already admitted it
+(same minor, the caret moves the patch), so this is a LITERAL pin move rather than a widening. The installed
+`dist/core/supervisor.js`'s `unionSliceFor` now collects `needNames` only from the survivors that actually force the
+universe branch, and runs **one** provider scan for the whole union over nodes whose source/duplex anchor names one of
+those names. That is both shapes FR-16 proposed — the referencing set instead of the graph, and a per-union scan instead
+of a per-survivor one — in one patch. The compiled output is unchanged; the extra slice members were resolution context,
+never output.
+
+**THE PIN AND THE PIN ROW.** `package.json`/`package-lock.json` move `^0.8.0` → `^0.8.1` (installed `0.8.1`).
+`tests/engine-pin-version.test.ts` re-pins `R-14` declared/installed and the patch floor (`0.8.1`), with REV 35's reason
+beside it (FR-16 Finding 1: `needNames` plus the one scan). The FR-16 record moves Finding 1 from OPEN-UPSTREAM to
+**fixed upstream in 0.8.1, adopted here**; its reproduction commands and the prior 211/223 reading stay as the measurement
+the fix targets. The downstream's `npm run probe:open-slice` is the row's instrument and needs no upstream change.
+
+**THE READING AFTER ADOPTION.** The deployed 0.8.1 bundle carries `needNames` and the one-scan loop; the downstream's
+same click printed `flush 2: dirty 12 · survivors 12 · slice read 201 of 218`, `TOTAL: survivors 55 · slice reads 287`,
+`widest 201 of 223` — the same as the post-app-fix 0.8.0 reading. The patched branch is in the bytes, but this flush is
+closure-driven (`app-surface`'s subtree is the app), not provider-universe-driven, so the patch does not reduce it.
+Reducing the 201 would be a different upstream shape (closure scoping), not FR-16 Finding 1; the record states both.
+
+**WHAT DOES NOT MOVE.** No host byte changes for this fix: the pipeline, the observer, the loading marks and the quiet
+flag are untouched. The operator panes' `16/30` flush is still their own 55-node space, not this branch. The patch is
+additive to the host because the slice's membership is an engine-internal resolution input.
+
+**UPSTREAM.** No upstream source byte was edited; the package is never modified. `0.8.1` is the upstream-owned fix landing
+on the published surface, and the pin is the whole of this repo's response (`D-5`, `D-52`).
+
+**SCOPE.** `package.json`, `package-lock.json`, `tests/engine-pin-version.test.ts`, `demo/pane-drag-demo/demo.mjs` (the
+`D-118` bundle, which embeds the engine dist), and this row. The FR-16 record is declared by its own page.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/module-broker.ts","d":"D-500","why":"D-500: the quiet hint on BrokerEvent and ModuleEvents.emit"},{"path":"src/shared/render-event.ts","d":"D-500","why":"D-500: the one D-461 re-emission predicate"},{"path":"src/renderer/module-channel-client.ts","d":"D-500","why":"D-500: the realm emitter carries the quiet hint"},{"path":"src/main/module-channel/index.ts","d":"D-500","why":"D-500: the main emitter carries the quiet hint"},{"path":"src/renderer/renderer.ts","d":"D-500","why":"D-500: the observer skips quiet events through the predicate"},{"path":"tests/integration/module-channel/events.test.ts","d":"D-500","why":"D-500: EV-7 delivers quiet on both halves; EV-8 drives the predicate"},{"path":"docs/guides/modules.md","d":"D-500","why":"D-500: the author-facing quiet flag"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-500","why":"D-500: the D-118 bundle rebuilt with the quiet flag"},{"path":"strata/decisions.md","d":"D-500","why":"D-500: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-501","why":"D-501: provident-ssr ^0.8.0 → ^0.8.1 for FR-16 Finding 1"},{"path":"package-lock.json","d":"D-501","why":"D-501: the lockfile resolves provident-ssr 0.8.1"},{"path":"tests/engine-pin-version.test.ts","d":"D-501","why":"D-501: R-14 re-pins ^0.8.1 / 0.8.1 and records the fix in REV 35"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-501","why":"D-501: the D-118 bundle rebuilt against the 0.8.1 engine dist"},{"path":"strata/decisions.md","d":"D-501","why":"D-501: this row and its declaration"}]}
 ```

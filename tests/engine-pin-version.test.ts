@@ -9,10 +9,10 @@
 // (RE-GRAINED FROM `^0.5.1`), at REV 15 `^0.5.2` → `^0.6.0` (a CARET cannot admit it — on `^0.x.y`
 // the MINOR is pinned exactly), at REV 26 `^0.6.0` → `^0.6.1` and at REV 30 `^0.6.1` → `^0.6.2` (PATCHes the old caret ALREADY
 // admitted; at REV 31 `^0.6.2` → `^0.7.0` for upstream's `component-bind`, D-484, at REV 32 `^0.7.0` → `^0.7.1` for the
-// state memoization, D-492, at REV 33 `^0.7.1` → `^0.7.2` for pass-1 freshness, D-494, and at REV 34 `^0.7.2` → `^0.8.0`
-// for the R2 union pass-2, D-496); `R-14`'s own comment says
+// state memoization, D-492, at REV 33 `^0.7.1` → `^0.7.2` for pass-1 freshness, D-494, at REV 34 `^0.7.2` → `^0.8.0`
+// for the R2 union pass-2, D-496, and at REV 35 `^0.8.0` → `^0.8.1` for FR-16 Finding 1, D-501); `R-14`'s own comment says
 // WHY each bump came — see below; the row is re-pinned only with the sentence
-// that bought it; the installed dist must resolve to `0.8.0` (the skew protection — a stale
+// that bought it; the installed dist must resolve to `0.8.1` (the skew protection — a stale
 // `node_modules` beneath a moved pin is the signature of a half-installed tree
 // and must NOT be able to produce a green suite). No new MCP surface, no new
 // renderer RPC method, no shim member beyond the one (§2.2.4).
@@ -26,7 +26,7 @@
 // exception (`docs/L1/central-data-census-exception.md` §4), which adds the five
 // `provident.data.*` names in the SAME COMMIT as their registration and gate rows.
 //
-// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.8.0`, installed `0.8.0`),
+// TDD: the retarget has landed (`package.json`'s dependencies row = `^0.8.1`, installed `0.8.1`),
 // so R-14 PASSES on this tree; R-15/R-14b and the static rows PASS and must stay
 // passing (§4.1: "PASSES until `U-FOCUS-TOOL` lands"). This file is the
 // version/AF-9 half of the second red cycle's re-write.
@@ -54,10 +54,10 @@ function readJson(rel: string): Record<string, unknown> {
 // ---------------------------------------------------------------------------
 
 describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
-  it('R-14 the declared pin is ^0.6.2 and the installed dist is 0.6.2', () => {
+  it('R-14 the declared pin is ^0.8.1 and the installed dist is 0.8.1', () => {
     // States:
-    //   S1 the DECLARED pin: package.json dependencies['provident-ssr'] === '^0.6.2'
-    //   S2 the INSTALLED dist: node_modules/provident-ssr/package.json .version === '0.6.2'
+    //   S1 the DECLARED pin: package.json dependencies['provident-ssr'] === '^0.8.1'
+    //   S2 the INSTALLED dist: node_modules/provident-ssr/package.json .version === '0.8.1'
     //   S3 the two agree — version skew cannot be silently green
     //   S4 the CAPABILITY the reason below rests on is installed, not merely declared
     //
@@ -134,14 +134,21 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     // resolution/emission (context members are resolution input, never output), reachability-scoped consumption, and
     // the silenced-warning count on the supervisor. `^0.x` pins the minor exactly, so this is a caret change; the two
     // new supervisor members (`unionSliceFor`, `takeSilencedWarnings`) are additive.
+    //
+    // REV 35 — `^0.8.0` → `^0.8.1` (`D-501`): the PATCH carries **FR-16 Finding 1**. `unionSliceFor`'s provider
+    // universe is scoped to the NAMES the union's targets actually name (`needNames`), and the provider scan runs once
+    // for the whole union, so the pane-composition flush that read 211 of 223 live nodes to emit 9 reads only its
+    // referencing set. The fix changes resolution context, never compiled output; the patch row is the whole of the
+    // host's response, and the downstream's `probe:open-slice` is the measurement (`strata/records/
+    // fr16-open-path-read-volume.md`).
     const pkg = readJson('package.json')
     const deps = pkg.dependencies as Record<string, string>
     const installed = readJson('node_modules/provident-ssr/package.json')
 
     // S1
-    expect(deps['provident-ssr']).toBe('^0.8.0')
+    expect(deps['provident-ssr']).toBe('^0.8.1')
     // S2
-    expect(installed.version).toBe('0.8.0')
+    expect(installed.version).toBe('0.8.1')
     // S3 — the declared range must be satisfied by the installed version: a
     // `^0.6.2` pin with a `0.6.1` dist is the half-installed signature, so the
     // caret is read as a caret and not as `minor >= 6`: on `^0.x.y` the MINOR is
@@ -152,7 +159,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     expect(installedParts.length, 'the installed version is a three-part semver').toBe(3)
     expect(installedMajor).toBe(0)
     expect(installedMinor).toBe(8)
-    expect(installedPatch).toBeGreaterThanOrEqual(0)
+    expect(installedPatch).toBeGreaterThanOrEqual(1)
     // S4 — THE REASON'S OWN WITNESS, so the paragraph above is a MEASURED reading
     // and not a comment (`D-43`: a declaration agreeing with itself is not
     // evidence). The installed supervisor carries the compile-mode surface
@@ -165,6 +172,13 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     expect(typeof sup.setCompileMode, 'the installed supervisor answers setCompileMode').toBe('function')
     expect(sup.getCompileMode(), 'an undeclared tree compile mode defaults to family').toBe('family')
     sup.dispose()
+    // S5 — FR-16 FINDING 1'S OWN WITNESS (`D-501`): 0.8.1's `unionSliceFor` scopes the provider universe to the NAMES
+    // the union's targets actually name (`needNames`) and scans once for the whole union. The version row above proves
+    // the pin; this row proves the fix is in the installed bytes, so a package that moved the version without the shape
+    // reds HERE rather than in the downstream probe.
+    const supervisorSource = readFileSync(join(ROOT, 'node_modules/provident-ssr/dist/core/supervisor.js'), 'utf8')
+    expect(supervisorSource, 'the installed unionSliceFor carries the name-scoped provider set').toContain('needNames')
+    expect(supervisorSource, 'and collects it from the path\'s target names').toContain('for (const name of names)')
   })
 
   it('R-14b the retarget changed only the one dependency line (§2.1, §5.1)', () => {
