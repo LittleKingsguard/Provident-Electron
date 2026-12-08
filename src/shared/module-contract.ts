@@ -193,6 +193,10 @@ export type RefusalName =
   | 'tabs-unavailable'
   | 'tabs-foreign'
   | 'tabs-unknown'
+  /** **THE RUNTIME TARGET'S TWO** (`D-503`): the module-supplied target/label/id is malformed, or the declared template
+   *  carries no constraint to authorize a runtime row. */
+  | 'tabs-runtime-malformed'
+  | 'tabs-runtime-unvalidated'
   | 'settings-malformed'
   | 'style-malformed'
   | 'family-malformed'
@@ -302,15 +306,37 @@ export type TabsActAnswer =
  *  CLOSE a tab whose key it declared — never another module's, and never the order. **THE POLICY IS THE DOOR'S**: a
  *  foreign key answers `tabs-foreign`, a key nobody declares `tabs-unknown`, and a realm with no record `tabs-unavailable`;
  *  reordering is not a member. */
+/** **A RUNTIME TARGET** (`D-503`): the module-supplied content reference and label for a row opened under a declared
+ *  template key. `target` is the page node id; `id` is an optional stable suffix (the row id is `<module>:<id>`). The
+ *  template's declared `constraint` is the authorization gate, and the record's own `tab-has-title`/`tab-has-content`
+ *  judge the committed row. */
+export interface TabsRuntimeTarget {
+  readonly target: string
+  readonly label?: string
+  readonly id?: string
+}
+
+/** **A RUNTIME ROW'S PATCH** (`D-503`): the module's own per-row label/target write, performed by the record's owner. */
+export interface TabsRuntimePatch {
+  readonly label?: string
+  readonly target?: string
+}
+
 export interface TabsDoor {
   list(): Promise<TabsListAnswer | Refusal>
-  /** Open the module's own template as a BACKGROUND row (the record's `order` seat, `active: false`). */
-  open(key: string): Promise<TabsActAnswer>
+  /** Open the module's own template as a BACKGROUND row (the record's `order` seat, `active: false`). With a runtime
+   *  target, the row's id is `<module>:<id ?? target>`, its target/label are the module's data, and the declared template
+   *  must carry a constraint; the template's key still authorizes the open. */
+  open(key: string, runtime?: TabsRuntimeTarget): Promise<TabsActAnswer>
   /** **ACTIVATE THE MODULE'S OWN TAB** (`UR-02`, `D-441`): find the row or open the template, commit it `active: true` with
    *  a fresh `lastActiveAt`, and let the record's `exactly-one-active` repair deactivate the standing row. A foreign key is
-   *  `tabs-foreign`; a key no loaded module declares is `tabs-unknown`. **NO REORDER**: the door names no position. */
+   *  `tabs-foreign`; a key no loaded module declares is `tabs-unknown`. **NO REORDER**: the door names no position. A
+   *  runtime row id (a `<module>:` prefix) is focused directly when it stands. */
   focus(key: string): Promise<TabsActAnswer>
   close(key: string): Promise<TabsActAnswer>
+  /** **THE PER-ROW LABEL/TARGET WRITE** (`D-503`): a runtime row the module opened, committed through the record's owner
+   *  so `tab-has-title`/`tab-has-content` still judge it. A template key is not a runtime row and answers `tabs-unknown`. */
+  update(key: string, patch: TabsRuntimePatch): Promise<TabsActAnswer>
 }
 
 /** **THE DIALOGUE DOOR'S ANSWERS** (`C-23`, `D-413`): `open` answers the operator's chosen PATHS (an empty list is a
@@ -418,8 +444,10 @@ export type RenderInterceptor = (
 export interface RenderSurface {
   /** The caller's OWN declared pane; a foreign or unknown pane answers a refusal value. */
   pane(paneId: string): RenderTarget
-  /** The stage page the caller's own template shows; no held stage answers a refusal value. */
-  stage(): RenderTarget
+  /** The stage page the caller's own template shows; no held stage answers a refusal value. **A RUNTIME PAGE** (`D-503`):
+   *  pass the row's target page id to author that page; the caller must own a runtime row targeting it. A page that does
+   *  not stand yet is minted by the foundation (a page shell under the stage) before the forest applies. */
+  stage(pageId?: string): RenderTarget
   /** Replace what the caller mounted under a parent it owns (its pane body, its stage page, or one of its rendered
    *  nodes). Like `pane`/`stage`, the last mount under one parent wins; `withdraw(ids)` takes the rest back. */
   mount(parentId: string, forest: readonly RenderForestNode[]): RenderAnswer

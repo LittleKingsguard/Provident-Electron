@@ -98,6 +98,32 @@ const PUBLISH = 'matrix-publish'
 const ASYNC = 'matrix-async'
 /** **THE BRANDING ROW'S MODULE** (`M-7`, `D-497`): no tools, only `capabilities.app`, so the name is the subject. */
 const BRAND = 'matrix-brand'
+/** **THE RUNTIME-TAB MODULE** (`M-8`, `D-503`): a declared template authorizes a runtime row; the client opens it, mints
+ *  the row's page through `ctx.render.stage(target)`, then focuses it. The retry is the template's own delivery race: the
+ *  client source is evaluated before the census seats the template, so the first `tabs-unknown` is expected and retried. */
+const RUNTIME_TABS = 'matrix-runtime-tabs'
+const RUNTIME_ENTRY = 'function (ctx) { void ctx }'
+const RUNTIME_CLIENT = `function (ctx) {
+  ctx.action('rt-stage', function () { return 'rt-static-page' })
+  var tries = 0
+  function attempt() {
+    void ctx.tabs.open('rt', { target: 'rt-doc-page', label: 'Runtime Doc', id: 'doc-1' }).then(function (opened) {
+      if (opened.status === 'refused' && opened.reason === 'tabs-unknown' && tries < 20) { tries += 1; setTimeout(attempt, 50); return }
+      ctx.log('runtime-open', { status: opened.status, reason: opened.reason })
+      if (opened.status !== 'committed') return
+      ctx.render.stage('rt-doc-page').author([{ type: 'div', css: { id: 'rt-doc-body' }, content: 'runtime document body' }])
+      void ctx.tabs.focus(opened.id).then(function (focused) { ctx.log('runtime-focus', focused.status) })
+    })
+  }
+  setTimeout(attempt, 0)
+}`
+const RUNTIME_TEMPLATE = {
+  key: 'rt',
+  label: 'Runtime',
+  target: 'rt-static-page',
+  stage: 'rt-stage',
+  constraint: { address: ['tabs', 'rt', 'label'], id: 'rt-label', constraint: 'function (context) { return true }' },
+}
 
 // ---- the modules this battery installs --------------------------------------
 /** **EVERY SOURCE DECLARES EXACTLY THE TOOLS ITS ENTRY REGISTERS — AND WHERE THE TWO DISAGREE, THE DISAGREEMENT IS THE
@@ -464,6 +490,29 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     expect(html, 'the module animation shorthand reaches the ring custom property').toContain('--app-loading-animation: brand-pulse 1s linear infinite')
     expect(html, 'and the keyframes it names are the module\'s own style node').toContain('@keyframes brand-pulse')
     expect(html, 'and the foundation default did not survive beside it as the bar text').not.toMatch(/>Provident-Electron</)
+  }, ROW_MS)
+
+  it('M-8 — D-503: a runtime tab row, its label and its minted page reach the live app', async () => {
+    const installed = await call(client(), 'module.install', {
+      name: RUNTIME_TABS,
+      version: '1.0.0',
+      source: sourceOf(RUNTIME_TABS, '1.0.0', RUNTIME_ENTRY, {
+        client: RUNTIME_CLIENT,
+        capabilities: { templates: [RUNTIME_TEMPLATE] },
+      }),
+    })
+    expect(installed.ok, `module.install answered as a throw: ${installed.text}`).toBe(true)
+    expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
+    let html = ''
+    for (let poll = 0; poll < 30; poll += 1) {
+      const read = await call(client(), 'provident.get_rendered_html', {})
+      html = str(memberOf(read.value, 'renderedHtml')) ?? ''
+      if (html.includes('rt-doc-page') && html.includes('runtime document body') && html.includes('Runtime Doc')) break
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    expect(html, 'the runtime page is minted in the stage').toContain('rt-doc-page')
+    expect(html, 'and the module’s forest landed in it').toContain('runtime document body')
+    expect(html, 'the row’s runtime label reached the strip').toContain('Runtime Doc')
   }, ROW_MS)
 })
 

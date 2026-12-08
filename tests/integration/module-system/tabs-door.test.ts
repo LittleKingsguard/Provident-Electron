@@ -15,9 +15,22 @@ import type { TabTemplateDeclaration } from '../../../src/shared/types.js'
 
 const OWN: TabTemplateDeclaration = { key: 'mine', label: 'Mine', target: 'mine-page', stage: 'mine-stage' }
 const THEIRS: TabTemplateDeclaration = { key: 'theirs', label: 'Theirs', target: 'theirs-page', stage: 'theirs-stage' }
+/** **THE RUNTIME TEMPLATE** (`D-503`): the declared constraint is the authorization for a runtime target; the row's
+ *  target/label are the module's data. */
+const RUNTIME: TabTemplateDeclaration = {
+  key: 'runtime',
+  label: 'Runtime',
+  target: 'runtime-page',
+  stage: 'runtime-stage',
+  constraint: { address: ['tabs', 'runtime', 'label'], id: 'runtime-label', constraint: { kind: 'string' } },
+}
+/** A template with no constraint does not authorize runtime rows. */
+const UNVALIDATED: TabTemplateDeclaration = { key: 'unvalidated', label: 'Unvalidated', target: 'unvalidated-page', stage: 'unvalidated-stage' }
 const ownerOf: TabOwnerOf = (key) => {
   if (key === OWN.key) return { owner: 'my-module', template: OWN }
   if (key === THEIRS.key) return { owner: 'other-module', template: THEIRS }
+  if (key === RUNTIME.key) return { owner: 'my-module', template: RUNTIME }
+  if (key === UNVALIDATED.key) return { owner: 'my-module', template: UNVALIDATED }
   return null
 }
 
@@ -86,6 +99,83 @@ describe('module-system · the client tab door (`C-22`, `D-409`)', () => {
     if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
     expect(answer.rows.map((row) => row.id), 'and the row is gone').not.toContain('mine')
     expect(answer.order, 'with the order repaired by the record, not by the door').not.toContain('mine')
+  })
+
+  it('TB-7 · D-503: a RUNTIME TARGET opens a row under a declared key — the target/label are module data, the row id is namespaced', async () => {
+    const record = recordOf()
+    const door = createTabsDoor('my-module', record, ownerOf)
+    const opened = await door.open('runtime', { target: 'doc-page-1', label: 'Doc One', id: 'doc-1' })
+    expect(reasonOf(opened), 'the declared constraint authorizes the runtime row').toBe('committed:undefined:undefined')
+    expect((opened as { id?: unknown }).id, 'the row id is the module prefix plus the module id').toBe('my-module:doc-1')
+    const answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    const row = answer.rows.find((entry) => entry.id === 'my-module:doc-1')
+    expect(row?.target, 'the runtime target is the row content').toBe('doc-page-1')
+    expect(row?.label, 'and the runtime label is the title').toBe('Doc One')
+    expect(answer.order, 'the record owner seated it in order').toContain('my-module:doc-1')
+    expect(row?.active, 'open is a background act').toBe(false)
+  })
+
+  it('TB-8 · D-503: a second runtime target stands beside the first — one tab per document — and both are addressable', async () => {
+    const record = recordOf()
+    const door = createTabsDoor('my-module', record, ownerOf)
+    await door.open('runtime', { target: 'doc-page-1', label: 'One', id: 'doc-1' })
+    await door.open('runtime', { target: 'doc-page-2', label: 'Two', id: 'doc-2' })
+    const answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    expect(answer.rows.map((row) => row.id), 'both runtime rows stand, each with its own target').toEqual(
+      expect.arrayContaining(['my-module:doc-1', 'my-module:doc-2']),
+    )
+    expect(answer.rows.filter((row) => row.id.startsWith('my-module:')).map((row) => row.target).sort()).toEqual(['doc-page-1', 'doc-page-2'])
+    await door.close('my-module:doc-1')
+    const after = await door.list()
+    if (!('status' in after) || after.status !== 'answered') throw new Error('unreachable')
+    expect(after.rows.map((row) => row.id), 'closing one leaves the other').not.toContain('my-module:doc-1')
+    expect(after.rows.map((row) => row.id)).toContain('my-module:doc-2')
+  })
+
+  it('TB-9 · D-503: focus a runtime row by its id, and the record activates exactly one', async () => {
+    const record = recordOf()
+    const door = createTabsDoor('my-module', record, ownerOf)
+    await door.open('runtime', { target: 'doc-page-1', label: 'One', id: 'doc-1' })
+    await door.open('runtime', { target: 'doc-page-2', label: 'Two', id: 'doc-2' })
+    expect(reasonOf(await door.focus('my-module:doc-2')), 'the runtime row is the door’s to focus').toBe('committed:undefined:undefined')
+    const answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    expect(answer.landing, 'the active row is the landing').toBe('my-module:doc-2')
+    expect(answer.rows.filter((row) => row.active).map((row) => row.id), 'exactly one active').toEqual(['my-module:doc-2'])
+  })
+
+  it('TB-10 · D-503: update writes the per-row label/target through the record; `tab-has-title` still repairs an empty one', async () => {
+    const record = recordOf()
+    const door = createTabsDoor('my-module', record, ownerOf)
+    await door.open('runtime', { target: 'doc-page-1', label: 'Old title', id: 'doc-1' })
+    expect(reasonOf(await door.update('my-module:doc-1', { label: 'New title' })), 'the module writes its own row label').toBe('committed:undefined:undefined')
+    let answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    expect(answer.rows.find((row) => row.id === 'my-module:doc-1')?.label, 'the label moved').toBe('New title')
+    await door.update('my-module:doc-1', { target: 'doc-page-2' })
+    answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    expect(answer.rows.find((row) => row.id === 'my-module:doc-1')?.target, 'and the target moved').toBe('doc-page-2')
+    await door.update('my-module:doc-1', { label: '' })
+    answer = await door.list()
+    if (!('status' in answer) || answer.status !== 'answered') throw new Error('unreachable')
+    expect(answer.rows.find((row) => row.id === 'my-module:doc-1')?.label, 'the record repairs an empty title').toBe('untitled')
+  })
+
+  it('TB-11 · D-503: another module cannot focus/close/update a runtime row; the template needs a declared constraint; malformed input is named', async () => {
+    const record = recordOf()
+    const door = createTabsDoor('my-module', record, ownerOf)
+    const other = createTabsDoor('other-module', record, ownerOf)
+    await door.open('runtime', { target: 'doc-page-1', label: 'One', id: 'doc-1' })
+    expect(reasonOf(await other.focus('my-module:doc-1')), 'another module’s runtime row is not focusable').toBe('refused:tabs-unknown:my-module:doc-1')
+    expect(reasonOf(await other.close('my-module:doc-1')), 'and not closable').toBe('refused:tabs-unknown:my-module:doc-1')
+    expect(reasonOf(await other.update('my-module:doc-1', { label: 'Hijack' })), 'and not updatable').toBe('refused:tabs-unknown:my-module:doc-1')
+    expect(reasonOf(await door.open('unvalidated', { target: 'doc-page-2' })), 'a template with no constraint cannot authorize a runtime row').toBe('refused:tabs-runtime-unvalidated:unvalidated')
+    expect(reasonOf(await door.open('runtime', { target: 'not a page' })), 'a target that is not a page id is malformed').toBe('refused:tabs-runtime-malformed:runtime')
+    expect(reasonOf(await door.open('runtime', { target: 'doc-page-3', label: 'bad\nlabel' })), 'a control character in the label is malformed').toBe('refused:tabs-runtime-malformed:runtime')
+    expect(reasonOf(await door.update('mine', { label: 'Static' })), 'update names a runtime row, never a declared template').toBe('refused:tabs-unknown:mine')
   })
 
   it('TB-5 · A REALM WITH NO RECORD IS `tabs-unavailable` — the ctx member exists and refuses by name, never inert', async () => {

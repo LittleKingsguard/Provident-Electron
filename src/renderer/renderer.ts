@@ -539,12 +539,25 @@ export function composeStageTable(
 /** **THE STAGE TABLE THE REALM HOLDS** — written by the composition's turn and read by the paint. Empty is a state: a
  *  realm with no template holds no stage, and the landing page answers as it always has (`ASM-SP3`). */
 let heldStages: ReadonlyMap<string, string> = new Map()
+/** **THE LAST RUNTIME PAGE SHOWN** (`D-503`): a closed runtime row leaves the reading, so its page would never be named by
+ *  the next hide-arm; this remembers it for one paint and hides it before the next page. A declared page is not tracked —
+ *  the landing/error arms own those. */
+let lastRuntimeShown: string | null = null
 
-/** **THE SEAT'S CENSUS** (`stagePagesOf`): the two foundation pages plus every held stage page — the hide-arm walks it, so
- *  a page the seat knows is hidden when another shows. */
-function stagePagesOf(): readonly string[] {
+/** **THE SEAT'S CENSUS** (`stagePagesOf`): the two foundation pages plus every held stage page and every committed row's
+ *  runtime target — the hide-arm walks it, so a page the seat knows is hidden when another shows. A runtime row's target
+ *  is a page id (`D-503`); a declared row's target is a content reference, and `heldStages` supplies its page. */
+function stagePagesOf(reading?: TabsClientReading): readonly string[] {
   const pages = new Set<string>([TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID])
   for (const page of heldStages.values()) pages.add(page)
+  if (reading !== undefined && reading.status === 'committed') {
+    for (const row of reading.rows ?? []) {
+      // **ONLY A RUNTIME ROW'S TARGET IS A PAGE** (`D-503`): a declared row's `target` is a content reference and its
+      // page comes from `heldStages`; adding it here would hide a node that is not the stage's.
+      if (!row.id.includes(':')) continue
+      if (typeof row.target === 'string' && row.target !== '') pages.add(row.target)
+    }
+  }
   return [...pages]
 }
 
@@ -558,14 +571,23 @@ export function driveStageDisplay(
 ): { readonly shown: string | null; readonly status: string | null } {
   if (reading.status !== 'committed') return { shown: null, status: null }
   const activeIds = reading.witness.landing.activeIds
-  if (activeIds.length !== 1) return { shown: null, status: null }
-  const shown = heldStages.get(activeIds[0]) ?? null
-  if (shown === null) return { shown: null, status: null }
+  const activeId = activeIds.length === 1 ? activeIds[0] : null
+  // **THE ACTIVE ROW'S TARGET IS THE RUNTIME PAGE** (`D-503`): a declared key's page is still the composed table's; a row
+  // that holds no table entry (a runtime row, `<module>:<id>`) shows its own target.
+  const activeRow = activeId === null ? undefined : (reading.rows ?? []).find((row) => row.id === activeId)
+  const shown = activeId === null ? null : heldStages.get(activeId) ?? activeRow?.target ?? null
+  // A CLOSED RUNTIME ROW leaves the reading; its page is hidden here because the hide-arm cannot name it any more.
+  if (lastRuntimeShown !== null && lastRuntimeShown !== shown) {
+    drivePageDisplay(runtime, lastRuntimeShown, false)
+    lastRuntimeShown = null
+  }
+  if (activeIds.length !== 1 || shown === null) return { shown: null, status: null }
   let status: string | null = null
-  for (const page of stagePagesOf()) {
+  for (const page of stagePagesOf(reading)) {
     const answer = drivePageDisplay(runtime, page, page === shown)
     if (page === shown) status = answer
   }
+  if (![...heldStages.values()].includes(shown)) lastRuntimeShown = shown
   return { shown, status }
 }
 
@@ -3006,6 +3028,7 @@ async function main(): Promise<void> {
         if (standFamilies(familyDeclarations) > 0) console.info('[provident-renderer] families: the set moved with the frame')
         // **A CHANGED SOURCE TAKES ITS RUNTIME FORESTS BACK FIRST** (`D-464`): the replacement re-composes the module's
         // authored nodes, so a forest painted against the old source cannot outlive it.
+        if (closeRuntimeRows(frame.module) > 0) reDriveModuleShapePaints(runtime)
         renderHost?.withdrawModule(frame.module)
         const install = replaceModule(runtime, moduleRouter, frame.module, answer.withdrawn, paneDeclarationsOf(getModuleClient().shape()), templateDeclarations)
         // **AND A TEMPLATE SET THAT MOVED RE-SEATS THE STAGE TABLE** (`D-404`): a late module's template is a tab nobody can
@@ -3093,8 +3116,10 @@ async function main(): Promise<void> {
         if (declaration === undefined || declaration.pane.body !== descriptor.nodeId) return null
       } else {
         const owner = templateOwnerOf(descriptor.template)
-        if (owner === null || owner.owner !== module) return null
-        if (heldStages.get(descriptor.template) !== descriptor.nodeId) return null
+        const declared = owner !== null && owner.owner === module && heldStages.get(descriptor.template) === descriptor.nodeId
+        const runtimeRow = runtimeStageRow(descriptor.nodeId)
+        const runtime = runtimeRow !== null && runtimeRow.module === module && runtimeRow.row.id === descriptor.template
+        if (!declared && !runtime) return null
       }
       return runtime.liveNodeHandle(descriptor.nodeId)
     }
@@ -3131,6 +3156,44 @@ async function main(): Promise<void> {
     // census (pane declarations, held stage pages, template ownership), and every successful render re-installs the module
     // actions and re-drives the shape's paints — the same two follow-ups a composition turn takes.
     const renderRouter = moduleRouter
+    /** **THE RUNTIME TAB ROW A PAGE BELONGS TO** (`D-503`): a row id is `<module>:<id ?? target>`, so the prefix is the
+     *  owner and the target is the page. Read at the call — a row opened a moment ago is the caller's own turn. */
+    function runtimeStageRow(pageId: string): { readonly module: string; readonly row: TabsRecordRow } | null {
+      const reading = realmTabsRecord.record.read()
+      if (!('rows' in reading) || reading.rows === undefined) return null
+      for (const row of reading.rows) {
+        if (row.target !== pageId) continue
+        const at = row.id.indexOf(':')
+        if (at <= 0) continue
+        return { module: row.id.slice(0, at), row }
+      }
+      return null
+    }
+    /** **THE MODULE'S ACTIVE RUNTIME PAGE, IF ANY** (`D-503`): `ctx.render.stage()` with no page id resolves the active
+     *  runtime row's target, so a module's stage action can author the page the record just focused. */
+    /** **A MODULE'S RUNTIME ROWS CLOSE WITH IT** (`D-503`): a runtime row is the module's document tab, and a deactivation
+     *  or a replaced source takes the rows back before the page shells leave. The record's own repairs pick the successor. */
+    function closeRuntimeRows(module: string): number {
+      const reading = realmTabsRecord.record.read()
+      if (!('rows' in reading) || reading.rows === undefined) return 0
+      let closed = 0
+      for (const row of reading.rows) {
+        if (!row.id.startsWith(`${module}:`)) continue
+        if (realmTabsRecord.record.remove(row.id).status === 'committed') closed += 1
+      }
+      return closed
+    }
+    function activeRuntimePage(module: string): string | null {
+      const reading = realmTabsRecord.record.read()
+      if (!('rows' in reading) || reading.rows === undefined) return null
+      for (const row of reading.rows) {
+        if (row.active !== true) continue
+        const at = row.id.indexOf(':')
+        if (at <= 0 || row.id.slice(0, at) !== module) continue
+        return row.target
+      }
+      return null
+    }
     renderHost = createRenderPipeline({
       runtime,
       // **RENDER BUILDING IS ACTIVITY TOO** (`D-497`): each incremental apply brackets the loading counter.
@@ -3145,15 +3208,38 @@ async function main(): Promise<void> {
           return declaration.module === module ? declaration.pane.body : null
         },
         paneExists: (paneId) => paneDeclarations.some((entry) => entry.pane.paneId === paneId),
-        stagePage: (module) => {
+        stagePage: (module, pageId) => {
+          if (pageId !== undefined) {
+            const runtime = runtimeStageRow(pageId)
+            if (runtime !== null && runtime.module === module) return pageId
+            for (const [key, page] of heldStages) {
+              const owner = templateOwnerOf(key)
+              if (owner !== null && owner.owner === module && page === pageId) return pageId
+            }
+            return null
+          }
+          const active = activeRuntimePage(module)
+          if (active !== null) return active
           for (const [key, page] of heldStages) {
             const owner = templateOwnerOf(key)
             if (owner !== null && owner.owner === module) return page
           }
           return null
         },
+        stageAnchor: () => 'stage',
+        mintPage: (module, pageId) => {
+          const runtime = runtimeStageRow(pageId)
+          if (runtime === null || runtime.module !== module) return null
+          return {
+            type: 'section',
+            css: { id: pageId, classes: ['card', 'tabs-page'], style: { display: 'none' } },
+            props: { id: pageId, role: 'page' },
+          }
+        },
         ownsNode: (module, nodeId) => {
           if (paneDeclarations.some((entry) => entry.module === module && entry.pane.body === nodeId)) return true
+          const runtime = runtimeStageRow(nodeId)
+          if (runtime !== null && runtime.module === module) return true
           for (const [key, page] of heldStages) {
             const owner = templateOwnerOf(key)
             if (owner !== null && owner.owner === module && page === nodeId) return true
@@ -3164,6 +3250,9 @@ async function main(): Promise<void> {
           if (space.startsWith('pane:')) {
             const paneId = space.slice('pane:'.length)
             return paneDeclarations.find((entry) => entry.pane.paneId === paneId)?.module ?? null
+          }
+          if (space.startsWith('stage:')) {
+            return runtimeStageRow(space.slice('stage:'.length))?.module ?? null
           }
           if (space === 'stage') {
             for (const key of heldStages.keys()) {
@@ -3177,6 +3266,8 @@ async function main(): Promise<void> {
           for (const declaration of paneDeclarations) {
             if (declaration.module === module && declaration.pane.body === parentId) return `pane:${declaration.pane.paneId}`
           }
+          const runtime = runtimeStageRow(parentId)
+          if (runtime !== null && runtime.module === module) return `stage:${parentId}`
           for (const [key, page] of heldStages) {
             const owner = templateOwnerOf(key)
             if (owner !== null && owner.owner === module && page === parentId) return 'stage'
@@ -3190,6 +3281,11 @@ async function main(): Promise<void> {
       rendered: (space, owner, targetId) => {
         if (space.startsWith('pane:')) {
           emitRenderEvent('pane', space.slice('pane:'.length), targetId)
+        } else if (space.startsWith('stage:')) {
+          // **THE RUNTIME PAGE'S DESCRIPTOR NAMES ITS ROW** (`D-503`): the template key is the row id, so `ctx.node`
+          // resolves the same descriptor the declared pages carry; only the row the page belongs to may receive it.
+          const runtime = runtimeStageRow(targetId)
+          if (runtime !== null && runtime.module === owner) emitRenderEvent('stage', runtime.row.id, targetId)
         } else if (space === 'stage') {
           const entry = [...heldStages.entries()].find(([, page]) => page === targetId)
           if (entry !== undefined) emitRenderEvent('stage', entry[0], targetId)
@@ -3205,7 +3301,7 @@ async function main(): Promise<void> {
         installModuleActions(runtime, renderRouter, undefined, info.minted)
       },
       afterApply: (info) => {
-        if (info.space !== 'stage') reDriveModuleShapePaints(runtime)
+        if (info.space !== 'stage' && !info.space.startsWith('stage:')) reDriveModuleShapePaints(runtime)
       },
       mirror: (targetId, forest) => moduleChannel.mirrorForest(targetId, forest),
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
@@ -3261,6 +3357,9 @@ async function main(): Promise<void> {
           forgetComposedPane(declaration.pane.paneId)
           changed = true
         }
+        // **THE RUNTIME ROWS CLOSE WITH THE MODULE** (`D-503`): the record rows are the module's document tabs; the
+        // withdrawal takes them back and the record's repairs pick the next active row.
+        if (closeRuntimeRows(name) > 0) changed = true
         // **THE RUNTIME FORESTS LEAVE WITH THE MODULE** (`D-464`, A-7): a pane/stage render is the module's, so a
         // withdrawal takes it back before the census re-composition.
         if (renderHost !== null && renderHost.withdrawModule(name).length > 0) changed = true

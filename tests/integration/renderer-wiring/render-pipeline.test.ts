@@ -46,10 +46,12 @@ const setup = (
     ownership: {
       paneBody: (module, paneId) => module === 'alpha' && paneId === 'pane-a' ? 'host' : null,
       paneExists: (paneId) => paneId === 'pane-a',
-      stagePage: (module) => module === 'alpha' ? 'host' : null,
-      ownsNode: (module, id) => module === 'alpha' && id === 'host',
-      spaceOwner: (space) => space === 'pane:pane-a' || space === 'stage' ? 'alpha' : null,
-      spaceForParent: (module, parentId) => module === 'alpha' && parentId === 'host' ? 'pane:pane-a' : null,
+      stagePage: (module, pageId) => module === 'alpha' ? (pageId === 'foreign-page' ? null : pageId ?? 'host') : null,
+      stageAnchor: (module) => module === 'alpha' ? 'host' : null,
+      mintPage: (module, pageId) => module === 'alpha' ? { type: 'section', css: { id: pageId }, props: { id: pageId } } : null,
+      ownsNode: (module, id) => module === 'alpha' && (id === 'host' || id === 'doc-page'),
+      spaceOwner: (space) => space === 'pane:pane-a' || space === 'stage' || space === 'stage:doc-page' ? 'alpha' : null,
+      spaceForParent: (module, parentId) => module === 'alpha' && parentId === 'host' ? 'pane:pane-a' : (module === 'alpha' && parentId === 'doc-page' ? 'stage:doc-page' : null),
     },
     requires: (module) => requires[module] ?? [],
     subscribe,
@@ -188,6 +190,17 @@ describe('renderer-wiring · the foundation render pipeline (`D-483`)', () => {
     expect(seen, 'the pane body is named on both ends of the one apply').toEqual(['begin:pane:pane-a:host', 'end:pane:pane-a:host'])
     await settled()
     expect(seen, 'a turn with no revision does not bracket again').toHaveLength(2)
+  })
+
+  it('RP-9 — D-503: a runtime page is minted under the stage and the forest applies to it; a foreign page is refused', async () => {
+    const { runtime, pipeline, ids } = setup()
+    const answer = pipeline.forModule('alpha').stage('doc-page').author([{ type: 'div', css: { id: 'doc-row' }, content: 'doc' }])
+    expect(answer.status, 'the owned runtime page accepts the intent').toBe('accepted')
+    await settled()
+    expect(runtime.liveNodeHandle('doc-page'), 'the foundation minted the page shell under the stage').not.toBeNull()
+    expect(ids(), 'and the forest landed inside it').toEqual(expect.arrayContaining(['doc-page', 'doc-row']))
+    const foreign = pipeline.forModule('alpha').stage('foreign-page').author([{ type: 'div', css: { id: 'foreign-row' } }])
+    expect([foreign.status, 'reason' in foreign ? foreign.reason : null], 'a page no row targets is refused by name').toEqual(['refused', 'render-target-unknown'])
   })
 
   it('RP-3 · a second intent replaces the first, and `withdrawModule` takes the rendered ids back', async () => {

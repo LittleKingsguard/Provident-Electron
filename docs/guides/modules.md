@@ -103,18 +103,31 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `log(line, detail?)` | the module's own evidence |
 | `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared`. **`ctx.call` NEVER LEAVES THE CALLER'S MODULE**: the event bus is the only inter-module channel (§3) |
 | `events` | `emit(name, data, {quiet?})` / `on(name, fn)`, the same bus, on this half |
-| `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
+| `tabs` | the realm's tab record: `list`, `open(key, {target?,label?,id?})` for a declared template or a runtime row, `focus`/`close` by key or runtime row id, `update(id,{label?,target?})` for a runtime row; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 | `render` | **the foundation render pipeline** (`D-483`): `pane(id).author(forest)`, `stage().author(forest)`, `mount`, `withdraw` and a dependent's `intercept` — modules author; the foundation applies incrementally and emits the lifecycle event. `render` is the compatibility alias. |
 
-**A tab is a declared template, not a runtime record** (`S-19`). `capabilities.templates` authors all four parts — key,
-label, target page and stage action — and `ctx.tabs.open`/`focus`/`close` take a declared key only; the record's rows are
-those keys and its `order` is the record's. A document is runtime data, so **one tab per document is not expressible
-today**: a fixed pool gives static labels and a ceiling, and one reusable Document tab repaints the same page. Display
-state is already per document in the session family, but the rows/pages are not. The remaining half of FR-06 (runtime
-target, per-row label, stage-by-target) is recorded in `strata/records/fr06-dynamic-tabs-remaining-half.md`; until it
-lands the honest parity statement is: **declared tabs (Document, Search) are replicated; multiple concurrently-open
-document tabs are not.**
+**A tab is a declared template, and a runtime row may carry a document** (`S-19`, `D-503`). `capabilities.templates`
+authors the key, label, target page and stage action; `ctx.tabs.open(key)` opens that declared template's row.
+**A runtime row** is opened under a declared key with module data:
+
+```ts
+const opened = await ctx.tabs.open('document', { target: 'doc-page-42', label: 'The Long Now', id: 'doc-42' })
+if (opened.status === 'committed') {
+  ctx.render.stage('doc-page-42').author(pageForest)   // mints the page shell if needed
+  await ctx.tabs.focus(opened.id)
+}
+```
+
+The row id is `<module>:<id ?? target>`; `ctx.tabs.focus`/`close`/`update` take that id, and `update` writes the
+per-row label/target through the record (so `tab-has-title` still repairs an empty label to `'untitled'`). The
+template's declared `constraint` is the authorization for a runtime target — a template with none answers
+`tabs-runtime-unvalidated`, and malformed target/label/id answers `tabs-runtime-malformed`. `ctx.render.stage(pageId)`
+authors the row's page; a page that does not stand is minted as a foundation shell under the stage, and the stage display
+shows the active row's target. `ctx.render.stage()` with no page id resolves the module's active runtime row's target.
+**The row/order/active state persists; the page shell is runtime and the module re-authors the active page on
+activation after a restart.** Deactivation or a replaced source closes the module's runtime rows and withdraws their
+pages. The remaining foundation note is `strata/records/fr06-dynamic-tabs-remaining-half.md`.
 
 **The main SSR host.** The main half's `ctx.node` is backed by a lazy `provident-ssr` runtime under the DOM shim (`D-454`)
 — the headless/digital-twin host, not a third visible render root. When asked, it can load and render the same graph

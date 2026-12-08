@@ -113,6 +113,7 @@ const unavailableTabs = (): TabsDoor => {
     open: async (): Promise<TabsActAnswer> => refuse('open'),
     focus: async (): Promise<TabsActAnswer> => refuse('focus'),
     close: async (): Promise<TabsActAnswer> => refuse('close'),
+    update: async (): Promise<TabsActAnswer> => refuse('update'),
   }
 }
 

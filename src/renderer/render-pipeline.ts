@@ -40,7 +40,15 @@ export interface RenderAfterApplyInfo {
 export interface RenderPipelineOwnership {
   readonly paneBody: (module: string, paneId: string) => string | null
   readonly paneExists: (paneId: string) => boolean
-  readonly stagePage: (module: string) => string | null
+  /** The module's stage page: the active runtime row's target when one is active, else its declared template page. A
+   *  provided `pageId` asks for that page and answers it only when the module owns a runtime row targeting it. */
+  readonly stagePage: (module: string, pageId?: string) => string | null
+  /** **THE PAGE SHELL'S ANCHOR** (`D-503`): the stage node a runtime page is minted under. Absent means this realm mints
+   *  no runtime page (a node fixture). */
+  readonly stageAnchor?: (module: string) => string | null
+  /** **THE FOUNDATION'S PAGE SHELL** (`D-503`): one authored page node with the runtime target's id, returned only for a
+   *  page the module owns. The pipeline applies it under `stageAnchor` before the forest. */
+  readonly mintPage?: (module: string, pageId: string) => Readonly<Record<string, unknown>> | null
   readonly ownsNode: (module: string, nodeId: string) => boolean
   /** The module that owns a space (`pane:<id>` or `stage`), or null. */
   readonly spaceOwner: (space: string) => string | null
@@ -189,6 +197,9 @@ const layerIdOf = (space: string, revision: number): string => `render:${space}:
 export function createRenderPipeline(options: RenderPipelineOptions): RenderPipeline {
   const log = options.log ?? ((): void => undefined)
   const spaces = new Map<string, SpaceState>()
+  /** **THE RUNTIME PAGES THIS MODULE'S OPEN MINTS** (`D-503`): the shell is the foundation's, so `withdrawModule` takes it
+   *  back too — a page with no row is not a stage the seat can show. */
+  const mintedPages = new Map<string, Set<string>>()
   const interceptors = new Map<string, Array<{ readonly module: string; readonly fn: RenderInterceptor }>>()
   const owned = new Map<string, Set<string>>()
   const subscribed = new Set<string>()
@@ -408,12 +419,41 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
           return rememberIntent(module, `pane:${paneId}`, body, forest)
         },
       }),
-      stage: () => ({
-        render: (forest) => surfaceFor(module).stage().author(forest),
+      stage: (pageId?: string) => ({
+        render: (forest) => surfaceFor(module).stage(pageId).author(forest),
         author: (forest) => {
-          const page = options.ownership.stagePage(module)
-          if (page === null) return REFUSE('render-target-unknown', 'stage', 'the module holds no composed stage page')
-          return rememberIntent(module, 'stage', page, forest)
+          const page = options.ownership.stagePage(module, pageId)
+          if (page === null) {
+            return REFUSE('render-target-unknown', pageId ?? 'stage', pageId === undefined
+              ? 'the module holds no composed stage page'
+              : `no runtime row of this module targets '${pageId}'`)
+          }
+          // **A RUNTIME PAGE IS MINTED HERE** (`D-503`): the module's row owns the target, but the page node is the
+          // foundation's shell. The mint is one authored node under the stage, and only when the page does not stand.
+          if (options.runtime.liveNodeHandle(page) === null) {
+            const anchor = options.ownership.stageAnchor?.(module) ?? null
+            const shell = options.ownership.mintPage?.(module, page) ?? null
+            if (anchor === null || shell === null) {
+              return REFUSE('render-target-unknown', page, `no runtime page shell stands for '${page}'`)
+            }
+            const minted = options.runtime.applyCommand({
+              kind: 'layer-apply',
+              target: anchor,
+              layerId: `stage-page:${page}`,
+              sourceName: 'render-pipeline',
+              decls: [],
+              mutation: [],
+              nodes: [shell],
+            })
+            const status = typeof minted?.status === 'string' ? minted.status : 'no-answer'
+            if (status !== 'applied') {
+              return REFUSE('render-node-unaddressable', page, `the runtime page shell was refused (${status})`)
+            }
+            const held = mintedPages.get(module) ?? new Set<string>()
+            held.add(page)
+            mintedPages.set(module, held)
+          }
+          return rememberIntent(module, pageId === undefined ? 'stage' : `stage:${page}`, page, forest)
         },
       }),
       mount: (parentId, forest) => {
@@ -506,6 +546,15 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
           spaces.delete(space)
           interceptors.delete(space)
         }
+        for (const page of [...(mintedPages.get(module) ?? [])]) {
+          try {
+            options.runtime.applyCommand({ kind: 'destroy', node: page })
+            removed.push(page)
+          } catch {
+            // a page the runtime already took is not a second failure
+          }
+        }
+        mintedPages.delete(module)
       } finally {
         options.runtime.endBatch?.()
       }

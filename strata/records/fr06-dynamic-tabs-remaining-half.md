@@ -1,8 +1,8 @@
 # FR-06's remaining half — a tab is a compile-time template; a document is runtime data
 
-**Status:** OPEN — the runtime-target half is defined here and NOT landed · **Priority:** P1 (the downstream's document
-tabs) · **Source:** the downstream's `../Provident-Demo/foundation-requests/FR-06-dynamic-tabs.md`, re-read against this
-head; the user's 2026-12-08 statement of the contract and the honest parity. **No `src/**` byte changed by this record.**
+**Status:** LANDED (`D-503`) — runtime target, per-row label and stage-by-target · **Priority:** P1 (the downstream's
+document tabs) · **Source:** the downstream's `../Provident-Demo/foundation-requests/FR-06-dynamic-tabs.md`, re-read against this
+head; the user's 2026-12-08 statement of the contract and the honest parity. **The runtime half landed at `D-503`; this record keeps the contract and the parity that the landing changed.**
 
 ## The one-line version
 
@@ -60,9 +60,19 @@ tab. Tabs there are a record of targets; here they are a table of templates.
    active row's target (or accept the active row), so the module can author that target's page — which also needs a
    sanctioned way to mint the page node for a runtime target rather than a declared one.
 
-## The honest parity statement
+## The landing (`D-503`) and the parity statement now
 
-**Declared tabs (Document, Search) are replicated; multiple concurrently-open document tabs are not.**
+`ctx.tabs.open(key, { target, label, id? })` opens a runtime row under a declared template whose `constraint` authorizes
+it; the row id is `<module>:<id ?? target>`; `focus`/`close`/`update` take that id; `update` writes the per-row label/
+target through the record, so `tab-has-title` still repairs an empty title. `ctx.render.stage(pageId)` resolves a runtime
+row's page, mints the foundation page shell under the stage when it does not stand, and applies the module's forest;
+`ctx.render.stage()` with no page id resolves the active runtime row's target. The stage paint shows the active row's
+target and hides the previous runtime page when the row closes. Deactivation or a replaced source closes the module's
+runtime rows and withdraws the page shells.
+
+**The honest parity statement is now: declared tabs and multiple concurrently-open document tabs are supported; the
+runtime row/page state persists, and a module re-authors its active page on activation after a restart (the page shell is
+runtime data, not a record).**
 
 ## Acceptance rows (proposed, for the implementing unit)
 
@@ -89,5 +99,5 @@ change. It depends on FR-05's target region and the page-mint sanction; it does 
 manifest member beyond the declared key/template that authorizes the runtime target.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/fr06-dynamic-tabs-remaining-half.md","d":"D-502","why":"D-502: the runtime half of FR-06 and the honest parity statement"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/fr06-dynamic-tabs-remaining-half.md","d":"D-503","why":"D-503: the runtime half landed; the parity statement moves to supported"}]}
 ```

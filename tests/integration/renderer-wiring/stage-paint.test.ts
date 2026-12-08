@@ -39,8 +39,8 @@ const routerWith = (stages: readonly { readonly name: string; readonly answer: (
 const template = (key: string, stage: string): TabTemplateDeclaration => ({ key, stage, label: `label of ${key}`, target: `target of ${key}` })
 
 /** A committed reading with exactly one active row — the shape `driveStageDisplay` reads. */
-const readingWith = (activeIds: readonly string[]): TabsClientReading =>
-  ({ status: 'committed', witness: { landing: { activeIds }, error: {} } }) as unknown as TabsClientReading
+const readingWith = (activeIds: readonly string[], rows: readonly { readonly id: string; readonly target: string; readonly active: boolean }[] = []): TabsClientReading =>
+  ({ status: 'committed', order: rows.map((row) => row.id), landing: activeIds[0] ?? '', rows, witness: { landing: { activeIds }, error: {} } }) as unknown as TabsClientReading
 
 describe('renderer-wiring · the stage paint (`S-20`, `docs/L3/renderer-wiring/stage-paint.md`)', () => {
   it('M-20(i) · THE ACTION TABLE IS THE ONLY DOOR AND ONE PAGE SHOWS — the template resolves its page and the seat\'s others hide', () => {
@@ -75,6 +75,22 @@ describe('renderer-wiring · the stage paint (`S-20`, `docs/L3/renderer-wiring/s
     expect(calls.length, 'the seat is three pages here, so the paint is three commands').toBe(3)
     expect(calls.every((call) => call.kind === 'state-slice'), 'a mint would need a different command kind; there is none').toBe(true)
     expect(calls.every((call) => call.mutation?.length === 1 && call.mutation[0]?.targetProp === 'css.style'), 'and each writes the ONE display member').toBe(true)
+  })
+
+  it('M-20(v) — D-503: a runtime row’s own target is the shown page; a closed runtime row hides its page', () => {
+    composeStageTable(routerWith([]), [])
+    const { runtime, calls } = recordingRuntime()
+    const runtimeRow = { id: 'my-module:doc-1', target: 'doc-page', active: true }
+    const answer = driveStageDisplay(readingWith(['my-module:doc-1'], [runtimeRow]), runtime)
+    expect(answer.shown, 'the row target is the page when no composed table names the row').toBe('doc-page')
+    const shown = calls.filter((call) => (call.mutation?.[0]?.value as string | undefined) === 'display: block')
+    expect(shown.map((call) => call.node), 'exactly one page shows').toEqual(['doc-page'])
+    const hidden = calls.filter((call) => (call.mutation?.[0]?.value as string | undefined) === 'display: none').map((call) => call.node).sort()
+    expect(hidden, 'and the foundation pages hide').toEqual([TABS_ERROR_PAGE_ID, TABS_LANDING_PAGE_ID].sort())
+    calls.length = 0
+    const closed = driveStageDisplay(readingWith([], []), runtime)
+    expect(closed, 'a record with no active row decides no page').toEqual({ shown: null, status: null })
+    expect(calls.filter((call) => call.node === 'doc-page' && call.mutation?.[0]?.value === 'display: none').length, 'but the closed runtime page is hidden').toBe(1)
   })
 
   it('M-20(iv) · A READING THAT IS NOT `committed`, OR NOT ONE ACTIVE ROW, PAINTS NOTHING — the arm `D-127` made load-bearing', () => {

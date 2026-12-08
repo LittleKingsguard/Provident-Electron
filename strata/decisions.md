@@ -9307,6 +9307,58 @@ a declared template keeps its key/label/target/stage, and a runtime row is a rec
 (`strata/records/fr06-dynamic-tabs-remaining-half.md`, `strata/records/modularity-downstream-recheck-2026-12-03.md`),
 which declare themselves.
 
+
+## D-503 — FR-06'S RUNTIME HALF LANDS: A DECLARED KEY OPENS RUNTIME ROWS, THE MODULE WRITES THE ROW LABEL, AND THE STAGE RESOLVES THE ACTIVE TARGET
+
+**Status:** ACTIVE · **Date:** 2026-12-08 · **Source:** the user's *"Proceed"* after `D-502` defined the runtime target,
+per-row label and stage-by-target needs.
+
+**THE RUNTIME ROW.** `ctx.tabs.open(key, { target, label?, id? })` opens a row under a declared template. The row id is
+`<module>:<id ?? target>`; `target` is the runtime page id and `label` the runtime title. The template's declared
+`constraint` is the authorization — a template with none answers `tabs-runtime-unvalidated` — and a malformed target,
+label or id answers `tabs-runtime-malformed`. `focus`/`close` accept the row id; a foreign prefix falls to the declared
+key path and is refused `tabs-unknown`. The record's `order`/`exactly-one-active`/`tab-has-title`/`tab-has-content` are
+still the record's: the door commits a row, never `order`.
+
+**THE PER-ROW LABEL/TARGET WRITE.** `ctx.tabs.update(id, { label?, target? })` is the runtime row's own write through the
+record's owner. `tab-has-title` still repairs an empty title to `'untitled'`; `tab-has-content` still judges the target.
+A declared template key is not a runtime row and answers `tabs-unknown`; another module's row is outside this door's
+prefix.
+
+**THE STAGE BY TARGET.** `ctx.render.stage(pageId?)` resolves the runtime row's page (explicit `pageId`, or the active
+runtime row when omitted) and authors the forest into it. A page that does not stand is minted by the foundation as a
+`section.card.tabs-page` shell under `stage` with `display: none`, then the module's forest applies inside it. The paint
+shows the active row's target, hides every other committed runtime target and the foundation pages, and remembers the
+last runtime page so a closed row's page is hidden even after its row leaves the reading. The page shell is withdrawn with
+the module; deactivation or a replaced source also closes the module's runtime rows. The descriptor a runtime page emits
+names its row id, and `ctx.node` resolves it through the same row.
+
+**THE ROW ID IS THE DOCUMENT'S, NOT THE TEMPLATE'S.** The declared key still authorizes the act; the document is runtime
+data in `target`/`label`/`id`, so one key can hold many rows. This is the contract `D-502` recorded; `D-502`'s OPEN status
+is superseded by this row.
+
+**THE EDGE THAT REMAINS THE MODULE'S.** The record persists the rows/order/active; the page shell is runtime data, so
+after a restart the module re-authors its active page on activation (`ctx.render.stage()` resolves it). That is the same
+recovery a module already owes its panes; no foundation page is persisted.
+
+**THE ROWS.** `TB-7`..`TB-11` drive the door (open two rows, focus/close, update + title repair, foreign/malformed/
+unvalidated refusals); `RP-9` drives the pipeline's page mint and a foreign page refusal; `M-20(v)` drives the stage paint's
+runtime target and the closed-row hide; `M-8` boots the built app and proves a runtime row's label and minted page reach
+the live surface.
+
+**UPSTREAM.** No `provident-ssr` byte changed; no package byte moves. The change is the foundation's own record/door/
+render surface.
+
+**SCOPE.** `src/shared/module-contract.ts` (the runtime types, refusals, `stage(pageId?)`), `src/renderer/tabs-door.ts`
+(the row acts), `src/renderer/extensions.ts` (the absent door's `update`), `src/renderer/render-pipeline.ts` (the page
+mint, the `stage:<page>` space, minted-page withdrawal), `src/renderer/renderer.ts` (the runtime row's ownership, stage
+paint, descriptor resolution, deactivation close), `tests/integration/module-system/tabs-door.test.ts`,
+`tests/integration/renderer-wiring/render-pipeline.test.ts`,
+`tests/integration/renderer-wiring/stage-paint.test.ts`, `tests/e2e/modularity/module-executor.test.ts`,
+`docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The two records
+(`strata/records/fr06-dynamic-tabs-remaining-half.md`, `strata/records/modularity-downstream-recheck-2026-12-03.md`)
+declare themselves.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-502","why":"D-502: the tab template/runtime limitation and the honest parity statement"},{"path":"strata/decisions.md","d":"D-502","why":"D-502: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/module-contract.ts","d":"D-503","why":"D-503: TabsRuntimeTarget/Patch, the two refusals and stage(pageId?)"},{"path":"src/renderer/tabs-door.ts","d":"D-503","why":"D-503: runtime open/focus/close/update under the module prefix"},{"path":"src/renderer/extensions.ts","d":"D-503","why":"D-503: the absent tab door answers update too"},{"path":"src/renderer/render-pipeline.ts","d":"D-503","why":"D-503: the runtime page mint and stage:<page> space"},{"path":"src/renderer/renderer.ts","d":"D-503","why":"D-503: runtime row ownership, stage paint, descriptor resolution and deactivation close"},{"path":"tests/integration/module-system/tabs-door.test.ts","d":"D-503","why":"D-503: TB-7..TB-11 drive the runtime row acts"},{"path":"tests/integration/renderer-wiring/render-pipeline.test.ts","d":"D-503","why":"D-503: RP-9 drives the page mint and refusal"},{"path":"tests/integration/renderer-wiring/stage-paint.test.ts","d":"D-503","why":"D-503: M-20(v) drives the runtime stage target and closed-row hide"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-503","why":"D-503: M-8 proves the runtime row/label/page live"},{"path":"docs/guides/modules.md","d":"D-503","why":"D-503: the author-facing runtime tab contract"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-503","why":"D-503: the D-118 bundle rebuilt with the runtime tab surface"},{"path":"strata/decisions.md","d":"D-503","why":"D-503: this row and its declaration"}]}
 ```
