@@ -88,7 +88,7 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `service(name)` | a handle for a **declared** service (§5) — the call names a relative path, never a URL |
 | `storage(name)` | a handle for a **declared** storage root (§4) — the path is relative, never absolute |
 | `dialogue(name)` | a handle for a **declared** host dialogue (§4) — `open`, and the verb its kind carries |
-| `events` | `emit(name, data)` / `on(name, fn)`: the module-to-module bus, namespaced to this module |
+| `events` | `emit(name, data, {quiet?})` / `on(name, fn)`: the module-to-module bus, namespaced to this module; `quiet` suppresses the pane/stage re-emission |
 | `log(line, detail?)` | the module's own evidence, contained per module |
 
 **Client half** (`ClientHalfCtx`, eleven keys):
@@ -102,7 +102,7 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `graph({parent, nodes})` | authored nodes: during the client source's evaluation this is the static composed envelope; after evaluation, under an owned pane body/stage page, it is a render intent for the foundation pipeline (`D-483`) |
 | `log(line, detail?)` | the module's own evidence |
 | `call(tool, args?, policy?)` | the caller's OWN declared tool, answered by the executor's one door; another module's name is `call-foreign`, and a tool not in `capabilities.requests` is `call-undeclared`. **`ctx.call` NEVER LEAVES THE CALLER'S MODULE**: the event bus is the only inter-module channel (§3) |
-| `events` | `emit` / `on`, the same bus, on this half |
+| `events` | `emit(name, data, {quiet?})` / `on(name, fn)`, the same bus, on this half |
 | `tabs` | the realm's tab record: `list`, `open(key)` for one of the module's OWN declared templates (a background row), `focus(key)` to find-or-open and activate it, `close(key)` for one it opened; a foreign key is `tabs-foreign`, and no reorder member exists |
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 | `render` | **the foundation render pipeline** (`D-483`): `pane(id).author(forest)`, `stage().author(forest)`, `mount`, `withdraw` and a dependent's `intercept` — modules author; the foundation applies incrementally and emits the lifecycle event. `render` is the compatibility alias. |
@@ -200,6 +200,13 @@ template key for a stage; the handle is bounded to the caller's own pane/templat
 `null`. The handle's `tree`/`clientAPI` accessors resolve the CURRENT runtime on every read, so a held handle survives a
 later composition. Every handle for that graph exposes the SAME singleton `clientAPI`. A displayed apply mirrors the same
 operation to an active main-side SSR twin (`D-461`).
+
+**A model event gets a paint turn, and `quiet` opts out of it** (`D-461`, `D-500`). After a module-namespaced event is
+delivered, the host re-emits a targeted `pane-rendered`/`stage-rendered` for every pane and stage page the emitter owns, so
+a module that changed its model in an event handler has a guaranteed paint. A render event itself is never re-emitted (no
+loop). If an event is model-only — a log, a corpus notice whose own listener already authors the next forest — pass
+`{quiet: true}` as the third argument to `ctx.events.emit`; the payload still reaches every subscriber, but no pane/stage
+re-emission is asked for. Without the flag the `D-461` behavior stands.
 
 **The render-path `structuredClone` is gone** (`D-455`): `ctx.graph` is registration-time authored provident VDOM, and the
 runtime merges it through a **container copy that preserves every function/live value by reference** — no store clone, no

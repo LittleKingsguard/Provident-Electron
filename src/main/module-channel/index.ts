@@ -231,7 +231,7 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
       const held = eventSurfaces.get(module)
       if (held !== undefined) return held
       const surface: ModuleEvents = {
-        emit: (name, data) => {
+        emit: (name, data, options) => {
           const full = emittedEventName(module, name)
           if (full === null) return false
           router.dispatch({
@@ -240,6 +240,9 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
             from: 'main',
             emitter: module,
             ...(data === undefined ? {} : { data }),
+            // **THE SAME QUIET HINT ON THIS SIDE** (`D-500`): a main-half event crosses with it, so a module's model event
+            // stays model-only whichever half raised it.
+            ...(options?.quiet === true ? { quiet: true as const } : {}),
           })
           return true
         },

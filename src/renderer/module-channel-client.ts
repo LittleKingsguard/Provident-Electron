@@ -763,7 +763,7 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
       const held = eventSurfaces.get(module)
       if (held !== undefined) return held
       const surface: ModuleEvents = {
-        emit: (name, data) => {
+        emit: (name, data, options) => {
           const full = emittedEventName(module, name)
           if (full === null) return false
           router.dispatch({
@@ -772,6 +772,9 @@ export function createModuleChannelClient(options: ModuleChannelClientOptions): 
             from: 'realm',
             emitter: module,
             ...(data === undefined ? {} : { data }),
+            // **A QUIET EVENT DOES NOT ASK FOR A REPAINT** (`D-500`): the flag travels with the delivered event, so the
+            // renderer's observer can skip the `D-461` pane/stage re-emission without a second routing rule.
+            ...(options?.quiet === true ? { quiet: true as const } : {}),
           })
           return true
         },

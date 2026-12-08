@@ -9195,6 +9195,51 @@ move neither marks nor counts.
 list names the new controller), `docs/guides/modules.md`,
 `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row.
 
+
+## D-500 — FR-16 INTAKE: THE UNION SLICE'S READ VOLUME IS UPSTREAM-OWNED; THE FOUNDATION'S RE-EMISSION GAINS AN ADDITIVE `quiet` FLAG
+
+**Status:** ACTIVE · **Date:** 2026-12-07 · **Source:** the downstream's
+`../Provident-Demo/foundation-requests/FR-16-open-path-read-volume.md` (DRAFT), relayed by the user's *"What remains — and
+it is upstream, not a module repaint"*.
+
+**TWO FINDINGS, TWO OWNERS.**
+
+- **Finding 1 is upstream and stays there.** A tab focus at the start of an open makes the host's view/pane composition
+  re-render; flush 4 emits 9 nodes but reads **211 of 223** live nodes. The cost is `unionSliceFor`'s `needUniverse`
+  branch in `provident-ssr` 0.8.0: when a path's `target` anchors have no hub answer, every source/duplex provider in the
+  graph joins the slice. The proposed fix is the referencing-name scan (or a per-flush memo). Neither package is modified;
+  the symptom, reproduction, suspected root cause, proposed fix shape and acceptance rows are recorded upstream-owned in
+  `strata/records/fr16-open-path-read-volume.md` (`D-5`, `D-52`). The operator panes' flush 5 (16 emitted / 30 read in
+  their own 55-node space) is that graph's own composition and is not part of Finding 1.
+- **Finding 2 is the foundation's and lands here.** `D-461`/CH-198 re-emits the targeted `pane-rendered`/`stage-rendered`
+  events after EVERY module-namespaced event, for every pane/stage page the emitter owns. The downstream measured 48 pane
+  broadcasts and 13 stage broadcasts per click (18/8 after its app-side fix). The requested shape was a quiet delivery
+  mode or targeted re-emission; the quiet mode is additive and leaves the default path byte-identical, so that is the
+  adopted one.
+
+**THE QUIET FLAG.** `ctx.events.emit(name, data, {quiet: true})` sets `quiet: true` on the delivered `BrokerEvent` on
+either half; the renderer's re-emission predicate (`src/shared/render-event.ts`) excludes it exactly as it already excludes
+a render event itself. The payload still reaches every subscriber on both sides; the journal still records the delivery;
+only the pane/stage paint turn is not asked for. Without the flag, `D-461` stands. A module that authors its own forest in
+the event handler, or whose event is a log/corpus notice, passes the flag; the downstream's `corpus-applied`/`gnosis-*`
+events can adopt it without a foundation change.
+
+**THE PREDICATE, STATED ONCE.** `reEmitsRenderEvents(event)` is the one reading of the rule: a realm event with an emitter,
+a `module:` name, neither render-event suffix and no `quiet` flag. `renderer.ts` calls it; `EV-8` drives every arm, and
+`EV-7` proves the flag survives the wire on both halves.
+
+**NOT ADOPTED.** Targeted re-emission (the event naming which panes changed) would require a module-declared target set and
+a new event member; the quiet flag closes the measured cost for the events the downstream can mark, and the default
+remains compatible. Finding 1 is not mitigated by a module repaint; it is a slice-membership defect in the engine.
+
+**UPSTREAM.** No `provident-ssr` byte changed; 0.8.0 remains pinned. Nothing in `../Preempt-Providence/` changed.
+
+**SCOPE.** `src/shared/module-broker.ts` (the flag and the `emit` option), `src/shared/render-event.ts` (the predicate),
+`src/renderer/module-channel-client.ts` and `src/main/module-channel/index.ts` (both emitters), `src/renderer/renderer.ts`
+(the observer uses the predicate), `tests/integration/module-channel/events.test.ts` (`EV-7`/`EV-8`),
+`docs/guides/modules.md` (the author-facing rule), `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The
+upstream-owned record is declared by its own page (`strata/records/fr16-open-path-read-volume.md`).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/app-branding.ts","d":"D-499","why":"D-499: the per-space loading attribute's name"},{"path":"src/renderer/space-loading.ts","d":"D-499","why":"D-499: the per-target delay/min-visible controller"},{"path":"src/renderer/render-pipeline.ts","d":"D-499","why":"D-499: each applied space names its target on both ends"},{"path":"src/renderer/renderer.ts","d":"D-499","why":"D-499: the mark's paint and controller wiring"},{"path":"src/renderer/index.html","d":"D-499","why":"D-499: the inset outline pulse on data-space-loading"},{"path":"tests/unit/renderer-wiring/app-loading.test.ts","d":"D-499","why":"D-499: SL-1..SL-5 drive the per-space timing"},{"path":"tests/integration/renderer-wiring/render-pipeline.test.ts","d":"D-499","why":"D-499: RP-8 proves the applied target is bracketed"},{"path":"tests/gesture-session.test.ts","d":"D-499","why":"D-499: F-9(b)'s sibling list names the per-space controller"},{"path":"docs/guides/modules.md","d":"D-499","why":"D-499: the guide's per-space loading paragraph"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-499","why":"D-499: the D-118 bundle rebuilt with the space controller"},{"path":"strata/decisions.md","d":"D-499","why":"D-499: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/module-broker.ts","d":"D-500","why":"D-500: the quiet hint on BrokerEvent and ModuleEvents.emit"},{"path":"src/shared/render-event.ts","d":"D-500","why":"D-500: the one D-461 re-emission predicate"},{"path":"src/renderer/module-channel-client.ts","d":"D-500","why":"D-500: the realm emitter carries the quiet hint"},{"path":"src/main/module-channel/index.ts","d":"D-500","why":"D-500: the main emitter carries the quiet hint"},{"path":"src/renderer/renderer.ts","d":"D-500","why":"D-500: the observer skips quiet events through the predicate"},{"path":"tests/integration/module-channel/events.test.ts","d":"D-500","why":"D-500: EV-7 delivers quiet on both halves; EV-8 drives the predicate"},{"path":"docs/guides/modules.md","d":"D-500","why":"D-500: the author-facing quiet flag"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-500","why":"D-500: the D-118 bundle rebuilt with the quiet flag"},{"path":"strata/decisions.md","d":"D-500","why":"D-500: this row and its declaration"}]}
 ```

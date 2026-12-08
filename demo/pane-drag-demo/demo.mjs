@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 107
+// @source-count 108
 // @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -72,14 +72,14 @@
 // @source cb6d4294f610573a68d1fcb78655c897238ef80752cdbe353fe9427be412d741 src/main/view-surface/index.ts
 // @source 4b8048edce2c96acd4e537aabb1633c6a5e6dbab78e9a3643dd72f8386a7e2a6 src/renderer/app-loading.ts
 // @source cf29b8938e7a559d1d06deaa8826e453551f9ac09a792d35156baf33ff37723f src/renderer/extensions.ts
-// @source 5b7718321cf27479aa89eb7ef975a992b87484428162256d0dcb9ff1483a4147 src/renderer/module-channel-client.ts
+// @source 29b9dd16986c23e4f73f373a72bed9b79e45d2a635a1b130ce65c3ececa8d2de src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
 // @source 5a1b3e629ee0fac9752f9fc5a7615979293f7cb8d238ea85a6229f5bb740ee25 src/renderer/module-render.ts
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
 // @source 037b8b738be7732c4b0eeb0251101d89667579ff979cd8f00e84696db6c98c8d src/renderer/render-pipeline.ts
-// @source 867d811dd76c9337121deacaa320fc723aa4517ddfb4729f97ed39f4eac43a1e src/renderer/renderer.ts
+// @source 63a78a0f6a96988d65e96ff1d3315673377a43b75adb46a474de392eaa6c0b43 src/renderer/renderer.ts
 // @source 8061d564a9a67223032351617aa7ba96c56a21de86f0ad16d9150f01f61e33b0 src/renderer/runtime.ts
 // @source 792bc60d98acd35ea13eb15c695282022396b42c14c20af369b78463e41bdd74 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -99,11 +99,12 @@
 // @source a334e345cc61c48ba095269a0e04cf81825e452b8f913afaf66a92b3c0c8a356 src/shared/gutter-affordance.ts
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
-// @source dedbeff25f008818b317232e855dd0ddc9120a1c4bd06b34244f4f2e25e4d712 src/shared/module-broker.ts
+// @source 5b89eff83146539fea52566ebea862ace8edf92785fe97d99a2455f870ab0735 src/shared/module-broker.ts
 // @source b408e1612f1247e258756150d7ca08538e901bfda4cf171d65a253b777cb9da7 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 704ab11b4ea047d124fe3720476b040cf474e83939c9de775754afddc4f947f7 src/shared/registry/index.ts
+// @source a45d52cf5d0d83988e2d03fef0c62d4cd648fc369de3ece241fcf52e74b5d255 src/shared/render-event.ts
 // @source 6b8f1508daa4853051129bd3ccc0b6f968bb775fbc596e22b8c1545e55a1e9c5 src/shared/settings-door.ts
 // @source b15c2cff99d12084467d211adc9d88e5c5ef2397a0cc80e920d819fc7b1301f5 src/shared/storage-door.ts
 // @source 2b90757c29ab7b847ed0193e470e3905a2eaf1fbda75a2e85934ac989482ef25 src/shared/store-defaults.ts

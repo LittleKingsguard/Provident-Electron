@@ -16,6 +16,10 @@ export interface BrokerEvent {
   readonly emitter?: string
   readonly data?: unknown
   readonly replyTo?: string
+  /** **THE QUIET DELIVERY** (`D-500`): the emitter states that this event is model-only, so the renderer's `D-461`
+   *  re-emission (a fresh `pane-rendered`/`stage-rendered` for every pane/stage the emitter owns) is skipped. It is a
+   *  delivery hint, not a routing rule: the payload reaches every subscriber exactly as it otherwise would. */
+  readonly quiet?: true
   /** The sides already visited, for the loop guard: the broker never forwards an event back to one of them. */
   readonly path?: readonly ('main' | 'realm')[]
 }
@@ -80,7 +84,9 @@ export interface ConstraintDeclaration {
 /** **THE MODULE EVENT SURFACE** (`D-375`): one member on each half, so nothing is present-but-inert. `emit` answers whether
  *  the event was broadcast (a reserved or foreign name answers `false` and crosses nowhere); `on` returns its withdrawal. */
 export interface ModuleEvents {
-  emit(name: string, data?: unknown): boolean
+  /** Emit a namespaced event. `options.quiet` suppresses the host's pane/stage re-emission for this event (`D-500`); an
+   *  absent/`false` flag keeps the `D-461` behavior. */
+  emit(name: string, data?: unknown, options?: { readonly quiet?: boolean }): boolean
   on(name: string, fn: (event: BrokerEvent) => void): () => void
 }
 

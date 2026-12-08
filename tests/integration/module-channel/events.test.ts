@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createModuleChannel } from '../../../src/main/module-channel/index.js'
 import { createModuleChannelClient } from '../../../src/renderer/module-channel-client.js'
 import type { BrokerEvent } from '../../../src/shared/module-broker.js'
+import { reEmitsRenderEvents } from '../../../src/shared/render-event.js'
 import type { ChannelTransport } from '../../../src/shared/module-channels.js'
 import type { StoreSurface } from '../../../src/shared/module-contract.js'
 
@@ -102,6 +103,29 @@ describe('module-channel — the module event bus, broadcast to both sides (Stag
     expect(s.client.eventsFor('b').emit('module:a.changed', { forged: true })).toBe(false)
     expect(s.channel.eventsFor('c').emit('module:a.changed', { forged: true })).toBe(false)
     expect(s.seen.filter(([, data]) => (data as { forged?: boolean }).forged === true), 'no forged event stands').toEqual([])
+  })
+
+  it('EV-7 — a QUIET emit still delivers the payload, and the hint reaches every subscriber', () => {
+    const s = subject()
+    const heard: BrokerEvent[] = []
+    s.client.eventsFor('b').on('module:a.changed', (event) => { heard.push(event) })
+    expect(s.client.eventsFor('a').emit('changed', { n: 9 }, { quiet: true }), 'the client emit is broadcast').toBe(true)
+    expect(heard.at(-1)?.data, 'the payload is untouched').toEqual({ n: 9 })
+    expect(heard.at(-1)?.quiet, 'and the quiet hint travels with it').toBe(true)
+    heard.length = 0
+    expect(s.channel.eventsFor('a').emit('changed', { n: 10 }, { quiet: true }), 'the main emit is broadcast too').toBe(true)
+    expect([heard.at(-1)?.data, heard.at(-1)?.quiet], 'with the same hint on the main side').toEqual([{ n: 10 }, true])
+  })
+
+  it('EV-8 — the `D-461` re-emission predicate: render events and quiet events are excluded; only a realm emitter qualifies', () => {
+    const base: BrokerEvent = { name: 'module:a.changed', span: 's', from: 'realm', emitter: 'a' }
+    expect(reEmitsRenderEvents(base), 'an ordinary realm model event asks for the paint turn').toBe(true)
+    expect(reEmitsRenderEvents({ ...base, quiet: true }), 'a quiet event asks for none').toBe(false)
+    expect(reEmitsRenderEvents({ ...base, name: 'module:a.pane-rendered' }), 'a pane render event cannot re-emit itself').toBe(false)
+    expect(reEmitsRenderEvents({ ...base, name: 'module:a.stage-rendered' }), 'nor a stage render event').toBe(false)
+    expect(reEmitsRenderEvents({ ...base, from: 'main' }), 'the main half is not the displayed paint').toBe(false)
+    expect(reEmitsRenderEvents({ name: 'module:a.changed', span: 's', from: 'realm' }), 'an event with no emitter has no panes to name').toBe(false)
+    expect(reEmitsRenderEvents({ ...base, name: 'provident.turn' }), 'and a foundation envelope is not a module event').toBe(false)
   })
 
   it('EV-6 — a withdrawal removes that module\'s subscriptions on its own side, and leaves the others standing', () => {

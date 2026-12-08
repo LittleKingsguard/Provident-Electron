@@ -34,6 +34,7 @@ import { createGutterAffordance, domEventSource } from '../shared/gutter-afforda
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import type { TabsDoor } from '../shared/module-contract.js'
 import { RENDER_EVENT_NAMES, type LiveNodeHandle, type RenderNodeDescriptor } from '../shared/module-contract.js'
+import { reEmitsRenderEvents } from '../shared/render-event.js'
 import { createTabsDoor } from './tabs-door.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
@@ -2954,9 +2955,7 @@ async function main(): Promise<void> {
       // gets a fresh targeted pane/stage render event after the handler returns, so the paint has a guaranteed turn. Render
       // events themselves are filtered, so the re-emission cannot loop.
       onEvent: (event) => {
-        if (event.from !== 'realm' || typeof event.emitter !== 'string' || event.emitter === '') return
-        if (!event.name.startsWith('module:')) return
-        if (event.name.endsWith(`.${RENDER_EVENT_NAMES.pane}`) || event.name.endsWith(`.${RENDER_EVENT_NAMES.stage}`)) return
+        if (!reEmitsRenderEvents(event)) return
         const emit = emitRenderEvent
         if (emit === null) return
         const module = event.emitter
