@@ -9275,6 +9275,38 @@ on the published surface, and the pin is the whole of this repo's response (`D-5
 **SCOPE.** `package.json`, `package-lock.json`, `tests/engine-pin-version.test.ts`, `demo/pane-drag-demo/demo.mjs` (the
 `D-118` bundle, which embeds the engine dist), and this row. The FR-16 record is declared by its own page.
 
+
+## D-502 — FR-06'S RUNTIME HALF IS OPEN: A DOCUMENT CANNOT BE A TAB KEY, LABEL OR PAGE YET; THE HONEST PARITY IS DECLARED TABS ONLY
+
+**Status:** OPEN · **Date:** 2026-12-08 · **Source:** the user's statement of the tab contract and the honest parity
+(*"in the foundation a tab is a compile-time template … a document is runtime data, so it cannot become a key, a label,
+or a page"*), after the downstream's FR-06.
+
+**THE LIMITATION, SAID ONCE.** `TabTemplateDeclaration` is `{key, label, target, stage}`, all authored in the manifest;
+`ctx.tabs` takes a declared key only; the record's rows are those keys and its `order` is the record's (`ASM-TT-1`). The
+target is a constant page and the stage builder is called once per key, so one tab per document would require one declared
+template per document — unbounded for agent-created documents, and a static-label pool with a ceiling for a fixed set.
+Display state is already per document in the session family; the missing half is the rows and their pages.
+
+**WHAT THE FOUNDATION CHANGE NEEDS.** (1) a runtime target: open a declared key with a module-supplied content reference,
+validated by a declared constraint, so the row's target is runtime data; (2) a per-row label write under the module's own
+declared address, with `tab-has-title` still the record's; (3) stage resolution by target (or by the active row) in
+`heldStages`/`driveStageDisplay` and `ctx.render.stage()`, plus a sanctioned way to mint the page node for a runtime target
+rather than a declared one. The detailed contract, workarounds and proposed `RT-1`..`RT-7` rows are in
+`strata/records/fr06-dynamic-tabs-remaining-half.md`.
+
+**THE PARITY STATEMENT.** **Declared tabs (Document, Search) are replicated; multiple concurrently-open document tabs are
+not.** The recheck's D-6 row moves from CLOSED to PARTIAL for that reason; the static/keyed half (`D-361`, `D-404`,
+`D-409`) stays closed.
+
+**NO CODE LANDED.** This row and its records are the honest statement and the implementing unit's contract; no `src/**`
+byte moves, no package byte changes, and the shipped tabs keep their current meaning. The change is additive when it lands:
+a declared template keeps its key/label/target/stage, and a runtime row is a record row with runtime fields.
+
+**SCOPE.** `docs/guides/modules.md` (the author-facing limitation and parity), this row, and the two records
+(`strata/records/fr06-dynamic-tabs-remaining-half.md`, `strata/records/modularity-downstream-recheck-2026-12-03.md`),
+which declare themselves.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-501","why":"D-501: provident-ssr ^0.8.0 → ^0.8.1 for FR-16 Finding 1"},{"path":"package-lock.json","d":"D-501","why":"D-501: the lockfile resolves provident-ssr 0.8.1"},{"path":"tests/engine-pin-version.test.ts","d":"D-501","why":"D-501: R-14 re-pins ^0.8.1 / 0.8.1 and records the fix in REV 35"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-501","why":"D-501: the D-118 bundle rebuilt against the 0.8.1 engine dist"},{"path":"strata/decisions.md","d":"D-501","why":"D-501: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-502","why":"D-502: the tab template/runtime limitation and the honest parity statement"},{"path":"strata/decisions.md","d":"D-502","why":"D-502: this row and its declaration"}]}
 ```

@@ -107,6 +107,15 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `storage(name)` | the SAME declared root the main half holds, over the broker: the four verbs are requests, and the host keeps the jail and the grant |
 | `render` | **the foundation render pipeline** (`D-483`): `pane(id).author(forest)`, `stage().author(forest)`, `mount`, `withdraw` and a dependent's `intercept` — modules author; the foundation applies incrementally and emits the lifecycle event. `render` is the compatibility alias. |
 
+**A tab is a declared template, not a runtime record** (`S-19`). `capabilities.templates` authors all four parts — key,
+label, target page and stage action — and `ctx.tabs.open`/`focus`/`close` take a declared key only; the record's rows are
+those keys and its `order` is the record's. A document is runtime data, so **one tab per document is not expressible
+today**: a fixed pool gives static labels and a ceiling, and one reusable Document tab repaints the same page. Display
+state is already per document in the session family, but the rows/pages are not. The remaining half of FR-06 (runtime
+target, per-row label, stage-by-target) is recorded in `strata/records/fr06-dynamic-tabs-remaining-half.md`; until it
+lands the honest parity statement is: **declared tabs (Document, Search) are replicated; multiple concurrently-open
+document tabs are not.**
+
 **The main SSR host.** The main half's `ctx.node` is backed by a lazy `provident-ssr` runtime under the DOM shim (`D-454`)
 — the headless/digital-twin host, not a third visible render root. When asked, it can load and render the same graph
 document for a twin (`ssrHost.render(envelope)` when asked); its `ctx.node` resolves only nodes in that host's own
