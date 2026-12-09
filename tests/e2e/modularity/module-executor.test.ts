@@ -124,6 +124,45 @@ const RUNTIME_TEMPLATE = {
   stage: 'rt-stage',
   constraint: { address: ['tabs', 'rt', 'label'], id: 'rt-label', constraint: 'function (context) { return true }' },
 }
+/** **THE PAGE-SCOPED LOOKUP'S MODULE** (`M-9`, `D-504`): two runtime pages deliberately author the SAME child id
+ *  (`sc-body`). The module resolves each page's child through `ctx.node({…, pageId})` and writes a distinct value through
+ *  that handle; a global lookup would land both writes on one page. */
+const SCOPED_PAGES = 'matrix-scoped-pages'
+const SCOPED_ENTRY = 'function (ctx) { void ctx }'
+const SCOPED_CLIENT = `function (ctx) {
+  ctx.action('sc-stage', function () { return 'sc-static-page' })
+  var tries = 0
+  function add(id) {
+    return ctx.tabs.open('sc', { target: 'sc-page-' + id, label: 'Scoped ' + id, id: id }).then(function (opened) {
+      if (opened.status === 'refused' && opened.reason === 'tabs-unknown' && tries < 20) return null
+      if (opened.status !== 'committed') return null
+      var page = 'sc-page-' + id
+      ctx.render.stage(page).author([{ type: 'div', css: { id: 'sc-body' }, content: id }])
+      setTimeout(function () {
+        var handle = ctx.node({ kind: 'stage', module: 'matrix-scoped-pages', template: opened.id, nodeId: 'sc-body', pageId: page })
+        if (handle !== null) handle.clientAPI.apply(handle.nodeId, [{ targetProp: 'content', mode: 'replace', value: 'scoped-' + id }])
+      }, 0)
+      return opened
+    })
+  }
+  function attempt() {
+    void add('one').then(function (first) {
+      if (first === null && tries < 20) { tries += 1; setTimeout(attempt, 50); return }
+      void add('two').then(function (second) {
+        if (second === null && tries < 20) { tries += 1; setTimeout(attempt, 50); return }
+        if (second !== null) void ctx.tabs.focus(second.id)
+      })
+    })
+  }
+  setTimeout(attempt, 0)
+}`
+const SCOPED_TEMPLATE = {
+  key: 'sc',
+  label: 'Scoped',
+  target: 'sc-static-page',
+  stage: 'sc-stage',
+  constraint: { address: ['tabs', 'sc', 'label'], id: 'sc-label', constraint: 'function (context) { return true }' },
+}
 
 // ---- the modules this battery installs --------------------------------------
 /** **EVERY SOURCE DECLARES EXACTLY THE TOOLS ITS ENTRY REGISTERS — AND WHERE THE TWO DISAGREE, THE DISAGREEMENT IS THE
@@ -513,6 +552,30 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     expect(html, 'the runtime page is minted in the stage').toContain('rt-doc-page')
     expect(html, 'and the module’s forest landed in it').toContain('runtime document body')
     expect(html, 'the row’s runtime label reached the strip').toContain('Runtime Doc')
+  }, ROW_MS)
+
+  it('M-9 — D-504: with two runtime pages carrying one authored id, `ctx.node({pageId})` addresses the right page’s node', async () => {
+    const installed = await call(client(), 'module.install', {
+      name: SCOPED_PAGES,
+      version: '1.0.0',
+      source: sourceOf(SCOPED_PAGES, '1.0.0', SCOPED_ENTRY, {
+        client: SCOPED_CLIENT,
+        capabilities: { templates: [SCOPED_TEMPLATE] },
+      }),
+    })
+    expect(installed.ok, `module.install answered as a throw: ${installed.text}`).toBe(true)
+    expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
+    let html = ''
+    for (let poll = 0; poll < 40; poll += 1) {
+      const read = await call(client(), 'provident.get_rendered_html', {})
+      html = str(memberOf(read.value, 'renderedHtml')) ?? ''
+      if (html.includes('scoped-one') && html.includes('scoped-two')) break
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    expect(html, 'both runtime pages stand').toContain('sc-page-one')
+    expect(html, 'and the second too').toContain('sc-page-two')
+    expect(html, 'the first page’s scoped write landed on the first page').toContain('scoped-one')
+    expect(html, 'and the second page’s write landed on the second, not the first').toContain('scoped-two')
   }, ROW_MS)
 })
 

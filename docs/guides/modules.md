@@ -96,7 +96,7 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | Key | What it is |
 |---|---|
 | `store` | **fifteen verbs**, each a **Promise**: a client store act is an e2e request the channel executes. `write`/`delete`, the four constraint verbs and the four listener verbs are **scoped to the module's declared addresses and its dependencies'** (§4, `D-468`/`D-470`); a direct store listener is installed at the module's own `module:<name>:store:<key>` handle with an optional handler NAME (`listen(handle, addresses, name?)`), and its handler is invoked `(address, name)`. A client with **no direct store** (the wire arm) answers the four listener verbs `client-registration-refused`, because a function cannot cross the wire |
-| `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`) |
+| `node(descriptor)` | the live `tree`/`clientAPI` handle for a pane/stage render descriptor, bounded to the caller's own pane/template (`D-453`); on a runtime stage page, add `pageId` to resolve an authored id INSIDE that page (`D-504`) |
 | `onDelivery(name, fn)` | the delivery table, keyed by the declaration's `client` name; the entry is `{turn, module, listener, outcome, address?, data?, refusal?}` |
 | `action(name, fn)` | a named action in the renderer's one name → function table (this is what a tab template's `stage` names) |
 | `graph({parent, nodes})` | authored nodes: during the client source's evaluation this is the static composed envelope; after evaluation, under an owned pane body/stage page, it is a render intent for the foundation pipeline (`D-483`) |
@@ -214,6 +214,23 @@ ctx.render.intercept('pane:doc-nav', (forest, context) => {
 resolves through `ctx.node(descriptor)` to `{ nodeId, tree, clientAPI }`, and `clientAPI.apply` remains the legacy
 in-place write for an existing node (the displayed apply mirrors to the twin). For a module-authored space update, author
 a forest through `ctx.render...author` (or `ctx.graph` after evaluation); do not use the ClientAPI as the render trigger.
+
+**Runtime pages reuse authored ids; the page is the lookup's scope** (`D-504`). Every document page may carry the same
+`stage-rich` editor, so the global id index and `document.getElementById` answer the first/earlier page. Resolve the node
+you authored with the page:
+
+```ts
+const handle = ctx.node({ kind: 'stage', module: 'my-module', template: rowId, nodeId: 'stage-rich', pageId: 'doc-page-42' })
+if (handle !== null) {
+  handle.clientAPI.apply(handle.nodeId, [{ targetProp: 'content', mode: 'replace', value: '…' }])
+  // the DOM element is the UNIQUE wire id, not the duplicate authored id:
+  const element = document.querySelector(`[data-node-id="${handle.nodeId}"]`)
+}
+```
+
+The page-scoped handle walks only that page's subtree and returns the exact wire id. The authored ids are the module's
+graph (handlers and selectors depend on them), so the foundation does not renumber them per page; use the handle's wire
+id or scope the DOM query to the page element.
 
 **The render event.** When a composition lands a module's pane or shows its stage, the host emits a module-targeted
 `pane-rendered` or `stage-rendered` event with `{ kind, module, template, nodeId, revision }`. The module's own

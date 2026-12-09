@@ -1708,6 +1708,33 @@ export class Runtime {
     return this.liveClient
   }
 
+  /** **A PAGE-SCOPED LIVE HANDLE** (`D-504`): resolve an authored id ONLY inside one page's forest. Runtime pages may reuse
+   *  authored ids (every document's editor is `stage-rich`), so the global id index cannot answer which one the caller
+   *  means; the page is the scope. The answer is the SAME `LiveNodeHandle` shape, with the exact wire id in `nodeId`, so
+   *  `clientAPI.apply(handle.nodeId, …)` lands on that page's node and `handle.tree` can walk from it. */
+  liveNodeHandleIn(pageId: string, authoredId: string): LiveNodeHandle | null {
+    if (typeof pageId !== 'string' || pageId === '' || typeof authoredId !== 'string' || authoredId === '') return null
+    const pageWire = this.resolveString(pageId)
+    if (pageWire === null) return null
+    const page = this.supervisor.getNode(pageWire)
+    if (page === undefined || page.destroyed || !page.isInTree) return null
+    const matches = (node: typeof page): boolean => {
+      const cssId = (node.css as { id?: unknown })?.id
+      const propsId = (node.props as { id?: unknown })?.id
+      return cssId === authoredId || propsId === authoredId
+    }
+    if (matches(page)) return this.liveNodeHandle(page.id)
+    try {
+      for (const node of this.supervisor.handlerContext.tree.descendantsOf(page)) {
+        if (node.destroyed || !node.isInTree) continue
+        if (matches(node)) return this.liveNodeHandle(node.id)
+      }
+    } catch {
+      return null
+    }
+    return null
+  }
+
   liveNodeHandle(target: string): LiveNodeHandle | null {
     const runtime = this
     const initial = this.resolveString(target)

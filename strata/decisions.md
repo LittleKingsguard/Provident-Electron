@@ -9359,6 +9359,52 @@ paint, descriptor resolution, deactivation close), `tests/integration/module-sys
 (`strata/records/fr06-dynamic-tabs-remaining-half.md`, `strata/records/modularity-downstream-recheck-2026-12-03.md`)
 declare themselves.
 
+
+## D-504 — FR-17: RUNTIME STAGE PAGES GET A PAGE-SCOPED `ctx.node` LOOKUP; THE PAGE, NOT THE GLOBAL ID INDEX, IS THE SCOPE
+
+**Status:** ACTIVE · **Date:** 2026-12-09 · **Source:** the downstream's `RCA-runtime-tabs.md`, `DEFECTS.md` D-35 (HIGH)
+and `foundation-requests/FR-17-runtime-page-scoped-lookup.md`.
+
+**THE RCA'S MECHANISM, KEPT AS THE REASON.** The page never vanished: the door round trip commits and paints, one
+document's flow keeps its page, three pages accumulate and a rich save removes none, and the surfaced answer reads
+`open=committed:astrographer-app:rich-note focus=committed page: true`. Every runtime page authors the same child ids, so
+`document.getElementById('stage-rich')` and the `allNodes()` walk resolve an earlier page's empty editor, and the no-arg
+rich read wrote that empty value into the model. The door, per-row label/target, row-id namespace, page mint, focus
+semantics and author ordering were measured sound and are NOT changed.
+
+**WHAT LANDED.** `RenderNodeDescriptor.pageId` is added. `ctx.node({kind:'stage', module, template: rowId, nodeId:
+'authored-child', pageId: 'doc-page-42'})` resolves the authored id ONLY inside that page's forest:
+`Runtime.liveNodeHandleIn(pageId, authoredId)` resolves the page (a unique page id), walks
+`tree.descendantsOf(page)`, matches `css.id`/`props.id` there, and returns a `LiveNodeHandle` whose `nodeId` is the exact
+wire id. `handle.clientAPI.apply(handle.nodeId, …)` therefore writes that page's node, and
+`handle.tree.getNode(handle.nodeId)` reads it. Ownership is unchanged: the descriptor's module must own the page (a
+runtime row whose id is `template`, or a declared template's page), and a foreign/unknown page or an absent child answers
+`null`. A descriptor without `pageId` keeps its current meaning (the page's own handle); the declared stage path is
+untouched.
+
+**THE HONEST LIMIT.** The authored ids themselves are still duplicate DOM ids across pages: they are the module's graph,
+and its handlers and selectors depend on them, so the foundation does not renumber them. A module that used
+`document.getElementById` must use the page-scoped handle's unique `nodeId` (for example
+`document.querySelector('[data-node-id="…"]')`) or scope the query to the page element. The page-scoped lookup is the
+sanctioned answer; the global DOM read remains ambiguous by construction.
+
+**THE ROWS.** `PS-1` in `tests/runtime.test.ts` boots two pages with the same authored id and proves two distinct wire
+ids and contents; `M-9` in the built app opens two runtime rows/pages, writes each through its page-scoped handle, and
+proves both distinct values reach `get_rendered_html`. The page's own descriptor and the declared stage path keep their
+existing rows.
+
+**THE PROCESS RCA IS RECORDED TOO** (`strata/records/fr17-runtime-page-scoped-lookup.md`): primitive probe → failure-mode
+probe → module flow, one variable per run; instrument the door path; keep page assertions named to the model; the probes
+stay as checks.
+
+**UPSTREAM.** No `provident-ssr` byte changed; the package stays at 0.8.1. No endpoint, manifest member or record member
+is added.
+
+**SCOPE.** `src/shared/module-contract.ts` (the descriptor's `pageId`), `src/renderer/runtime.ts`
+(`liveNodeHandleIn`), `src/renderer/renderer.ts` (the resolver's page branch), `tests/runtime.test.ts` (`PS-1`),
+`tests/e2e/modularity/module-executor.test.ts` (`M-9`), `docs/guides/modules.md` (the author-facing rule),
+`demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The FR-17 record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/module-contract.ts","d":"D-503","why":"D-503: TabsRuntimeTarget/Patch, the two refusals and stage(pageId?)"},{"path":"src/renderer/tabs-door.ts","d":"D-503","why":"D-503: runtime open/focus/close/update under the module prefix"},{"path":"src/renderer/extensions.ts","d":"D-503","why":"D-503: the absent tab door answers update too"},{"path":"src/renderer/render-pipeline.ts","d":"D-503","why":"D-503: the runtime page mint and stage:<page> space"},{"path":"src/renderer/renderer.ts","d":"D-503","why":"D-503: runtime row ownership, stage paint, descriptor resolution and deactivation close"},{"path":"tests/integration/module-system/tabs-door.test.ts","d":"D-503","why":"D-503: TB-7..TB-11 drive the runtime row acts"},{"path":"tests/integration/renderer-wiring/render-pipeline.test.ts","d":"D-503","why":"D-503: RP-9 drives the page mint and refusal"},{"path":"tests/integration/renderer-wiring/stage-paint.test.ts","d":"D-503","why":"D-503: M-20(v) drives the runtime stage target and closed-row hide"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-503","why":"D-503: M-8 proves the runtime row/label/page live"},{"path":"docs/guides/modules.md","d":"D-503","why":"D-503: the author-facing runtime tab contract"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-503","why":"D-503: the D-118 bundle rebuilt with the runtime tab surface"},{"path":"strata/decisions.md","d":"D-503","why":"D-503: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/module-contract.ts","d":"D-504","why":"D-504: RenderNodeDescriptor.pageId for a page-scoped stage lookup"},{"path":"src/renderer/runtime.ts","d":"D-504","why":"D-504: liveNodeHandleIn walks the page subtree"},{"path":"src/renderer/renderer.ts","d":"D-504","why":"D-504: the ctx.node resolver's page-scoped branch"},{"path":"tests/runtime.test.ts","d":"D-504","why":"D-504: PS-1 two pages, one authored id, two handles"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-504","why":"D-504: M-9 proves both page-scoped writes reach the live app"},{"path":"docs/guides/modules.md","d":"D-504","why":"D-504: the page-scoped handle and the unique-wire-id DOM rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-504","why":"D-504: the D-118 bundle rebuilt with the page-scoped lookup"},{"path":"strata/decisions.md","d":"D-504","why":"D-504: this row and its declaration"}]}
 ```

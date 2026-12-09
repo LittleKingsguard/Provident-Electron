@@ -588,10 +588,15 @@ export interface Activation {
 export interface RenderNodeDescriptor {
   readonly kind: 'pane' | 'stage'
   readonly module: string
-  /** The pane id for a `pane`, the tab template key for a `stage`. */
+  /** The pane id for a `pane`, the tab template key or runtime row id for a `stage`. */
   readonly template: string
-  /** The authored node id the host generated for this render (the pane body / the stage page). */
+  /** The authored node id the host generated for this render (the pane body / the stage page). **WITH `pageId`** (`D-504`),
+   *  the authored id to resolve INSIDE that page's forest: runtime pages may reuse authored ids, so the page is the scope
+   *  that makes the id unambiguous. */
   readonly nodeId: string
+  /** **THE RUNTIME PAGE SCOPE** (`D-504`): the page node id a stage lookup is confined to. Omitted is the page's own
+   *  descriptor (the declared/event shape); present makes `nodeId` an authored child id resolved only under this page. */
+  readonly pageId?: string
 }
 
 /** **THE LIVE RENDER HANDLE** (`D-453`): the same `tree`/`clientAPI` surfaces a handler body holds, plus the resolved live

@@ -25,6 +25,12 @@ commit that moved it, so the next pass reads one table instead of a month of dec
 **AND THE ROWS THAT CLOSED BEFORE THIS WINDOW STAY CLOSED**: D-12a/D-12b (`D-351`/`D-363`), D-13 (`D-352`), D-15–D-19
 (`D-351`–`D-353`), D-10b/D-10c (`D-351`/`D-363`).
 
+**D-35 / FR-17 (2026-12-09) — THE RUNTIME PAGE'S AUTHORED-IDS DEFECT.** The RCA (`../Provident-Demo/RCA-runtime-tabs.md`)
+found the page never vanished: runtime pages reuse authored ids, so the global DOM read answered an earlier page. The door,
+row label/target, row-id namespace, page mint, focus and author ordering were measured sound. `D-504` lands the page-scoped
+`ctx.node({kind:'stage', pageId, nodeId})` lookup (`Runtime.liveNodeHandleIn`); the record is
+`strata/records/fr17-runtime-page-scoped-lookup.md`, with `M-9` and `PS-1` as its rows.
+
 ## 2. What is actually left, and the order it is worth taking
 
 **NO POLICY ITEM IN THIS TABLE IS OPEN.** The four blockers closed early
@@ -42,5 +48,5 @@ record, and `ctx.render.stage(target)` resolves and mints the row's page. The ro
 re-authors its active page on activation after a restart.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-downstream-recheck-2026-12-03.md","d":"D-503","why":"D-503: the D-6 runtime half lands and the row closes"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/modularity-downstream-recheck-2026-12-03.md","d":"D-504","why":"D-504: the D-35/FR-17 page-scoped lookup lands"}]}
 ```

@@ -3114,12 +3114,22 @@ async function main(): Promise<void> {
       if (descriptor.kind === 'pane') {
         const declaration = paneDeclarations.find((entry) => entry.module === module && entry.pane.paneId === descriptor.template)
         if (declaration === undefined || declaration.pane.body !== descriptor.nodeId) return null
+      } else if (descriptor.pageId !== undefined) {
+        // **THE PAGE-SCOPED LOOKUP** (`D-504`): the authored id is resolved INSIDE this page's forest, never through the
+        // global index. A declared page is the template's page; a runtime page is the row whose id the descriptor names.
+        const page = descriptor.pageId
+        const runtimeRow = runtimeStageRow(page)
+        const runtimeOwned = runtimeRow !== null && runtimeRow.module === module && runtimeRow.row.id === descriptor.template
+        const owner = templateOwnerOf(descriptor.template)
+        const declaredOwned = owner !== null && owner.owner === module && heldStages.get(descriptor.template) === page
+        if (!runtimeOwned && !declaredOwned) return null
+        return runtime.liveNodeHandleIn(page, descriptor.nodeId)
       } else {
         const owner = templateOwnerOf(descriptor.template)
         const declared = owner !== null && owner.owner === module && heldStages.get(descriptor.template) === descriptor.nodeId
         const runtimeRow = runtimeStageRow(descriptor.nodeId)
-        const runtime = runtimeRow !== null && runtimeRow.module === module && runtimeRow.row.id === descriptor.template
-        if (!declared && !runtime) return null
+        const runtimeOwned = runtimeRow !== null && runtimeRow.module === module && runtimeRow.row.id === descriptor.template
+        if (!declared && !runtimeOwned) return null
       }
       return runtime.liveNodeHandle(descriptor.nodeId)
     }

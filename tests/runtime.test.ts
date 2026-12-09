@@ -76,6 +76,36 @@ describe('renderer Runtime — MCP-facing provident-ssr surface (provident-ssr 0
     expect(result.dirtied).toContain(counter.nodeId)
   })
 
+  it('D-504 — a page-scoped handle resolves a duplicate authored id inside its own page', () => {
+    const runtime = new Runtime({
+      mount: mountEl() as never,
+      envelope: {
+        template: {
+          root: {
+            type: 'div',
+            css: { id: 'root' },
+            children: [
+              { type: 'section', css: { id: 'page-a' }, children: [{ type: 'div', css: { id: 'dup' }, content: 'A' }] },
+              { type: 'section', css: { id: 'page-b' }, children: [{ type: 'div', css: { id: 'dup' }, content: 'B' }] },
+            ],
+          },
+        },
+        content: [],
+        clientConfig: { runInstantiation: true, runRendering: true },
+      } as never,
+    })
+    runtime.bootstrap()
+    const a = runtime.liveNodeHandleIn('page-a', 'dup')
+    const b = runtime.liveNodeHandleIn('page-b', 'dup')
+    expect(a, 'the first page resolves its own dup').not.toBeNull()
+    expect(b, 'the second page resolves its own dup').not.toBeNull()
+    expect(a!.nodeId, 'and they are two different live nodes').not.toBe(b!.nodeId)
+    const contentOf = (handle: typeof a): unknown => (handle!.tree.getNode(handle!.nodeId) as unknown as { readonly content?: unknown }).content
+    expect(contentOf(a), 'the first page’s node is the first page’s').toBe('A')
+    expect(contentOf(b), 'the second page’s node is the second page’s').toBe('B')
+    expect(runtime.liveNodeHandleIn('page-a', 'missing'), 'and an id absent from the page is null').toBeNull()
+  })
+
   it('synthetic input dispatch carries args[0] as event.value (echo)', async () => {
     const runtime = new Runtime({ mount: mountEl() as never, envelope: demoEnvelopeWithContents() as never })
     runtime.bootstrap()
