@@ -125,6 +125,27 @@ describe('secure-panels · the declared settings section (`C-21`, `D-408`)', () 
     expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'the throw’s message reaches the section line').toBe('async boom')
   })
 
+  it('SE-9 · D-507: a BODYED contributed handler is the module’s own — the host action is not installed and the body shadows it', async () => {
+    installShim()
+    const calls: unknown[] = []
+    const panels = new SecurePanels(mountEl() as never, {
+      settings: [section('prefs-module', 'prefs', 'Preferences')],
+      actions: () => [{ module: 'prefs-module', name: 'prefs-apply', fn: () => { calls.push('action'); return { status: 'ok' } } }],
+    })
+    const region = settingsRegionIdOf('prefs-module', 'prefs')
+    panels.fillPlaceholders([{
+      parent: region,
+      nodes: [{
+        type: 'button',
+        props: { id: 'prefs-apply' },
+        handlers: [{ name: 'prefs-apply', event: 'click', body: 'function (ctx) { void ctx; }' }],
+      }],
+    }])
+    await panels.dispatch('prefs-apply')
+    expect(calls, 'the authored body stands; the host does not replace it with the module action').toEqual([])
+    expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'and no host line is written by an action that never ran').toBe('')
+  })
+
   it('SE-7 · D-505: the host security controls keep their own bodies — a module action never replaces them', async () => {
     installShim()
     const moduleAction = (): string => 'module body'

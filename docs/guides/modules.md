@@ -375,10 +375,14 @@ are kept. The event surface is withdrawn only when the source text changes or th
   pins no value store: the control and its handler are the module's, and the section is the frame the host composes.
   **A contributed control's bodyless named handler is resolved in the operator graph against the CONTRIBUTING module's own
   action table** (`D-505`): register the action with `ctx.action(name, fn)`, author the control with
-  `{name, event}` and no body, and the operator's act runs that action with the module's own `ctx`/store. A same-name
-  action from another module is never reached. The host shows a refused/rejected answer or a throw on the section's line
-  `settings-status-<module>-<id>` (a success clears it); the module still owns its own status node and UI repaint. The
-  security controls remain host-only, and the agent still cannot dispatch the operator graph. A **runtime** fill through
+  `{name, event}` and **no `body`**, and the operator's act runs that action with the module's own `ctx`/store. A same-name
+  action from another module is never reached. **A `body` on the handler is the module's own and the host never replaces
+  it** (`D-507`): a placeholder body (even `function (ctx) { void ctx; }`) shadows the action and makes the control inert;
+  the host warns by node and name. The host shows a refused/rejected answer or a throw on the section's line
+  `settings-status-<module>-<id>` (a success clears it). The action's `ctx` is the module's MAIN graph, so it cannot paint
+  the isolated fill's own status node through `ctx.tree`; use the returned value for the host line and the module's main
+  graph for its own UI. The security controls remain host-only, and the agent still cannot dispatch the operator graph. A
+  **runtime** fill through
   `ctx.graph({parent: 'settings-<module>-<id>', …})` re-enters the pane's fill turn (`D-506`), so the action install runs
   after the late nodes stand; a foreign module's fill of that region is refused.
 

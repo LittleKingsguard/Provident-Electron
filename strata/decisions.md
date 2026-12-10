@@ -9486,6 +9486,40 @@ composition-time rows. The downstream’s live OC-4 is the replica’s to re-run
 (`RW-M0`), `docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The two records
 declare themselves.
 
+
+## D-507 — FR-19'S SECOND MEASUREMENT: THE FILL HANDLER CARRIED A NO-OP BODY; THE HOST'S BODYLESS-HANDLER RULE STANDS AND NOW WARNS
+
+**Status:** ACTIVE · **Date:** 2026-12-10 · **Source:** the downstream's FR-19 second measurement on `CH-245`, with the
+deployed `runtime/modules/astrographer-app.json` payload.
+
+**THE PAYLOAD.** The real fill carries
+`handlers: [{name:'settings-topk', event:'input', body:'function (ctx) { void ctx; }'}]`. A `body` is the module's own and
+the host never replaces it (`D-505`'s scope, and the rule that keeps host and module bodies distinct), so the no-op body
+shadowed the registered `settings-topk` action and the control ran nothing. `SE-8`'s fixture fill is bodyless, and its
+fixture module owns no panes and shares no authored ids with the main graph, so it did not cover the payload.
+
+**THE TWO HYPOTHESES, CHECKED.** (1) Duplicate authored ids across the main and isolated graphs: the isolated installer
+walks `this.supervisor` only and applies by ENGINE id; a main-graph node is not in that supervisor, so it cannot redirect
+the install. (2) The render pipeline claiming the settings region: the deployed module's pane bodies are `settings-list`
+and its other panes, not the settings region; `spaceForParent` answers null for the region, so the fill falls through to
+`acceptContribution`. Neither is the cause; the body is.
+
+**WHAT CHANGED.** No loosening of the host rule: a bodyed handler remains the module's. The pane now **warns** by node and
+name when a contributed body shadows a same-name module action, so the silent no-op is named. `SE-9` pins the rule: a
+bodyed contributed handler runs its body, the module action is not installed, and the host line stays empty. The guide says
+the host-resolved handler must be bodyless and that the action's `ctx` is the MAIN graph, so it cannot paint the isolated
+fill's status node; the host line is the section's display.
+
+**THE MODULE FIX.** Remove the placeholder `body` from the fill handler (and any other host-resolved handler). The action
+then installs through `D-505`/`D-506`; the module's store write and its main-graph UI repaint are its own, and the host
+line carries the refusal/success. A unique-id cleanup is still good hygiene but is not the cause.
+
+**UPSTREAM.** No `provident-ssr` byte changed; no MCP/IPC surface and no record member is added.
+
+**SCOPE.** `src/renderer/secure-panels.ts` (the shadow warning), `tests/integration/secure-panels/settings.test.ts`
+(`SE-9`), `docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The FR-19 record
+declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-506","why":"D-506: the early router binding, graphFor's pane branch and refreshActions"},{"path":"src/renderer/secure-panels.ts","d":"D-506","why":"D-506: acceptContribution re-enters the fill turn; refreshActions catches the late router"},{"path":"tests/integration/secure-panels/settings.test.ts","d":"D-506","why":"D-506: SE-8 drives the late fill, refusal, clear and foreign refusal"},{"path":"tests/integration/renderer-wiring/module-shape.test.ts","d":"D-506","why":"D-506: RW-M0 proves the post-evaluation graphFor path"},{"path":"docs/guides/modules.md","d":"D-506","why":"D-506: the runtime settings fill rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-506","why":"D-506: the D-118 bundle rebuilt with the late-fill path"},{"path":"strata/decisions.md","d":"D-506","why":"D-506: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/secure-panels.ts","d":"D-507","why":"D-507: warn when a contributed body shadows a same-name module action"},{"path":"tests/integration/secure-panels/settings.test.ts","d":"D-507","why":"D-507: SE-9 pins the bodyed-handler rule"},{"path":"docs/guides/modules.md","d":"D-507","why":"D-507: a host-resolved handler is bodyless; the action ctx is the main graph"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-507","why":"D-507: the D-118 bundle rebuilt with the warning"},{"path":"strata/decisions.md","d":"D-507","why":"D-507: this row and its declaration"}]}
 ```

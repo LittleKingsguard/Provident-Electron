@@ -955,7 +955,16 @@ export class SecurePanels {
       let changed = 0
       const next = handlers.map((handler) => {
         const name = typeof handler['name'] === 'string' ? handler['name'] : null
-        if (name === null || handler['body'] !== undefined) return handler
+        if (name === null) return handler
+        if (handler['body'] !== undefined) {
+          // **A BODY IS THE MODULE'S OWN** (`D-507`): the host never replaces it. If the module publishes a same-name
+          // action, the authored body shadows it, and the control is inert unless that body does the work — say so rather
+          // than leave the operator with a silent no-op.
+          if (byName.has(name)) {
+            console.warn(`[provident-renderer] pane control '${authored}' carries a body for '${name}', so the module action of that name was NOT installed (a host-resolved handler is bodyless)`)
+          }
+          return handler
+        }
         const fn = byName.get(name)
         if (fn === undefined) return handler
         changed += 1

@@ -1,6 +1,7 @@
 # FR-19 — a RUNTIME settings fill must reach the module action; the fill turn is the install turn
 
-**Status:** LANDED (`D-506`) — a post-evaluation settings fill re-enters `fillPlaceholders` and the action install ·
+**Status:** LANDED (`D-506`; the payload's body shadow measured at `D-507`) — a post-evaluation settings fill re-enters
+`fillPlaceholders` and the action install ·
 **Priority:** P1 · **Source:** the downstream's `foundation-requests/FR-19-runtime-settings-fill-actions.md`, `DEFECTS.md`
 D-37 (REOPENED / PARTIALLY RESOLVED) and `FOUNDATION-UPDATE.md` EIGHTIETH. **No upstream package byte changed.**
 
@@ -16,6 +17,27 @@ was present; the action did not run.
 never goes through `fillPlaceholders`, so the install pass is never re-run once the nodes stand. Two aggravating details:
 the constructor’s pass reads `actions: () => securePanelsActions?.() ?? []` before `securePanelsActions` is assigned
 (after `new SecurePanels(...)`), and the pass only rewrites handlers on nodes it finds in `supervisor.allNodes()`.
+
+## SECOND MEASUREMENT — the actual fill payload (`D-507`)
+
+The downstream's OC-4 still failed after `D-506`. The deployed `runtime/modules/astrographer-app.json`'s fill carries:
+
+```js
+{ type: 'input', css: { id: 'settings-topk' }, props: { id: 'settings-topk', placeholder: '10' },
+  handlers: [{ name: 'settings-topk', event: 'input', body: 'function (ctx) { void ctx; }' }] }
+```
+
+**A `body` is the module's own and the host never replaces it.** The no-op body shadows the `settings-topk` action, so the
+control runs nothing; the action install correctly leaves a bodyed handler untouched. `SE-8`'s fixture fill is
+`{ name: 'prefs-apply', event: 'click' }` with **no body**, and its fixture module owns no panes and shares no authored ids
+with a main-graph node — so it did not cover the real payload.
+
+The two recorded hypotheses are not the cause: (1) the isolated installer walks only `this.supervisor` and uses engine ids,
+so a duplicate authored id in the main graph cannot redirect it; (2) the module's pane bodies are `settings-list` etc., not
+the settings region, so `authorContribution`/`spaceForParent` does not claim the fill. The module-side fix is to remove the
+placeholder body (a host-resolved handler is bodyless); the host now warns by node and name when a body shadows an action
+(`D-507`, `SE-9`). The module's action `ctx` is the main graph, so its `setContent(..., 'settings-status', ...)` cannot paint
+the isolated fill's status node; the host line is the section's display.
 
 ## The landing (`D-506`)
 
@@ -58,5 +80,5 @@ The host’s status line is the only host write; the module’s own status node 
 bundle. No new MCP/IPC surface and no record member.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/fr19-runtime-settings-fill-actions.md","d":"D-506","why":"D-506: the FR-19 intake and the runtime fill's install turn"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/fr19-runtime-settings-fill-actions.md","d":"D-507","why":"D-507: the second measurement — the fill handler's body shadows the action"}]}
 ```
