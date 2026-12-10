@@ -9449,6 +9449,43 @@ body, status and async settle), `src/renderer/renderer.ts` (the late-bound actio
 `tests/integration/secure-panels/settings.test.ts` (`SE-5`..`SE-7`), `docs/guides/modules.md`,
 `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The FR-18 record declares itself.
 
+
+## D-506 — FR-19: A RUNTIME SETTINGS FILL RE-ENTERS THE PANE'S FILL TURN, SO THE ACTION INSTALL RUNS AFTER THE NODES STAND
+
+**Status:** ACTIVE · **Date:** 2026-12-10 · **Source:** the downstream's `foundation-requests/FR-19-runtime-settings-fill-actions.md`,
+`DEFECTS.md` D-37 (REOPENED / PARTIALLY RESOLVED) and `FOUNDATION-UPDATE.md` EIGHTIETH, after `CH-244`'s live row failed.
+
+**THE MEASURED CAUSE.** The operator lane was present, but a real input event left `workspace.topK` at 10 and both status
+lines empty. `SecurePanels.installModuleActions()` runs in the constructor, in `fillPlaceholders`, and on recomposition;
+a client half’s post-evaluation `ctx.graph({parent: settings-region, …})` seats through the placeholder walk and never went
+through `fillPlaceholders`, so the install pass never re-ran. The constructor’s pass also read an action table assigned
+AFTER `new SecurePanels(...)`, and the installer only rewrites handlers on the nodes it finds.
+
+**THE LANDING.** `graphFor` first asks the render pipeline; if the contribution is not an owned render space, it asks
+`panels.acceptContribution(module, contribution)`. That method accepts only a settings region whose section module IS the
+caller, then calls the SAME `fillPlaceholders([contribution])` a boot fill uses, so `standDocument` + `installModuleActions`
++ render re-run after the late nodes stand. A foreign module’s fill is refused and left to the static path. `moduleRouter`
+is declared BEFORE the pane and the pane’s reader is a closure over that binding; after the router is constructed the
+renderer calls `panels.refreshActions()`, which installs bodies on nodes already standing. The installer still scopes by
+the section module and still leaves host bodies untouched.
+
+**THE INVARIANTS.** The agent still cannot dispatch the operator graph; the security controls remain host-only; the host
+pins no value store; the host status line is the host’s only write. The module’s own status node and UI repaint remain the
+module’s.
+
+**THE ROWS.** `SE-8` drives a late `acceptContribution` for the owner (action runs, refusal shows, a later success clears,
+a foreign module is refused and seats nothing); `RW-M0` proves a post-evaluation `ctx.graph` reaches `graphFor` and a
+consumed settings fill is NOT appended to the static records while a refused one is. `SE-5`..`SE-7` remain the
+composition-time rows. The downstream’s live OC-4 is the replica’s to re-run.
+
+**UPSTREAM.** No `provident-ssr` byte changed; no MCP/IPC surface and no record member is added.
+
+**SCOPE.** `src/renderer/renderer.ts` (the early router binding, `graphFor`’s pane branch, `refreshActions`),
+`src/renderer/secure-panels.ts` (`acceptContribution`, `refreshActions`),
+`tests/integration/secure-panels/settings.test.ts` (`SE-8`), `tests/integration/renderer-wiring/module-shape.test.ts`
+(`RW-M0`), `docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The two records
+declare themselves.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/settings-door.ts","d":"D-505","why":"D-505: the section's host status-line id"},{"path":"src/renderer/secure-panels.ts","d":"D-505","why":"D-505: scoped module-action install, body, refusal line and async settle"},{"path":"src/renderer/renderer.ts","d":"D-505","why":"D-505: the pane's late-bound live action reader"},{"path":"tests/integration/secure-panels/settings.test.ts","d":"D-505","why":"D-505: SE-5..SE-7 drive the contributed control"},{"path":"docs/guides/modules.md","d":"D-505","why":"D-505: the author-facing settings-control rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-505","why":"D-505: the D-118 bundle rebuilt with the contributed-control path"},{"path":"strata/decisions.md","d":"D-505","why":"D-505: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-506","why":"D-506: the early router binding, graphFor's pane branch and refreshActions"},{"path":"src/renderer/secure-panels.ts","d":"D-506","why":"D-506: acceptContribution re-enters the fill turn; refreshActions catches the late router"},{"path":"tests/integration/secure-panels/settings.test.ts","d":"D-506","why":"D-506: SE-8 drives the late fill, refusal, clear and foreign refusal"},{"path":"tests/integration/renderer-wiring/module-shape.test.ts","d":"D-506","why":"D-506: RW-M0 proves the post-evaluation graphFor path"},{"path":"docs/guides/modules.md","d":"D-506","why":"D-506: the runtime settings fill rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-506","why":"D-506: the D-118 bundle rebuilt with the late-fill path"},{"path":"strata/decisions.md","d":"D-506","why":"D-506: this row and its declaration"}]}
 ```

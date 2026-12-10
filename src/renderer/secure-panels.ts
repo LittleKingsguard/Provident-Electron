@@ -1073,6 +1073,26 @@ export class SecurePanels {
     return { added, removed }
   }
 
+  /** **THE ACTION TABLE'S SECOND INSTANT** (`D-506`): the pane is constructed before the module router stands, so its first
+   *  install pass can see an empty table. The renderer calls this once the router exists; a node that was already standing
+   *  gets its body now. A live fill re-runs the pass itself through `acceptContribution`. */
+  refreshActions(): number {
+    const installed = this.installModuleActions()
+    if (installed > 0) this.render()
+    return installed
+  }
+
+  /** **A RUNTIME SETTINGS FILL** (`D-506`): a client half's post-evaluation `ctx.graph` under a settings region is admitted
+   *  only for the section's own module, and it goes through the SAME `fillPlaceholders` turn a boot fill uses — so the
+   *  `installModuleActions` pass re-runs AFTER the new nodes stand. `false` means the parent is not this module's section,
+   *  and the caller's static path is left to record its own refusal. */
+  acceptContribution(module: string, contribution: GraphContribution): boolean {
+    const section = this.settings.find((entry) => settingsRegionIdOf(entry.module, entry.setting.id) === contribution.parent)
+    if (section === undefined || section.module !== module) return false
+    const merged = this.fillPlaceholders([contribution])
+    return merged.seated.includes(contribution.parent)
+  }
+
   /** **THE OVERLAY'S SECOND INSTANT** (`S-21` §3's owed half, `CH-48`): a module frame's contributions arrive AFTER this pane
    *  is constructed, so the fill re-composes the isolated graph's document with the WHOLE set — the boot's plus this call's —
    *  and re-builds the graph over it. **THE COST IS STATED AND MEASURED**: the pane's Supervisor is replaced, so its JOURNAL

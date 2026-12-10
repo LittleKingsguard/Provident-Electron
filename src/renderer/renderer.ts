@@ -23,7 +23,7 @@ import { createRealmViewPlan, type RealmView } from './realm-view.js'
 import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
-import { SecurePanels, PLACEHOLDER_IDS, type SecurePanelsAction } from './secure-panels.js'
+import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
@@ -2600,16 +2600,17 @@ async function main(): Promise<void> {
   /** **AND THE SETTINGS SECTIONS** (`C-21`, `D-408`): the pane frames one per declaration and pins its region; the same
    *  derivation at the same instants, so a module installed after boot gets its section in the pane's next document. */
   let settingsDeclarations = settingsDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
-  /** **THE PANE'S ACTION TABLE IS LATE-BOUND** (`D-505`): the pane is constructed before the module router stands, and its
-   *  fills arrive after, so the reader is a holder the router fills in the same boot. Empty before then is the prior shape. */
-  let securePanelsActions: (() => readonly SecurePanelsAction[]) | null = null
+  /** **THE MODULE ROUTER IS DECLARED BEFORE THE PANE** (`D-506`): the pane's action reader is a closure over this binding, so
+   *  the SAME binding the router is constructed into is the one the pane reads. A runtime settings fill that arrives after
+   *  the router stands sees the live table; before it, empty is the prior shape. */
+  let moduleRouter: CapabilityRouter | null = null
   const panels = panesMount
     ? new SecurePanels(panesMount, {
       maxJournalLength,
       registry: rendererComposition.registry,
       carriers: censusRows.map((row) => ({ name: row.name, capabilities: row.capabilities ?? {} })),
       settings: settingsDeclarations,
-      actions: () => securePanelsActions?.() ?? [],
+      actions: () => moduleRouter?.actions() ?? [],
     })
     : null
   if (panels) {
@@ -2953,7 +2954,6 @@ async function main(): Promise<void> {
         realmBridge.sendDataReply(answerRealmData(request))
       })
     }
-    let moduleRouter: CapabilityRouter | null = null
     /** **THE RUNTIME FOREST HOST** (`D-464`): late-bound for the same reason the router is — the ctx deps are composed at
      *  the router's construction and the host needs the router for its action re-install. */
     let renderHost: RenderPipeline | null = null
@@ -3159,16 +3159,22 @@ async function main(): Promise<void> {
       // **THE RUNTIME FOREST SURFACE** (`D-464`): the host reads the SAME pane/stage census the composition holds, so a
       // pane a module did not declare is refused and its own body is the only parent it may replace.
       renderFor: (module) => renderHost?.forModule(module) ?? unavailableRenderSurface(),
-      graphFor: (module, contribution) => renderHost?.authorContribution(module, contribution.parent, contribution.nodes) ?? false,
+      graphFor: (module, contribution) => {
+        if (renderHost?.authorContribution(module, contribution.parent, contribution.nodes) === true) return true
+        // **A RUNTIME SETTINGS FILL RE-ENTERS THE PANE'S FILL TURN** (`D-506`): the post-evaluation `ctx.graph` path does not
+        // go through `fillPlaceholders`, so a late fill would seat nodes and never re-run the action install. The pane
+        // accepts only its own section's module; a foreign parent is left to the static path.
+        return panels?.acceptContribution(module, contribution) === true
+      },
       log: (line, detail) => { console.log(`[provident-module] ${line}`, detail) },
       logFor: (module) => (line, detail) => {
         console.log(`[provident-module] ${line}`, detail)
         moduleChannel.logFor(module)(line, detail)
       },
     })
-    // **THE PANE'S CONTRIBUTED CONTROLS RESOLVE AGAINST THIS TABLE** (`D-505`): a live reader, so a module installed after
-    // the pane's boot is reachable by the time its settings fill arrives.
-    securePanelsActions = () => moduleRouter?.actions() ?? []
+    // **THE PANE'S ACTION TABLE IS LIVE NOW** (`D-506`): the constructor's first install pass saw no router; this re-run gives
+    // any already-seated contributed control its module body. A later fill re-runs the pass through `acceptContribution`.
+    panels?.refreshActions()
     // **THE HOST IS BUILT OVER THE ROUTER THE CTX DEPS JUST RECEIVED** (`D-464`): its target reads are the composition's own
     // census (pane declarations, held stage pages, template ownership), and every successful render re-installs the module
     // actions and re-drives the shape's paints — the same two follow-ups a composition turn takes.

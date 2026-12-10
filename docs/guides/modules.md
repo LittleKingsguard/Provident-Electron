@@ -378,7 +378,9 @@ are kept. The event surface is withdrawn only when the source text changes or th
   `{name, event}` and no body, and the operator's act runs that action with the module's own `ctx`/store. A same-name
   action from another module is never reached. The host shows a refused/rejected answer or a throw on the section's line
   `settings-status-<module>-<id>` (a success clears it); the module still owns its own status node and UI repaint. The
-  security controls remain host-only, and the agent still cannot dispatch the operator graph.
+  security controls remain host-only, and the agent still cannot dispatch the operator graph. A **runtime** fill through
+  `ctx.graph({parent: 'settings-<module>-<id>', …})` re-enters the pane's fill turn (`D-506`), so the action install runs
+  after the late nodes stand; a foreign module's fill of that region is refused.
 
 ## 4.1 Recommended store patterns
 

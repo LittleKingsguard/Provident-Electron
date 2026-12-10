@@ -90,6 +90,29 @@ describe('secure-panels · the declared settings section (`C-21`, `D-408`)', () 
     expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'the refusal is shown, not swallowed').toBe('not today')
   })
 
+  it('SE-8 · D-506: a RUNTIME settings fill (the client half’s `ctx.graph` path) re-runs the action install; a foreign module is refused', async () => {
+    installShim()
+    const calls: unknown[] = []
+    let refuse = true
+    const panels = new SecurePanels(mountEl() as never, {
+      settings: [section('prefs-module', 'prefs', 'Preferences')],
+      actions: () => [
+        { module: 'prefs-module', name: 'prefs-apply', fn: (_ctx, ...args) => { calls.push(args); return refuse ? { status: 'refused', message: 'late no' } : { status: 'ok' } } },
+      ],
+    })
+    const region = settingsRegionIdOf('prefs-module', 'prefs')
+    const fill = { parent: region, nodes: [{ type: 'button', props: { id: 'prefs-apply' }, handlers: [{ name: 'prefs-apply', event: 'click' }] }] }
+    expect(panels.acceptContribution('other-module', fill), 'a foreign module cannot fill this section').toBe(false)
+    expect(idsOf(panels), 'and nothing of its fill reached the section').not.toContain('prefs-apply')
+    expect(panels.acceptContribution('prefs-module', fill), 'the section owner’s late fill seats').toBe(true)
+    await panels.dispatch('prefs-apply')
+    expect(calls, 'and the action install ran after the late fill').toEqual([[]])
+    expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'the late action’s refusal shows').toBe('late no')
+    refuse = false
+    await panels.dispatch('prefs-apply')
+    expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'and a later success clears it').toBe('')
+  })
+
   it('SE-6 · D-505: an async module action is awaited, and a throw is shown on the status line', async () => {
     installShim()
     const panels = new SecurePanels(mountEl() as never, {

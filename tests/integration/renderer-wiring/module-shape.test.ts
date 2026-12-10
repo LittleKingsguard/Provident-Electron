@@ -46,6 +46,24 @@ const runtimeOf = (): Runtime => {
 const routerOf = (log: string[] = []): CapabilityRouter => new CapabilityRouter({ log: (line) => { log.push(line) } })
 
 describe('renderer-wiring — the module shape: the graph composition and the action install (S-18/S-20, D-317)', () => {
+  it('RW-M0 — D-506: a POST-evaluation `ctx.graph` is offered to `graphFor`; a consumed settings fill is not also appended to the static records', () => {
+    let captured: ClientHalfCtx | null = null
+    const seen: string[] = []
+    const router = new CapabilityRouter({
+      graphFor: (module, contribution) => {
+        seen.push(`${module}:${contribution.parent}`)
+        return module === 'prefs' && contribution.parent === 'settings-prefs'
+      },
+    })
+    const answer = router.registerModule('prefs', (ctx) => { captured = ctx })
+    expect(answer.registered).toBe(true)
+    expect(captured, 'the client half stands').not.toBeNull()
+    captured!.graph({ parent: 'settings-prefs', nodes: [{ type: 'button', props: { id: 'prefs-apply' } }] })
+    captured!.graph({ parent: 'host', nodes: [{ type: 'div', props: { id: 'other-fill' } }] })
+    expect(seen, 'both post-evaluation calls reach the sink').toEqual(['prefs:settings-prefs', 'prefs:host'])
+    expect(router.contributions().map((record) => record.contribution.parent), 'the consumed fill is not a static contribution; the refused one is').toEqual(['host'])
+  })
+
   it('RW-M1 — a module\'s `graph` contribution lands under its parent, and its `action` closure dispatches BY NAME on both the authored and the contributed node', async () => {
     let fired = 0
     const runtime = runtimeOf()

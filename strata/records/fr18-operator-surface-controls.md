@@ -1,6 +1,7 @@
 # FR-18 — the operator settings surface configures a module-contributed control, not only paints it
 
-**Status:** LANDED (`D-505`) — the bodyless named handler runs the contributing module's action · **Priority:** P1 · **Source:**
+**Status:** LANDED (`D-505`; the runtime-fill path completed at `D-506`/FR-19) — the bodyless named handler runs the
+contributing module's action · **Priority:** P1 · **Source:**
 the downstream's `foundation-requests/FR-18-operator-surface-controls.md`, `DEFECTS.md` D-37 (MED), and
 `FOUNDATION-UPDATE.md` SEVENTY-NINTH. **No upstream package byte changed.**
 
@@ -59,6 +60,14 @@ the token or the journal cap. The host's own controls carry bodies and are never
   tool; repaint without reload; agent dispatch/list_targets still closed; security controls untouched) is the replica’s to
   run against the deployed foundation.
 
+## Follow-up — the runtime fill path (`D-506`, FR-19)
+
+The composition-time rows above were not sufficient for the real client half: its post-evaluation
+`ctx.graph({parent: settings-region, …})` seats nodes through the placeholder walk but never went through
+`fillPlaceholders`, so the action install never re-ran. `D-506` routes that fill to `panels.acceptContribution` (the
+section owner only), which calls the fill turn and re-installs the bodies; `moduleRouter` is bound before the pane and
+`refreshActions` catches a router that stands after it. `SE-8`/`RW-M0` are that path's rows.
+
 ## Scope
 
 `src/shared/settings-door.ts` (the host status id), `src/renderer/secure-panels.ts` (the action table, install, body,
@@ -66,5 +75,5 @@ status, async settle), `src/renderer/renderer.ts` (the late-bound action reader)
 guide, and the `D-118` bundle. No new MCP/IPC surface and no record member.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/fr18-operator-surface-controls.md","d":"D-505","why":"D-505: the FR-18 intake and the contributed-control landing"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/fr18-operator-surface-controls.md","d":"D-506","why":"D-506: the FR-19 runtime-fill follow-up and the record's status pointer"}]}
 ```
