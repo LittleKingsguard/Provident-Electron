@@ -9405,6 +9405,50 @@ is added.
 `tests/e2e/modularity/module-executor.test.ts` (`M-9`), `docs/guides/modules.md` (the author-facing rule),
 `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The FR-17 record declares itself.
 
+
+## D-505 — FR-18: A CONTRIBUTED SETTINGS CONTROL RUNS THE CONTRIBUTING MODULE'S ACTION; REFUSALS SHOW ON A HOST STATUS LINE
+
+**Status:** ACTIVE · **Date:** 2026-12-10 · **Source:** the downstream's `foundation-requests/FR-18-operator-surface-controls.md`,
+`DEFECTS.md` D-37 (MED) and `FOUNDATION-UPDATE.md` SEVENTY-NINTH.
+
+**THE GAP, MEASURED.** A module's settings section is framed and its fill (label, `settings-topk` input, `settings-status`)
+is laid out, but a real input event leaves the module's record unchanged and `provident.dispatch` cannot resolve the
+control: the operator surface is the SECOND, ISOLATED graph, and a module-contributed handler that is a NAME
+(`{name:'settings-topk', event:'input'}`) has no resolver there. The isolation is deliberate and stays: the agent cannot
+dispatch the operator graph, and the security controls are host-only.
+
+**THE LANDING.** `SecurePanelsAction` is the pane's `{module,name,fn}` view; the renderer hands the pane a LIVE reader over
+`moduleRouter.actions()`, late-bound because the pane is constructed before the router. `installModuleActions` walks the
+isolated nodes: a node under a settings region is owned by THAT section's module, and a bodyless handler whose name that
+module publishes gets a live body. A same-name action from another module is never reached; a handler with a body (a host
+control or a module-authored body) is untouched; an unpublished name stays inert. The body calls the module function with
+its own captured `ctx` and the event args, so the store write and the module's own UI repaint are the module's. The host
+pins no value store.
+
+**THE REFUSAL LINE.** Each section frame gains a host-authored `settings-status-<module>-<id>` line beside the module's
+region. A returned `{status:'refused'|'rejected'|'contained'}` shows its `message`/`reason`; a throw shows its message; a
+string shows its text; a plain success clears the line. `settleDispatch` awaits every thenable a handler returned before
+flush/repaint, so an async action's refusal is shown after it settles. The module's own status node remains the module's.
+
+**THE INVARIANTS.** (a) The operator graph stays isolated: no MCP dispatch, alias or list target is added, and agents still
+cannot drive it. (b) The operator's act reaches the module's own handler and its own store through the module's action
+`ctx`. The host's security controls keep their authored bodies and are never in the ownership map; a module cannot declare
+a control that writes grants, the token or the journal cap.
+
+**THE ROWS.** `SE-5` proves the contributing module's action runs (never another module's same-name entry) and a refusal
+shows on the section line; `SE-6` proves an async throw is awaited and shown; `SE-7` proves the host `token-gen` body is
+not replaced. The downstream's live row (control → action → store read through the module's tool; repaint without reload;
+agent dispatch/`list_targets` still closed; security controls untouched) is the replica's OC-4 against the deployed
+foundation.
+
+**UPSTREAM.** No `provident-ssr` byte changed; no MCP/IPC surface and no record member is added. The change is the pane's
+own action resolution.
+
+**SCOPE.** `src/shared/settings-door.ts` (the host status id), `src/renderer/secure-panels.ts` (the action table, install,
+body, status and async settle), `src/renderer/renderer.ts` (the late-bound action reader),
+`tests/integration/secure-panels/settings.test.ts` (`SE-5`..`SE-7`), `docs/guides/modules.md`,
+`demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The FR-18 record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/module-contract.ts","d":"D-504","why":"D-504: RenderNodeDescriptor.pageId for a page-scoped stage lookup"},{"path":"src/renderer/runtime.ts","d":"D-504","why":"D-504: liveNodeHandleIn walks the page subtree"},{"path":"src/renderer/renderer.ts","d":"D-504","why":"D-504: the ctx.node resolver's page-scoped branch"},{"path":"tests/runtime.test.ts","d":"D-504","why":"D-504: PS-1 two pages, one authored id, two handles"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-504","why":"D-504: M-9 proves both page-scoped writes reach the live app"},{"path":"docs/guides/modules.md","d":"D-504","why":"D-504: the page-scoped handle and the unique-wire-id DOM rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-504","why":"D-504: the D-118 bundle rebuilt with the page-scoped lookup"},{"path":"strata/decisions.md","d":"D-504","why":"D-504: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/settings-door.ts","d":"D-505","why":"D-505: the section's host status-line id"},{"path":"src/renderer/secure-panels.ts","d":"D-505","why":"D-505: scoped module-action install, body, refusal line and async settle"},{"path":"src/renderer/renderer.ts","d":"D-505","why":"D-505: the pane's late-bound live action reader"},{"path":"tests/integration/secure-panels/settings.test.ts","d":"D-505","why":"D-505: SE-5..SE-7 drive the contributed control"},{"path":"docs/guides/modules.md","d":"D-505","why":"D-505: the author-facing settings-control rule"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-505","why":"D-505: the D-118 bundle rebuilt with the contributed-control path"},{"path":"strata/decisions.md","d":"D-505","why":"D-505: this row and its declaration"}]}
 ```

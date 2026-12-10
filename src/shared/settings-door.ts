@@ -57,3 +57,10 @@ export function settingsRegionIdOf(module: string, id: string): string {
 export function settingsSectionIdOf(module: string, id: string): string {
   return `settings-section-${module}-${id}`
 }
+
+/** **THE HOST'S REFUSAL/STATUS LINE FOR A SECTION** (`D-505`): a host-authored node BESIDE the module's region, never inside
+ *  it, so a module action's refusal (or throw) can be shown without the host writing the module's own status node and
+ *  without a value store. The line is the section frame's third child. */
+export function settingsStatusIdOf(module: string, id: string): string {
+  return `settings-status-${module}-${id}`
+}

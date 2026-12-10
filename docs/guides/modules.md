@@ -151,7 +151,7 @@ with `createSsrHost({ envelope })` or replace it with `ssrHost.render(envelope)`
 | `services` | a declared external endpoint and its method allow-list | §5 |
 | `storage` | a declared durable root | §4 |
 | `dialogues` | `{name, kind:'file'|'save'|'directory'}`: the host's picker | §4 |
-| `settings` | `{id, label}`: one section on the settings surface | §4 |
+| `settings` | `{id, label}`: one section on the settings surface; its bodyless named handlers run the contributing module's actions (`D-505`) | §4 |
 | `styles` | `{id, text}`: one CSS sheet the host composes | §4 |
 | `families` | `{root, record?, durable?}`: a record family the host mints | §4 |
 | `placeholders` | ids the module fills in the secure overlay's isolated graph | `docs/L2/secure-panels/interface.md` |
@@ -373,6 +373,12 @@ are kept. The event surface is withdrawn only when the source text changes or th
   `settings-<module>-<id>` (`C-21`): contribute under that parent, and nowhere else — a fill outside the pinned regions
   (or the foundation's four) is skipped by name. The section frame's own id is `settings-section-<module>-<id>`. The host
   pins no value store: the control and its handler are the module's, and the section is the frame the host composes.
+  **A contributed control's bodyless named handler is resolved in the operator graph against the CONTRIBUTING module's own
+  action table** (`D-505`): register the action with `ctx.action(name, fn)`, author the control with
+  `{name, event}` and no body, and the operator's act runs that action with the module's own `ctx`/store. A same-name
+  action from another module is never reached. The host shows a refused/rejected answer or a throw on the section's line
+  `settings-status-<module>-<id>` (a success clears it); the module still owns its own status node and UI repaint. The
+  security controls remain host-only, and the agent still cannot dispatch the operator graph.
 
 ## 4.1 Recommended store patterns
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { admitSettings } from '../../../src/main/modules/admission.js'
 import { installShim, mountEl } from '../../../src/shared/dom-shim.js'
 import { SecurePanels } from '../../../src/renderer/secure-panels.js'
-import { settingsDeclarationsOf, settingsRegionIdOf, settingsSectionIdOf } from '../../../src/shared/settings-door.js'
+import { settingsDeclarationsOf, settingsRegionIdOf, settingsSectionIdOf, settingsStatusIdOf } from '../../../src/shared/settings-door.js'
 import type { LoadedModule } from '../../../src/main/modules/loader.js'
 
 const capabilitiesOf = (settings: unknown): LoadedModule['manifest']['capabilities'] => ({ settings } as never)
@@ -71,6 +71,49 @@ describe('secure-panels · the declared settings section (`C-21`, `D-408`)', () 
     expect(reason([{ id: 'Bad.Section', label: 'A' }]), 'the name is the module’s own namespace').toBe('settings-malformed:Bad.Section')
     expect(reason([{ id: 'a', label: 'A' }, { id: 'a', label: 'B' }]), 'a duplicate is ONE refusal naming it').toBe('settings-malformed:a:duplicate')
     expect(reason([{ id: 'a', label: '   ' }]), 'a section a person cannot name is refused').toBe('settings-malformed:a:label')
+  })
+
+  it('SE-5 · D-505: a contributed bodyless named handler runs the CONTRIBUTING module action, and a refusal is shown on the section line', async () => {
+    installShim()
+    const calls: unknown[] = []
+    const panels = new SecurePanels(mountEl() as never, {
+      settings: [section('prefs-module', 'prefs', 'Preferences')],
+      actions: () => [
+        { module: 'other-module', name: 'prefs-apply', fn: () => { calls.push('other'); return { status: 'refused', message: 'wrong module' } } },
+        { module: 'prefs-module', name: 'prefs-apply', fn: (_ctx, ...args) => { calls.push(args); return { status: 'refused', message: 'not today' } } },
+      ],
+    })
+    const region = settingsRegionIdOf('prefs-module', 'prefs')
+    expect(panels.fillPlaceholders([{ parent: region, nodes: [{ type: 'button', props: { id: 'prefs-apply' }, handlers: [{ name: 'prefs-apply', event: 'click' }] }] }]).seated).toEqual([region])
+    await panels.dispatch('prefs-apply')
+    expect(calls, 'only the contributing section module’s action ran — never another module’s same-name entry').toEqual([[]])
+    expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'the refusal is shown, not swallowed').toBe('not today')
+  })
+
+  it('SE-6 · D-505: an async module action is awaited, and a throw is shown on the status line', async () => {
+    installShim()
+    const panels = new SecurePanels(mountEl() as never, {
+      settings: [section('prefs-module', 'prefs', 'Preferences')],
+      actions: () => [{ module: 'prefs-module', name: 'prefs-apply', fn: async () => { await Promise.resolve(); throw new Error('async boom') } }],
+    })
+    const region = settingsRegionIdOf('prefs-module', 'prefs')
+    panels.fillPlaceholders([{ parent: region, nodes: [{ type: 'button', props: { id: 'prefs-apply' }, handlers: [{ name: 'prefs-apply', event: 'click' }] }] }])
+    await panels.dispatch('prefs-apply')
+    expect(nodeById(panels, settingsStatusIdOf('prefs-module', 'prefs'))?.content, 'the throw’s message reaches the section line').toBe('async boom')
+  })
+
+  it('SE-7 · D-505: the host security controls keep their own bodies — a module action never replaces them', async () => {
+    installShim()
+    const moduleAction = (): string => 'module body'
+    const panels = new SecurePanels(mountEl() as never, {
+      settings: [section('prefs-module', 'prefs', 'Preferences')],
+      actions: () => [{ module: 'prefs-module', name: 'token-gen', fn: moduleAction }],
+    })
+    panels.fillPlaceholders([{ parent: settingsRegionIdOf('prefs-module', 'prefs'), nodes: [{ type: 'button', props: { id: 'prefs-apply' }, handlers: [{ name: 'token-gen', event: 'click' }] }] }])
+    const host = supervisorOf(panels).allNodes().find((node) => node.props?.id === 'token-gen') as { handlers?: readonly { body?: unknown }[] } | undefined
+    expect(host, 'the host control stands').toBeDefined()
+    expect(typeof host?.handlers?.[0]?.body, 'and its body is still a compiled host function').toBe('function')
+    expect(host?.handlers?.[0]?.body, 'never the module action a section might publish under the same name').not.toBe(moduleAction)
   })
 
   it('SE-4 · THE SECOND INSTANT — a section declared after construction is framed, a removed one takes its region, and an unchanged set costs no rebuild', () => {

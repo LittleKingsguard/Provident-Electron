@@ -23,7 +23,7 @@ import { createRealmViewPlan, type RealmView } from './realm-view.js'
 import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
-import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
+import { SecurePanels, PLACEHOLDER_IDS, type SecurePanelsAction } from './secure-panels.js'
 import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
@@ -2600,12 +2600,16 @@ async function main(): Promise<void> {
   /** **AND THE SETTINGS SECTIONS** (`C-21`, `D-408`): the pane frames one per declaration and pins its region; the same
    *  derivation at the same instants, so a module installed after boot gets its section in the pane's next document. */
   let settingsDeclarations = settingsDeclarationsOf({ modules: censusRows, loaded: censusRows.map((row) => row.name) })
+  /** **THE PANE'S ACTION TABLE IS LATE-BOUND** (`D-505`): the pane is constructed before the module router stands, and its
+   *  fills arrive after, so the reader is a holder the router fills in the same boot. Empty before then is the prior shape. */
+  let securePanelsActions: (() => readonly SecurePanelsAction[]) | null = null
   const panels = panesMount
     ? new SecurePanels(panesMount, {
       maxJournalLength,
       registry: rendererComposition.registry,
       carriers: censusRows.map((row) => ({ name: row.name, capabilities: row.capabilities ?? {} })),
       settings: settingsDeclarations,
+      actions: () => securePanelsActions?.() ?? [],
     })
     : null
   if (panels) {
@@ -3162,6 +3166,9 @@ async function main(): Promise<void> {
         moduleChannel.logFor(module)(line, detail)
       },
     })
+    // **THE PANE'S CONTRIBUTED CONTROLS RESOLVE AGAINST THIS TABLE** (`D-505`): a live reader, so a module installed after
+    // the pane's boot is reachable by the time its settings fill arrives.
+    securePanelsActions = () => moduleRouter?.actions() ?? []
     // **THE HOST IS BUILT OVER THE ROUTER THE CTX DEPS JUST RECEIVED** (`D-464`): its target reads are the composition's own
     // census (pane declarations, held stage pages, template ownership), and every successful render re-installs the module
     // actions and re-drives the shape's paints — the same two follow-ups a composition turn takes.

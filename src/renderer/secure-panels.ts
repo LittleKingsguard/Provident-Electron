@@ -250,8 +250,17 @@ function labelOf(carriers: readonly DeclarationCarrier[], origin: string | undef
 /** **THE FOUR IDS ARE `src/shared/placeholders.ts`'S FROM `D-363`** (`D-12b` closed): the foundation declares them once,
  *  `main`'s registry reads the same list, and this file re-exports it for the overlay's own surface. */
 import { FOUNDATION_PLACEHOLDER_IDS } from '../shared/placeholders.js'
-import { settingsRegionIdOf, settingsSectionIdOf, type SettingsSection } from '../shared/settings-door.js'
+import { settingsRegionIdOf, settingsSectionIdOf, settingsStatusIdOf, type SettingsSection } from '../shared/settings-door.js'
 export const PLACEHOLDER_IDS: readonly string[] = FOUNDATION_PLACEHOLDER_IDS
+
+/** **A MODULE ACTION REACHABLE FROM A CONTRIBUTED CONTROL** (`D-505`): the same `{module,name,fn}` the main graph's action
+ *  table publishes. The pane resolves a bodyless named handler against the CONTRIBUTING module's entry only, so a
+ *  same-name action from another module is never reached; the action's own captured `ctx` is the module's. */
+export interface SecurePanelsAction {
+  readonly module: string
+  readonly name: string
+  readonly fn: (ctx: never, ...args: unknown[]) => unknown
+}
 
 /** U-ENGINE-PIN §2.4 (AMENDED — ruling 1 applied to the pane channel) — the
  *  managed channel's OWN call site for the same SHAPE-ONLY predicate as
@@ -462,6 +471,23 @@ function envelopeRootsOf(envelope: LegacyInitialData): Record<string, unknown>[]
   return roots
 }
 
+/** Every authored id in a contribution, top-level and nested — the ownership map's key set (`D-505`). */
+function authoredIdsIn(nodes: readonly Readonly<Record<string, unknown>>[]): string[] {
+  const ids: string[] = []
+  const walk = (list: readonly Readonly<Record<string, unknown>>[]): void => {
+    for (const node of list) {
+      const cssId = (node['css'] as { readonly id?: unknown } | undefined)?.id
+      const propsId = (node['props'] as Readonly<Record<string, unknown>> | undefined)?.['id']
+      if (typeof cssId === 'string' && cssId !== '') ids.push(cssId)
+      else if (typeof propsId === 'string' && propsId !== '') ids.push(propsId)
+      const children = node['children']
+      if (Array.isArray(children)) walk(children as readonly Readonly<Record<string, unknown>>[])
+    }
+  }
+  walk(nodes)
+  return ids
+}
+
 /** **THE MERGE, ONCE FOR BOTH INSTANTS** (`S-21` §2–§3): the constructor's boot set and the post-boot fill go through the
  *  same walk, so a contribution is merged by one rule and a skip is named by one rule. Answers what landed and what did not
  *  — both BY NAME (`D-105`). */
@@ -536,6 +562,10 @@ function paneEnvelope(roster: readonly GroupRow[], sections: readonly SettingsSe
                 children: [
                   { type: 'label', content: section.setting.label },
                   { type: 'div', props: { id: settingsRegionIdOf(section.module, section.setting.id) } },
+                  // **THE HOST'S REFUSAL LINE** (`D-505`): beside the module's region, never inside it. A module action's
+                  // refusal/throw is written here; a success clears it. The module's own status node, if it has one, is
+                  // still the module's to paint.
+                  { type: 'div', props: { id: settingsStatusIdOf(section.module, section.setting.id) }, css: { classes: ['hint'] }, content: '' },
                 ],
               })),
               // §2.4 item 2 — THE ONE NEW CONTROL, authored as provident data inside the landed
@@ -772,6 +802,9 @@ export class SecurePanels {
   /** **THE CONTRIBUTION SET THIS PANE HAS MERGED** (`S-21` §3): the boot set plus every post-boot fill, so a second fill
    *  re-merges the whole set rather than a delta (`D-129`: one authority over the document). */
   private contributions: readonly GraphContribution[] = []
+  /** **THE MODULE ACTION TABLE** (`D-505`): a live reader, never a frozen boot array — a module that installs after the
+   *  pane is constructed has its action table ready by the time its fill arrives. */
+  private readonly actionsOf: () => readonly SecurePanelsAction[]
 
   /** Test/visibility accessor — the current Debug pane text (census + SSR
    *  preview). */
@@ -795,6 +828,9 @@ export class SecurePanels {
       /** **THE SETTINGS SECTIONS THE CENSUS DECLARES** (`C-21`, `D-408`): the pane frames one per entry and pins its region;
        *  absent authors none, and a realm that has heard of no declaration paints no module section. */
       settings?: readonly SettingsSection[]
+      /** **THE MODULE ACTION TABLE, READ LIVE** (`D-505`): a contributed control's bodyless named handler is resolved
+       *  against the CONTRIBUTING section module's entry here. Absent is a pane of host controls only (the prior shape). */
+      actions?: () => readonly SecurePanelsAction[]
     },
   ) {
     this.mount = mount
@@ -807,6 +843,7 @@ export class SecurePanels {
       console.warn(`[provident-renderer] group roster: '${refusal.subject}' refused — ${refusal.reason}`)
     }
     this.settings = opts?.settings ?? []
+    this.actionsOf = opts?.actions ?? ((): readonly SecurePanelsAction[] => [])
     this.pinned = [...PLACEHOLDER_IDS, ...this.settings.map((section) => settingsRegionIdOf(section.module, section.setting.id))]
     this.scope = createIsolatedScope()
     // **THE PLACEHOLDER FILL, BEFORE THE TRANSLATION** (`S-21` §2, `ASM-PC-1`): a contribution lands under a PINNED id and
@@ -819,6 +856,7 @@ export class SecurePanels {
       console.warn(`[provident-renderer] placeholder: '${parent}' is not a pinned placeholder, or names no authored node — the fill was skipped`)
     }
     this.adapter = new DomAdapter(mount, { onEvent: this.handleDomEvent })
+    this.installModuleActions()
   }
 
   /** THE DECLARED TEST SEAM (G3 §2.5 item 4 — the plan's `D-8` carry: "the seam
@@ -833,6 +871,20 @@ export class SecurePanels {
     return this.supervisor.undoDepth
   }
 
+  /** **ONE DISPATCH'S SETTLE** (`D-505`): run the handlers, await every thenable a module action returned, then flush and
+   *  repaint. The host controls' bodies are synchronous; a module's action may be async, and a rejection is already shown on
+   *  the section's line by `actionBody` before `allSettled` contains it. */
+  private async settleDispatch(nodeId: string, eventName: string, ...args: unknown[]): Promise<void> {
+    const results = this.supervisor.dispatchEvent(nodeId, eventName, ...args)
+    const pending = (Array.isArray(results) ? results : []).filter(
+      (entry): entry is Promise<unknown> => entry !== null && typeof entry === 'object' && typeof (entry as { readonly then?: unknown }).then === 'function',
+    )
+    if (pending.length > 0) await Promise.allSettled(pending)
+    await this.supervisor.flush()
+    this.render()
+    this.refresh()
+  }
+
   /** Wire a real DOM interaction on a pane control to the pane graph's
    *  synthetic dispatch (mirrors the app Runtime's onEvent path). */
   private handleDomEvent = (wire: string, domEvent: Event): void => {
@@ -842,10 +894,8 @@ export class SecurePanels {
     const extra = domEvent?.target && 'value' in domEvent.target
       ? [String((domEvent.target as HTMLInputElement).value)]
       : []
-    this.supervisor.dispatchEvent(node.id, eventName, ...extra)
-    void this.supervisor.flush().then(() => {
-      this.render()
-      this.refresh()
+    void this.settleDispatch(node.id, eventName, ...extra).catch((error) => {
+      console.warn(`[provident-renderer] pane dispatch: ${error instanceof Error ? error.message : String(error)}`)
     })
   }
 
@@ -872,6 +922,104 @@ export class SecurePanels {
     return merged
   }
 
+  /** **THE CONTRIBUTED CONTROL'S NAMED HANDLER** (`D-505`): a bodyless handler on a node the section's module filled is
+   *  resolved against THAT module's action entry and installed as a live body. The host's own controls carry bodies and are
+   *  never touched; a name no action publishes stays bodyless and inert; a same-name action from another module is not
+   *  reachable. The action's own captured `ctx` is the module's, so its store write is the module's own. */
+  private installModuleActions(): number {
+    const actions = this.actionsOf()
+    if (actions.length === 0) return 0
+    const byModule = new Map<string, Map<string, SecurePanelsAction['fn']>>()
+    for (const action of actions) {
+      const held = byModule.get(action.module) ?? new Map<string, SecurePanelsAction['fn']>()
+      held.set(action.name, action.fn)
+      byModule.set(action.module, held)
+    }
+    const ownerByNode = new Map<string, { readonly module: string; readonly statusId: string | null }>()
+    for (const contribution of this.contributions) {
+      const section = this.settings.find((entry) => settingsRegionIdOf(entry.module, entry.setting.id) === contribution.parent)
+      if (section === undefined) continue
+      const owner = { module: section.module, statusId: settingsStatusIdOf(section.module, section.setting.id) }
+      for (const id of authoredIdsIn(contribution.nodes)) if (!ownerByNode.has(id)) ownerByNode.set(id, owner)
+    }
+    let installed = 0
+    for (const node of this.supervisor.allNodes()) {
+      const held = node as unknown as { readonly id: string; readonly css?: { readonly id?: unknown }; readonly props?: Readonly<Record<string, unknown>>; readonly handlers?: readonly Readonly<Record<string, unknown>>[] }
+      const authored = typeof held.css?.id === 'string' ? held.css.id : typeof held.props?.['id'] === 'string' ? held.props['id'] : null
+      if (authored === null) continue
+      const owner = ownerByNode.get(authored)
+      if (owner === undefined) continue
+      const byName = byModule.get(owner.module)
+      if (byName === undefined) continue
+      const handlers = held.handlers ?? []
+      let changed = 0
+      const next = handlers.map((handler) => {
+        const name = typeof handler['name'] === 'string' ? handler['name'] : null
+        if (name === null || handler['body'] !== undefined) return handler
+        const fn = byName.get(name)
+        if (fn === undefined) return handler
+        changed += 1
+        return { ...handler, body: this.actionBody(owner.statusId, fn) }
+      })
+      if (changed === 0) continue
+      const answer = this.applyPaneMutation(held.id, [{ targetProp: 'handlers', mode: 'replace', value: next }])
+      if (answer.status !== 'rejected') installed += changed
+    }
+    return installed
+  }
+
+  /** The action's body: pass the module's own captured `ctx` (as the main graph does) and the event args, then report the
+   *  value/refusal/throw on the section's host line. A thenable is awaited by `settleDispatch`. */
+  private actionBody(statusId: string | null, fn: SecurePanelsAction['fn']): (ctx: never, ...args: unknown[]) => unknown {
+    return (_ctx: never, ...args: unknown[]): unknown => {
+      try {
+        const result = fn(undefined as never, ...args)
+        if (result !== null && typeof result === 'object' && typeof (result as { readonly then?: unknown }).then === 'function') {
+          return (result as Promise<unknown>).then(
+            (value) => { this.showActionStatus(statusId, value); return value },
+            (error) => { this.showActionStatus(statusId, error); throw error },
+          )
+        }
+        this.showActionStatus(statusId, result)
+        return result
+      } catch (error) {
+        this.showActionStatus(statusId, error)
+        throw error
+      }
+    }
+  }
+
+  /** **THE REFUSAL IS SHOWN, NOT SWALLOWED** (`D-505`): a refused/rejected/contained answer names its message/reason, a throw
+   *  its message, a string its text; a plain success clears the line. The write is the pane's own managed mutation, never the
+   *  module's status node and never a value store. */
+  /** The authored id → the pane graph's ENGINE id (the only id `applyPaneMutation` takes). */
+  private paneNodeIdOf(authoredId: string): string | null {
+    const node = this.supervisor.allNodes().find((entry) => {
+      const held = entry as unknown as { readonly css?: { readonly id?: unknown }; readonly props?: Readonly<Record<string, unknown>> }
+      const cssId = held.css?.id
+      const propsId = held.props?.['id']
+      return cssId === authoredId || propsId === authoredId
+    })
+    return node === undefined ? null : node.id
+  }
+
+  private showActionStatus(statusId: string | null, result: unknown): void {
+    if (statusId === null) return
+    const nodeId = this.paneNodeIdOf(statusId)
+    if (nodeId === null) return
+    let text = ''
+    if (result instanceof Error) text = result.message
+    else if (result !== null && typeof result === 'object') {
+      const held = result as { readonly status?: unknown; readonly message?: unknown; readonly reason?: unknown }
+      if (held.status === 'refused' || held.status === 'rejected' || held.status === 'contained') {
+        text = typeof held.message === 'string' ? held.message : typeof held.reason === 'string' ? held.reason : 'refused'
+      }
+    } else if (typeof result === 'string') {
+      text = result
+    }
+    this.applyPaneMutation(nodeId, [{ targetProp: 'content', mode: 'replace', value: text }])
+  }
+
   /** **THE ROSTER'S SECOND INSTANT** (`D-402`; the downstream's D-11's second half): a module installed AFTER this pane was
    *  constructed declares groups the constructor never read, so the set is RE-READ from the registry the caller just
    *  composed and the envelope is rebuilt over the WHOLE accumulated contribution set. **THE GUARD IS THE READING, NOT A
@@ -896,6 +1044,7 @@ export class SecurePanels {
     if (added.length === 0 && removed.length === 0) return { added, removed, refused }
     this.roster = next.rows
     this.standDocument()
+    this.installModuleActions()
     this.render()
     this.refresh()
     return { added, removed, refused }
@@ -918,6 +1067,7 @@ export class SecurePanels {
     this.settings = sections
     this.pinned = [...PLACEHOLDER_IDS, ...after]
     this.standDocument()
+    this.installModuleActions()
     this.render()
     this.refresh()
     return { added, removed }
@@ -933,6 +1083,7 @@ export class SecurePanels {
     if (contributions.length === 0) return { seated: [], skipped: [] }
     this.contributions = [...this.contributions, ...contributions]
     const merged = this.standDocument()
+    this.installModuleActions()
     this.render()
     this.refresh()
     return merged
@@ -943,10 +1094,7 @@ export class SecurePanels {
   async dispatch(id: string): Promise<void> {
     const node = this.supervisor.allNodes().find((n) => (n.props as { id?: string })?.id === id)
     if (!node) throw new Error(`secure-panels: unresolved pane id '${id}'`)
-    this.supervisor.dispatchEvent(node.id, 'click')
-    await this.supervisor.flush()
-    this.render()
-    this.refresh()
+    await this.settleDispatch(node.id, 'click')
   }
 
   /** U-ENGINE-PIN §2.4a (ruling 2) — the ONE test-only injection point the
