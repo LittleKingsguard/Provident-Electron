@@ -196,6 +196,11 @@ ctx.render.intercept('pane:doc-nav', (forest, context) => {
   path (the existing envelope merge). A `ctx.graph` call made later, from a handler or an event callback, under a pane
   body or stage page the caller owns, is an authoring intent in the same pipeline and does not join the static
   composition list. A parent outside every owned space keeps the static path.
+- **The DOM→handler argument rule** (`D-28`): a real event on a value-bearing control (`input`, `textarea`, `select`)
+  passes the control's `value` as the handler's **first argument** (`args[0]`/`value`); a **contenteditable passes no value
+  argument**, and a non-value event (a click) passes none either. A synthetic `provident.dispatch` passes exactly the
+  arguments its request carries. Read `value` defensively — `String(value ?? '')` or the authored content — when the same
+  handler serves a contenteditable or a click.
 - **Ownership and refusals are values.** A foreign pane is `render-foreign`, an undeclared target is
   `render-target-unknown`, an id-less top-level node or a duplicate id is `render-node-unaddressable`, and an interceptor
   or render that throws is contained and logged with the previous paint standing. On deactivate (or a changed client

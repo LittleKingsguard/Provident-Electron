@@ -44,7 +44,7 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
 - **The corpus caught up**: `docs/L1/modularity.md` rev 22, the `app-shell` pages' ELEVENTH member, the map's `D-321` `planned` member with `MF-1`…`MF-5` stat-ing both arms; `D-319`–`D-321` are the pass's decisions.
 ## What is open, named not hidden
 **NO POLICY QUESTION STANDS AND EVERY AUTHORIZED UNBLOCK UNIT HAS LANDED** (`D-446`..`D-449`); **ONE RENDER-SURFACE DEFECT IS OPEN** (`D-452`):
-- **`UR-09`'s shape** — OPEN: the family door's host constraint plus a declarative type map; the agent-write arm stays refused (`D-422`).
+- **`UR-09`'s remaining host-owned family authority policy** — CLOSED AS NOT REQUIRED (`D-508`): the family shape and `authority: module+agent` landed (`D-405`/`D-469`); the agent-write arm stays refused (`D-422`).
 - **THE MODULE RENDER SURFACE** — LANDED (`D-452`..`D-458`, `D-461`/`D-462`, `D-464`; FR-14): the event path, live handle, clone fix and the runtime forest surface (`RS-1`..`RS-16`) stand; **the full control contract is answered**. The record is `strata/records/module-render-surface.md`.
 - **REFUSED/CLOSED**: `UR-08` (the event broker is the only inter-module channel; `D-14` stands), the native menu (`C-6` stands), `UR-05` (guide), `UR-07b`–`f` (landed/stale), and the landed P0/bug units.
 ## Three habits, and the next acts in order
@@ -52,9 +52,9 @@ The unit's own: boundary **10/10**, `M-26`'s four arms, `M-26-SEED`'s five, `MF-
    `tests/integration/store-view-record/boundary.test.ts`); one live block per page. 2. **Every live boot holds the host-wide lock, and rows that assert facts about ONE process share ONE session** (`D-325`; `tests/e2e/harness/session.ts`); **for a CODE change the four legs are green only on a CLEAN
 tree**: typecheck/typecheck:tests/build/filter → commit → `npm test` → report; **a pure-documentation change runs the boundary battery on a block touch and NOT the suite** (`D-341`). 3. **Measure a row's stimulus first**: `M-11`…`M-2b`
 each found a defect (`AN-21`, `AN-23`, `AN-26`) review had not seen.
-**Next, in order:** **`UR-09`'s shape/constraints/placeholder** is designable as the family door's existing constraint with a declarative type map; the agent write stays refused (`D-422`). **`UR-08`, the native menu, `UR-05` and `UR-07b`–`f` are closed**; no authorized unblock item remains. **`UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.**
+**Next, in order:** **No `UR-09` act remains** (`D-508`: the remaining host-owned authority policy is not required; the family shape/authority landed at `D-405`/`D-469`). **`UR-08`, the native menu, `UR-05` and `UR-07b`–`f` are closed**; no authorized unblock item remains. **`UR-08`, the native menu, `UR-05` and `UR-07b–f` are closed.**
 The seven sub-units are closed; `FR-1`, `AN-1`, `AN-2` and `AN-49` are answered, every AN this unit named is closed, written off or upstream-owned, and the map carries **no `planned` path**.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-474","why":"rev 174: the pane/zone management moved to the foundation workspace module"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/handover.md","d":"D-508","why":"D-508: UR-09's remaining policy is closed as not required"}]}
 ```

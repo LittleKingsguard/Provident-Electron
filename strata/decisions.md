@@ -9520,6 +9520,36 @@ line carries the refusal/success. A unique-id cleanup is still good hygiene but 
 (`SE-9`), `docs/guides/modules.md`, `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The FR-19 record
 declares itself.
 
+
+## D-508 — DOWNSTREAM REMAINING REVIEW: D-29 IS THE TWO-ROUTE DESIGN, D-28 IS DOCUMENTED, D-36 IS DOWNSTREAM-OWNED, UR-09'S REMAINING POLICY IS NOT REQUIRED
+
+**Status:** ACTIVE · **Date:** 2026-12-10 · **Source:** the user's "remaining from downstream" list (D-29, D-28, D-36,
+D-3 partial/UR-09), each stated as non-blocking.
+
+**D-29 — ACCEPTED BY DESIGN.** The host composes a module pane's container and chrome with derived ids (`pane-<id>`,
+`move-<id>`, `collapse-<id>`, `resize-<id>`, `status-<id>`) and host listeners (`D-384`–`D-386`). The operator's real click
+is the UI route; the **panes record is the agent route**, and the store's `zone`/`index`/`width`/`height`/`collapsed` is the
+one authority. A second graph handler would duplicate that authority and expose chrome moves to synthetic dispatch; no code
+is warranted. If synthetic chrome dispatch is ever wanted, route it through the SAME pane record, not a second handler.
+
+**D-28 — FIXED AS DOCS.** `docs/guides/modules.md` §3.1 now states the DOM→handler argument rule: a value-bearing control
+(`input`/`textarea`/`select`) passes its `value` as `args[0]`; a **contenteditable passes no value argument**; a click
+passes none; a synthetic `provident.dispatch` passes exactly its request args. A shared handler must read `value`
+defensively.
+
+**D-36 — DOWNSTREAM-OWNED, NO FOUNDATION ACTION.** The Gnosis wire is the replica's own; this foundation has no Gnosis
+surface. The replica tolerates both spellings; a rename is a downstream module change.
+
+**D-3 partial / UR-09 — CLOSED AS NOT REQUIRED.** The family shape and `authority: module+agent` landed (`D-405`/`D-469`);
+the remaining "host-owned family authority policy" has no consumer in the replica and no requirement here. The agent-write
+arm stays refused (`D-422`). The handover's UR-09 note moves to this closure.
+
+**NO CODE.** This is a review and a docs correction; no `src/**` byte, no package byte, no MCP/IPC surface moves. The
+review record carries the table and the D-29/D-28 detail.
+
+**SCOPE.** `docs/guides/modules.md` (the DOM→handler rule), `strata/records/downstream-remaining-review-2026-12-10.md`
+(self-declared), `strata/records/handover.md` (its own page), and this row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/secure-panels.ts","d":"D-507","why":"D-507: warn when a contributed body shadows a same-name module action"},{"path":"tests/integration/secure-panels/settings.test.ts","d":"D-507","why":"D-507: SE-9 pins the bodyed-handler rule"},{"path":"docs/guides/modules.md","d":"D-507","why":"D-507: a host-resolved handler is bodyless; the action ctx is the main graph"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-507","why":"D-507: the D-118 bundle rebuilt with the warning"},{"path":"strata/decisions.md","d":"D-507","why":"D-507: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-508","why":"D-508: the DOM-to-handler argument rule (D-28 docs fix)"},{"path":"strata/decisions.md","d":"D-508","why":"D-508: this review row and its declaration"}]}
 ```
