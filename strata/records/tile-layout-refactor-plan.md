@@ -2,8 +2,8 @@
 
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
-the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan) landed.
-The absolute/chrome-reserved geometry and the envelope's structural-code retirement remain phase 4.
+the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan) and phase 4a (the chrome reservation) landed. The absolute geometry and the envelope's
+structural-code retirement remain phase 4b.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -31,7 +31,8 @@ window            vertical
 └─ bottom         zone      size 60
 ```
 
-At `1200×900`, the middle is `700` high; the stage is `990` wide and `700` high. The four zone sizes are
+At `1200×900` with the chrome reservations (`56` on the root and the row), the middle is `644` high; the stage is `934` wide
+and `644` high. The four zone sizes are
 `DEFAULT_ZONE_SIZES` (`top 140`, `bottom 60`, `left 120`, `right 90`), the record's own defaults — the declaration states the
 same defaults and the record remains the live authority. `TL-1` pins this; `TL-3`/`TL-4` pin the
 minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
@@ -84,6 +85,14 @@ arrangement now authors the id `arrangement` (`D-513`), the first reader it has 
 moves with it. The normal window writes the same base styles it already met, so the rendered layout is unchanged; a tight
 one scrolls.
 
+## Phase 4a — the chrome reservation (`D-514`)
+
+`TileDeclaration.reserved` is the total host-owned chrome length along a layout tile's CHILD axis. The layout engine
+subtracts it before splitting the children, so the content boxes and their overflow are measured against the room the
+content actually has; the chrome itself remains the host's nodes. The module tree reserves `56` on the root (the four
+14px strips/collapse lanes) and `56` on the arrangement (its four). At `1200×900` the row is `644` high and the stage `934`
+wide, and the min/overflow plan now accounts for the lanes. `TL-11` and `TL-M1` pin it.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -129,5 +138,5 @@ one scrolls.
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-513","why":"D-513: phase 3c - the min/overflow plan and its host application"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-514","why":"D-514: phase 4a - the chrome reservation in the tile layout"}]}
 ```

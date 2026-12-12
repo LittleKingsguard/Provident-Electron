@@ -132,6 +132,21 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     expect(layoutTiles(resolveTileTree(current, (id) => (id === 'top' ? undefined : sizes.get(id))), { width: 1200, height: 900 }).children[0]?.height, 'a sizeless record is not defaulted by the declaration').toBe(420)
   })
 
+  it('TL-11 — a chrome reservation shrinks the content split without becoming a child tile', () => {
+    const withChrome: TileDeclaration = {
+      ...current,
+      reserved: 56,
+      children: [
+        { id: 'top', kind: 'zone', size: 140 },
+        { ...(current.children?.[1] as TileDeclaration), reserved: 56 },
+        { id: 'bottom', kind: 'zone', size: 60 },
+      ],
+    }
+    const box = layoutTiles(withChrome, { width: 1200, height: 900 })
+    expect([byId(box, 'middle').height, byId(box, 'stage').width], 'the row and the stage lose the 56px chrome lanes').toEqual([644, 934])
+    expect(flattenTiles(box).map((entry) => entry.id), 'the chrome is reserved, not authored as a child').not.toContain('strip')
+  })
+
   it('TL-9 — the tree key is stable for the same tree and moves on a size, axis or child change', () => {
     const base = tileLayoutKey(current)
     expect(tileLayoutKey(current), 'the same declaration is the same key').toBe(base)

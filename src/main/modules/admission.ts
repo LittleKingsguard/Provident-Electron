@@ -141,6 +141,7 @@ export function admitTiles(module: LoadedModule): Admission {
       readonly axis?: unknown
       readonly size?: unknown
       readonly minSize?: unknown
+      readonly reserved?: unknown
       readonly children?: unknown
     }
     const id = typeof tile.id === 'string' ? tile.id : ''
@@ -151,7 +152,7 @@ export function admitTiles(module: LoadedModule): Admission {
     if (tile.axis !== undefined && (typeof tile.axis !== 'string' || !TILE_AXES.has(tile.axis))) {
       return { ok: false, reason: 'tiles-malformed', subject: `${id}:axis` }
     }
-    for (const key of ['size', 'minSize'] as const) {
+    for (const key of ['size', 'minSize', 'reserved'] as const) {
       const valueOf = tile[key]
       if (valueOf === undefined) continue
       if (typeof valueOf !== 'number' || !Number.isFinite(valueOf) || valueOf < 0) {

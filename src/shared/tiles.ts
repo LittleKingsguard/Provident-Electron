@@ -22,6 +22,10 @@ export interface TileDeclaration {
   readonly size?: number
   /** The floor used when this tile's share of the remainder is too small. */
   readonly minSize?: number
+  /** **THE CHROME RESERVATION** (`D-514`): the total length of host-owned chrome (strips, collapse controls) that stands
+   *  along this tile's CHILD axis. The layout subtracts it before splitting the children, so the content boxes and their
+   *  overflow are measured against the room the content actually has; the chrome itself remains the host's nodes. */
+  readonly reserved?: number
   /** The content reference for a leaf (a pane's head/body, a zone id, a stage page) — opaque to the layout. */
   readonly content?: Readonly<Record<string, unknown>>
   /** Ordered children; their axis is their own, not the parent's. */
@@ -79,7 +83,8 @@ export function layoutTiles(root: TileDeclaration, viewport: TileViewport): Tile
     }
     const main = axis === 'horizontal' ? box.width : box.height
     const cross = axis === 'horizontal' ? box.height : box.width
-    const { lengths, overflow } = childLengths(children, main)
+    const reserved = typeof tile.reserved === 'number' && Number.isFinite(tile.reserved) && tile.reserved > 0 ? tile.reserved : 0
+    const { lengths, overflow } = childLengths(children, Math.max(0, main - reserved))
     let offset = 0
     const laid = children.map((child, index): TileBox => {
       const length = lengths[index] ?? 0
@@ -210,6 +215,7 @@ export function tileLayoutKey(root: TileDeclaration | null): string {
     tile.axis ?? '',
     tile.size ?? null,
     tile.minSize ?? null,
+    tile.reserved ?? null,
     (tile.children ?? []).map(project),
   ]
   return JSON.stringify(project(root))

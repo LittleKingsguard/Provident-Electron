@@ -9709,6 +9709,36 @@ declaration over the existing ids.
 exports), `tests/unit/tiles.test.ts` (`TL-10`), `tests/theme-control.test.ts` (the root-order slot), the `D-118` bundle,
 and this row. The plan record declares itself.
 
+
+## D-514 — TILE PHASE 4a: A LAYOUT TILE RESERVES ITS HOST CHROME, SO THE CONTENT BOXES AND OVERFLOW ARE MEASURED AGAINST THE ROOM THEY HAVE
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Proceed"* after
+phase 3c.
+
+**THE RESERVATION.** `TileDeclaration.reserved` is the total length of host-owned chrome (the strips and collapse controls)
+that stands along a layout tile's CHILD axis. `layoutTiles` subtracts it before splitting the children, so the content
+boxes and their overflow are measured against the room the content actually has; the chrome itself remains the host's
+nodes and its bodies never enter the module. The module tree reserves `56` on the root (the four 14px lanes: top
+strip/collapse and bottom strip/collapse) and `56` on the arrangement (left/right strip/collapse). At `1200×900` the row is
+`644` high and the stage `934` wide; the min/overflow plan now accounts for the lanes. `admitTiles` validates `reserved` as
+a finite non-negative number beside `size`/`minSize`; the tree key includes it.
+
+**WHAT CHANGED IN THE RENDER.** No visible change at the normal window: the flex/strip layout already reserved those lanes,
+and the host paints the same zone sizes and the same min/overflow decisions. The difference is that the PLAN now measures
+the content's actual room, so a tight window's overflow and the stage's floor are correct instead of 56px optimistic.
+
+**WHAT REMAINS.** The absolute geometry (writing each box's position/size as graph state) and the retirement of the
+envelope's structural code are phase 4b. The chrome reservation is the tree's declaration of the lanes, not a second node
+tree.
+
+**THE ROWS.** `TL-11` pins the reservation (row 644 / stage 934, no chrome child authored); `TL-M1` pins the module tree's
+same boxes; `TL-10` keeps the no-reservation fixture. The full suite and the app-layout e2e are green.
+
+**SCOPE.** `src/shared/tiles.ts` (`reserved` and its layout subtraction, the key), `src/main/modules/admission.ts` (the
+validation), `src/modules/tiles/index.ts` (the two reservations), `tests/unit/tiles.test.ts` (`TL-11`),
+`tests/integration/module-system/tiles.test.ts` (`TL-M1`'s boxes), the `D-118` bundle, and this row. The plan record
+declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-513","why":"D-513: resolveTileTree, the minimums, the overflow and the plan"},{"path":"src/renderer/renderer.ts","d":"D-513","why":"D-513: driveLayoutRegions applies the plan's floors and overflow"},{"path":"src/shared/demo-envelope.ts","d":"D-513","why":"D-513: the arrangement id and the base-style exports"},{"path":"tests/unit/tiles.test.ts","d":"D-513","why":"D-513: TL-10 pins the record size, floors and overflow"},{"path":"tests/theme-control.test.ts","d":"D-513","why":"D-513: the root-order slot names the arrangement's new id"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-513","why":"D-513: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-513","why":"D-513: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-514","why":"D-514: the chrome reservation and its layout subtraction"},{"path":"src/main/modules/admission.ts","d":"D-514","why":"D-514: reserved is admitted beside size/minSize"},{"path":"src/modules/tiles/index.ts","d":"D-514","why":"D-514: the root and arrangement reserve their 56px lanes"},{"path":"tests/unit/tiles.test.ts","d":"D-514","why":"D-514: TL-11 pins the reservation"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-514","why":"D-514: TL-M1's boxes include the reservation"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-514","why":"D-514: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-514","why":"D-514: this row and its declaration"}]}
 ```

@@ -28,8 +28,8 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     const roots = tiles.capabilities.tiles ?? []
     expect(roots.map((root) => root.id), 'one root, the window').toEqual(['window'])
     const box = layoutTiles(roots[0], { width: 1200, height: 900 })
-    expect([byId(box, 'top').height, byId(box, 'arrangement').height, byId(box, 'bottom').height]).toEqual([140, 700, 60])
-    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width]).toEqual([120, 990, 90])
+    expect([byId(box, 'top').height, byId(box, 'arrangement').height, byId(box, 'bottom').height]).toEqual([140, 644, 60])
+    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width]).toEqual([120, 934, 90])
     expect([byId(box, 'stage').kind, byId(box, 'arrangement').kind], 'the stage and the row are tile kinds').toEqual(['stage', 'layout'])
   })
 

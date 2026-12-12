@@ -20,6 +20,7 @@ const windowTree: TileDeclaration = {
   id: 'window',
   kind: 'layout',
   axis: 'vertical',
+  reserved: 56,
   children: [
     { id: 'top', kind: 'zone', size: zoneSize('top') },
     {
@@ -27,6 +28,7 @@ const windowTree: TileDeclaration = {
       kind: 'layout',
       axis: 'horizontal',
       minSize: 240,
+      reserved: 56,
       children: [
         { id: 'left', kind: 'zone', size: zoneSize('left') },
         { id: 'stage', kind: 'stage', minSize: 320 },
