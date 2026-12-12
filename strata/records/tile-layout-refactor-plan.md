@@ -3,9 +3,10 @@
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
 the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes), phase 5a (the
-collapsed-aware plan), phase 5b (the declared chrome lanes; literal absolute placement refused) and phase 6a (the
-parent-derived scroll axis, with a post-boot tree proven at the boundary) landed. The envelope's structural-code
-retirement remains open, blocked by the boot order the B choice avoids.
+collapsed-aware plan), phase 5b (the declared chrome lanes; literal absolute placement refused), phase 6a (the
+parent-derived scroll axis, with a post-boot tree proven at the boundary) and phase 6b-1 (the declaration/envelope
+consistency row) landed. The envelope's structural-code retirement remains open, blocked by the boot order the B choice
+avoids.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -145,6 +146,14 @@ process boundary: it installs a probe module after boot whose `capabilities.tile
 20/20. `TL-15` pins the derivation (and the plan's copy), `TL-8` both axes on the boot tree, and `TL-M1` the shipped
 declaration's agreement with the host's four-axis table.
 
+## Phase 6b-1 — the declaration/envelope consistency row (`D-519`)
+
+While the envelope still authors the boot nodes (`D-512`), the tree and the envelope are two spellings of one structure.
+`TL-M3` reads both: it filters the envelope's authored nodes to the tile ids and asserts the same order, exactly one author
+per id, and each chrome lane's declared `size` equal to its authored `flex: 0 0 <size>px`. No source or bundle changes; the
+row is the invariant a later derivation (phase 6b-2) must preserve, and it makes the duplication safe to carry until the
+bootstrap-order design lands.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -195,5 +204,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-518","why":"D-518: phase 6a - the parent-derived scroll axis and the boundary re-drive row"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-519","why":"D-519: phase 6b-1 - the declaration/envelope consistency row"}]}
 ```

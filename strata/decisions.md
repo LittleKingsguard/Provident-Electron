@@ -9869,6 +9869,32 @@ full suite, the four legs and `npm run battery` are green.
 `tests/e2e/app-layout/app-layout.test.ts` (`AL-17c` and the row counts), the `D-118` bundle, and this row. The plan record
 declares itself.
 
+
+## D-519 — TILE PHASE 6b-1: THE DECLARATION AND THE BOOT ENVELOPE ARE PINNED TO ONE STRUCTURE, SO THE DUPLICATION CANNOT DRIFT BEFORE IT IS RETIRED
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 6a; the phase-6b boot-order block.
+
+**WHY A GUARD AND NOT THE MOVE.** `D-512`/`D-517` keep the envelope as the boot-time node author because the structural
+nodes carry `window.provident` bodies and `component` bindings a module contribution cannot carry. Until a bootstrap-order
+design replaces that, the tree and the envelope describe the same structure TWICE. Two spellings that are not read against
+each other are a drift waiting to happen — the exact failure the tile authority exists to end.
+
+**THE ROW.** `TL-M3` walks `demoEnvelope()` and the `tiles` manifest and filters the envelope's authored nodes to the
+tree's ids. It asserts, in one row: the filtered envelope order EQUALS the tree's depth-first order; every tile id is
+authored EXACTLY ONCE (a missing lane is a reservation for something that does not stand, a duplicate is a second element
+the paint could address); and each chrome lane's declared `size` equals its authored `flex: 0 0 <size>px` — the same `14`
+read from the two files rather than assumed. It is the invariant a later derivation must keep.
+
+**WHAT REMAINS.** Phase 6b-2 can derive the envelope's structural child order from the tree (keeping the per-id node
+factories), which would remove the duplicated order but not the nodes. Full retirement of the envelope's structural code
+still needs the bootstrap-order design; this row makes the current duplication safe to carry until then.
+
+**THE ROWS.** `TL-M3`; the full suite, the four legs and `npm run battery` green. No source or bundle changes: this phase is
+the invariant, not the refactor.
+
+**SCOPE.** `tests/integration/module-system/tiles.test.ts` (`TL-M3`), and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-518","why":"D-518: the zone sizing carries its arrangement/scroll axis"},{"path":"src/renderer/renderer.ts","d":"D-518","why":"D-518: the paint takes the scroll from the live tree"},{"path":"tests/unit/tiles.test.ts","d":"D-518","why":"D-518: TL-8 and TL-15 pin the member/scroll derivation"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-518","why":"D-518: TL-M1 pins the shipped declaration's axes"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-518","why":"D-518: AL-17c proves a post-boot tree re-drives the layout"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-518","why":"D-518: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-518","why":"D-518: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"tests/integration/module-system/tiles.test.ts","d":"D-519","why":"D-519: TL-M3 pins the declaration and the boot envelope to one structure"},{"path":"strata/decisions.md","d":"D-519","why":"D-519: this row and its declaration"}]}
 ```

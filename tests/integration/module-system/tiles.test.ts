@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { admitTiles } from '../../../src/main/modules/admission.js'
 import type { LoadedModule } from '../../../src/main/modules/loader.js'
 import type { ModuleManifest } from '../../../src/shared/types.js'
-import { flattenTiles, layoutTiles, zoneSizingsOf, type TileBox } from '../../../src/shared/tiles.js'
+import { flattenTiles, layoutTiles, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../../src/shared/tiles.js'
+import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
 import tiles from '../../../src/modules/tiles/index.js'
 import demo from '../../../src/modules/demo/index.js'
 
@@ -64,5 +65,61 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     expect(reason([{ id: 'x', kind: 'zone' }, { id: 'x', kind: 'stage' }]), 'an id is unique across the tree').toBe('tiles-malformed:x:duplicate')
     expect(reason('not-an-array'), 'the roots are an array').toBe('tiles-malformed:tiles')
     expect(reason([]), 'an empty declaration is malformed').toBe('tiles-malformed:tiles')
+  })
+
+  it('TL-M3 · while the envelope still authors the boot nodes, it and the declaration are ONE structure — same ids, same order, one author each, and a lane’s declared thickness is its authored flex basis', () => {
+    /** The envelope's authored node shape, read structurally: this row is about `css.id` and `css.style`, the two members a
+     *  node must carry to be a structural tile's address and its lane figure. */
+    interface EnvelopeNode {
+      readonly css?: { readonly id?: unknown; readonly style?: unknown }
+      readonly children?: readonly EnvelopeNode[]
+    }
+    const authored: EnvelopeNode[] = []
+    const walk = (value: unknown): void => {
+      if (value === null || typeof value !== 'object') return
+      const node = value as EnvelopeNode
+      const css = node.css
+      if (css !== null && typeof css === 'object' && typeof css.id === 'string') authored.push(node)
+      for (const child of node.children ?? []) walk(child)
+    }
+    walk((demoEnvelope() as unknown as { template: { root: unknown } }).template.root)
+    const nodeCount = new Map<string, number>()
+    for (const node of authored) {
+      const id = (node.css as { id: string }).id
+      nodeCount.set(id, (nodeCount.get(id) ?? 0) + 1)
+    }
+
+    const roots = tiles.capabilities.tiles ?? []
+    const tilesById = new Map<string, TileDeclaration>()
+    const tileOrder: string[] = []
+    const collect = (tile: TileDeclaration): void => {
+      for (const child of tile.children ?? []) {
+        tileOrder.push(child.id)
+        tilesById.set(child.id, child)
+        collect(child)
+      }
+    }
+    collect(roots[0])
+    const structural = new Set(tileOrder)
+    const envelopeOrder = authored
+      .map((node) => (node.css as { id: string }).id)
+      .filter((id) => structural.has(id))
+
+    // **THE ORDER IS THE DECLARATION'S, WITH THE ENVELOPE'S NON-STRUCTURAL NODES FILTERED OUT**: the app root, the top bar,
+    // the tabs row, the panes and the stage's pages are not tiles, so this row compares only the addresses the tree names.
+    expect(envelopeOrder, 'the boot envelope authors the tile tree’s ids in the tile tree’s order').toEqual(tileOrder)
+    // **ONE AUTHOR PER ADDRESS** (`C-5`): a second node at a tile id is a second element the paint could address by accident,
+    // and a node missing at one is a lane the plan reserves for something that does not stand.
+    expect([...structural].filter((id) => (nodeCount.get(id) ?? 0) !== 1), 'every tile id is authored exactly once').toEqual([])
+    // **THE LANE FIGURE CROSSES THE TWO SPELLINGS** (`D-519`): the declaration's `size` and the envelope's `flex: 0 0 <size>px`
+    // are the same `14`, read from the two files rather than assumed, so a lane widened in one place and not the other reds.
+    const lanes = [...tilesById.values()].filter((tile) => tile.kind === 'chrome')
+    expect(lanes.length, 'the module declares eight chrome lanes').toBe(8)
+    for (const lane of lanes) {
+      const node = authored.find((candidate) => (candidate.css as { id: string }).id === lane.id)
+      const style = node?.css?.style
+      const flex = style !== null && typeof style === 'object' ? (style as Record<string, unknown>)['flex'] : undefined
+      expect(flex, `${lane.id}: the declared ${String(lane.size)}px is the authored flex basis`).toBe(`0 0 ${String(lane.size)}px`)
+    }
   })
 })
