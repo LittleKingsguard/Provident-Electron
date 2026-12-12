@@ -170,6 +170,54 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     expect(flattenTiles(box).map((entry) => entry.id), 'the chrome is reserved, not authored as a child').not.toContain('strip')
   })
 
+  it('TL-14 — DECLARED CHROME LANES occupy the same boxes as the scalar reservation, with no `reserved` left to drift', () => {
+    // The module's spelling since `D-517`: each strip/collapse control is a `chrome` leaf at its real position, sized `14`.
+    const lane = (id: string): TileDeclaration => ({ id, kind: 'chrome', size: 14 })
+    const declared: TileDeclaration = {
+      id: 'window',
+      kind: 'layout',
+      axis: 'vertical',
+      children: [
+        { id: 'top', kind: 'zone', size: 140 },
+        lane('top-collapse'),
+        lane('zone-top-horizontal'),
+        {
+          id: 'middle',
+          kind: 'layout',
+          axis: 'horizontal',
+          minSize: 240,
+          children: [
+            { id: 'left', kind: 'zone', size: 120 },
+            lane('left-collapse'),
+            lane('zone-left-vertical'),
+            { id: 'stage', kind: 'stage', minSize: 320 },
+            lane('zone-right-vertical'),
+            { id: 'right', kind: 'zone', size: 90 },
+            lane('right-collapse'),
+          ],
+        },
+        lane('zone-bottom-horizontal'),
+        { id: 'bottom', kind: 'zone', size: 60 },
+        lane('bottom-collapse'),
+      ],
+    }
+    const scalar: TileDeclaration = {
+      ...current,
+      reserved: 56,
+      children: [
+        { id: 'top', kind: 'zone', size: 140 },
+        { ...(current.children?.[1] as TileDeclaration), reserved: 56 },
+        { id: 'bottom', kind: 'zone', size: 60 },
+      ],
+    }
+    const declaredBox = layoutTiles(declared, { width: 1200, height: 900 })
+    const scalarBox = layoutTiles(scalar, { width: 1200, height: 900 })
+    expect([byId(declaredBox, 'middle').height, byId(declaredBox, 'stage').width], 'the lanes reserve the same 56px').toEqual([644, 934])
+    expect([byId(declaredBox, 'middle').height, byId(declaredBox, 'stage').width], 'and the same as the scalar reservation').toEqual([byId(scalarBox, 'middle').height, byId(scalarBox, 'stage').width])
+    expect(flattenTiles(declaredBox).filter((box) => box.kind === 'chrome').length, 'the lanes are boxes, not a subtraction').toBe(8)
+    expect(byId(declaredBox, 'zone-top-horizontal').y, 'each lane stands at its own place in the order').toBe(140 + 14)
+  })
+
   it('TL-9 — the tree key is stable for the same tree and moves on a size, axis or child change', () => {
     const base = tileLayoutKey(current)
     expect(tileLayoutKey(current), 'the same declaration is the same key').toBe(base)

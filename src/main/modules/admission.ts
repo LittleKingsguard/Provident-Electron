@@ -116,10 +116,11 @@ export function admitApp(module: LoadedModule): Admission {
 
 /** `host-api-token`: the delivered source names a token that would leave the passthrough. */
 /** **THE TILE TREE'S ONE JUDGE** (`D-510`): ids are the module's own namespace and unique across the tree; a kind is one
- *  of the four; an axis is required exactly when a tile has children; sizes are finite non-negative numbers; nesting is
- *  bounded. The layout engine's own defaults never make a malformed declaration lawful. */
+ *  of the five; an axis is required exactly when a tile has children; sizes are finite non-negative numbers; nesting is
+ *  bounded. A `chrome` tile is a LEAF lane (`D-517`), so it may not carry children. The layout engine's own defaults never
+ *  make a malformed declaration lawful. */
 const TILE_ID = /^[A-Za-z][A-Za-z0-9_-]*$/
-const TILE_KINDS = new Set(['pane', 'zone', 'stage', 'layout'])
+const TILE_KINDS = new Set(['pane', 'zone', 'stage', 'layout', 'chrome'])
 const TILE_AXES = new Set(['horizontal', 'vertical'])
 const TILE_MAX_DEPTH = 16
 const TILE_MAX_NODES = 512
@@ -163,6 +164,9 @@ export function admitTiles(module: LoadedModule): Admission {
       return { ok: false, reason: 'tiles-malformed', subject: `${id}:children` }
     }
     const children = Array.isArray(tile.children) ? tile.children : []
+    if (tile.kind === 'chrome' && children.length > 0) {
+      return { ok: false, reason: 'tiles-malformed', subject: `${id}:chrome-children` }
+    }
     if (children.length > 0) {
       if (tile.axis === undefined) return { ok: false, reason: 'tiles-malformed', subject: `${id}:axis` }
       for (const child of children) {

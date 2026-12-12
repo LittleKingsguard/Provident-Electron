@@ -2,8 +2,9 @@
 
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
-the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes) and phase 5a (the
-collapsed-aware plan) landed. Literal absolute placement and the envelope's structural-code retirement remain open.
+the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes), phase 5a (the
+collapsed-aware plan) and phase 5b (the declared chrome lanes; literal absolute placement refused) landed. The envelope's
+structural-code retirement remains open, blocked by the boot order the B choice avoids.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -22,17 +23,25 @@ becomes a module separate from and a dependency of the demo.
 ## The current setup, mapped
 
 ```
-window            vertical
-├─ top            zone      size 140
-├─ middle         layout    horizontal
-│  ├─ left        zone      size 120
-│  ├─ stage       stage     (undefined → the remainder)
-│  └─ right       zone      size 90
-└─ bottom         zone      size 60
+window                vertical
+├─ top                zone      size 140
+├─ top-collapse       chrome    size 14
+├─ zone-top-horizontal chrome   size 14
+├─ middle             layout    horizontal, minSize 240
+│  ├─ left            zone      size 120
+│  ├─ left-collapse   chrome    size 14
+│  ├─ zone-left-vertical chrome size 14
+│  ├─ stage           stage     (undefined → the remainder), minSize 320
+│  ├─ zone-right-vertical chrome size 14
+│  ├─ right           zone      size 90
+│  └─ right-collapse  chrome    size 14
+├─ zone-bottom-horizontal chrome size 14
+├─ bottom             zone      size 60
+└─ bottom-collapse    chrome    size 14
 ```
 
-At `1200×900` with the chrome reservations (`56` on the root and the row), the middle is `644` high; the stage is `934` wide
-and `644` high. The four zone sizes are
+At `1200×900` the eight `14px` chrome lanes reserve `56` on the root and `56` on the row, so the middle is `644` high and
+the stage `934` wide, `644` high. The four zone sizes are
 `DEFAULT_ZONE_SIZES` (`top 140`, `bottom 60`, `left 120`, `right 90`), the record's own defaults — the declaration states the
 same defaults and the record remains the live authority. `TL-1` pins this; `TL-3`/`TL-4` pin the
 minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
@@ -110,6 +119,19 @@ exact arrangement/stage sizes are computed against the room the collapsed rail a
 app-layout e2e remains 19/19 (the AL-10 no-figure rule is untouched). This is the prerequisite the absolute placement
 needed: the plan can now describe the collapsed boxes without writing the record's figure over them.
 
+## Phase 5b — the declared chrome lanes (`D-517`)
+
+`TileKind` gains `chrome`: a leaf lane the host paints. The module tree now declares all eight strips/collapse controls at
+their real positions and `14` thick, so the tree states the chrome's order and thickness instead of the scalar `reserved`
+that could drift from the envelope's markup; the scalar stays for a tree that cannot name its lanes (`TL-11`) and is no
+longer used by the shipped tree. `admitTiles` refuses a chrome tile with children. **Literal `position: absolute` was
+refused**, not deferred: a collapsed zone's extent is `auto` (the head row's own thickness), which is precisely what
+`AL-10` requires, and no pre-layout plan can know it; an absolute write would replace it with `0` or the record's expansion
+memory, and a measure-after-layout pass would be a second geometry authority beside the flex flow. The tree therefore
+declares order and lengths, the host's flex flow computes the live extents, and the exact arrangement/stage flex bases
+(`D-515`) and the min/overflow members (`D-513`) cover the declaration facts. `TL-14` pins declared lanes to the same
+`644`/`934` boxes as the reservation; the app-layout e2e stays 19/19.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -155,5 +177,5 @@ needed: the plan can now describe the collapsed boxes without writing the record
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-516","why":"D-516: phase 5a - the collapsed-aware plan"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-517","why":"D-517: phase 5b - the declared chrome lanes and the refused absolute placement"}]}
 ```

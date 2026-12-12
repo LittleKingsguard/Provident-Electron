@@ -9,7 +9,10 @@
 //
 // **PURE.** No DOM, no runtime, no record: this module answers boxes. The host will apply them; tests can read them.
 export type TileAxis = 'horizontal' | 'vertical'
-export type TileKind = 'pane' | 'zone' | 'stage' | 'layout'
+/** **`chrome` IS A LEAF LANE THE HOST PAINTS** (`D-517`): a strip or a collapse control that stands between two content
+ *  tiles. It is declared here so a tree can state WHERE the host's chrome stands and how thick it is, in the same ordered
+ *  child list as the content; the host keeps the nodes, and the lane is reserved by its `size` like any other child. */
+export type TileKind = 'pane' | 'zone' | 'stage' | 'layout' | 'chrome'
 
 /** One declared tile. A leaf omits `children`; a container states its `axis` and children in order. */
 export interface TileDeclaration {

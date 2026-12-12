@@ -31,6 +31,13 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     expect([byId(box, 'top').height, byId(box, 'arrangement').height, byId(box, 'bottom').height]).toEqual([140, 644, 60])
     expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width]).toEqual([120, 934, 90])
     expect([byId(box, 'stage').kind, byId(box, 'arrangement').kind], 'the stage and the row are tile kinds').toEqual(['stage', 'layout'])
+    // **THE CHROME IS IN THE TREE** (`D-517`): each lane is a declared `chrome` leaf of `14`, so the declaration states the
+    // host chrome's order and thickness instead of leaving a scalar reservation to drift from the envelope's markup.
+    const chromeIds = ['top-collapse', 'zone-top-horizontal', 'left-collapse', 'zone-left-vertical', 'zone-right-vertical', 'right-collapse', 'zone-bottom-horizontal', 'bottom-collapse']
+    expect(chromeIds.map((id) => byId(box, id).kind), 'every lane is a chrome tile').toEqual(chromeIds.map(() => 'chrome'))
+    expect(chromeIds.map((id) => byId(box, id).children.length), 'the eight lanes are leaves').toEqual(chromeIds.map(() => 0))
+    expect([byId(box, 'top-collapse').height, byId(box, 'zone-top-horizontal').height], 'the root lanes are 14 high').toEqual([14, 14])
+    expect([byId(box, 'zone-left-vertical').width, byId(box, 'right-collapse').width], 'the row lanes are 14 wide').toEqual([14, 14])
   })
 
   it('TL-M2 · malformed tile declarations are refused by name, never coerced', () => {
@@ -41,7 +48,8 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     expect(reason([{ id: 'x', kind: 'zone' }]), 'a leaf with no axis is lawful').toBe('(admitted)')
     expect(reason([{ id: 'x', kind: 'layout', axis: 'vertical', children: [{ id: 'y', kind: 'zone' }] }]), 'a container with children and an axis is lawful').toBe('(admitted)')
     expect(reason([{ id: 'x', kind: 'layout', children: [{ id: 'y', kind: 'zone' }] }]), 'children require an axis').toBe('tiles-malformed:x:axis')
-    expect(reason([{ id: 'x', kind: 'nope' }]), 'a kind is one of the four').toBe('tiles-malformed:x:kind')
+    expect(reason([{ id: 'x', kind: 'nope' }]), 'a kind is one of the five').toBe('tiles-malformed:x:kind')
+    expect(reason([{ id: 'x', kind: 'chrome', axis: 'vertical', children: [{ id: 'y', kind: 'zone' }] }]), 'a chrome lane is a leaf').toBe('tiles-malformed:x:chrome-children')
     expect(reason([{ id: 'x', kind: 'zone', size: -1 }]), 'a size is non-negative').toBe('tiles-malformed:x:size')
     expect(reason([{ id: 'x', kind: 'zone', axis: 'diagonal' }]), 'an axis is horizontal or vertical').toBe('tiles-malformed:x:axis')
     expect(reason([{ id: 'x', kind: 'zone' }, { id: 'x', kind: 'stage' }]), 'an id is unique across the tree').toBe('tiles-malformed:x:duplicate')

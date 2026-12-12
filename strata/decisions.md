@@ -9791,6 +9791,48 @@ the full suite green.
 **SCOPE.** `src/renderer/renderer.ts` (the plan's collapsed `sizeOf`), `tests/unit/tiles.test.ts` (`TL-13`), the `D-118`
 bundle, and this row. The plan record declares itself.
 
+
+## D-517 — TILE PHASE 5b: THE CHROME IS DECLARED AS `chrome` LEAVES; LITERAL ABSOLUTE PLACEMENT IS REFUSED BECAUSE A COLLAPSED ZONE'S EXTENT IS CONTENT-DERIVED
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 5a; the phase 4b/5b geometry decision.
+
+**THE DECLARATION.** `TileKind` gains `chrome`: a leaf lane the HOST paints (a strip or a collapse control), declared in
+the same ordered child list as the content. The module tree now names all eight lanes — `top-collapse`,
+`zone-top-horizontal`, `left-collapse`, `zone-left-vertical`, `zone-right-vertical`, `right-collapse`,
+`zone-bottom-horizontal`, `bottom-collapse` — at their real positions and `14` thick, so the tree states the chrome's order
+and thickness instead of a scalar reservation that could drift from the envelope's markup. `TileDeclaration.reserved`
+remains in the model for a tree that cannot name its lanes (`TL-11` pins that spelling); the module no longer uses it, so
+there is exactly one reservation in the shipped setup and it cannot double-count. `admitTiles` accepts `chrome` and refuses
+a chrome tile that carries children (`tiles-malformed:<id>:chrome-children`).
+
+**WHY LITERAL ABSOLUTE PLACEMENT IS REFUSED.** The plan can compute a box before layout, but a COLLAPSED zone's extent is
+`auto` — the head row's own thickness, measured from the content — and that is exactly what `AL-10` requires on its fixed
+axis (`auto`), with `hidden` on its arrangement axis and no figure anywhere. An absolute write would have to replace that
+`auto` with either the plan's `0` or the record's expansion memory, and both are wrong; getting the real figure would be a
+second measure-after-layout pass and a second geometry authority beside the flex flow that already resolves it. So the
+division of labour stands: **the tree declares the order and the lengths** (zones, stages, the row, and now the chrome
+lanes), **the host's flex flow computes the live extents** (including the collapse), and the host writes the exact flex
+bases for the arrangement/stage (`D-515`) and the min/overflow members (`D-513`) where they are declaration facts. The
+`position: absolute` conversion is not a missing step; it is the wrong authority for a content-derived extent.
+
+**WHAT CHANGES VISIBLY.** Nothing. At `1200×900` with the module tree the row is `644` high and the stage `934` wide, the
+same boxes the scalar reservation produced; the chrome still renders as the envelope's own nodes and its bodies never enter
+a module.
+
+**WHAT REMAINS.** Retiring the envelope's structural code is phase 6 and stays blocked by the boot order the B choice
+avoids (`D-512`): a module contribution cannot carry the strips' `window.provident` bodies (`admitSource`), and a post-boot
+structural reload breaks content/style composition. The declaration now describes the structure and the chrome lanes; the
+envelope remains the boot-time node author until a bootstrap-order design replaces it.
+
+**THE ROWS.** `TL-14` pins declared lanes to the scalar reservation's same `644`/`934` boxes and their own positions;
+`TL-M1` names the eight shipped lanes and their thickness; `TL-M2` refuses a chrome tile with children; the app-layout e2e
+is 19/19 and the full suite green.
+
+**SCOPE.** `src/shared/tiles.ts` (the `chrome` kind), `src/main/modules/admission.ts` (the kind and the leaf rule),
+`src/modules/tiles/index.ts` (the eight declared lanes), `tests/unit/tiles.test.ts` (`TL-14`), `tests/integration/module-system/tiles.test.ts`
+(`TL-M1`/`TL-M2`), the `D-118` bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-516","why":"D-516: the plan's sizeOf is zero for a collapsed zone"},{"path":"tests/unit/tiles.test.ts","d":"D-516","why":"D-516: TL-13 pins the collapsed plan extent"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-516","why":"D-516: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-516","why":"D-516: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-517","why":"D-517: the chrome tile kind"},{"path":"src/main/modules/admission.ts","d":"D-517","why":"D-517: chrome is admitted and is a leaf"},{"path":"src/modules/tiles/index.ts","d":"D-517","why":"D-517: the eight chrome lanes declared in place"},{"path":"tests/unit/tiles.test.ts","d":"D-517","why":"D-517: TL-14 compares declared lanes to the reservation"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-517","why":"D-517: TL-M1/M2 pin the shipped lanes and the leaf refusal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-517","why":"D-517: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-517","why":"D-517: this row and its declaration"}]}
 ```
