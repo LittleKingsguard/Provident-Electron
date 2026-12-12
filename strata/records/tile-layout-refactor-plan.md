@@ -2,8 +2,8 @@
 
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
-the zone axes/membership) and phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) landed. The
-absolute-box/min-overflow conversion and chrome reservations remain phase 3c/4.
+the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan) landed.
+The absolute/chrome-reserved geometry and the envelope's structural-code retirement remain phase 4.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -73,6 +73,17 @@ carries the strips' host bodies (`window.provident`), and a post-boot structural
 content/style composition (the e2e `M-7`/`M-8`/`M-9` regressions). B avoids both: the envelope owns the boot nodes, the
 declaration owns the layout, and the runtime re-drive is the adaptability.
 
+## Phase 3c — the min/overflow plan (`D-513`)
+
+`resolveTileTree(root, sizeOf)` replaces a zone's declared size with the record's live figure (a sizeless record stays
+undefined); `tileMinsOf` names every undefined tile's self-declared minimum on the member its parent's axis fixes;
+`tileOverflowOf` lays the resolved tree out on the viewport and names the parents whose children exceed their axis;
+`tileLayoutPlan` returns all three. `driveLayoutRegions` applies the stage's `min-width`, the arrangement's `min-height` and
+`overflow:auto` when its row overflows, and the app root's `overflow:auto` when the window's column overflows. The
+arrangement now authors the id `arrangement` (`D-513`), the first reader it has ever had; the theme census's root-order row
+moves with it. The normal window writes the same base styles it already met, so the rendered layout is unchanged; a tight
+one scrolls.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -118,5 +129,5 @@ declaration owns the layout, and the runtime re-drive is the adaptability.
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-512","why":"D-512: phase 3b/B - the declaration-authoritative envelope and its runtime re-drive"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-513","why":"D-513: phase 3c - the min/overflow plan and its host application"}]}
 ```

@@ -4,7 +4,7 @@
 // minimum and the parent overflows (scrolls) rather than squeezing.
 import { describe, expect, it } from 'vitest'
 
-import { activeTileRoot, flattenTiles, layoutTiles, tileLayoutKey, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
+import { activeTileRoot, flattenTiles, layoutTiles, resolveTileTree, tileLayoutKey, tileLayoutPlan, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
 
 const byId = (root: TileBox, id: string): TileBox => {
   const found = flattenTiles(root).find((box) => box.id === id)
@@ -24,9 +24,10 @@ const current: TileDeclaration = {
       id: 'middle',
       kind: 'layout',
       axis: 'horizontal',
+      minSize: 240,
       children: [
         { id: 'left', kind: 'zone', size: 120 },
-        { id: 'stage', kind: 'stage' },
+        { id: 'stage', kind: 'stage', minSize: 320 },
         { id: 'right', kind: 'zone', size: 90 },
       ],
     },
@@ -112,6 +113,23 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     expect(activeTileRoot(shape)?.id, 'the later loaded declarer wins').toBe('other-window')
     expect(activeTileRoot({ modules: shape.modules, loaded: ['first'] })?.id, 'an unloaded later module is ignored').toBe('window')
     expect(activeTileRoot({ modules: shape.modules, loaded: [] }), 'no loaded declarer answers null').toBeNull()
+  })
+
+  it('TL-10 — the plan reads the record’s sizes, names the minimums, and marks the parents that overflow', () => {
+    const sizes = new Map([['top', 140], ['bottom', 60], ['left', 120], ['right', 90]])
+    const sizeOf = (id: string): number | undefined => sizes.get(id)
+    const roomy = tileLayoutPlan(current, { width: 1200, height: 900 }, sizeOf)
+    expect(roomy.zones.map((entry) => [entry.id, entry.size])).toEqual([['top', 140], ['left', 120], ['right', 90], ['bottom', 60]])
+    expect(roomy.mins, 'the arrangement and the stage declare their floors').toEqual([
+      { id: 'middle', member: 'min-height', size: 240 },
+      { id: 'stage', member: 'min-width', size: 320 },
+    ])
+    expect(roomy.overflow, 'a roomy viewport overflows nothing').toEqual([])
+    const tight = tileLayoutPlan(current, { width: 300, height: 400 }, sizeOf)
+    expect([...tight.overflow].sort(), 'the window and the arrangement both overflow').toEqual(['middle', 'window'])
+    const resized = resolveTileTree(current, (id) => (id === 'top' ? 100 : sizes.get(id)))
+    expect(layoutTiles(resized, { width: 1200, height: 900 }).children[0]?.height, 'the record’s live figure reaches the layout').toBe(100)
+    expect(layoutTiles(resolveTileTree(current, (id) => (id === 'top' ? undefined : sizes.get(id))), { width: 1200, height: 900 }).children[0]?.height, 'a sizeless record is not defaulted by the declaration').toBe(420)
   })
 
   it('TL-9 — the tree key is stable for the same tree and moves on a size, axis or child change', () => {

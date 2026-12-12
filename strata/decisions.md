@@ -9677,6 +9677,38 @@ e2e are green with the re-drive in place.
 `tests/unit/tiles.test.ts` (`TL-9`), `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The plan record
 declares itself.
 
+
+## D-513 — TILE PHASE 3c: THE PLAN'S MINIMUMS AND OVERFLOW REACH THE STAGE, THE ARRANGEMENT AND THE ROOT
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Proceed"* after
+B (`D-512`).
+
+**THE PLAN.** `resolveTileTree(root, sizeOf)` replaces a zone's declared size with the record's live figure — a sizeless
+record stays undefined, so the declaration's default never becomes a second figure. `tileMinsOf` names each undefined
+tile's self-declared minimum on the member its parent's axis fixes (`min-height` in a column, `min-width` in a row).
+`tileOverflowOf` lays the resolved tree out on a viewport and names the boxes whose children exceed their main axis.
+`tileLayoutPlan` returns the zone figures, the minimums and the overflowing parents in one value.
+
+**THE APPLICATION.** `driveLayoutRegions` applies the plan after the zone paints: the stage gets its declared
+`min-width` (320), the arrangement its `min-height` (240) and `overflow: auto` when its row overflows, and the app root
+(`APP_ROOT_ID`) `overflow: auto` when the column overflows. The base styles are the envelope's own exports
+(`stageStyle`, `arrangementStyle`, `appRootStyle`), so the writes restate the authored presentation rather than replacing it
+with a second one. The arrangement now authors `arrangement` — the first reader it has ever had (`D-513`); the theme
+census's root-order row moves `null` → `arrangement`, and no object count moves. The normal window meets the floors, so its
+rendered layout is unchanged; a tight one scrolls instead of squeezing.
+
+**WHAT REMAINS.** The absolute/chrome-reserved geometry (the strips' 14px lanes and the exact boxes) and the retirement of
+the envelope's structural code are phase 4. A brand-new structural id still needs an envelope node; the plan adapts the
+declaration over the existing ids.
+
+**THE ROWS.** `TL-10` proves the record's live size, the two floors, and the roomy/tight overflow sets; the theme census's
+`POST_CENSUS` stays 55 (the id is not a node), and the full suite is green with the arrangement's address.
+
+**SCOPE.** `src/shared/tiles.ts` (`resolveTileTree`, `tileMinsOf`, `tileOverflowOf`, `tileLayoutPlan`),
+`src/renderer/renderer.ts` (the plan's application), `src/shared/demo-envelope.ts` (the arrangement id and the style
+exports), `tests/unit/tiles.test.ts` (`TL-10`), `tests/theme-control.test.ts` (the root-order slot), the `D-118` bundle,
+and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-512","why":"D-512: the canonical tile-tree key"},{"path":"src/renderer/renderer.ts","d":"D-512","why":"D-512: the app-state sink re-drives the layout when the active tree moves"},{"path":"tests/unit/tiles.test.ts","d":"D-512","why":"D-512: TL-9 pins the key's stability and movement"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-512","why":"D-512: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-512","why":"D-512: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-513","why":"D-513: resolveTileTree, the minimums, the overflow and the plan"},{"path":"src/renderer/renderer.ts","d":"D-513","why":"D-513: driveLayoutRegions applies the plan's floors and overflow"},{"path":"src/shared/demo-envelope.ts","d":"D-513","why":"D-513: the arrangement id and the base-style exports"},{"path":"tests/unit/tiles.test.ts","d":"D-513","why":"D-513: TL-10 pins the record size, floors and overflow"},{"path":"tests/theme-control.test.ts","d":"D-513","why":"D-513: the root-order slot names the arrangement's new id"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-513","why":"D-513: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-513","why":"D-513: this row and its declaration"}]}
 ```

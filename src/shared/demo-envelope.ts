@@ -499,7 +499,7 @@ const OVERLAY_VERB_ESCAPE = 'escape'
  *  machine's decision, and the consumer's declared product of it is the `inert` attribute on the AUTHORED app root —
  *  the shell's page CSS keys the layer's `display` on exactly that attribute. An INLINE `display` here would outrank the
  *  keyed rule and pin a CLOSED overlay open, so the authored data carries geometry and the mechanism keeps visibility. */
-const appRootStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'column' }
+export const appRootStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'column' }
 const overlayScrimStyle: Record<string, string> = {
   position: 'fixed',
   top: '0',
@@ -651,18 +651,18 @@ const tabAddStyle: Record<string, string> = {
  *  participation and is the paint's, which is why no zone authors one beside it (`D-129`). **The root's own
  *  column is `appRootStyle` above**, whose `display` this unit re-authors from `block` to the layout
  *  column: a `display` the RECORD owns is a zone's, and the root is no zone (`D-185`). */
-const arrangementStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'row' }
+export const arrangementStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'row' }
 /** **THE STAGE — THE FLEX REMAINDER AND `overflow`, AND NO DIMENSION** (`D-185`): derived, so a figure here
  *  would be the second authority the record does not have. `overflow: auto` is `D-187`'s one declaration
  *  for the depth the stage adds to the two the zones and the panes carry. */
-const stageStyle: Record<string, string> = { flex: '1 1 0', overflow: 'auto' }
+export const stageStyle: Record<string, string> = { flex: '1 1 0', overflow: 'auto' }
 /** **THE DEMO CONTENTS' PLACEHOLDER ID** (`S-27`, `D-328`) — the one id in the stage, and it is the contributed pages'
  *  parent. Private: no reader resolves it, and the module spells the same string as its contribution's `parent`. */
 // **THE STAGE'S OWN ID, AND THE PLACEHOLDER`S RETIREMENT** (`D-397`, D3): the stage node is where a tab's template — and the
 // modules that interact with it — contributes its contents, so it needs an ADDRESS. `D-177` refused one because no reader could
 // be written for it; the modules' contributions ARE that reader now (`C-6`'s merge resolves a parent by id), and the foundation
 // no longer authors a `demo-contents` placeholder whose only purpose was to be the demo's parent.
-const STAGE_ID = 'stage'
+export const STAGE_ID = 'stage'
 /** **THE MEASURED-FIGURES CARRIER'S AUTHORED STYLE — ONE DECLARATION, AND IT IS `display: 'none'`**
  *  (`docs/L3/app-envelope/design.md` rev 6 §2, `A-8`): the node exists to be READ, so it takes no ground from
  *  the region it reports. **AUTHORED `css` IS NOT A WRITE**, so `D-203` (a `css.style` *write* must carry CSS
@@ -1053,7 +1053,8 @@ export function demoEnvelope() {
               // remainder (`D-185`).
               {
                 type: 'div',
-                css: { classes: ['arrangement'], style: arrangementStyle },
+                css: { id: 'arrangement', classes: ['arrangement'], style: arrangementStyle },
+                props: { id: 'arrangement' },
                 children: [
                   // ---- THE LEFT SIDEBAR ZONE (`D-185`) --------------------------------------------
                   // A sidebar fixes the WIDTH and leaves the height adjustable; its `overflow-y` scrolls the

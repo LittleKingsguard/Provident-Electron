@@ -695,8 +695,8 @@ const ZONE_COLLAPSE_NODES: ReadonlyArray<{ id: string; zone: string }> = [
  *  `blind-runtime-host`'s `29.`): a zone's control is its FOLLOWING SIBLING, so `#top-collapse` stands BETWEEN `#top` and
  *  `#zone-top-horizontal` and the arrangement container moved `children[3] → [4]`; the arrangement row's own order is
  *  `#left`, `#left-collapse`, `#zone-left-vertical`, the stage, `#zone-right-vertical`, `#right`, `#right-collapse`, so the stage
- *  moved `children[2] → [3]`. **THE ARRANGEMENT AUTHORS NO ID** (`design.md` rev 5 §2: no reader can be written for it), so its
- *  slot reads `null` and the reading is the ORDER, not a name list.
+ *  moved `children[2] → [3]`. **THE ARRANGEMENT AUTHORS \`arrangement\` NOW** (`D-513`: the tile plan writes its minimum and
+ *  overflow, so a reader exists), and the reading is the ORDER, not a name list.
  *
  *  **AND THE LIST IS EIGHT LONG WHERE IT WAS NINE, WHICH IS THE ONE POSITIONAL CHANGE THE USER'S RULING MAKES**
  *  (*"Make the 'Security & settings' button an element under the View menu instead"*): `overlay-open` was this root's
@@ -711,7 +711,7 @@ const APP_SURFACE_CHILD_ORDER: ReadonlyArray<string | null> = [
   'top',
   'top-collapse',
   'zone-top-horizontal',
-  null, // the arrangement container — authored with no id
+  'arrangement', // the arrangement container — addressed by the tile plan (`D-513`)
   'zone-bottom-horizontal',
   'bottom',
   'bottom-collapse',

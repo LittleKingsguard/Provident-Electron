@@ -143,6 +143,62 @@ export function zoneSizingsOf(root: TileDeclaration, sizeOf: (id: string) => num
   return out
 }
 
+/** **THE TREE WITH THE RECORD'S LIVE SIZES** (`D-513`): a zone's `size` is the record's figure, never the declaration's
+ *  default; a zone the record leaves sizeless is `undefined` (the host writes no fixed dimension). Other tiles keep their
+ *  declared sizes. The result is the tree the layout engine reads; the source declaration is not mutated. */
+export function resolveTileTree(root: TileDeclaration, sizeOf: (id: string) => number | undefined): TileDeclaration {
+  const walk = (tile: TileDeclaration): TileDeclaration => {
+    const size = tile.kind === 'zone' ? sizeOf(tile.id) : tile.size
+    return {
+      ...tile,
+      ...(size === undefined ? { size: undefined } : { size }),
+      ...(tile.children === undefined ? {} : { children: tile.children.map(walk) }),
+    }
+  }
+  return walk(root)
+}
+
+/** One undefined tile's self-declared minimum, on the member its parent's axis makes fixed. */
+export interface TileMinSizing {
+  readonly id: string
+  readonly member: 'min-width' | 'min-height'
+  readonly size: number
+}
+
+export function tileMinsOf(root: TileDeclaration): readonly TileMinSizing[] {
+  const out: TileMinSizing[] = []
+  const walk = (tile: TileDeclaration, parentAxis: TileAxis | null): void => {
+    if (parentAxis !== null && tile.size === undefined && typeof tile.minSize === 'number' && Number.isFinite(tile.minSize) && tile.minSize >= 0) {
+      out.push({ id: tile.id, member: parentAxis === 'vertical' ? 'min-height' : 'min-width', size: tile.minSize })
+    }
+    const axis = tile.axis ?? 'vertical'
+    for (const child of tile.children ?? []) walk(child, axis)
+  }
+  walk(root, null)
+  return out
+}
+
+/** The ids of the boxes whose children exceed their main axis on this viewport — the parents that scroll. */
+export function tileOverflowOf(root: TileDeclaration, viewport: TileViewport, sizeOf: (id: string) => number | undefined): readonly string[] {
+  const laid = layoutTiles(resolveTileTree(root, sizeOf), viewport)
+  return flattenTiles(laid).filter((box) => box.overflow).map((box) => box.id)
+}
+
+/** The tree's layout plan for one viewport: the zone figures, the undefined tiles' minimums, and the overflowing parents. */
+export interface TileLayoutPlan {
+  readonly zones: readonly TileZoneSizing[]
+  readonly mins: readonly TileMinSizing[]
+  readonly overflow: readonly string[]
+}
+
+export function tileLayoutPlan(root: TileDeclaration, viewport: TileViewport, sizeOf: (id: string) => number | undefined): TileLayoutPlan {
+  return {
+    zones: zoneSizingsOf(root, sizeOf),
+    mins: tileMinsOf(root),
+    overflow: tileOverflowOf(root, viewport, sizeOf),
+  }
+}
+
 /** **THE TREE'S IDENTITY** (`D-512`): a canonical key over the ids, kinds, axes, sizes, minimums and child order. The host
  *  keeps the last key and re-applies the layout only when the active declaration actually moved — a re-sent census with
  *  the same tree costs nothing, while a module update that changes a size/axis/child re-drives it at runtime. */

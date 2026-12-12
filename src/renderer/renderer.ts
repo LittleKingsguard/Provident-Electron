@@ -21,7 +21,7 @@ import { createRealmViewPlan, type RealmView } from './realm-view.js'
 // **STAGE 3'S REALM TAB RECORD** (`D-361`): the six declarations, the order/landing seats and the template seating over
 // the renderer's store.
 import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
-import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
+import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, appRootStyle, arrangementStyle, stageStyle, STAGE_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier } from '../shared/registry/index.js'
@@ -29,7 +29,7 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
-import { activeTileRoot, tileLayoutKey, zoneSizingsOf, type TileZoneSizing } from '../shared/tiles.js'
+import { activeTileRoot, tileLayoutKey, tileLayoutPlan, type TileZoneSizing } from '../shared/tiles.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
@@ -7863,12 +7863,19 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
   // the tree supplies which zone is a child of which axis. Absent a tree (a fixture, or the census not yet filled), the
   // foundation's four-axis table stands unchanged.
   const tileRoot = activeTileRoot(getModuleClient().shape())
-  const tileZones: ReadonlyMap<string, TileZoneSizing> | null = tileRoot === null
+  const tileViewport = (): { readonly width: number; readonly height: number } => {
+    if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && Number.isFinite(window.innerHeight)) {
+      return { width: window.innerWidth, height: window.innerHeight }
+    }
+    return { width: 1280, height: 800 }
+  }
+  const plan = tileRoot === null
     ? null
-    : new Map(zoneSizingsOf(tileRoot, (id) => {
+    : tileLayoutPlan(tileRoot, tileViewport(), (id) => {
         const held = zoneIn(reading.zones, id)
         return held === null ? undefined : held.size
-      }).map((entry) => [entry.id, entry]))
+      })
+  const tileZones: ReadonlyMap<string, TileZoneSizing> | null = plan === null ? null : new Map(plan.zones.map((entry) => [entry.id, entry]))
   // (a) THE FOUR ZONES' FIXED DIMENSION — ONE `css.style` VALUE PER NODE, ONE WRITE (`D-185`, `D-194`).
   for (const zone of LAYOUT_ZONE_AXES) {
     // THE CLIENT'S OWN DERIVATION, NOT A SECOND ONE: `zoneIn` answers `null` for an id the family does not declare and the
@@ -7916,6 +7923,26 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     if (held.display !== undefined) style['display'] = held.display
     if (!paintStyle(runtime, zone.id, style, { collapsed: collapsed ? 'true' : undefined })) {
       console.error(`[provident-renderer] layout paint: the ${zone.id} zone refused its ${zone.member}/${zone.scroll} (${String(held.size)})`)
+    }
+  }
+  // **THE TREE'S MINIMUMS AND OVERFLOW** (`D-513`): a stage/arrangement floor is the declaration's, and a parent whose
+  // computed children exceed its axis scrolls. The normal window writes the authored base plus the same floor it already
+  // met; a tight one lets the parent scroll. The root maps to the app root because the tile tree's root is virtual.
+  if (plan !== null) {
+    const overflow = new Set(plan.overflow)
+    for (const min of plan.mins) {
+      if (min.id === STAGE_ID) {
+        paintStyle(runtime, STAGE_ID, { ...stageStyle, [min.member]: `${String(min.size)}px` })
+      } else if (min.id === 'arrangement') {
+        paintStyle(runtime, 'arrangement', {
+          ...arrangementStyle,
+          [min.member]: `${String(min.size)}px`,
+          ...(overflow.has('arrangement') ? { overflow: 'auto' } : {}),
+        })
+      }
+    }
+    if (tileRoot !== null && overflow.has(tileRoot.id)) {
+      paintStyle(runtime, APP_ROOT_ID, { ...appRootStyle, overflow: 'auto' })
     }
   }
   // ⟶ **AND THE ARRANGEMENT, ONCE, BEFORE ANY PANE'S STYLE IS COMPOSED** (`D-252`'s turn, re-grained for the order): every
