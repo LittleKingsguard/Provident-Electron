@@ -9550,6 +9550,39 @@ review record carries the table and the D-29/D-28 detail.
 **SCOPE.** `docs/guides/modules.md` (the DOM→handler rule), `strata/records/downstream-remaining-review-2026-12-10.md`
 (self-declared), `strata/records/handover.md` (its own page), and this row.
 
+
+## D-509 — THE TILE LAYOUT REFACTOR STARTS ON BRANCH `tile-layout`: PANES/ZONES/STAGES BECOME TILE SUBTYPES, AND THE PURE MODEL LANDS FIRST
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's directive to start a
+branch version of the zone/pane/stage display refactor: tiles nest; every tile spans its parent in one axis; defined sizes
+claim their axis, undefined siblings split the remainder or fall to a self-declared minimum and overflow; the current setup
+becomes a module separate from and a dependency of the demo.
+
+**THE MODEL, LANDED.** `src/shared/tiles.ts` carries `TileDeclaration` (`id`, `kind` `pane|zone|stage|layout`, `axis`
+— the direction its CHILDREN order — `size`, `minSize`, ordered `children`), `TileBox` and the pure `layoutTiles`/
+`flattenTiles`. A tile's `size` is its length on its PARENT's axis; it spans the parent fully on the cross axis. Defined
+sizes claim first; undefined siblings share the remainder equally; a share below `minSize` takes the minimum and marks the
+parent `overflow` (the parent scrolls, it never squeezes). The current setup is `TL-1`: a vertical window of top `80`,
+middle `760`, bottom `60`, with the middle a horizontal tile of left `220`, stage `800`, right `180`.
+
+**THE CURRENT SETUP, AS THE TARGET MODULE.** The structural tree above moves to a foundation module **`tiles`**
+(`capabilities.tiles`), and **`demo` requires it**. The existing `workspace` module keeps the pane/zone content and chrome;
+the tile tree names the zone/pane ids and the host binds by id. The foundation envelope becomes the generic root/window host
+in phase 3; the demo's stage pages still contribute under the stage tile. No hand-written DOM: the host writes each tile's
+box through the graph, so `dispatch`/`get_rendered_html`/`get_markdown` see every tile.
+
+**PHASES.** (1) pure model and rows — this commit; (2) `capabilities.tiles` admission/parse, `src/modules/tiles`, and the
+demo's `requires` entry (declaration carried, envelope still rendering); (3) host application and conversion (boxes written
+as graph state, structural nodes moved out of `demo-envelope`, records/drag/collapse mapped to `size`/`minSize`); (4)
+retire the old sizing path, update the guide/legs and close the branch. The open phase-2/3 decisions (module name,
+record-vs-declaration sizing, user-resize write, root id/shell chrome) are listed in the plan.
+
+**NOT DONE HERE.** No manifest member, no module, no host application, no envelope change, no package byte. The branch is
+the vehicle; phase 1 is the model and its rows only.
+
+**SCOPE.** `src/shared/tiles.ts` (NEW), `tests/unit/tiles.test.ts` (NEW, `TL-1`..`TL-6`), this row, and
+`strata/records/tile-layout-refactor-plan.md` (self-declared).
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"docs/guides/modules.md","d":"D-508","why":"D-508: the DOM-to-handler argument rule (D-28 docs fix)"},{"path":"strata/decisions.md","d":"D-508","why":"D-508: this review row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-509","why":"D-509: the pure tile declaration and layout engine"},{"path":"tests/unit/tiles.test.ts","d":"D-509","why":"D-509: TL-1..TL-6 pin the tile model"},{"path":"strata/decisions.md","d":"D-509","why":"D-509: this row and its declaration"}]}
 ```

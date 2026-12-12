@@ -1,0 +1,106 @@
+// tests/unit/tiles.test.ts — **THE TILE MODEL'S FIRST SLICE** (branch `tile-layout`). Pure boxes, no DOM: the current
+// top-level/middle split is expressed as a tile tree and the layout answers each tile's box. The rows are the model's
+// contract: defined lengths claim first, undefined siblings share the remainder, a too-small share falls to the child's
+// minimum and the parent overflows (scrolls) rather than squeezing.
+import { describe, expect, it } from 'vitest'
+
+import { flattenTiles, layoutTiles, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
+
+const byId = (root: TileBox, id: string): TileBox => {
+  const found = flattenTiles(root).find((box) => box.id === id)
+  if (found === undefined) throw new Error(`no tile '${id}'`)
+  return found
+}
+
+/** **THE CURRENT SETUP, AS A TILE TREE.** The window is a vertical tile: top, middle, bottom. The middle is a horizontal
+ *  tile: left, stage, right. The top/bottom/left/right are sized; the middle and the stage are not. */
+const current: TileDeclaration = {
+  id: 'window',
+  kind: 'layout',
+  axis: 'vertical',
+  children: [
+    { id: 'top', kind: 'zone', size: 80 },
+    {
+      id: 'middle',
+      kind: 'layout',
+      axis: 'horizontal',
+      children: [
+        { id: 'left', kind: 'zone', size: 220 },
+        { id: 'stage', kind: 'stage' },
+        { id: 'right', kind: 'zone', size: 180 },
+      ],
+    },
+    { id: 'bottom', kind: 'zone', size: 60 },
+  ],
+}
+
+describe('tile layout — the pure model (branch tile-layout)', () => {
+  it('TL-1 — the current three-band setup lays out as vertical top/middle/bottom, and the middle as horizontal left/stage/right', () => {
+    const box = layoutTiles(current, { width: 1200, height: 900 })
+    expect([box.width, box.height], 'the window fills the viewport').toEqual([1200, 900])
+    expect([byId(box, 'top').height, byId(box, 'middle').height, byId(box, 'bottom').height], 'the defined bands claim their lengths; the undefined middle takes the rest').toEqual([80, 760, 60])
+    expect(byId(box, 'top').y, 'the bands are ordered top-to-bottom').toBe(0)
+    expect(byId(box, 'middle').y).toBe(80)
+    expect(byId(box, 'bottom').y).toBe(840)
+    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width], 'the middle’s defined sides claim widths; the stage takes the rest').toEqual([220, 800, 180])
+    expect([byId(box, 'left').x, byId(box, 'stage').x, byId(box, 'right').x], 'and are ordered left-to-right').toEqual([0, 220, 1020])
+    expect([byId(box, 'left').height, byId(box, 'stage').height, byId(box, 'right').height], 'each child spans the middle fully on the cross axis').toEqual([760, 760, 760])
+    expect(box.overflow, 'the setup fits').toBe(false)
+  })
+
+  it('TL-2 — undefined siblings evenly split the remainder', () => {
+    const tree: TileDeclaration = {
+      id: 'window', kind: 'layout', axis: 'vertical',
+      children: [{ id: 'one', kind: 'zone' }, { id: 'two', kind: 'stage' }],
+    }
+    const box = layoutTiles(tree, { width: 500, height: 600 })
+    expect([byId(box, 'one').height, byId(box, 'two').height]).toEqual([300, 300])
+    expect([byId(box, 'one').y, byId(box, 'two').y]).toEqual([0, 300])
+    expect(box.overflow).toBe(false)
+  })
+
+  it('TL-3 — a remainder too small for the declared minimum gives the minimum and overflows (scrolls), never squeezes', () => {
+    const tree: TileDeclaration = {
+      id: 'window', kind: 'layout', axis: 'vertical',
+      children: [
+        { id: 'one', kind: 'zone', minSize: 400 },
+        { id: 'two', kind: 'stage', minSize: 400 },
+      ],
+    }
+    const box = layoutTiles(tree, { width: 500, height: 600 })
+    expect([byId(box, 'one').height, byId(box, 'two').height], 'each undefined child takes its floor').toEqual([400, 400])
+    expect(box.overflow, 'the parent scrolls rather than squeezing below the floor').toBe(true)
+  })
+
+  it('TL-4 — defined lengths that exceed the parent overflow too; a defined length is never shrunk', () => {
+    const tree: TileDeclaration = {
+      id: 'window', kind: 'layout', axis: 'vertical',
+      children: [{ id: 'one', kind: 'zone', size: 400 }, { id: 'two', kind: 'zone', size: 400 }],
+    }
+    const box = layoutTiles(tree, { width: 500, height: 600 })
+    expect([byId(box, 'one').height, byId(box, 'two').height]).toEqual([400, 400])
+    expect(box.overflow).toBe(true)
+  })
+
+  it('TL-5 — a leaf fills its parent; a nested tile’s own axis governs its children', () => {
+    const leaf = layoutTiles({ id: 'window', kind: 'stage', axis: 'vertical' }, { width: 640, height: 480 })
+    expect([leaf.width, leaf.height, leaf.children.length]).toEqual([640, 480, 0])
+    expect(leaf.overflow).toBe(false)
+    const nested: TileDeclaration = {
+      id: 'window', kind: 'layout', axis: 'horizontal',
+      children: [{ id: 'left', kind: 'zone', size: 100 }, {
+        id: 'right', kind: 'layout', axis: 'vertical', children: [{ id: 'top', kind: 'zone', size: 50 }, { id: 'rest', kind: 'stage' }],
+      }],
+    }
+    const box = layoutTiles(nested, { width: 900, height: 600 })
+    expect([byId(box, 'left').width, byId(box, 'right').width], 'the outer horizontal axis sizes the two children').toEqual([100, 800])
+    expect([byId(box, 'right').height, byId(box, 'left').height], 'and each spans the full height').toEqual([600, 600])
+    expect([byId(box, 'top').height, byId(box, 'rest').height], 'the nested vertical axis sizes its own children').toEqual([50, 550])
+    expect([byId(box, 'top').width, byId(box, 'rest').width], 'and each spans the right tile fully').toEqual([800, 800])
+  })
+
+  it('TL-6 — flattenTiles is document order, parents before children', () => {
+    const box = layoutTiles(current, { width: 1200, height: 900 })
+    expect(flattenTiles(box).map((entry) => entry.id)).toEqual(['window', 'top', 'middle', 'left', 'stage', 'right', 'bottom'])
+  })
+})
