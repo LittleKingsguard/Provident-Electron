@@ -4,7 +4,7 @@
 // minimum and the parent overflows (scrolls) rather than squeezing.
 import { describe, expect, it } from 'vitest'
 
-import { activeTileRoot, flattenTiles, layoutTiles, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
+import { activeTileRoot, flattenTiles, layoutTiles, tileLayoutKey, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
 
 const byId = (root: TileBox, id: string): TileBox => {
   const found = flattenTiles(root).find((box) => box.id === id)
@@ -112,6 +112,18 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     expect(activeTileRoot(shape)?.id, 'the later loaded declarer wins').toBe('other-window')
     expect(activeTileRoot({ modules: shape.modules, loaded: ['first'] })?.id, 'an unloaded later module is ignored').toBe('window')
     expect(activeTileRoot({ modules: shape.modules, loaded: [] }), 'no loaded declarer answers null').toBeNull()
+  })
+
+  it('TL-9 — the tree key is stable for the same tree and moves on a size, axis or child change', () => {
+    const base = tileLayoutKey(current)
+    expect(tileLayoutKey(current), 'the same declaration is the same key').toBe(base)
+    expect(tileLayoutKey(null), 'no tree is the empty key').toBe('')
+    const resized: TileDeclaration = { ...current, children: [{ id: 'top', kind: 'zone', size: 141 }, ...(current.children ?? []).slice(1)] }
+    expect(tileLayoutKey(resized), 'a size move changes the key').not.toBe(base)
+    const turned: TileDeclaration = { ...current, axis: 'horizontal' }
+    expect(tileLayoutKey(turned), 'an axis move changes the key').not.toBe(base)
+    const child: TileDeclaration = { id: 'layout-window', kind: 'layout', axis: 'vertical' }
+    expect(tileLayoutKey(child), 'a child move changes the key').not.toBe(base)
   })
 
   it('TL-8 — a zone’s fixed member follows its PARENT’s axis, and a sizeless record is omitted', () => {

@@ -1,8 +1,9 @@
 # Tile layout refactor — branch `tile-layout`, phase 1 (pure model) started
 
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
-(the declaration, admission, the `tiles` module and the demo dependency) and phase 3a (the host reads the active tree for
-the zone axes/membership) landed. The absolute-box conversion and chrome re-homing remain phase 3b/4.
+(the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
+the zone axes/membership) and phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) landed. The
+absolute-box/min-overflow conversion and chrome reservations remain phase 3c/4.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -58,6 +59,20 @@ tree is present. The record is still the only figure; the tree decides the struc
 the sizing. The stage/arrangement still take the flex remainder and the strips still carry their 14px lanes, so the
 absolute-box conversion and chrome re-homing are phase 3b/4.
 
+## Phase 3b/B — the declaration-authoritative envelope (`D-512`)
+
+The user chose **B** over the bootstrap move: the envelope keeps the structural nodes for the boot, and `capabilities.tiles`
+is the single layout authority. `tileLayoutKey(root)` is a canonical identity over ids/kinds/axes/sizes/minimums/child
+order; the renderer keeps the last key and, when the active tree's key moves on a census delivery, re-runs
+`driveLayoutRegions` at that instant. A re-sent census with the same tree is a no-op. The chrome (strips/collapse
+controls) stays host-side, so the `window.provident` bodies never enter a module; the module's declaration can change a
+zone's axis/size/children at runtime and the host follows.
+
+**The structural-node move was attempted and reverted**: a `tiles` client contribution is refused by `admitSource` when it
+carries the strips' host bodies (`window.provident`), and a post-boot structural contribution reloads the runtime after
+content/style composition (the e2e `M-7`/`M-8`/`M-9` regressions). B avoids both: the envelope owns the boot nodes, the
+declaration owns the layout, and the runtime re-drive is the adaptability.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -103,5 +118,5 @@ absolute-box conversion and chrome re-homing are phase 3b/4.
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-511","why":"D-511: phase 3a - the host reads the active tile tree for zone axes and membership"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-512","why":"D-512: phase 3b/B - the declaration-authoritative envelope and its runtime re-drive"}]}
 ```

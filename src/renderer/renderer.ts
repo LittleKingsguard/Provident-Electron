@@ -29,7 +29,7 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
-import { activeTileRoot, zoneSizingsOf, type TileZoneSizing } from '../shared/tiles.js'
+import { activeTileRoot, tileLayoutKey, zoneSizingsOf, type TileZoneSizing } from '../shared/tiles.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
@@ -2773,6 +2773,15 @@ async function main(): Promise<void> {
     }
     applyAppBranding(held)
   }
+  /** **THE ACTIVE TREE'S RUNTIME RE-DRIVE** (`D-512`): the declaration is the layout authority, so a census change that
+   *  moves a tile's id/axis/size/child re-applies the zone layout at that instant. The key makes a re-sent census a no-op. */
+  let tileLayoutKeyHeld = ''
+  const reDriveTileLayout = (shape: ModuleShape): void => {
+    const key = tileLayoutKey(activeTileRoot(shape))
+    if (key === tileLayoutKeyHeld) return
+    tileLayoutKeyHeld = key
+    driveLayoutRegions(getViewClient().reading(), runtime)
+  }
 
   if (bridge?.channel) {
     // **THE RENDERER'S SECOND STORE — THE CENTRAL DATA REPOSITORY MODULES INTERACT WITH** (`D-343`): the wasm arm's
@@ -3486,7 +3495,10 @@ async function main(): Promise<void> {
   //    DELIVERY from here on, and the request-time read `panels.refresh()` used to make is deleted. Started LAST and never
   //    awaited, for the reason the two sites above it are: every boot step including `bridge.ready()` has already run, so no
   //    step's order moves and a slow or failing crossing cannot delay or fail the boot.
-  appStateShapeSink = applyBrandingFromShape
+  appStateShapeSink = (shape) => {
+    applyBrandingFromShape(shape)
+    reDriveTileLayout(shape)
+  }
   startAppStateShape(panels)
   // ⟶ **THE SECURITY RECORD'S SHAPE (`D-106`)** — the pane's `cfg` is filled from a DELIVERY from here on, and the
   //    request-time read `panels.refresh()` made at the boot, after every authored click and at the `dispatch()` seam is

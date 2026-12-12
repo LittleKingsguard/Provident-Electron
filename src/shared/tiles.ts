@@ -143,6 +143,22 @@ export function zoneSizingsOf(root: TileDeclaration, sizeOf: (id: string) => num
   return out
 }
 
+/** **THE TREE'S IDENTITY** (`D-512`): a canonical key over the ids, kinds, axes, sizes, minimums and child order. The host
+ *  keeps the last key and re-applies the layout only when the active declaration actually moved — a re-sent census with
+ *  the same tree costs nothing, while a module update that changes a size/axis/child re-drives it at runtime. */
+export function tileLayoutKey(root: TileDeclaration | null): string {
+  if (root === null) return ''
+  const project = (tile: TileDeclaration): unknown[] => [
+    tile.id,
+    tile.kind,
+    tile.axis ?? '',
+    tile.size ?? null,
+    tile.minSize ?? null,
+    (tile.children ?? []).map(project),
+  ]
+  return JSON.stringify(project(root))
+}
+
 /** Flatten a laid-out tree in document order — the host's one read for a node census. */
 export function flattenTiles(box: TileBox): readonly TileBox[] {
   const out: TileBox[] = []

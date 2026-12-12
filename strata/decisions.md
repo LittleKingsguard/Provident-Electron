@@ -9647,6 +9647,36 @@ same because the record's figures are the same.
 `src/renderer/renderer.ts` (`driveLayoutRegions` reads the tree), `tests/unit/tiles.test.ts` (`TL-7`/`TL-8`),
 `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The plan record declares itself.
 
+
+## D-512 — TILE PHASE 3b/B: THE ENVELOPE KEEPS THE BOOT NODES AND THE DECLARATION IS THE LAYOUT AUTHORITY, WITH A RUNTIME RE-DRIVE ON A TREE CHANGE
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's choice of **B** over
+the bootstrap move — the declaration-authoritative envelope, chosen for runtime adaptability if a structural-node change is
+wanted.
+
+**WHY B.** The structural move (a `tiles` client contribution) was attempted and reverted: a module may not carry the
+strips' `window.provident` bodies (`admitSource`'s host-API firewall), and a post-boot structural contribution reloads the
+runtime after content/style composition (the app e2e regressions `M-7`, `M-8`, `M-9`). B keeps the envelope's structural
+nodes for the boot and makes `capabilities.tiles` the single LAYOUT authority; the chrome stays host-side.
+
+**THE RUNTIME RE-DRIVE.** `tileLayoutKey(root)` is a canonical identity over ids, kinds, axes, sizes, minimums and child
+order. The renderer keeps the last key; on an app-state shape delivery whose active tree key moved, it re-runs
+`driveLayoutRegions` at that instant. A re-sent census with the same tree is a no-op. The key is the adaptability: a module
+update that changes a zone's axis, size or children is followed by the host without a structural reload; the envelope nodes
+are stable, and the record remains the only figure for a zone.
+
+**WHAT IS STILL NOT APPLIED.** The min-size/overflow boxes and the absolute/chrome-reserved geometry are phase 3c: the
+stage and arrangement still take the flex remainder, and the strips keep their `14px` lanes. A brand-new structural node
+(an id no envelope node carries) still needs an envelope node or a future bootstrap; B adapts the DECLARATION over the
+existing structural ids.
+
+**THE ROWS.** `TL-9` pins the key's stability and its movement on a size/axis/child change; the full suite and the app-layout
+e2e are green with the re-drive in place.
+
+**SCOPE.** `src/shared/tiles.ts` (`tileLayoutKey`), `src/renderer/renderer.ts` (the shape sink's re-drive),
+`tests/unit/tiles.test.ts` (`TL-9`), `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The plan record
+declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-511","why":"D-511: activeTileRoot and zoneSizingsOf"},{"path":"src/renderer/renderer.ts","d":"D-511","why":"D-511: driveLayoutRegions takes the zone axis/membership from the active tree"},{"path":"tests/unit/tiles.test.ts","d":"D-511","why":"D-511: TL-7/TL-8 pin the selection and the zone sizing"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-511","why":"D-511: M-7's poll is widened for the extra tiles-module boot"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-511","why":"D-511: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-511","why":"D-511: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-512","why":"D-512: the canonical tile-tree key"},{"path":"src/renderer/renderer.ts","d":"D-512","why":"D-512: the app-state sink re-drives the layout when the active tree moves"},{"path":"tests/unit/tiles.test.ts","d":"D-512","why":"D-512: TL-9 pins the key's stability and movement"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-512","why":"D-512: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-512","why":"D-512: this row and its declaration"}]}
 ```
