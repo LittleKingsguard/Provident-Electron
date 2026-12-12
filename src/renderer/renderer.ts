@@ -7863,15 +7863,38 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
   // the tree supplies which zone is a child of which axis. Absent a tree (a fixture, or the census not yet filled), the
   // foundation's four-axis table stands unchanged.
   const tileRoot = activeTileRoot(getModuleClient().shape())
-  const tileViewport = (): { readonly width: number; readonly height: number } => {
-    if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && Number.isFinite(window.innerHeight)) {
-      return { width: window.innerWidth, height: window.innerHeight }
+  // **THE STRUCTURAL AREA, NOT THE WINDOW** (`D-515`): the shell's top bar and tabs stand above the tile tree, so the tile
+  // root's height is the app root's client height minus the top zone's offset from it. A measured area lets the plan's
+  // arrangement/stage boxes be applied exactly; an unmeasured realm keeps the flex behaviour and the window fallback.
+  const tileViewport = (): { readonly width: number; readonly height: number; readonly measured: boolean } => {
+    const root = runtime.elementForNodeId(APP_ROOT_ID) as {
+      readonly clientWidth?: unknown
+      readonly clientHeight?: unknown
+      readonly getBoundingClientRect?: () => { readonly top?: unknown }
+    } | null
+    const top = runtime.elementForNodeId('top') as {
+      readonly offsetTop?: unknown
+      readonly getBoundingClientRect?: () => { readonly top?: unknown }
+    } | null
+    if (root !== null && top !== null) {
+      const width = typeof root.clientWidth === 'number' ? root.clientWidth : NaN
+      const height = typeof root.clientHeight === 'number' ? root.clientHeight : NaN
+      const rootTop = typeof root.getBoundingClientRect === 'function' ? root.getBoundingClientRect().top : 0
+      const topTop = typeof top.getBoundingClientRect === 'function' ? top.getBoundingClientRect().top : top.offsetTop
+      const area = typeof topTop === 'number' && typeof rootTop === 'number' ? height - (topTop - rootTop) : NaN
+      if (Number.isFinite(width) && width > 0 && Number.isFinite(area) && area > 0) {
+        return { width, height: area, measured: true }
+      }
     }
-    return { width: 1280, height: 800 }
+    if (typeof window !== 'undefined' && Number.isFinite(window.innerWidth) && Number.isFinite(window.innerHeight)) {
+      return { width: window.innerWidth, height: window.innerHeight, measured: false }
+    }
+    return { width: 1280, height: 800, measured: false }
   }
+  const viewport = tileViewport()
   const plan = tileRoot === null
     ? null
-    : tileLayoutPlan(tileRoot, tileViewport(), (id) => {
+    : tileLayoutPlan(tileRoot, viewport, (id) => {
         const held = zoneIn(reading.zones, id)
         return held === null ? undefined : held.size
       })
@@ -7930,12 +7953,20 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
   // met; a tight one lets the parent scroll. The root maps to the app root because the tile tree's root is virtual.
   if (plan !== null) {
     const overflow = new Set(plan.overflow)
+    const boxOf = (id: string): { readonly width: number; readonly height: number } | null => plan.boxes.find((box) => box.id === id) ?? null
     for (const min of plan.mins) {
       if (min.id === STAGE_ID) {
-        paintStyle(runtime, STAGE_ID, { ...stageStyle, [min.member]: `${String(min.size)}px` })
+        const box = viewport.measured ? boxOf(STAGE_ID) : null
+        paintStyle(runtime, STAGE_ID, {
+          ...stageStyle,
+          ...(box === null ? {} : { flex: `0 0 ${String(box.width)}px` }),
+          [min.member]: `${String(min.size)}px`,
+        })
       } else if (min.id === 'arrangement') {
+        const box = viewport.measured ? boxOf('arrangement') : null
         paintStyle(runtime, 'arrangement', {
           ...arrangementStyle,
+          ...(box === null ? {} : { flex: `0 0 ${String(box.height)}px` }),
           [min.member]: `${String(min.size)}px`,
           ...(overflow.has('arrangement') ? { overflow: 'auto' } : {}),
         })

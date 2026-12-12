@@ -2,8 +2,8 @@
 
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
-the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan) and phase 4a (the chrome reservation) landed. The absolute geometry and the envelope's
-structural-code retirement remain phase 4b.
+the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation) and phase 4b (the measured box sizes) landed. Literal
+absolute placement and the envelope's structural-code retirement remain open.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -93,6 +93,15 @@ content actually has; the chrome itself remains the host's nodes. The module tre
 14px strips/collapse lanes) and `56` on the arrangement (its four). At `1200×900` the row is `644` high and the stage `934`
 wide, and the min/overflow plan now accounts for the lanes. `TL-11` and `TL-M1` pin it.
 
+## Phase 4b — the measured box sizes (`D-515`)
+
+`tileLayoutPlan.boxes` carries the laid-out tree. `driveLayoutRegions` measures the STRUCTURAL AREA — the app root's
+client height minus the `top` zone's offset from it — rather than the whole window, and applies the arrangement's exact
+height and the stage's exact width as the flex items' basis (`flex: 0 0 <box>`). The authored child order and the chrome
+reservations supply the placement; the exact sizes supply the geometry. In a layout-less realm the measurement is absent,
+so the exact sizes are skipped and the window fallback keeps the previous flex behaviour. `TL-12` pins the box values;
+the app-layout e2e (19/19) and the full suite are green.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -138,5 +147,5 @@ wide, and the min/overflow plan now accounts for the lanes. `TL-11` and `TL-M1` 
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-514","why":"D-514: phase 4a - the chrome reservation in the tile layout"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-515","why":"D-515: phase 4b - the measured box sizes applied to the arrangement and the stage"}]}
 ```

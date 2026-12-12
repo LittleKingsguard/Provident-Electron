@@ -194,13 +194,18 @@ export interface TileLayoutPlan {
   readonly zones: readonly TileZoneSizing[]
   readonly mins: readonly TileMinSizing[]
   readonly overflow: readonly string[]
+  /** The laid-out boxes, flattened in document order — the exact sizes the host applies when the structural area is
+   *  measured (the root's height excludes the shell's top bar/tabs). */
+  readonly boxes: readonly TileBox[]
 }
 
 export function tileLayoutPlan(root: TileDeclaration, viewport: TileViewport, sizeOf: (id: string) => number | undefined): TileLayoutPlan {
+  const boxes = flattenTiles(layoutTiles(resolveTileTree(root, sizeOf), viewport))
   return {
     zones: zoneSizingsOf(root, sizeOf),
     mins: tileMinsOf(root),
-    overflow: tileOverflowOf(root, viewport, sizeOf),
+    overflow: boxes.filter((box) => box.overflow).map((box) => box.id),
+    boxes,
   }
 }
 

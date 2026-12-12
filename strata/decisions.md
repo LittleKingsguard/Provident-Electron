@@ -9739,6 +9739,33 @@ validation), `src/modules/tiles/index.ts` (the two reservations), `tests/unit/ti
 `tests/integration/module-system/tiles.test.ts` (`TL-M1`'s boxes), the `D-118` bundle, and this row. The plan record
 declares itself.
 
+
+## D-515 — TILE PHASE 4b: THE MEASURED STRUCTURAL AREA, AND THE ARRANGEMENT/STAGE BOXES APPLIED AS EXACT FLEX SIZES
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Proceed"* after
+phase 4a.
+
+**THE MEASURED AREA.** The tile root is not the whole window: the shell's top bar and tabs stand above it. `driveLayoutRegions`
+measures the structural area as the app root's `clientHeight` minus the `top` zone's offset from it, and its width as the
+app root's `clientWidth`. A layout-less realm (the node shim) reports no area, so the exact sizes are skipped and the
+window fallback keeps the previous flex behaviour; a live window measures.
+
+**THE BOX SIZES.** `tileLayoutPlan.boxes` carries the laid-out tree. When the area is measured, the host writes the
+arrangement's exact height and the stage's exact width as the flex items' basis (`flex: 0 0 <box>`), beside the existing
+min/overflow members. The authored child order and the chrome reservations supply the placement; the exact sizes supply
+the geometry. The normal window's boxes are the same as the flex remainder, so the rendered layout is visually unchanged;
+a resized or tight window is re-measured on the next layout turn.
+
+**WHAT REMAINS.** Literal `position: absolute` placement and the retirement of the envelope's structural code are still
+open; the sizes and the order are now both the declaration's, and the chrome is reserved rather than authored as tile
+children. The measured area is the one fact the tree cannot declare (the shell's own top bar), so it stays the host's.
+
+**THE ROWS.** `TL-12` pins the plan's arrangement `644` and stage `934×644` boxes; the app-layout e2e is 19/19 and the full
+suite green.
+
+**SCOPE.** `src/shared/tiles.ts` (the plan's boxes), `src/renderer/renderer.ts` (the structural viewport and the exact flex
+sizes), `tests/unit/tiles.test.ts` (`TL-12`), the `D-118` bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-514","why":"D-514: the chrome reservation and its layout subtraction"},{"path":"src/main/modules/admission.ts","d":"D-514","why":"D-514: reserved is admitted beside size/minSize"},{"path":"src/modules/tiles/index.ts","d":"D-514","why":"D-514: the root and arrangement reserve their 56px lanes"},{"path":"tests/unit/tiles.test.ts","d":"D-514","why":"D-514: TL-11 pins the reservation"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-514","why":"D-514: TL-M1's boxes include the reservation"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-514","why":"D-514: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-514","why":"D-514: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-515","why":"D-515: the plan's exact boxes"},{"path":"src/renderer/renderer.ts","d":"D-515","why":"D-515: the structural viewport and the exact arrangement/stage flex sizes"},{"path":"tests/unit/tiles.test.ts","d":"D-515","why":"D-515: TL-12 pins the box values"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-515","why":"D-515: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-515","why":"D-515: this row and its declaration"}]}
 ```
