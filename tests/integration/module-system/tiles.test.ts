@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { admitTiles } from '../../../src/main/modules/admission.js'
 import type { LoadedModule } from '../../../src/main/modules/loader.js'
 import type { ModuleManifest } from '../../../src/shared/types.js'
-import { flattenTiles, layoutTiles, type TileBox } from '../../../src/shared/tiles.js'
+import { flattenTiles, layoutTiles, zoneSizingsOf, type TileBox } from '../../../src/shared/tiles.js'
 import tiles from '../../../src/modules/tiles/index.js'
 import demo from '../../../src/modules/demo/index.js'
 
@@ -38,6 +38,15 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     expect(chromeIds.map((id) => byId(box, id).children.length), 'the eight lanes are leaves').toEqual(chromeIds.map(() => 0))
     expect([byId(box, 'top-collapse').height, byId(box, 'zone-top-horizontal').height], 'the root lanes are 14 high').toEqual([14, 14])
     expect([byId(box, 'zone-left-vertical').width, byId(box, 'right-collapse').width], 'the row lanes are 14 wide').toEqual([14, 14])
+    // **THE DECLARATION'S AXES MATCH THE HOST'S FOUR-AXIS TABLE** (`D-518`): the boot's fixed members and scroll axes are
+    // the ones `LAYOUT_ZONE_AXES` names, so the tree's derivation and the no-tree fallback agree where both apply.
+    const sizes: Record<string, number> = { top: 140, bottom: 60, left: 120, right: 90 }
+    expect(zoneSizingsOf(roots[0], (id) => sizes[id]).map((entry) => [entry.id, entry.member, entry.scroll])).toEqual([
+      ['top', 'height', 'overflow-x'],
+      ['left', 'width', 'overflow-y'],
+      ['right', 'width', 'overflow-y'],
+      ['bottom', 'height', 'overflow-x'],
+    ])
   })
 
   it('TL-M2 · malformed tile declarations are refused by name, never coerced', () => {

@@ -132,6 +132,9 @@ export function activeTileRoot(shape: TileShape): TileDeclaration | null {
 export interface TileZoneSizing {
   readonly id: string
   readonly member: 'width' | 'height'
+  /** **THE ARRANGEMENT AXIS** (`D-518`): the zone arranges its panes along the axis its parent does NOT fix, so the axis
+   *  it scrolls is the fixed member's inverse. It follows the tree's parent, never the record and never a static table. */
+  readonly scroll: 'overflow-x' | 'overflow-y'
   readonly size: number
 }
 
@@ -141,7 +144,12 @@ export function zoneSizingsOf(root: TileDeclaration, sizeOf: (id: string) => num
     if (tile.kind === 'zone' && parentAxis !== null) {
       const size = sizeOf(tile.id)
       if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
-        out.push({ id: tile.id, member: parentAxis === 'vertical' ? 'height' : 'width', size })
+        out.push({
+          id: tile.id,
+          member: parentAxis === 'vertical' ? 'height' : 'width',
+          scroll: parentAxis === 'vertical' ? 'overflow-x' : 'overflow-y',
+          size,
+        })
       }
     }
     const axis = tile.axis ?? 'vertical'

@@ -9833,6 +9833,42 @@ is 19/19 and the full suite green.
 `src/modules/tiles/index.ts` (the eight declared lanes), `tests/unit/tiles.test.ts` (`TL-14`), `tests/integration/module-system/tiles.test.ts`
 (`TL-M1`/`TL-M2`), the `D-118` bundle, and this row. The plan record declares itself.
 
+
+## D-518 — TILE PHASE 6a: THE SCROLL AXIS FOLLOWS THE TREE'S PARENT, AND A POST-BOOT TREE PROVES THE LAYOUT RE-DRIVES AT THE BOUNDARY
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 5b; the runtime-adaptability gap the tree's authority exposed.
+
+**THE GAP.** `zoneSizingsOf` derived a zone's FIXED member from its parent's axis, but `driveLayoutRegions` still took the
+zone's SCROLL axis from the static `LAYOUT_ZONE_AXES` table. On the boot tree the two agree, so nothing was visibly wrong;
+a runtime tree that re-parents a zone onto the other axis would write the right fixed member and the wrong scroll, which is
+the one fact a live layout authority may not get wrong.
+
+**THE FIX.** `TileZoneSizing` gains `scroll` — the arrangement axis, the fixed member's inverse (`height`↔`overflow-x`,
+`width`↔`overflow-y`) — derived by the same walk that derives the member. The paint uses `tiled.scroll` when a live tree
+names the zone and keeps the static table only as the no-tree fallback, so there is one derivation and the fallback is
+never a second authority over a live tree. The boot writes exactly the same values the table carries.
+
+**THE BOUNDARY ROW.** `AL-17c` installs a probe module AFTER boot through `module.install`; its `capabilities.tiles` is a
+HORIZONTAL `window` holding `top` and `bottom`. The census change reaches the renderer's app-state sink, the active tree's
+key moves, and `driveLayoutRegions` re-runs: the `top` zone's style becomes `width: 140px; overflow-y: auto`, with the boot
+tree's `height` and `overflow-x` GONE (a whole-value replace, not a join). This is the boundary proof that the re-drive is
+real and not only the pure key (`TL-9`); the row shares `AL-17b`'s `late` boot and its `module`+`code` grant, so the
+battery's six-boot economy is unchanged and it now reads 20/20.
+
+**WHAT REMAINS.** Retiring the envelope's structural nodes is still blocked by the boot order (`D-512`, `D-517`). The
+L1 page `docs/L1/app-layout.md` is owed the `AL-17c` entry by its own layer; the battery row and this decision are the
+implementation-side record.
+
+**THE ROWS.** `TL-15` pins the member/scroll derivation for a re-parented zone and the plan's copy; `TL-8` pins both axes on
+the boot tree; `TL-M1` pins the shipped declaration's axes to the host's four-axis table; `AL-17c` pins the boundary. The
+full suite, the four legs and `npm run battery` are green.
+
+**SCOPE.** `src/shared/tiles.ts` (the zone sizing's `scroll`), `src/renderer/renderer.ts` (the paint reads it),
+`tests/unit/tiles.test.ts` (`TL-8`, `TL-15`), `tests/integration/module-system/tiles.test.ts` (`TL-M1`'s axes),
+`tests/e2e/app-layout/app-layout.test.ts` (`AL-17c` and the row counts), the `D-118` bundle, and this row. The plan record
+declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-517","why":"D-517: the chrome tile kind"},{"path":"src/main/modules/admission.ts","d":"D-517","why":"D-517: chrome is admitted and is a leaf"},{"path":"src/modules/tiles/index.ts","d":"D-517","why":"D-517: the eight chrome lanes declared in place"},{"path":"tests/unit/tiles.test.ts","d":"D-517","why":"D-517: TL-14 compares declared lanes to the reservation"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-517","why":"D-517: TL-M1/M2 pin the shipped lanes and the leaf refusal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-517","why":"D-517: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-517","why":"D-517: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-518","why":"D-518: the zone sizing carries its arrangement/scroll axis"},{"path":"src/renderer/renderer.ts","d":"D-518","why":"D-518: the paint takes the scroll from the live tree"},{"path":"tests/unit/tiles.test.ts","d":"D-518","why":"D-518: TL-8 and TL-15 pin the member/scroll derivation"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-518","why":"D-518: TL-M1 pins the shipped declaration's axes"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-518","why":"D-518: AL-17c proves a post-boot tree re-drives the layout"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-518","why":"D-518: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-518","why":"D-518: this row and its declaration"}]}
 ```

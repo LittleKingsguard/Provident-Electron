@@ -239,7 +239,39 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
       ['right', 'width', 90],
       ['bottom', 'height', 60],
     ])
+    expect(sizings.map((entry) => entry.scroll), 'the scroll axis is the arrangement axis, the fixed member’s inverse').toEqual([
+      'overflow-x', 'overflow-y', 'overflow-y', 'overflow-x',
+    ])
     expect(zoneSizingsOf(current, (id) => (id === 'top' ? undefined : sizes.get(id))).map((entry) => entry.id), 'a record with no size is not defaulted').toEqual(['left', 'right', 'bottom'])
+  })
+
+  it('TL-15 — a zone RE-PARENTED onto the other axis takes that axis’s member AND its scroll, with no static table', () => {
+    // The same four zone ids under a HORIZONTAL window: the fixed member is width and the arrangement/scroll axis is y.
+    const sideways: TileDeclaration = {
+      id: 'window',
+      kind: 'layout',
+      axis: 'horizontal',
+      children: [
+        { id: 'top', kind: 'zone' },
+        { id: 'bottom', kind: 'zone' },
+      ],
+    }
+    const sizes = new Map([['top', 140], ['bottom', 60]])
+    const sizings = zoneSizingsOf(sideways, (id) => sizes.get(id))
+    expect(sizings.map((entry) => [entry.id, entry.member, entry.scroll, entry.size])).toEqual([
+      ['top', 'width', 'overflow-y', 140],
+      ['bottom', 'width', 'overflow-y', 60],
+    ])
+    const plan = tileLayoutPlan(sideways, { width: 1200, height: 900 }, (id) => sizes.get(id))
+    expect(plan.zones.map((entry) => [entry.id, entry.member, entry.scroll]), 'the plan carries the same derivation').toEqual([
+      ['top', 'width', 'overflow-y'],
+      ['bottom', 'width', 'overflow-y'],
+    ])
+    // The vertical spelling stays the inverse pair, so the row proves a DERIVATION and not a swapped constant.
+    const all = new Map([['top', 140], ['bottom', 60], ['left', 120], ['right', 90]])
+    expect(zoneSizingsOf(current, (id) => all.get(id)).map((entry) => [entry.member, entry.scroll])).toEqual([
+      ['height', 'overflow-x'], ['width', 'overflow-y'], ['width', 'overflow-y'], ['height', 'overflow-x'],
+    ])
   })
 
   it('TL-6 — flattenTiles is document order, parents before children', () => {

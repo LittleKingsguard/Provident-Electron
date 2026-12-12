@@ -27,7 +27,7 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **FIVE BOOTS FOR SEVENTEEN ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **SIX BOOTS FOR TWENTY ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
@@ -61,8 +61,9 @@
 //     zone in, and the no-figure arm at (e) — and the re-grain is what stops the baseline claiming a figure for a rail the
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
+//   · group `late`    — `AL-17b`, `AL-17c`: the two rows whose grant carries `module`+`code`, one boot.
 //
-// Five distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`) — `5 < 17`, and the count is asserted at
+// Six distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`, `late`) — `6 < 20`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -1284,7 +1285,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: six boots, eighteen rows ------------------------------------
+// ---- the groups: six boots, twenty rows --------------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1350,7 +1351,7 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: six boots for eighteen rows (`AL-17b`'s needs a grant
+  // The count is a READING of this file's own economy, reported once: six boots for twenty rows (`AL-17b`'s needs a grant
   // no other group can carry — `D-390`).
   expect(bootCount, 'this battery makes SIX boots for its eighteen rows (the header’s grouping); a seventh boot is a row that did not share').toBeLessThanOrEqual(6)
 })
@@ -3986,7 +3987,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     ).toEqual({ pane: true, head: true })
   }, ROW_MS)
 
-  // ── group `late`: AL-17b — a pane installed AFTER boot, one boot ─────────────
+  // ── group `late`: AL-17b, AL-17c — two modules installed AFTER boot, one boot ──
   it('AL-17b — a module installed after boot: its pane is MINTED, rendered with the HOST\'s chrome, relocated by its derived drop, and withdrawn by a replacement that drops it (`D-389`, `D-390`)', async () => {
     const { booted } = await shared('late')
     const LATE = 'pane-late'
@@ -4067,6 +4068,67 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       { pane: tagById(gone.html, LATE) !== null, strip: tagById(gone.html, 'resize-pane-late') !== null, title: tagById(gone.html, 'late-head') !== null },
       `AL-17b — a replacement that stops declaring the pane must withdraw its template, its strip and the content in its slots: the module is STILL LOADED, so only the ownership map can see the drop. It read ${String(gone.polls)} bounded re-read(s) after the replacement.`,
     ).toEqual({ pane: false, strip: false, title: false })
+  }, ROW_MS)
+
+  // ── group `late`: AL-17c — a tile tree installed AFTER boot, the same one boot ──
+  it('AL-17c — a module installed after boot that declares `capabilities.tiles` REPLACES the active layout, and the zones’ fixed member AND scroll axis follow its parent (`D-518`)', async () => {
+    const { booted } = await shared('late')
+    // **THE TREE UNDER TEST IS THE OTHER AXIS, DELIBERATELY**: a horizontal `window` holding `top` and `bottom` as its
+    // children. On the boot tree both zones sit under a vertical root (height/overflow-x); under this tree the SAME ids
+    // must take width and overflow-y. That is the one reading that distinguishes "the host read a different tree" from
+    // "the host re-painted the tree it already had".
+    const probeSource = JSON.stringify({
+      name: 'zz-layout-probe',
+      version: '1.0.0',
+      capabilities: {
+        tiles: [{
+          id: 'window',
+          kind: 'layout',
+          axis: 'horizontal',
+          children: [
+            { id: 'top', kind: 'zone' },
+            { id: 'bottom', kind: 'zone' },
+          ],
+        }],
+      },
+      client: 'function (ctx) { void ctx; }',
+    })
+    const installed = await call(booted.client, 'module.install', { name: 'zz-layout-probe', version: '1.0.0', source: probeSource })
+    const rows = Array.isArray(installed.value) ? installed.value : [installed.value]
+    expect(installed.ok, `AL-17c PREREQUISITE — \`module.install\` must answer as a value, not throw: ${trunc(installed.text, 320)}`).toBe(true)
+    expect(
+      str(asObject(rows[0])?.['status']),
+      `AL-17c PREREQUISITE — the probe's tile declaration must be ADMITTED (this boot's grant carries \`module\`+\`code\` by ` +
+        `\`GROUP_SEEDS\`): ${trunc(installed.text, 320)}`,
+    ).toBe('installed')
+    // **THE DELIVERY IS NOT THE CALLER'S TURN** (`D-165`): the census change reaches the renderer's app-state sink, which
+    // re-drives the layout only when the active tree's key moves (`D-512`), so the row waits for the PAINT rather than
+    // assuming it. The predicate is the whole claim: the fixed member is width, the old height is gone, and the scroll axis
+    // is the inverse pair's.
+    const sideways = await surfaceWithin(booted.client, (html) => {
+      const style = styleOf(html, 'top')
+      return styleDeclares(style, 'width', '140px') && styleDeclares(style, 'overflow-y', 'auto')
+    })
+    const top = styleOf(sideways.html, 'top')
+    expect(
+      styleDeclares(top, 'width', '140px'),
+      `AL-17c — the \`top\` zone must take the HORIZONTAL parent's member (\`width\` at the record's 140): the probe tree ` +
+        `replaced the active layout, and the style read ${textOf(top)} over ${String(sideways.polls)} bounded re-read(s).`,
+    ).toBe(true)
+    expect(
+      styleDeclares(top, 'height', '140px'),
+      `AL-17c — and the BOOT tree's member must be GONE, not joined beside the new one: a whole-value \`css.style\` replace ` +
+        `is the paint's contract, so a style carrying BOTH members is two authorities over one box. It read ${textOf(top)}.`,
+    ).toBe(false)
+    expect(
+      styleDeclares(top, 'overflow-y', 'auto'),
+      `AL-17c — and the SCROLL axis is the parent's arrangement axis, the fixed member's inverse: \`overflow-y\`, not the ` +
+        `static table's \`overflow-x\` (\`D-518\`). It read ${textOf(top)}.`,
+    ).toBe(true)
+    expect(
+      styleDeclares(top, 'overflow-x', 'auto'),
+      `AL-17c — and the boot's scroll axis must be gone with the boot's member: it read ${textOf(top)}.`,
+    ).toBe(false)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──

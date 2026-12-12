@@ -7917,12 +7917,16 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     // A tree that is active and does not name this zone is the tree's answer: no fixed dimension is written for it.
     if (tileZones !== null && tiled === undefined) continue
     const member = tiled === undefined ? zone.member : tiled.member
+    // **THE SCROLL AXIS FOLLOWS THE TREE'S PARENT TOO** (`D-518`): a zone re-parented onto the other axis arranges and so
+    // scrolls along the other axis. The static table is the no-tree fallback, not a second authority over a live tree.
+    const scroll = tiled === undefined ? zone.scroll : tiled.scroll
     const size = tiled === undefined ? held.size : tiled.size
     // THE SIZE AND THE SCROLL AXIS, IN THE ONE VALUE THIS ARM HANDS `paintStyle` (`D-234`'s routed finding): the write is a
     // whole-key REPLACE, so the authored `overflow-x`/`overflow-y` on this node does not survive it and the zone's scroll —
     // the user's charter's *"all scrolling internally and fixed"*, `C-12` — must be restated by the one arm composing the
-    // style. **THE AXIS IS THE TABLE'S AND NOT THE RECORD'S**: no `['zones', …]` member states it (see `LAYOUT_ZONE_AXES`),
-    // and it is emitted BEFORE any `display`, so the string this paint writes reads `height: 140px; overflow-x: auto`.
+    // style. **THE AXIS IS THE TREE'S AND NOT THE RECORD'S** (`D-518`): no `['zones', …]` member states it, and a live tree
+    // supplies BOTH the fixed member and its inverse scroll; `LAYOUT_ZONE_AXES` is the no-tree fallback. It is emitted BEFORE
+    // any `display`, so the string this paint writes reads `height: 140px; overflow-x: auto`.
     // **THE ZONE'S AUTHORED `css` STILL CARRIES IT** (`demo-envelope.ts`'s `horizontalZoneStyle`/`verticalZoneStyle`) and is
     // LEFT THERE: it is overwritten on every write this arm makes, and it is the only scroll a zone has while a size-less
     // record is written NOTHING (the `continue` above) — so it is neither a second authority nor dead prose.
@@ -7941,15 +7945,15 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     //    and the ENGINE'S REMOVAL where it does not — removal is the one spelling of EXPANDED (`D-253`'s absent arm).
     const collapsed = zoneCollapsedOf(reading.zones, reading.panes, zone.id)
     const style: Record<string, string> = collapsed
-      ? { [member]: 'auto', [zone.scroll]: 'hidden' }
-      : { [member]: `${String(size)}px`, [zone.scroll]: 'auto' }
+      ? { [member]: 'auto', [scroll]: 'hidden' }
+      : { [member]: `${String(size)}px`, [scroll]: 'auto' }
     // THE PARTICIPATION COMPOSES INTO THAT SAME VALUE, and only where the record states one — an unstated `display` is not
     // authored here either. **AND IT IS THE COLLAPSE'S OTHER HALF, NOT ITS SPELLING**: `display: 'none'` is a whole-zone
     // hide written by an outside writer and offered no affordance, so a zone stating it is hidden whatever its `collapsed`
     // says and a collapsed zone never writes it (`design-zone-collapse.md` §1, `D-244` §5, `D-129`).
     if (held.display !== undefined) style['display'] = held.display
     if (!paintStyle(runtime, zone.id, style, { collapsed: collapsed ? 'true' : undefined })) {
-      console.error(`[provident-renderer] layout paint: the ${zone.id} zone refused its ${zone.member}/${zone.scroll} (${String(held.size)})`)
+      console.error(`[provident-renderer] layout paint: the ${zone.id} zone refused its ${member}/${scroll} (${String(held.size)})`)
     }
   }
   // **THE TREE'S MINIMUMS AND OVERFLOW** (`D-513`): a stage/arrangement floor is the declaration's, and a parent whose

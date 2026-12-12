@@ -3,8 +3,9 @@
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
 the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes), phase 5a (the
-collapsed-aware plan) and phase 5b (the declared chrome lanes; literal absolute placement refused) landed. The envelope's
-structural-code retirement remains open, blocked by the boot order the B choice avoids.
+collapsed-aware plan), phase 5b (the declared chrome lanes; literal absolute placement refused) and phase 6a (the
+parent-derived scroll axis, with a post-boot tree proven at the boundary) landed. The envelope's structural-code
+retirement remains open, blocked by the boot order the B choice avoids.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -132,6 +133,18 @@ declares order and lengths, the host's flex flow computes the live extents, and 
 (`D-515`) and the min/overflow members (`D-513`) cover the declaration facts. `TL-14` pins declared lanes to the same
 `644`/`934` boxes as the reservation; the app-layout e2e stays 19/19.
 
+## Phase 6a — the parent-derived scroll axis, and the post-boot tree at the boundary (`D-518`)
+
+`TileZoneSizing` gains `scroll`, the arrangement axis and the fixed member's inverse, derived by the same walk that
+derives the member; `driveLayoutRegions` uses it when a live tree names the zone and keeps `LAYOUT_ZONE_AXES` only as the
+no-tree fallback. The boot writes the same values the static table carries, so nothing visible moves; a runtime tree that
+re-parents a zone now writes the right scroll with the right member. The new battery row `AL-17c` proves the re-drive at a
+process boundary: it installs a probe module after boot whose `capabilities.tiles` is a horizontal `window` over `top` and
+`bottom`, and reads the `top` zone's painted style as `width: 140px; overflow-y: auto` with the boot's `height` and
+`overflow-x` gone. The row shares `AL-17b`'s `late` boot and grant, so the battery's six-boot economy stands and it reads
+20/20. `TL-15` pins the derivation (and the plan's copy), `TL-8` both axes on the boot tree, and `TL-M1` the shipped
+declaration's agreement with the host's four-axis table.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -158,6 +171,11 @@ declares order and lengths, the host's flex flow computes the live extents, and 
 4. **Retire the old layout path**: remove the zone/pane/stage sizing code it replaces, update the e2e/legs (panes, display),
    the guide and the records; all four legs plus the Electron legs green.
 
+**Superseded by the B choice**: steps 3's structural-node move and step 4's layout-path retirement are not this branch's
+plan. The envelope keeps the boot nodes and `capabilities.tiles` is the layout authority (`D-512`); the declaration now
+describes the chrome lanes too, and literal absolute placement was refused because a collapsed zone's extent is
+content-derived (`D-517`). Retiring the envelope's structural code stays open until a bootstrap-order design replaces it.
+
 ## Open decisions for phase 2/3
 
 - The tile module's name (`tiles` vs `layout`) and whether `workspace` also requires it.
@@ -177,5 +195,5 @@ declares order and lengths, the host's flex flow computes the live extents, and 
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-517","why":"D-517: phase 5b - the declared chrome lanes and the refused absolute placement"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-518","why":"D-518: phase 6a - the parent-derived scroll axis and the boundary re-drive row"}]}
 ```
