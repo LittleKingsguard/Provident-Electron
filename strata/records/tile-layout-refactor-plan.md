@@ -1,7 +1,8 @@
 # Tile layout refactor — branch `tile-layout`, phase 1 (pure model) started
 
-**Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine) and phase 2
-(the declaration, admission, the `tiles` module and the demo dependency) landed. The host application is phase 3.
+**Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
+(the declaration, admission, the `tiles` module and the demo dependency) and phase 3a (the host reads the active tree for
+the zone axes/membership) landed. The absolute-box conversion and chrome re-homing remain phase 3b/4.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -46,6 +47,16 @@ minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
   and `workspace`; the foundation build still excludes only `demo`.
 - `TL-M1`/`TL-M2` prove the module's tree and the malformed refusals. **The host applies no box yet**: the envelope still
   paints the current structure; phase 3 moves it.
+
+## Phase 3a — the host reads the active tree (`D-511`)
+
+`activeTileRoot(shape)` selects the last LOADED module's `window` root (else its first root). `zoneSizingsOf(root, sizeOf)`
+walks the tree and answers each zone's fixed member from its PARENT's axis (`height` under a vertical parent, `width` under
+a horizontal one) and the record's own `size` — a sizeless record is omitted, never defaulted. `driveLayoutRegions` now
+takes its zone axis and membership from that tree when one is active, and keeps the foundation's four-axis table when no
+tree is present. The record is still the only figure; the tree decides the structure. `TL-7`/`TL-8` pin the selection and
+the sizing. The stage/arrangement still take the flex remainder and the strips still carry their 14px lanes, so the
+absolute-box conversion and chrome re-homing are phase 3b/4.
 
 ## The module boundary
 
@@ -92,5 +103,5 @@ minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-510","why":"D-510: phase 2 - capabilities.tiles, the tiles module and the demo dependency"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-511","why":"D-511: phase 3a - the host reads the active tile tree for zone axes and membership"}]}
 ```

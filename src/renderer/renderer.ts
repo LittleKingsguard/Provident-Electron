@@ -29,6 +29,7 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
+import { activeTileRoot, zoneSizingsOf, type TileZoneSizing } from '../shared/tiles.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
@@ -7846,6 +7847,16 @@ function paintStyle(
 function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPageRuntime | null): void {
   if (runtime === null) return
   if (reading === null || reading.status !== 'committed') return
+  // **THE ACTIVE TILE TREE DECIDES THE ZONE AXIS AND MEMBERSHIP** (`D-511`): the record's `size` is still the only figure;
+  // the tree supplies which zone is a child of which axis. Absent a tree (a fixture, or the census not yet filled), the
+  // foundation's four-axis table stands unchanged.
+  const tileRoot = activeTileRoot(getModuleClient().shape())
+  const tileZones: ReadonlyMap<string, TileZoneSizing> | null = tileRoot === null
+    ? null
+    : new Map(zoneSizingsOf(tileRoot, (id) => {
+        const held = zoneIn(reading.zones, id)
+        return held === null ? undefined : held.size
+      }).map((entry) => [entry.id, entry]))
   // (a) THE FOUR ZONES' FIXED DIMENSION — ONE `css.style` VALUE PER NODE, ONE WRITE (`D-185`, `D-194`).
   for (const zone of LAYOUT_ZONE_AXES) {
     // THE CLIENT'S OWN DERIVATION, NOT A SECOND ONE: `zoneIn` answers `null` for an id the family does not declare and the
@@ -7856,6 +7867,11 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     const held = zoneIn(reading.zones, zone.id)
     if (held === null || held.size === undefined) continue
     if (!Number.isFinite(held.size) || held.size < 0) continue
+    const tiled = tileZones === null ? undefined : tileZones.get(zone.id)
+    // A tree that is active and does not name this zone is the tree's answer: no fixed dimension is written for it.
+    if (tileZones !== null && tiled === undefined) continue
+    const member = tiled === undefined ? zone.member : tiled.member
+    const size = tiled === undefined ? held.size : tiled.size
     // THE SIZE AND THE SCROLL AXIS, IN THE ONE VALUE THIS ARM HANDS `paintStyle` (`D-234`'s routed finding): the write is a
     // whole-key REPLACE, so the authored `overflow-x`/`overflow-y` on this node does not survive it and the zone's scroll —
     // the user's charter's *"all scrolling internally and fixed"*, `C-12` — must be restated by the one arm composing the
@@ -7879,8 +7895,8 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     //    and the ENGINE'S REMOVAL where it does not — removal is the one spelling of EXPANDED (`D-253`'s absent arm).
     const collapsed = zoneCollapsedOf(reading.zones, reading.panes, zone.id)
     const style: Record<string, string> = collapsed
-      ? { [zone.member]: 'auto', [zone.scroll]: 'hidden' }
-      : { [zone.member]: `${String(held.size)}px`, [zone.scroll]: 'auto' }
+      ? { [member]: 'auto', [zone.scroll]: 'hidden' }
+      : { [member]: `${String(size)}px`, [zone.scroll]: 'auto' }
     // THE PARTICIPATION COMPOSES INTO THAT SAME VALUE, and only where the record states one — an unstated `display` is not
     // authored here either. **AND IT IS THE COLLAPSE'S OTHER HALF, NOT ITS SPELLING**: `display: 'none'` is a whole-zone
     // hide written by an outside writer and offered no affordance, so a zone stating it is hidden whatever its `collapsed`

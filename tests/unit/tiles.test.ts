@@ -4,7 +4,7 @@
 // minimum and the parent overflows (scrolls) rather than squeezing.
 import { describe, expect, it } from 'vitest'
 
-import { flattenTiles, layoutTiles, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
+import { activeTileRoot, flattenTiles, layoutTiles, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
 
 const byId = (root: TileBox, id: string): TileBox => {
   const found = flattenTiles(root).find((box) => box.id === id)
@@ -97,6 +97,33 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     expect([byId(box, 'right').height, byId(box, 'left').height], 'and each spans the full height').toEqual([600, 600])
     expect([byId(box, 'top').height, byId(box, 'rest').height], 'the nested vertical axis sizes its own children').toEqual([50, 550])
     expect([byId(box, 'top').width, byId(box, 'rest').width], 'and each spans the right tile fully').toEqual([800, 800])
+  })
+
+  it('TL-7 — the active tree is the last LOADED module that declares one, and its window root wins', () => {
+    const other: TileDeclaration = { id: 'other-window', kind: 'layout', axis: 'vertical' }
+    const shape = {
+      modules: [
+        { name: 'first', capabilities: { tiles: [current] } },
+        { name: 'second', capabilities: { tiles: [other] } },
+        { name: 'third', capabilities: {} },
+      ],
+      loaded: ['first', 'second'],
+    }
+    expect(activeTileRoot(shape)?.id, 'the later loaded declarer wins').toBe('other-window')
+    expect(activeTileRoot({ modules: shape.modules, loaded: ['first'] })?.id, 'an unloaded later module is ignored').toBe('window')
+    expect(activeTileRoot({ modules: shape.modules, loaded: [] }), 'no loaded declarer answers null').toBeNull()
+  })
+
+  it('TL-8 — a zone’s fixed member follows its PARENT’s axis, and a sizeless record is omitted', () => {
+    const sizes = new Map([['top', 140], ['bottom', 60], ['left', 120], ['right', 90]])
+    const sizings = zoneSizingsOf(current, (id) => sizes.get(id))
+    expect(sizings.map((entry) => [entry.id, entry.member, entry.size])).toEqual([
+      ['top', 'height', 140],
+      ['left', 'width', 120],
+      ['right', 'width', 90],
+      ['bottom', 'height', 60],
+    ])
+    expect(zoneSizingsOf(current, (id) => (id === 'top' ? undefined : sizes.get(id))).map((entry) => entry.id), 'a record with no size is not defaulted').toEqual(['left', 'right', 'bottom'])
   })
 
   it('TL-6 — flattenTiles is document order, parents before children', () => {

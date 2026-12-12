@@ -9618,6 +9618,35 @@ the full suite is green with the extra module and dependency.
 `tests/integration/module-system/tiles.test.ts` (NEW, `TL-M1`/`TL-M2`), `tests/unit/tiles.test.ts` (the real defaults),
 `demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The plan record declares itself.
 
+
+## D-511 — TILE PHASE 3a: THE HOST READS THE ACTIVE TREE FOR EACH ZONE'S AXIS AND MEMBERSHIP; THE RECORD KEEPS THE FIGURE
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Proceed"* after
+`D-510`'s phase 2.
+
+**THE HOST READ.** `activeTileRoot(shape)` selects the last LOADED module's `window` root (else its first root) from the
+census — the same last-active rule as the app branding. `zoneSizingsOf(root, sizeOf)` walks the tree and answers each
+zone's fixed member from its PARENT's axis (`height` under a vertical parent, `width` under a horizontal one) and the
+record's own `size`; a sizeless record is omitted, never defaulted. `driveLayoutRegions` consults that tree: an active tree
+that names a zone supplies its member and membership; a tree that does not name a zone writes no fixed dimension for it;
+no tree at all falls back to the foundation's four-axis table unchanged.
+
+**WHAT THIS DOES AND DOES NOT APPLY.** The record remains the only figure (`sizeOf` reads `['zones', id, 'size']`); the tree
+decides structure, not a second size. The stage and arrangement still take the flex remainder, and the strips still carry
+their `14px` lanes — the absolute-box conversion, the structural-node move out of `demo-envelope`, and the chrome
+re-homing are phase 3b/4. The app's rendered behaviour is unchanged; the tree is now the layout's read, not merely its
+census.
+
+**THE ROWS.** `TL-7` pins the last-loaded selection and the unloaded ignore; `TL-8` pins the parent-axis member and the
+sizeless omission. The full suite (app-layout e2e included) is green with the `tiles` module active; the zone boxes are the
+same because the record's figures are the same.
+
+**UPSTREAM.** No `provident-ssr` byte changed; no MCP/IPC surface and no record member added.
+
+**SCOPE.** `src/shared/tiles.ts` (`activeTileRoot`, `zoneSizingsOf`, `TileZoneSizing`),
+`src/renderer/renderer.ts` (`driveLayoutRegions` reads the tree), `tests/unit/tiles.test.ts` (`TL-7`/`TL-8`),
+`demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/types.ts","d":"D-510","why":"D-510: ModuleCapabilities.tiles"},{"path":"src/shared/module-contract.ts","d":"D-510","why":"D-510: the tiles-malformed refusal"},{"path":"src/main/modules/admission.ts","d":"D-510","why":"D-510: admitTiles validates ids/kinds/axes/sizes/nesting"},{"path":"src/main/modules/index.ts","d":"D-510","why":"D-510: admitTiles in the executor's admission list"},{"path":"src/main/mcp-server.ts","d":"D-510","why":"D-510: the census projection keeps the tile roots"},{"path":"src/modules/tiles/index.ts","d":"D-510","why":"D-510: the declaration-only tile module for the current setup"},{"path":"src/modules/demo/index.ts","d":"D-510","why":"D-510: the demo requires tiles"},{"path":"scripts/build-foundation.mjs","d":"D-510","why":"D-510: the foundation artifact set requires tiles"},{"path":"tests/unit/foundation-build.test.ts","d":"D-510","why":"D-510: the foundation-build row names tiles"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-510","why":"D-510: TL-M1/TL-M2 prove the module and refusals"},{"path":"tests/unit/tiles.test.ts","d":"D-510","why":"D-510: the model rows use DEFAULT_ZONE_SIZES' real defaults"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-510","why":"D-510: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-510","why":"D-510: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-511","why":"D-511: activeTileRoot and zoneSizingsOf"},{"path":"src/renderer/renderer.ts","d":"D-511","why":"D-511: driveLayoutRegions takes the zone axis/membership from the active tree"},{"path":"tests/unit/tiles.test.ts","d":"D-511","why":"D-511: TL-7/TL-8 pin the selection and the zone sizing"},{"path":"tests/e2e/modularity/module-executor.test.ts","d":"D-511","why":"D-511: M-7's poll is widened for the extra tiles-module boot"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-511","why":"D-511: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-511","why":"D-511: this row and its declaration"}]}
 ```

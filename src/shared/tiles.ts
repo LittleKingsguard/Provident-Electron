@@ -94,6 +94,55 @@ export function layoutTiles(root: TileDeclaration, viewport: TileViewport): Tile
   return walk(root, { x: 0, y: 0, width, height })
 }
 
+/** The census shape the host reads: the loaded rows and their tile declarations. Structural, so a test needs no module
+ *  runtime and this file stays free of the module contract. */
+export interface TileShape {
+  readonly modules?: readonly {
+    readonly name: string
+    readonly capabilities?: { readonly tiles?: readonly TileDeclaration[] }
+  }[]
+  readonly loaded?: readonly string[]
+}
+
+/** **THE ACTIVE LAYOUT** (`D-511`): the last loaded module in census order that declares tiles, with its `window` root if
+ *  it names one (else its first root). The same last-active rule as the app branding; an unloaded module never answers. */
+export function activeTileRoot(shape: TileShape): TileDeclaration | null {
+  const loaded = new Set(shape.loaded ?? [])
+  let held: TileDeclaration | null = null
+  for (const row of shape.modules ?? []) {
+    if (!loaded.has(row.name)) continue
+    const roots = row.capabilities?.tiles ?? []
+    if (roots.length === 0) continue
+    held = roots.find((root) => root.id === 'window') ?? roots[0] ?? null
+  }
+  return held
+}
+
+/** One zone's fixed dimension, derived from its PARENT's axis: a zone under a vertical parent claims a height, one under a
+ *  horizontal parent a width. The record's size is the only figure this reads (`sizeOf`); a zone the record leaves sizeless
+ *  is omitted rather than defaulted. */
+export interface TileZoneSizing {
+  readonly id: string
+  readonly member: 'width' | 'height'
+  readonly size: number
+}
+
+export function zoneSizingsOf(root: TileDeclaration, sizeOf: (id: string) => number | undefined): readonly TileZoneSizing[] {
+  const out: TileZoneSizing[] = []
+  const walk = (tile: TileDeclaration, parentAxis: TileAxis | null): void => {
+    if (tile.kind === 'zone' && parentAxis !== null) {
+      const size = sizeOf(tile.id)
+      if (typeof size === 'number' && Number.isFinite(size) && size >= 0) {
+        out.push({ id: tile.id, member: parentAxis === 'vertical' ? 'height' : 'width', size })
+      }
+    }
+    const axis = tile.axis ?? 'vertical'
+    for (const child of tile.children ?? []) walk(child, axis)
+  }
+  walk(root, null)
+  return out
+}
+
 /** Flatten a laid-out tree in document order — the host's one read for a node census. */
 export function flattenTiles(box: TileBox): readonly TileBox[] {
   const out: TileBox[] = []
