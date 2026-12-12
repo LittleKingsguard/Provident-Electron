@@ -7896,7 +7896,11 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     ? null
     : tileLayoutPlan(tileRoot, viewport, (id) => {
         const held = zoneIn(reading.zones, id)
-        return held === null ? undefined : held.size
+        if (held === null) return undefined
+        // **A COLLAPSED ZONE TAKES NO EXTENT IN THE PLAN** (`D-516`): its record `size` is the EXPANSION's memory, not the
+        // rail's current box. The zone paint still writes `auto`/`hidden`; the plan's boxes (and the exact arrangement/stage
+        // sizes) are computed against the room the collapsed rail actually leaves.
+        return zoneCollapsedOf(reading.zones, reading.panes, id) ? 0 : held.size
       })
   const tileZones: ReadonlyMap<string, TileZoneSizing> | null = plan === null ? null : new Map(plan.zones.map((entry) => [entry.id, entry]))
   // (a) THE FOUR ZONES' FIXED DIMENSION — ONE `css.style` VALUE PER NODE, ONE WRITE (`D-185`, `D-194`).

@@ -9766,6 +9766,31 @@ suite green.
 **SCOPE.** `src/shared/tiles.ts` (the plan's boxes), `src/renderer/renderer.ts` (the structural viewport and the exact flex
 sizes), `tests/unit/tiles.test.ts` (`TL-12`), the `D-118` bundle, and this row. The plan record declares itself.
 
+
+## D-516 — TILE PHASE 5a: THE PLAN IS COLLAPSE-AWARE — A COLLAPSED ZONE TAKES ZERO EXTENT, NOT ITS EXPANSION'S RECORD FIGURE
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 4b; the absolute-placement attempt's `AL-10` conflict.
+
+**THE CONFLICT.** The absolute write put the plan's zone `size` on the box. `AL-10` requires a collapsed zone to present
+`auto` on its fixed axis, `hidden` on its arrangement axis, and no `<size>px`; the plan sized a collapsed zone from its
+record, which is the EXPANSION's memory, not the rail's current box. Three of the four zones are collapsed at boot.
+
+**THE FIX.** The plan's `sizeOf` answers `0` for a zone the collapse derivation says is collapsed. The zone paint still
+writes `auto`/`hidden` and no figure (the `AL-10` contract is untouched); the plan's exact arrangement/stage sizes are
+computed against the room the collapsed rail actually leaves. The normal boot now measures the bottom/left/right rails at
+zero and gives their room to the arrangement/stage; the app-layout e2e remains 19/19. This is the prerequisite the literal
+absolute placement needed: the plan can describe the collapsed boxes without writing the record's figure over them.
+
+**WHAT REMAINS.** The absolute write itself (`position: absolute` and the chrome tiles) is still phase 5b; the plan is now
+state-aware, but the host still keeps the flex/box-size geometry. The envelope's structural code retirement is phase 6.
+
+**THE ROWS.** `TL-13` pins a collapsed zone's `0` plan size and the stage taking its room; the app-layout e2e is 19/19 and
+the full suite green.
+
+**SCOPE.** `src/renderer/renderer.ts` (the plan's collapsed `sizeOf`), `tests/unit/tiles.test.ts` (`TL-13`), the `D-118`
+bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-515","why":"D-515: the plan's exact boxes"},{"path":"src/renderer/renderer.ts","d":"D-515","why":"D-515: the structural viewport and the exact arrangement/stage flex sizes"},{"path":"tests/unit/tiles.test.ts","d":"D-515","why":"D-515: TL-12 pins the box values"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-515","why":"D-515: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-515","why":"D-515: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-516","why":"D-516: the plan's sizeOf is zero for a collapsed zone"},{"path":"tests/unit/tiles.test.ts","d":"D-516","why":"D-516: TL-13 pins the collapsed plan extent"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-516","why":"D-516: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-516","why":"D-516: this row and its declaration"}]}
 ```

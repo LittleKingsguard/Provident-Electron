@@ -2,8 +2,8 @@
 
 **Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine), phase 2
 (the declaration, admission, the `tiles` module and the demo dependency) phase 3a (the host reads the active tree for
-the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation) and phase 4b (the measured box sizes) landed. Literal
-absolute placement and the envelope's structural-code retirement remain open.
+the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes) and phase 5a (the
+collapsed-aware plan) landed. Literal absolute placement and the envelope's structural-code retirement remain open.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -102,6 +102,14 @@ reservations supply the placement; the exact sizes supply the geometry. In a lay
 so the exact sizes are skipped and the window fallback keeps the previous flex behaviour. `TL-12` pins the box values;
 the app-layout e2e (19/19) and the full suite are green.
 
+## Phase 5a — the collapsed-aware plan (`D-516`)
+
+A zone's record `size` is the EXPANSION's memory, not the collapsed rail's box. The plan's `sizeOf` now answers `0` for a
+zone the collapse derivation says is collapsed; the zone paint still writes `auto`/`hidden` and no figure, and the plan's
+exact arrangement/stage sizes are computed against the room the collapsed rail actually leaves. `TL-13` pins it; the
+app-layout e2e remains 19/19 (the AL-10 no-figure rule is untouched). This is the prerequisite the absolute placement
+needed: the plan can now describe the collapsed boxes without writing the record's figure over them.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -147,5 +155,5 @@ the app-layout e2e (19/19) and the full suite are green.
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-515","why":"D-515: phase 4b - the measured box sizes applied to the arrangement and the stage"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-516","why":"D-516: phase 5a - the collapsed-aware plan"}]}
 ```

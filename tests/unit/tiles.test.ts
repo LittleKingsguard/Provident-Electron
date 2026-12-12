@@ -132,6 +132,13 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     expect(layoutTiles(resolveTileTree(current, (id) => (id === 'top' ? undefined : sizes.get(id))), { width: 1200, height: 900 }).children[0]?.height, 'a sizeless record is not defaulted by the declaration').toBe(420)
   })
 
+  it('TL-13 — a collapsed zone takes ZERO extent in the plan, so the remainder moves to its sibling', () => {
+    const sizes = new Map([['top', 140], ['bottom', 60], ['left', 120], ['right', 90]])
+    const plan = tileLayoutPlan(current, { width: 1200, height: 900 }, (id) => (id === 'left' ? 0 : sizes.get(id)))
+    expect(plan.zones.find((entry) => entry.id === 'left')?.size, 'the collapsed rail states no room').toBe(0)
+    expect(plan.boxes.find((box) => box.id === 'stage')?.width, 'the stage takes the collapsed side’s room').toBe(1110)
+  })
+
   it('TL-12 — the plan’s boxes are the exact arrangement/stage sizes the host applies when the area is measured', () => {
     const withChrome: TileDeclaration = {
       ...current,
