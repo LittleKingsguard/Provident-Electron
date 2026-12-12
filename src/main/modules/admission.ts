@@ -115,6 +115,71 @@ export function admitApp(module: LoadedModule): Admission {
 }
 
 /** `host-api-token`: the delivered source names a token that would leave the passthrough. */
+/** **THE TILE TREE'S ONE JUDGE** (`D-510`): ids are the module's own namespace and unique across the tree; a kind is one
+ *  of the four; an axis is required exactly when a tile has children; sizes are finite non-negative numbers; nesting is
+ *  bounded. The layout engine's own defaults never make a malformed declaration lawful. */
+const TILE_ID = /^[A-Za-z][A-Za-z0-9_-]*$/
+const TILE_KINDS = new Set(['pane', 'zone', 'stage', 'layout'])
+const TILE_AXES = new Set(['horizontal', 'vertical'])
+const TILE_MAX_DEPTH = 16
+const TILE_MAX_NODES = 512
+
+export function admitTiles(module: LoadedModule): Admission {
+  const tiles = module.manifest.capabilities?.tiles
+  if (tiles === undefined) return { ok: true }
+  if (!Array.isArray(tiles) || tiles.length === 0) return { ok: false, reason: 'tiles-malformed', subject: 'tiles' }
+  const ids = new Set<string>()
+  let nodes = 0
+  const walk = (value: unknown, depth: number): Admission => {
+    if (depth > TILE_MAX_DEPTH) return { ok: false, reason: 'tiles-malformed', subject: `depth>${String(TILE_MAX_DEPTH)}` }
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      return { ok: false, reason: 'tiles-malformed', subject: '(non-object)' }
+    }
+    const tile = value as {
+      readonly id?: unknown
+      readonly kind?: unknown
+      readonly axis?: unknown
+      readonly size?: unknown
+      readonly minSize?: unknown
+      readonly children?: unknown
+    }
+    const id = typeof tile.id === 'string' ? tile.id : ''
+    if (id === '' || id.length > 128 || !TILE_ID.test(id)) return { ok: false, reason: 'tiles-malformed', subject: id === '' ? '(no id)' : id }
+    if (ids.has(id)) return { ok: false, reason: 'tiles-malformed', subject: `${id}:duplicate` }
+    ids.add(id)
+    if (typeof tile.kind !== 'string' || !TILE_KINDS.has(tile.kind)) return { ok: false, reason: 'tiles-malformed', subject: `${id}:kind` }
+    if (tile.axis !== undefined && (typeof tile.axis !== 'string' || !TILE_AXES.has(tile.axis))) {
+      return { ok: false, reason: 'tiles-malformed', subject: `${id}:axis` }
+    }
+    for (const key of ['size', 'minSize'] as const) {
+      const valueOf = tile[key]
+      if (valueOf === undefined) continue
+      if (typeof valueOf !== 'number' || !Number.isFinite(valueOf) || valueOf < 0) {
+        return { ok: false, reason: 'tiles-malformed', subject: `${id}:${key}` }
+      }
+    }
+    if (tile.children !== undefined && !Array.isArray(tile.children)) {
+      return { ok: false, reason: 'tiles-malformed', subject: `${id}:children` }
+    }
+    const children = Array.isArray(tile.children) ? tile.children : []
+    if (children.length > 0) {
+      if (tile.axis === undefined) return { ok: false, reason: 'tiles-malformed', subject: `${id}:axis` }
+      for (const child of children) {
+        const answer = walk(child, depth + 1)
+        if (!answer.ok) return answer
+      }
+    }
+    nodes += 1
+    if (nodes > TILE_MAX_NODES) return { ok: false, reason: 'tiles-malformed', subject: `nodes>${String(TILE_MAX_NODES)}` }
+    return { ok: true }
+  }
+  for (const root of tiles) {
+    const answer = walk(root, 0)
+    if (!answer.ok) return answer
+  }
+  return { ok: true }
+}
+
 export function admitSource(module: LoadedModule): Admission {
   for (const token of HOST_API_TOKENS) {
     if (module.text.includes(token)) return { ok: false, reason: 'host-api-token', subject: token }

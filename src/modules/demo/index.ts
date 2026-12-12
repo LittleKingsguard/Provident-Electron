@@ -280,6 +280,9 @@ type ModuleSourceManifest = ModuleManifest & { readonly client: string }
 const manifest: ModuleSourceManifest = {
   name: 'demo',
   version: '1.0.0',
+  // **THE LAYOUT IS ITS OWN MODULE AND THE DEMO DEPENDS ON IT** (`D-510`): the tile tree is `tiles`' declaration, never the
+  // sample's; the demo's stage pages contribute under the stage tile it names. The exact version is the declared module's.
+  requires: { modules: [{ name: 'tiles', versionRange: '1.0.0' }] },
   capabilities: {},
   client,
 }

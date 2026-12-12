@@ -174,6 +174,8 @@ export type RefusalName =
   | 'app-namespace-malformed'
   /** **THE APP BRANDING'S** (`D-497`): a malformed name, icon data URL or loading configuration. */
   | 'app-malformed'
+  /** **THE TILE TREE'S** (`D-510`): a malformed id, kind, axis, size, nesting or duplicate id in `capabilities.tiles`. */
+  | 'tiles-malformed'
   /** **THE PUBLIC ALIAS'S TWO** (`UR-03a`, `D-447`): the mapping is malformed, or two modules claim one public name. */
   | 'public-tool-malformed'
   | 'public-tool-claimed'

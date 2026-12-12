@@ -22,7 +22,7 @@ import type {
   ModuleVerdict,
   RefusalName,
 } from '../../shared/module-contract.js'
-import { FOUNDATION, admitAddresses, admitApp, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles } from './admission.js'
+import { FOUNDATION, admitAddresses, admitApp, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles, admitTiles } from './admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -264,6 +264,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
       for (const check of [
         admitSource,
         admitApp,
+        admitTiles,
         admitServices,
         admitStorage,
         admitFamilies,

@@ -1,6 +1,7 @@
 # Tile layout refactor — branch `tile-layout`, phase 1 (pure model) started
 
-**Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine) landed.
+**Status:** IN PROGRESS on branch `tile-layout` (from `478a4e2`); phase 1 (the pure tile model and layout engine) and phase 2
+(the declaration, admission, the `tiles` module and the demo dependency) landed. The host application is phase 3.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -20,16 +21,31 @@ becomes a module separate from and a dependency of the demo.
 
 ```
 window            vertical
-├─ top            zone      size 80
+├─ top            zone      size 140
 ├─ middle         layout    horizontal
-│  ├─ left        zone      size 220
+│  ├─ left        zone      size 120
 │  ├─ stage       stage     (undefined → the remainder)
-│  └─ right       zone      size 180
+│  └─ right       zone      size 90
 └─ bottom         zone      size 60
 ```
 
-At `1200×900`, the middle is `760` high; the stage is `800` wide and `760` high. `TL-1` pins this; `TL-3`/`TL-4` pin the
+At `1200×900`, the middle is `700` high; the stage is `990` wide and `700` high. The four zone sizes are
+`DEFAULT_ZONE_SIZES` (`top 140`, `bottom 60`, `left 120`, `right 90`), the record's own defaults — the declaration states the
+same defaults and the record remains the live authority. `TL-1` pins this; `TL-3`/`TL-4` pin the
 minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
+
+## Phase 2 — the declaration, the module and the dependency (`D-510`)
+
+- `ModuleCapabilities.tiles` carries `readonly TileDeclaration[]`; `admitTiles` judges ids (module namespace, unique across
+  the tree), kinds, axes (required when children exist), finite non-negative sizes, depth ≤ 16 and nodes ≤ 512, answering
+  `tiles-malformed` with its subject. The MCP projection keeps the roots by shape for the census.
+- `src/modules/tiles/index.ts` is a declaration-only manifest (`version 1.0.0`) whose tree is the setup above; its zone
+  sizes are read from `DEFAULT_ZONE_SIZES` (the record's own defaults), the stage floor is `320`, the row floor `240`.
+- `src/modules/demo/index.ts` declares `requires.modules: [{name:'tiles', versionRange:'1.0.0'}]`.
+- `scripts/build-foundation.mjs` and `tests/unit/foundation-build.test.ts` require the `tiles` artifact alongside `menus`
+  and `workspace`; the foundation build still excludes only `demo`.
+- `TL-M1`/`TL-M2` prove the module's tree and the malformed refusals. **The host applies no box yet**: the envelope still
+  paints the current structure; phase 3 moves it.
 
 ## The module boundary
 
@@ -67,7 +83,7 @@ minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
 
 ## Acceptance (phase 1, landed)
 
-- `TL-1` — the current setup lays out as `top 80 / middle 760 / bottom 60`, and `left 220 / stage 800 / right 180`, all
+- `TL-1` — the current setup lays out as `top 140 / middle 700 / bottom 60`, and `left 120 / stage 990 / right 90`, all
   spanning their parent's cross axis.
 - `TL-2` — undefined siblings split the remainder.
 - `TL-3` — a share below `minSize` gives the minimum and marks the parent overflow.
@@ -76,5 +92,5 @@ minimum/overflow rule; `TL-5` pins a nested axis; `TL-6` pins document order.
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-509","why":"D-509: the tile-layout refactor plan and phase 1"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-510","why":"D-510: phase 2 - capabilities.tiles, the tiles module and the demo dependency"}]}
 ```

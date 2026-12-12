@@ -8,6 +8,7 @@
 // server and forwards tool calls over IPC (renderer DOM + IPC bridge).
 
 import type { ConstraintDeclaration, DeliveryPolicy, RequestDeclaration } from './module-broker.js'
+import type { TileDeclaration } from './tiles.js'
 
 /** A render target in the producing graph. Two vocabularies per the Phase B
  *  synthetic-event contract (docs/specs/ssr-synthetic-event.md §2.2):
@@ -483,6 +484,10 @@ export interface ModuleCapabilities {
    *  apply while it is active. Declarative and validated at admission; the foundation owns both applications and their
    *  inverse. */
   app?: ModuleAppDeclaration
+  /** **THE TILE LAYOUT** (`D-510`, branch `tile-layout`): the nested tile roots a module declares. Panes, zones and stages
+   *  are tile kinds; the host will compute their boxes. The declaration is admitted by `admitTiles` (ids, kinds, axes,
+   *  sizes and nesting); until the host application lands, the declaration is carried in the census and applied nowhere. */
+  tiles?: readonly TileDeclaration[]
 }
 
 /** **ONE TAB TEMPLATE A MODULE DECLARES** (`S-19`, `C-5`; `docs/L3/store-tabs-record/tab-template.md` §2): FOUR members,

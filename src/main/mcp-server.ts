@@ -394,7 +394,7 @@ export function handleModuleTool(
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; app?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
+    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; app?: unknown; tiles?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -628,6 +628,14 @@ export function handleModuleTool(
         return Object.keys(out).length === 0 ? undefined : out
       }
       const heldApp = appOf(c.app)
+      /** **THE TILE TREE IS KEPT BY SHAPE** (`D-510`): its admission judges the members; the census row carries the roots so
+       *  a `module.list` reader sees the declaration the module installed. */
+      const tilesOf = (v: unknown): ModuleCapabilities['tiles'] | undefined => {
+        if (!Array.isArray(v)) return undefined
+        const roots = v.filter((entry): entry is Record<string, unknown> => entry !== null && typeof entry === 'object' && !Array.isArray(entry))
+        return roots.length === 0 ? undefined : roots as unknown as ModuleCapabilities['tiles']
+      }
+      const heldTiles = tilesOf(c.tiles)
       if (heldConstraints.refused > 0) console.error(`[provident-mcp] ${heldConstraints.refused} constraint row(s) refused - constraint-malformed`)
       if (heldRequests.refused > 0) console.error(`[provident-mcp] ${heldRequests.refused} request row(s) refused - request-malformed`)
       return {
@@ -649,6 +657,7 @@ export function handleModuleTool(
         ...(heldConstraints.rows.length > 0 ? { constraints: heldConstraints.rows } : {}),
         ...(heldRequests.rows.length > 0 ? { requests: heldRequests.rows } : {}),
         ...(heldApp === undefined ? {} : { app: heldApp }),
+        ...(heldTiles === undefined ? {} : { tiles: heldTiles }),
       }
     }
     return {}

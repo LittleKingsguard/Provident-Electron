@@ -19,15 +19,15 @@ const current: TileDeclaration = {
   kind: 'layout',
   axis: 'vertical',
   children: [
-    { id: 'top', kind: 'zone', size: 80 },
+    { id: 'top', kind: 'zone', size: 140 },
     {
       id: 'middle',
       kind: 'layout',
       axis: 'horizontal',
       children: [
-        { id: 'left', kind: 'zone', size: 220 },
+        { id: 'left', kind: 'zone', size: 120 },
         { id: 'stage', kind: 'stage' },
-        { id: 'right', kind: 'zone', size: 180 },
+        { id: 'right', kind: 'zone', size: 90 },
       ],
     },
     { id: 'bottom', kind: 'zone', size: 60 },
@@ -38,13 +38,13 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
   it('TL-1 — the current three-band setup lays out as vertical top/middle/bottom, and the middle as horizontal left/stage/right', () => {
     const box = layoutTiles(current, { width: 1200, height: 900 })
     expect([box.width, box.height], 'the window fills the viewport').toEqual([1200, 900])
-    expect([byId(box, 'top').height, byId(box, 'middle').height, byId(box, 'bottom').height], 'the defined bands claim their lengths; the undefined middle takes the rest').toEqual([80, 760, 60])
+    expect([byId(box, 'top').height, byId(box, 'middle').height, byId(box, 'bottom').height], 'the defined bands claim their lengths; the undefined middle takes the rest').toEqual([140, 700, 60])
     expect(byId(box, 'top').y, 'the bands are ordered top-to-bottom').toBe(0)
-    expect(byId(box, 'middle').y).toBe(80)
+    expect(byId(box, 'middle').y).toBe(140)
     expect(byId(box, 'bottom').y).toBe(840)
-    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width], 'the middle’s defined sides claim widths; the stage takes the rest').toEqual([220, 800, 180])
-    expect([byId(box, 'left').x, byId(box, 'stage').x, byId(box, 'right').x], 'and are ordered left-to-right').toEqual([0, 220, 1020])
-    expect([byId(box, 'left').height, byId(box, 'stage').height, byId(box, 'right').height], 'each child spans the middle fully on the cross axis').toEqual([760, 760, 760])
+    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width], 'the middle’s defined sides claim widths; the stage takes the rest').toEqual([120, 990, 90])
+    expect([byId(box, 'left').x, byId(box, 'stage').x, byId(box, 'right').x], 'and are ordered left-to-right').toEqual([0, 120, 1110])
+    expect([byId(box, 'left').height, byId(box, 'stage').height, byId(box, 'right').height], 'each child spans the middle fully on the cross axis').toEqual([700, 700, 700])
     expect(box.overflow, 'the setup fits').toBe(false)
   })
 

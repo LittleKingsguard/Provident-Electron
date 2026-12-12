@@ -9583,6 +9583,41 @@ the vehicle; phase 1 is the model and its rows only.
 **SCOPE.** `src/shared/tiles.ts` (NEW), `tests/unit/tiles.test.ts` (NEW, `TL-1`..`TL-6`), this row, and
 `strata/records/tile-layout-refactor-plan.md` (self-declared).
 
+
+## D-510 — TILE PHASE 2: `capabilities.tiles` IS ADMITTED, THE `tiles` MODULE DECLARES THE CURRENT SETUP, AND THE DEMO REQUIRES IT
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Proceed"* after
+`D-509`'s phase 1.
+
+**THE DECLARATION.** `ModuleCapabilities.tiles` carries `readonly TileDeclaration[]`. `admitTiles` is the one judge: a root
+list is a non-empty array; every tile has a module-namespace id (unique across the tree, ≤128 chars), one of the four kinds
+(`pane|zone|stage|layout`), a valid `axis` when it has children, finite non-negative `size`/`minSize`, bounded depth (16)
+and node count (512); a fault answers `tiles-malformed` naming its subject (`x:axis`, `x:kind`, `x:size`, `x:duplicate`,
+`(no id)`, `depth>16`, `nodes>512`). The executor runs it with the other admissions; the MCP projection keeps the roots by
+shape so `module.list` carries the declaration.
+
+**THE MODULE.** `src/modules/tiles/index.ts` is a declaration-only manifest (`name: tiles`, `version: 1.0.0`): its tree is
+the current window — vertical `top 140`, `arrangement 700`, `bottom 60`; `arrangement` horizontal `left 120`,
+`stage (remainder, floor 320)`, `right 90`. The zone sizes are `DEFAULT_ZONE_SIZES` (the record's own defaults), never a
+second table; the stage/row floors are the tiles' self-declared minimums. The module has no `entry` and no `client`: it
+installs, activates and carries its declaration.
+
+**THE DEPENDENCY.** `src/modules/demo/index.ts` declares `requires.modules: [{name:'tiles', versionRange:'1.0.0'}]`; the
+resolver admits the pair in dependency order. `scripts/build-foundation.mjs` and `tests/unit/foundation-build.test.ts`
+require the `tiles` artifact beside `menus` and `workspace`; the foundation build still excludes only `demo`.
+
+**NOT YET APPLIED.** No host box is written: `demo-envelope` still paints the current structure; the canvas conversion
+(move the structural nodes out, compute `layoutTiles` from the window extent, apply each box as graph state, migrate the
+drag/collapse/records) is phase 3. `TL-M1`/`TL-M2` prove the module's tree is the current setup and the malformed refusals;
+the full suite is green with the extra module and dependency.
+
+**SCOPE.** `src/shared/types.ts` (`capabilities.tiles`), `src/shared/module-contract.ts` (`tiles-malformed`),
+`src/main/modules/admission.ts` (`admitTiles`), `src/main/modules/index.ts` (the admission list), `src/main/mcp-server.ts`
+(the projection), `src/modules/tiles/index.ts` (NEW), `src/modules/demo/index.ts` (the dependency),
+`scripts/build-foundation.mjs` and `tests/unit/foundation-build.test.ts` (the artifact set),
+`tests/integration/module-system/tiles.test.ts` (NEW, `TL-M1`/`TL-M2`), `tests/unit/tiles.test.ts` (the real defaults),
+`demo/pane-drag-demo/demo.mjs` (the `D-118` bundle), and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-509","why":"D-509: the pure tile declaration and layout engine"},{"path":"tests/unit/tiles.test.ts","d":"D-509","why":"D-509: TL-1..TL-6 pin the tile model"},{"path":"strata/decisions.md","d":"D-509","why":"D-509: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/types.ts","d":"D-510","why":"D-510: ModuleCapabilities.tiles"},{"path":"src/shared/module-contract.ts","d":"D-510","why":"D-510: the tiles-malformed refusal"},{"path":"src/main/modules/admission.ts","d":"D-510","why":"D-510: admitTiles validates ids/kinds/axes/sizes/nesting"},{"path":"src/main/modules/index.ts","d":"D-510","why":"D-510: admitTiles in the executor's admission list"},{"path":"src/main/mcp-server.ts","d":"D-510","why":"D-510: the census projection keeps the tile roots"},{"path":"src/modules/tiles/index.ts","d":"D-510","why":"D-510: the declaration-only tile module for the current setup"},{"path":"src/modules/demo/index.ts","d":"D-510","why":"D-510: the demo requires tiles"},{"path":"scripts/build-foundation.mjs","d":"D-510","why":"D-510: the foundation artifact set requires tiles"},{"path":"tests/unit/foundation-build.test.ts","d":"D-510","why":"D-510: the foundation-build row names tiles"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-510","why":"D-510: TL-M1/TL-M2 prove the module and refusals"},{"path":"tests/unit/tiles.test.ts","d":"D-510","why":"D-510: the model rows use DEFAULT_ZONE_SIZES' real defaults"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-510","why":"D-510: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-510","why":"D-510: this row and its declaration"}]}
 ```
