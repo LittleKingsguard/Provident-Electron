@@ -1,8 +1,8 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-13:** `0.1.2` adds FR-20 §1a — the `types`/`exports` published manifest contract and the
-> `provident-build-modules` bin — and leaves this release installable. See
-> `strata/records/foundation-modular-build-sdk.md`.
+> **Superseded 2026-12-13:** `0.1.2` is now `latest` (published `2026-12-13T19:53:22Z`) and supersedes this release:
+> it adds FR-20 §1a's published manifest declarations and the callable module build. This release stays installable.
+> See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**
 `origin/main` = `e0e8d85`, the annotated tag `d9ab19c` → `e0e8d85` · **Source:** the user's *"Prepare for 0.1.1 patch"*,
