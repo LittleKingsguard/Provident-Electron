@@ -889,7 +889,10 @@ async function bootAttempt({ tag, clientName, profile, attempt, maxAttempts, tim
   // dropped, the profile is this attempt's OWN fresh scratch dir (§RT-3), and
   // the `(code, signal)` pair the helper delivers on death is the `RT-1`
   // signature this record carries.
-  const spawned = spawnElectron([`${USER_DATA_FLAG}${profile}`])
+  // **TWO LIVE UI BOOTS, ONE DISPLAY** (`D-530`): this leg keeps both A and B alive for the isolation comparison, so it
+  // omits the shared vector's `--in-process-gpu`; two in-process GPU browser processes on one Xvfb display are the
+  // measured SIGTRAP class. `--disable-gpu`/`--disable-software-rasterizer` stay.
+  const spawned = spawnElectron([`${USER_DATA_FLAG}${profile}`], { omit: ['--in-process-gpu'] })
   const child = spawned.child
   activeBoot = child
   let stderrBuf = ''

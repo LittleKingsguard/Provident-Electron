@@ -269,6 +269,11 @@ const contribution = {
   ]
 }
 
+/** **THE SAMPLE'S AUTHORED CONTRIBUTION, EXPORTED FOR THE DIVERGENCE LEG** (`D-530`): the shim host has no module system,
+ *  so the leg composes these nodes into the envelope it hands the shim — the same authored forest the real app's module
+ *  layer composes. The module's default manifest is unchanged; the build serializes the default, not this name. */
+export const DEMO_CONTRIBUTION = contribution
+
 const client = `function (ctx) {
   ctx.graph(${JSON.stringify(contribution)});
 }`

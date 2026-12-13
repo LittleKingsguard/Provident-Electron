@@ -10184,6 +10184,56 @@ refusals. The envelope still authors the shell and the per-id node bodies.
 
 **SCOPE.** This row only. The branch's own commits are the work; the fast-forward is the merge.
 
+
+## D-530 — THE ELECTRON LEGS CLEANED: THE SHIM COMPOSES THE SAMPLE, THE DIRECT-TS RESOLVER IS REGISTERED, THE UI OMITS `--in-process-gpu`, AND THE CROSSINGS ROWS SPEAK THE REALM/VIEW MODEL
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-13 · **Source:** the user's *"Proceed with
+divergence/ui and crossings cleanup"*.
+
+**DIVERGENCE.** Three fixes make the leg run and pass:
+1. **The direct-TS resolver** (`scripts/ts-resolve-hooks.mjs`, new) maps the repo's `nodenext` `./x.js` specifier to the
+   `.ts` source beside it; `electron-divergence.mjs` registers it (`registerHooks`, falling back to `register`) before its
+   dynamic imports of `demo-envelope.ts` and the demo module. Node's type stripping alone cannot resolve that pair, which
+   is why the leg died before booting on Node 26.
+2. **The shim's document is the scenario PLUS the sample's authored forest**: the demo module exports `DEMO_CONTRIBUTION`,
+   and `composeSample` clones the scenario and appends the demo's nodes under the stage, so the bare battery host has the
+   `inc` act the real app's module layer composes. The real app still gets the scenario; each host's envelope is checked
+   against what it was handed.
+3. **The identity is a SUBSET of the shared authored subtree, and the module/host delta is DECLARED**: the real app
+   composes the four modules and the host pane templates (69 nodes beyond the shim); the leg's five checks now assert the
+   shim's census/vocabulary/handlers are present in the real, the shim's fragment is an order-preserving subsequence of the
+   real's (after folding the renderer-painted `collapsed`/`status`/`tile-structure` attributes), and each host's painted
+   count is its own census. The extra nodes are printed; the app-layout/panes/battery rows are the module/host subject.
+   **READING: `R13 RESULT: 9 checks, 0 failures`; the EXT phase 4/0.**
+
+**UI.** The leg keeps TWO Electron instances alive for its isolation comparison; two `--in-process-gpu` browser processes
+on one Xvfb display are the measured SIGTRAP class. `spawnElectron` gained an options argument with `omit`, and the UI's
+boots omit that one flag (`--disable-gpu`/`--disable-software-rasterizer` stay); the other legs keep the landed vector
+byte-identical. **READING: `UI RESULT: 0 failures (12/12 assertions, R0-R4)`; the divergence precondition green.**
+
+**CROSSINGS.** The store rows were re-grained to the current realm/view model, not softened:
+- the boot A settle waits for the app's pages/layout carrier before reading a realm that does not exist yet (X-1/X-2);
+- the page display is read from the **rendered style** (`drivePageDisplay` writes `css.style` text), not a `props.display`
+  member;
+- the error terminal is driven by an **active error row** (the witness scans any row, the paint follows the current
+  active/error pair), and the landing row's target is the landing page; the two-sided X-8 reads the `{}` repair before the
+  two-active row changes the active tab;
+- `commitPane('pane-a', { height: 240 })` (the `size` member retired; `pane-a` is a stage pane with `width`/`height`/
+  `bounds`), the default width/height 100;
+- `commitZones('top', {slot, distance, size, display})` (the four members remain in the view record; the retired `zone-1`
+  is no longer the subject), and the fresh process reads the four declared zones + `gutter-zone` at their defaults;
+- the profile file's **realm image** is the one key (`realm`); the direct `panes`/`zones`/`focus` keys are absent, and the
+  durability rows read the fresh process's realm, not a top-level `panes` key.
+**READING: `CROSSINGS RESULT: 0 failure(s) — 28 row(s) checked`.**
+
+**THE FLOOR.** The four legs remain green and the full suite is **3,496 passed / 2 skipped of 3,498**; `battery` 184/0 and
+`panes` 7/7 stand. The sample's named export changes no manifest; the build still serialises the default.
+
+**SCOPE.** `src/modules/demo/index.ts` (the named contribution export), `scripts/ts-resolve-hooks.mjs` (new),
+`scripts/electron-divergence.mjs` (the resolver, the shim composition, the subset checks), `scripts/electron-ui.mjs` (the
+flag omission), `scripts/electron-spawn.mjs` (the `omit` option), `tests/e2e/store-crossings/crossings-live.mjs` (the
+re-grain), and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-529","why":"D-529: the merge row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/modules/demo/index.ts","d":"D-530","why":"D-530: the sample's authored forest exported for the shim"},{"path":"scripts/ts-resolve-hooks.mjs","d":"D-530","why":"D-530: the direct-TS resolver"},{"path":"scripts/electron-divergence.mjs","d":"D-530","why":"D-530: the resolver registration, the shim composition and the subset checks"},{"path":"scripts/electron-ui.mjs","d":"D-530","why":"D-530: the UI's two live boots omit --in-process-gpu"},{"path":"scripts/electron-spawn.mjs","d":"D-530","why":"D-530: the spawn helper's omit option"},{"path":"tests/e2e/store-crossings/crossings-live.mjs","d":"D-530","why":"D-530: the crossings rows re-grained to the realm/view model"},{"path":"strata/decisions.md","d":"D-530","why":"D-530: this row and its declaration"}]}
 ```

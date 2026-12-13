@@ -364,14 +364,18 @@ export function spawnProfile(name = 'provident-leg', extraArgs = []) {
 
 /** Spawn Electron with `extraArgs` appended to the landed base vector. The
  *  caller supplies its own arguments (a profile, an override flag, …). */
-export function spawnElectron(extraArgs = []) {
+export function spawnElectron(extraArgs = [], options = {}) {
   // THE PRE-FLIGHT, BEFORE ANY CHILD EXISTS (see the §E block above). It throws
   // on a corrupted entry point — never a silent skip and never a false green —
   // and is a pure read on the healthy path, so the spawn below is untouched.
   assertEntryPointSpawnable('the Electron entry point', electronBin)
   const wrapper = wrapperEntryPoint()
   if (wrapper !== null) assertEntryPointSpawnable("the npm '.bin/electron' wrapper", wrapper)
-  const args = [...baseArgs, ...extraArgs]
+  // **A CALLER MAY OMIT A BASE FLAG FOR ITS OWN CONCURRENCY** (`D-530`): the ui leg keeps TWO Electron instances alive
+  // at once, and two `--in-process-gpu` browser processes on one Xvfb display are the measured SIGTRAP class; it omits
+  // that flag while the other legs keep the landed vector byte-identical.
+  const omit = new Set(options.omit ?? [])
+  const args = [...baseArgs.filter((arg) => !omit.has(arg)), ...extraArgs]
   const env = electronEnv()
   let child
   try {

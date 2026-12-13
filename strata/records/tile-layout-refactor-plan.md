@@ -252,6 +252,15 @@ same-id re-mint is a no-op. The mint now revisions its layer id (`tile:<id>:<n>`
 suffix, the pipeline's own pattern; a detached id re-mints. `TL-18` pins the refusal/removal, `AL-17d` reads the refusal in
 the report, and the app-layout battery is 21/21.
 
+## The Electron legs cleaned (`D-530`)
+
+The three pre-existing reds the branch had been reporting are re-grained or fixed on their own terms: the **divergence**
+leg resolves its direct TS imports, composes the sample's authored forest into the shim, and compares the shared authored
+subtree as a subset with the module/host delta declared (`R13 9/0`, EXT 4/0); the **UI** leg's two live boots omit
+`--in-process-gpu` and take its measurement (`UI 12/12, R0-R4`); the **crossings** leg reads the realm/view model — the boot
+settle, the rendered page display, the active error row, `{height}` for `commitPane`, `top` for `commitZones`, the four
+zones' defaults, and the profile's realm image — (`28 rows, 0 failures`). The four legs, `battery` and `panes` stand.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -302,5 +311,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-528","why":"D-528: phase 12 - the occupied stage and the revisioned mint"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-530","why":"D-530: the Electron legs cleaned"}]}
 ```

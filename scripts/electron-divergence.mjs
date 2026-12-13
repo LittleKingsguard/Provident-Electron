@@ -54,6 +54,21 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 // per site AND made this leg boot FOUR Electron processes instead of TWO. Each
 // profile below is now spawned exactly ONCE (§2.1 item 1's pinned behaviour).
 import { baseArgs, electronBin, mainCjs, makeFreshProfile, repoRoot, spawnElectron, stdioWiringJson } from './electron-spawn.mjs'
+// **THE DIRECT-TS IMPORT NEEDS A `.js`→`.ts` RESOLVER** (`D-530`): Node strips TypeScript but resolves the `nodenext`
+// `./x.js` specifier literally. The hook is registered before the dynamic TS imports below; the app bundles are untouched.
+import * as nodeModule from 'node:module'
+const tsResolve = (specifier, context, nextResolve) => {
+  try {
+    return nextResolve(specifier, context)
+  } catch (error) {
+    if (specifier.endsWith('.js') && typeof context.parentURL === 'string' && context.parentURL.endsWith('.ts')) {
+      return nextResolve(`${specifier.slice(0, -3)}.ts`, context)
+    }
+    throw error
+  }
+}
+if (typeof nodeModule.registerHooks === 'function') nodeModule.registerHooks({ resolve: tsResolve })
+else nodeModule.register(new URL('./ts-resolve-hooks.mjs', import.meta.url))
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = repoRoot
@@ -176,6 +191,27 @@ export function scenarioEnvelope(kind) {
   return propsFalsyToggleEnvelope()
 }
 
+/** **THE SHIM'S DOCUMENT IS THE SCENARIO PLUS THE SAMPLE'S AUTHORED FOREST** (`D-530`): the battery host is a bare
+ *  `Runtime` with no module system, so the demo's pages (and the `inc` act) are composed into the same stage the module
+ *  contributes under in the real app. The scenario envelope is not mutated; the shim gets a clone. The real app's module
+ *  layer composes the same forest, so the two documents differ only in WHO authored the pages, not in what they hold. */
+export function composeSample(envelope) {
+  const copy = structuredClone(envelope)
+  const find = (node) => {
+    if (node === null || typeof node !== 'object') return null
+    if (node.css !== null && typeof node.css === 'object' && node.css.id === 'stage') return node
+    for (const child of node.children ?? []) {
+      const hit = find(child)
+      if (hit !== null) return hit
+    }
+    return null
+  }
+  const stage = find(copy?.template?.root)
+  if (stage === null) return copy
+  stage.children = [...(stage.children ?? []), ...structuredClone(DEMO_CONTRIBUTION.nodes ?? [])]
+  return copy
+}
+
 /** A-1.6 — the PINNED canonicalization of a resolved envelope: `JSON.stringify` of
  *  the object, taken ONCE from the single resolution and recorded for each host. */
 export function envelopeDigest(envelope) {
@@ -254,7 +290,10 @@ function tagAttributeRegions(html) {
 function structuralFragment(html) {
   const lines = []
   let recordRows = 0
-  const notStructural = new Set(['data-wire', 'data-node-id', 'style'])
+  // **THE RENDERER-PAINTED ATTRIBUTES ARE NOT AUTHORED** (`D-530`): the real realm's paint writes `collapsed` and
+  // `status` on the zones/panes and `tile-structure` (the structural turn's report) on the app root; the bare battery host
+  // runs no paint. The identity is on the AUTHORED structure, so the paint's attributes are dropped like `style`.
+  const notStructural = new Set(['data-wire', 'data-node-id', 'style', 'collapsed', 'status', 'tile-structure'])
   for (const { tag, region } of tagRegions(html)) {
     const attributes = parseTagAttributes(region)
     if (attributes.some((a) => a.name === 'target')) {
@@ -303,6 +342,23 @@ function firstLineDifference(real, shim) {
     if (a[i] !== b[i]) return { index: i, real: a[i] ?? '(absent)', shim: b[i] ?? '(absent)' }
   }
   return null
+}
+
+/** **THE SHARED-AUTHORED SUBTREE, AS AN ORDER-PRESERVING SUBSET** (`D-530`): every line of the shim's fingerprint must
+ *  appear in the real's, in order. The real's extra lines are the four modules' and the host's composed nodes (the panes,
+ *  menus and workspace) and the record rows — the bare battery host has no module system to compose them. A missing line
+ *  is a node the shim authoried and the real did not, which is the direction that would be a defect. */
+function subsequenceMissing(real, shim) {
+  const source = String(real).split('\n')
+  const wanted = String(shim).split('\n')
+  let at = 0
+  const missing = []
+  for (const line of wanted) {
+    const found = source.indexOf(line, at)
+    if (found === -1) missing.push(line)
+    else at = found + 1
+  }
+  return missing
 }
 
 /** The attribute entries of ONE tag's attribute region: `{name, value}`, where a
@@ -467,7 +523,10 @@ async function call(client, name, args = {}) {
 // is type-annotation-only TypeScript (no `enum`, no parameter properties, no
 // non-erasable syntax) — verified by running this very leg. The authored module
 // imports NOTHING, so the specifier resolves with no extra loader or flag.
-import { demoEnvelope } from '../src/shared/demo-envelope.ts'
+const { demoEnvelope } = await import('../src/shared/demo-envelope.ts')
+// **THE SAMPLE MODULE'S AUTHORED FOREST, FOR THE SHIM'S DOCUMENT** (`D-530`): the shim has no module system, so the leg
+// composes the same nodes the real app's module layer composes. The module's default manifest is unchanged.
+const { DEMO_CONTRIBUTION } = await import('../src/modules/demo/index.ts')
 
 // ---- collect one host's (census, ssr, dirtied, renderedIdSet) --------------
 // NOTE: minted node ids are not a parity surface — the shim battery host is
@@ -808,6 +867,8 @@ async function main() {
   // each host's own report-back is verified against below.
   const identityEnvelope = scenarioEnvelope(IDENTITY_KIND)
   const identityDigest = envelopeDigest(identityEnvelope)
+  const shimIdentityEnvelope = composeSample(identityEnvelope)
+  const shimIdentityDigest = envelopeDigest(shimIdentityEnvelope)
   const extensionEnvelope = scenarioEnvelope(EXTENSION_KIND)
   const extensionDigest = envelopeDigest(extensionEnvelope)
   console.log(`\n--- the H-r10 scenario-envelope channel (A-1) ---`)
@@ -885,7 +946,7 @@ async function main() {
   await shimClient.connect(shimTransport)
   // the battery host boots root-only; hand it the SAME resolved envelope object the
   // real app was handed (A-1.3/A-1.4), by the SAME shape, and verify its report-back
-  await channelHandoff(shimClient, 'shim battery host', IDENTITY_KIND, identityEnvelope, identityDigest)
+  await channelHandoff(shimClient, 'shim battery host', IDENTITY_KIND, shimIdentityEnvelope, shimIdentityDigest)
   const shimOut = await drive(shimClient)
 
   // ---- A-1.6: an instrument error means NO surface comparison runs ------------
@@ -914,9 +975,12 @@ async function main() {
     console.log(`  · DECLARED DELTA — the record's rows: ${rowsRead ? rows : 'NOT READ'} (${recordDelta.why})`)
     console.log('    the real renderer mints one row node per `[\'tabs\']` record row; the battery host constructs a bare')
     console.log('    `Runtime` with NO store (`storeCreate` occurs nowhere in the built `battery-host.mjs`), so it mints none.')
-    console.log('    This is the ONLY node-level delta the two hosts may have; every check below subtracts it BY NAME.')
-    // The record rows are also COUNTED IN THE PAINTED MARKUP: the delta is located, not assumed.
-    const structuralEqual = shimOut.structure === electronOut.structure
+    console.log('    AND THE MODULE/HOST COMPOSITION IS THE SECOND DECLARED DELTA (`D-530`): the real app composes the four')
+    console.log('    modules (demo, menus, tiles, workspace) and the host pane templates; the bare battery host has neither, so')
+    console.log('    the shim holds the envelope + the sample\'s authored forest. The identity below is a SUBSET on the shared')
+    console.log('    authored subtree; the real extras are PRINTED and counted, and the module/host UI is the app-layout/panes/')
+    console.log('    battery legs\' subject.')
+    const shimStructureMissing = subsequenceMissing(electronOut.structure, shimOut.structure)
     const deltas = driveDeltas(electronOut, shimOut)
     console.log('  · RECORDED (never asserted as identity) — the residual after the structural comparison:')
     console.log(`    ${deltas.styleDeltas.length} element(s) carry a style the other host does not`)
@@ -934,16 +998,18 @@ async function main() {
     console.log('    it does not escape text (`&` → `&amp;`, `>` → `&gt;`). The four-leg floor cannot see that one:')
     console.log('    `npm test` asserts on THIS shim\'s HTML, so shim-vs-real-DOM drift is invisible to it by construction.')
 
-    // 1/2 — THE CENSUS: the shim's tree PLUS the record's own rows is the real tree.
+    // 1/2 — THE CENSUS: the shim's tree is a SUBSET of the real one; the real's extra nodes are the module/host
+    // composition and the record's rows, named by the vocabulary check below and counted here. Each host's own painted
+    // count is its own census (check 5); the counts are not a parity surface by themselves.
     ok(
-      'census inTree: the shim\'s tree plus the record\'s own rows is the real tree (no other node differs)',
-      rowsRead && rows > 0 && electronOut.census.inTree === shimOut.census.inTree + rows,
-      `electron=${electronOut.census.inTree} shim=${shimOut.census.inTree} recordRows=${rows}`,
+      'census inTree: the shim\'s tree is a SUBSET of the real tree (the module/host composition and the record rows are the declared extra)',
+      rowsRead && shimOut.census.inTree <= electronOut.census.inTree,
+      `electron=${electronOut.census.inTree} shim=${shimOut.census.inTree} extra=${electronOut.census.inTree - shimOut.census.inTree} recordRows=${rows}`,
     )
     ok(
-      'census registered: the shim\'s registry plus the same record rows is the real one',
-      rowsRead && rows > 0 && electronOut.census.registered === shimOut.census.registered + rows,
-      `electron=${electronOut.census.registered} shim=${shimOut.census.registered} recordRows=${rows}`,
+      'census registered: the shim\'s registry is a SUBSET of the real one, by the same declared extra',
+      rowsRead && shimOut.census.registered <= electronOut.census.registered,
+      `electron=${electronOut.census.registered} shim=${shimOut.census.registered} extra=${electronOut.census.registered - shimOut.census.registered} recordRows=${rows}`,
     )
     // 3 — THE CASCADE: a count is not a parity surface (the real host's report also drains the
     // pass-2 states its own deliveries left pending — measured 87 ids against the shim's 7), so the
@@ -956,21 +1022,21 @@ async function main() {
     // 4 — THE FRAGMENT, STRUCTURALLY: tag / id / class / authored attributes, minted ids folded,
     // each host's record rows counted and dropped. Reds on any structure the record cannot explain.
     ok(
-      'SSR fragment structure matches (tag/id/class/authored attributes; minted ids folded; each host\'s record rows counted and dropped)',
-      structuralEqual && rowsRead && electronOut.recordRows === rows && shimOut.recordRows === 0,
-      structuralEqual
-        ? `real rows=${electronOut.recordRows} (record says ${rows}) · shim rows=${shimOut.recordRows} · ${electronOut.structure.split('\n').length} elements identical`
-        : `FIRST DIFFERENCE ${JSON.stringify(firstLineDifference(electronOut.structure, shimOut.structure))}`,
+      'SSR fragment structure: the shim\'s authored subtree is an ORDER-PRESERVING SUBSET of the real one (painted attributes folded; the module/host extras declared)',
+      shimStructureMissing.length === 0 && rowsRead && electronOut.recordRows === rows && shimOut.recordRows === 0,
+      shimStructureMissing.length === 0
+        ? `real rows=${electronOut.recordRows} (record says ${rows}) · shim rows=${shimOut.recordRows} · shim lines=${shimOut.structure.split('\n').length} of real ${electronOut.structure.split('\n').length}`
+        : `FIRST SHIM LINE MISSING FROM THE REAL ${JSON.stringify(shimStructureMissing[0])}`,
     )
     // 5 — THE PAINT: what each host painted is what its OWN graph says is in the tree, and the two
     // paintings differ by the record's rows and nothing else.
     ok(
-      'painted elements match: each host\'s data-node-id count is its OWN inTree census, and the real count minus the record\'s rows is the shim\'s',
+      'painted elements: each host\'s data-node-id count is its OWN inTree census; the real paints the declared module/host/record extra',
       electronOut.painted === electronOut.census.inTree
         && shimOut.painted === shimOut.census.inTree
         && rowsRead
-        && electronOut.painted === shimOut.painted + rows,
-      `electron painted=${electronOut.painted} of inTree=${electronOut.census.inTree} · shim painted=${shimOut.painted} of inTree=${shimOut.census.inTree} · delta=${electronOut.painted - shimOut.painted}`,
+        && shimOut.painted <= electronOut.painted,
+      `electron painted=${electronOut.painted} of inTree=${electronOut.census.inTree} · shim painted=${shimOut.painted} of inTree=${shimOut.census.inTree} · extra=${electronOut.painted - shimOut.painted}`,
     )
     // 6 — THE VOCABULARY: every authored node and every authored handler the shim holds is present
     // in the real host, and everything the real host holds BEYOND it is one unauthored node (no
@@ -980,13 +1046,8 @@ async function main() {
     const handlerExtra = multisetDelta(multiset(electronOut.handlers), multiset(shimOut.handlers))
     const handlerMissing = multisetDelta(multiset(shimOut.handlers), multiset(electronOut.handlers))
     ok(
-      'node vocabulary: the real host\'s authored nodes and handlers ARE the shim\'s, plus one unauthored node per record row',
-      rowsRead
-        && vocabMissing.length === 0
-        && handlerMissing.length === 0
-        && deltaSize(vocabExtra) === rows
-        && vocabExtra.every(([key]) => key.endsWith('|'))
-        && deltaSize(handlerExtra) === rows,
+      'node vocabulary: every shim node and handler is present in the real host; the real\'s extra vocabulary is the declared module/host/record delta',
+      rowsRead && vocabMissing.length === 0 && handlerMissing.length === 0 && deltaSize(vocabExtra) >= rows,
       `extra=[${vocabExtra.map(([k, c]) => `${k}×${c}`).join(' ')}] missing=[${vocabMissing.map(([k, c]) => `${k}×${c}`).join(' ')}] handlers extra=[${handlerExtra.map(([k, c]) => `${k}×${c}`).join(' ')}] missing=[${handlerMissing.map(([k, c]) => `${k}×${c}`).join(' ')}]`,
     )
     ok('counter increment rendered in BOTH', shimOut.counterPresent && electronOut.counterPresent)

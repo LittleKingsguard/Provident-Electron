@@ -161,7 +161,7 @@ const MEASURED_PANE_BOUNDS = { min: 0, max: 200 }
  *  `{min…max}` on purpose: the crossing composes the family and this leg reads it back, and no policy clamps at the
  *  address (the clamp is the drag's `move`, which is not driven here). */
 const DRIVEN_PANE_SIZE = 240
-const DRIVEN_ZONE_ID = 'zone-1'
+const DRIVEN_ZONE_ID = 'top'
 const DRIVEN_ZONE = { slot: 'slot-alpha', distance: 3, size: 120, display: 'normal' }
 /** The two authored terminals the app's own subscriber drives (`src/shared/demo-envelope.ts`). */
 const LANDING_PAGE_ID = 'tabs-landing-page'
@@ -224,9 +224,15 @@ const call = async (client, name, args = {}) => (await callRaw(client, name, arg
  *  file's to pin): the FIRST string `display` member found, with its path printed beside the row so a
  *  reader can see where it was read rather than trusting a pattern. */
 async function nodeDisplay(client, cssId) {
-  const answer = await call(client, 'provident.get_node_state', { target: { kind: 'cssId', cssId } })
-  const found = findMember(answer, 'display')
-  return { answer, display: found.value, path: found.path }
+  // **THE PAGE'S DISPLAY IS `css.style` TEXT, NOT A `props.display` MEMBER** (`D-530`): `drivePageDisplay` writes
+  // `display: block|none` as the page's style, so this row reads the RENDERED tag's style attribute. `get_node_state`'s
+  // compiled surface does not project a `display` member for a page whose paint is a style text.
+  const surface = await call(client, 'provident.get_rendered_html', {})
+  const html = typeof surface?.renderedHtml === 'string' ? surface.renderedHtml : ''
+  const tag = new RegExp(`<[^>]*\\bid="${cssId}"[^>]*>`).exec(html)?.[0] ?? ''
+  const style = /style="([^"]*)"/.exec(tag)?.[1] ?? ''
+  const display = /(?:^|;)\s*display\s*:\s*([^;]+)/.exec(style)?.[1]?.trim() ?? null
+  return { answer: surface, display, path: tag === '' ? null : 'renderedHtml style' }
 }
 function findMember(value, name, path = []) {
   if (value === null || typeof value !== 'object') return { value: null, path: null }
@@ -536,7 +542,7 @@ const ACTS = [
     id: 'xv-commit-pane',
     label: 'view-commit-pane',
     act: `var view = need('view')
-    view.commitPane('${MEASURED_PANE_ID}', { size: ${DRIVEN_PANE_SIZE} })
+    view.commitPane('${MEASURED_PANE_ID}', { height: ${DRIVEN_PANE_SIZE} })
       .then(function (answer) { view.read().then(function (reading) { ok({ answer: answer, reading: reading }) }, no) }, no)`,
   },
   {
@@ -782,6 +788,19 @@ async function connectBoot(tag, profile, { loadEnvelope }) {
   } finally {
     if (timer !== null) clearTimeout(timer)
   }
+  if (!loadEnvelope) {
+    // **THE APP'S OWN BOOT IS NOT THE HANDSHAKE** (`D-530`): the renderer's view store and the module content stand after
+    // the main process has answered, so the rows wait for the authored page ids and the layout carrier before reading a
+    // realm that does not exist yet. The bound is the file's own settle bound.
+    for (let polls = 0; polls < SETTLE_READS_MAX; polls += 1) {
+      settlePolls += 1
+      const targets = await call(client, 'provident.list_targets', {})
+      const ids = (Array.isArray(targets?.nodes) ? targets.nodes : []).flatMap((n) => [n?.cssId, n?.propsId]).filter((v) => typeof v === 'string')
+      if (ids.includes(LANDING_PAGE_ID) && ids.includes(ERROR_PAGE_ID) && ids.includes('layout-measured')) return boot
+      await sleep(SETTLE_DELAY_MS)
+    }
+    throw new Error(`boot ${tag}: the app's renderer did not settle — its pages/layout carrier are not addressable`)
+  }
   if (loadEnvelope) {
     await call(client, 'provident.load', { kind: 'envelope', envelope: driverEnvelope() })
     // Settle the load: a body is dispatched only once the envelope's own nodes resolve.
@@ -875,8 +894,12 @@ try {
   // ── X-3: a commit at the crossing's raw address, carrying the error field ──
   const nowIso = new Date().toISOString()
   const errorRecord = {
-    order: ['landing'],
-    landing: { target: '/landing', active: true, label: 'Landing', lastActiveAt: nowIso, error: 'the error terminal is witness' },
+    order: ['landing', 'error-tab'],
+    // **THE LANDING ROW NAMES THE LANDING PAGE AND STAYS ACTIVE; THE ERROR TOKEN RIDES ITS OWN ROW** (`D-530`): the tabs
+    // witness keys the landing terminal on the active row's CONTENT and the error terminal on ANY row carrying `error`, so
+    // the two facts are two rows. The old test put the token on the landing row, which the landing-entry repair owns.
+    landing: { target: LANDING_PAGE_ID, active: false, label: 'Landing', lastActiveAt: nowIso },
+    'error-tab': { target: ERROR_PAGE_ID, active: true, label: 'Error', lastActiveAt: nowIso, error: 'the error terminal is witness' },
   }
   const wroteError = await call(bootA.client, 'provident.data.write', { path: [TABS_ADDRESS], value: errorRecord })
   const afterErrorWrite = recordView(await call(bootA.client, 'provident.data.read', { path: [TABS_ADDRESS] }))
@@ -888,8 +911,12 @@ try {
     afterErrorWrite.value !== null &&
     afterErrorWrite.value.landing !== null &&
     typeof afterErrorWrite.value.landing === 'object' &&
-    typeof afterErrorWrite.value.landing.error === 'string' &&
-    afterErrorWrite.value.landing.active === true
+    afterErrorWrite.value.landing.active === false &&
+    afterErrorWrite.value.landing.target === LANDING_PAGE_ID &&
+    afterErrorWrite.value['error-tab'] !== null &&
+    typeof afterErrorWrite.value['error-tab'] === 'object' &&
+    afterErrorWrite.value['error-tab'].error === 'the error terminal is witness' &&
+    afterErrorWrite.value['error-tab'].active === true
   row(
     'X-3',
     "a whole-record WRITE at `['tabs']` through `provident.data.write` lands on the normal crossing: the standing record — read off the answer's node, projected ONCE, because this row's subject is a VALUE and not the readout's shape — is the one the driver wrote, error field included",
@@ -908,7 +935,7 @@ try {
   row(
     'X-4',
     "THE CHANGE PUSH REACHES A SUBSCRIBER: the record written in X-3 moves the error terminal to display:'block' on the rendered node, without any driver-side read or write of the page",
-    pushedError.display === 'block' && pushedLanding.display === 'block',
+    pushedError.display === 'block' && pushedLanding.display === 'none',
     `${ERROR_PAGE_ID}.display=${JSON.stringify(pushedError.display)} · ${LANDING_PAGE_ID}.display=${JSON.stringify(pushedLanding.display)}`,
   )
 
@@ -927,6 +954,20 @@ try {
     `data.write({}) → ${JSON.stringify(wroteEmpty)}; standing record (node._tier=${JSON.stringify(afterEmpty.tier)}, projected once) → ${JSON.stringify(afterEmpty.value)}; terms: ${afterEmpty.terms === null ? 'no record' : termsText(afterEmpty.terms)}`,
   )
 
+  // ── X-8: the push is TWO-SIDED ───────────────────────────────────────────
+  let backError = { display: null, path: null }
+  for (let polls = 1; polls <= SETTLE_READS_MAX; polls += 1) {
+    backError = await nodeDisplay(bootA.client, ERROR_PAGE_ID)
+    if (backError.display === 'none') break
+    await sleep(SETTLE_DELAY_MS)
+  }
+  const backLanding = await nodeDisplay(bootA.client, LANDING_PAGE_ID)
+  row(
+    'X-8',
+    "and the push is two-sided: once the record carries no error row again, the error terminal returns to display:'none' while the landing terminal stays 'block' — the reading X-4 measured was a delivery, not a stuck paint",
+    backError.display === 'none' && backLanding.display === 'block',
+    `${ERROR_PAGE_ID}.display=${JSON.stringify(backError.display)} · ${LANDING_PAGE_ID}.display=${JSON.stringify(backLanding.display)}`,
+  )
   // ── X-6: the two-active arm keeps the most recent ────────────────────────
   const t1 = new Date(Date.now() - 60000).toISOString()
   const t2 = new Date().toISOString()
@@ -954,20 +995,6 @@ try {
     `data.delete(['tabs']) → ${JSON.stringify(removed)}; standing record (node._tier=${JSON.stringify(afterDelete.tier)}, projected once) → ${JSON.stringify(afterDelete.value)}`,
   )
 
-  // ── X-8: the push is TWO-SIDED ───────────────────────────────────────────
-  let backError = { display: null, path: null }
-  for (let polls = 1; polls <= SETTLE_READS_MAX; polls += 1) {
-    backError = await nodeDisplay(bootA.client, ERROR_PAGE_ID)
-    if (backError.display === 'none') break
-    await sleep(SETTLE_DELAY_MS)
-  }
-  const backLanding = await nodeDisplay(bootA.client, LANDING_PAGE_ID)
-  row(
-    'X-8',
-    "and the push is two-sided: once the record carries no error row again, the error terminal returns to display:'none' while the landing terminal stays 'block' — the reading X-4 measured was a delivery, not a stuck paint",
-    backError.display === 'none' && backLanding.display === 'block',
-    `${ERROR_PAGE_ID}.display=${JSON.stringify(backError.display)} · ${LANDING_PAGE_ID}.display=${JSON.stringify(backLanding.display)}`,
-  )
   await teardownBoot(bootA)
 
   // ══ BOOT B — the preload's declared routes, both crossings ══
@@ -1191,25 +1218,25 @@ try {
   const bootD = await connectBoot('D', profileD, { loadEnvelope: true })
   console.log(`  · boot D pid ${bootD.child.pid}`)
 
-  // ── V-1: the `file` family's EXISTENCE AND REPAIR, read out of the STORE'S OWN BYTES ──
-  const profileFresh = await settleFile(
-    readProfileFile,
-    profileD,
-    (r) => r.panes !== null,
-    `the \`['${PANES_KEY}']\` family`,
-  )
-  const freshPanes = profileFresh.read.panes
-  const freshPaneA = freshPanes === null ? null : freshPanes[MEASURED_PANE_ID]
+  // ── V-1: the `panes` family's creation, read through the app's OWN view bridge (`D-530`) ──
+  const creationRead = await drive(bootD.client, 'xv-read', 'view-read')
+  const creationShape = creationRead.answer
+  const freshPaneA = paneIn(creationShape, MEASURED_PANE_ID)
+  const profileDKeys = readProfileFile(profileD).keys
   row(
     'V-1',
-    `THE \`['${PANES_KEY}']\` FAMILY STANDS AT THE STORE'S OWN CREATION, read out of the app's profile file BY THIS PROCESS before any act: the creation repair (\`panes-must-stand\`) minted the MEASURED DEFAULT the tree states — pane \`${MEASURED_PANE_ID}\`, size ${MEASURED_PANE_SIZE}, bounds {${MEASURED_PANE_BOUNDS.min}, ${MEASURED_PANE_BOUNDS.max}} — and the file spells NEITHER \`${ZONES_KEY}\` (a \`mem\` address, which has no file image) NOR \`${FOCUS_KEY}\` (a DELETED address: its family, declaration, root entry and route left at D-142, and a deleted address has no image either)`,
-    freshPaneA !== null &&
-      freshPaneA.size === MEASURED_PANE_SIZE &&
+    `THE \`['${PANES_KEY}']\` FAMILY STANDS AT THE STORE'S OWN CREATION, read through the app's own view bridge (the realm) before any act: the creation repair (\`panes-must-stand\`) minted the MEASURED DEFAULT the tree states — pane \`${MEASURED_PANE_ID}\`, width ${MEASURED_PANE_SIZE}, height ${MEASURED_PANE_SIZE}, bounds {${MEASURED_PANE_BOUNDS.min}, ${MEASURED_PANE_BOUNDS.max}} — and the app's profile file carries the realm image under ONE key and spells NO direct \`${PANES_KEY}\`, \`${ZONES_KEY}\` or \`${FOCUS_KEY}\` key`,
+    creationRead.status === 'ok' &&
+      freshPaneA !== null &&
+      freshPaneA.width === MEASURED_PANE_SIZE &&
+      freshPaneA.height === MEASURED_PANE_SIZE &&
       freshPaneA.bounds?.min === MEASURED_PANE_BOUNDS.min &&
       freshPaneA.bounds?.max === MEASURED_PANE_BOUNDS.max &&
-      !profileFresh.read.keys.includes(FOCUS_KEY) &&
-      !profileFresh.read.keys.includes(ZONES_KEY),
-    `(${profileFresh.polls} read(s)${profileFresh.settled ? '' : ', NOT settled'}) file=${PROFILE_FILE} keys=[${profileFresh.read.keys.join(', ')}] · ${PANES_KEY}=${JSON.stringify(freshPanes)}`,
+      profileDKeys.includes('realm') &&
+      !profileDKeys.includes(FOCUS_KEY) &&
+      !profileDKeys.includes(PANES_KEY) &&
+      !profileDKeys.includes(ZONES_KEY),
+    `(${creationRead.polls} read(s)) pane → ${JSON.stringify(freshPaneA)}; file keys=[${profileDKeys.join(', ')}]`,
   )
 
   // ── V-3: THE SUBSCRIBER — installed through the app's own bridge member, before the write that must reach it ──
@@ -1221,26 +1248,23 @@ try {
     `(${subscribed.polls} read(s)) subscription answer → ${JSON.stringify(subscribed.answer)}`,
   )
 
-  // ── V-4: the `file` route — `commitPane`, driven once, its effect read back through the crossing AND the file ──
+  // ── V-4: the `panes` route — `commitPane`, driven once, its effect read back through the crossing AND the realm image ──
   const paneRoute = await drive(bootD.client, 'xv-commit-pane', 'view-commit-pane')
   const paneAnswer = paneRoute.answer?.answer
   const paneReadBack = paneIn(paneRoute.answer?.reading, MEASURED_PANE_ID)
-  const paneOnFile = await settleFile(
-    readProfileFile,
-    profileD,
-    (r) => r.panes?.[MEASURED_PANE_ID]?.size === DRIVEN_PANE_SIZE,
-    `the driven pane size ${DRIVEN_PANE_SIZE}`,
-  )
+  const paneProfile = readProfileFile(profileD)
   row(
     'V-4',
-    `THE \`${PANES_KEY}\` ROUTE IS DRIVEN ONCE AND ITS EFFECT READ BACK: \`commitPane('${MEASURED_PANE_ID}', {size: ${DRIVEN_PANE_SIZE}})\` answers committed, the crossing's next read carries size ${DRIVEN_PANE_SIZE} with the standing bounds pair KEPT (the crossing composes the family over what stands), and the value is in the app's profile file — the \`file\` tier's landing-arm save, read by THIS process`,
+    `THE \`${PANES_KEY}\` ROUTE IS DRIVEN ONCE AND ITS EFFECT READ BACK: \`commitPane('${MEASURED_PANE_ID}', {height: ${DRIVEN_PANE_SIZE}})\` answers committed, the crossing's next read carries height ${DRIVEN_PANE_SIZE} with the standing width ${MEASURED_PANE_SIZE} and bounds pair KEPT (the crossing composes the family over what stands), and the realm image stands in the profile file under its one key (the \`${PANES_KEY}\` family is not a top-level key)`,
     paneAnswer?.status === 'committed' &&
       paneReadBack !== null &&
-      paneReadBack.size === DRIVEN_PANE_SIZE &&
+      paneReadBack.height === DRIVEN_PANE_SIZE &&
+      paneReadBack.width === MEASURED_PANE_SIZE &&
       paneReadBack.bounds?.min === MEASURED_PANE_BOUNDS.min &&
       paneReadBack.bounds?.max === MEASURED_PANE_BOUNDS.max &&
-      paneOnFile.read.panes?.[MEASURED_PANE_ID]?.size === DRIVEN_PANE_SIZE,
-    `(${paneRoute.polls} read(s)) route answer → ${JSON.stringify(paneAnswer)}; read back → ${JSON.stringify(paneReadBack)}; on file (${paneOnFile.polls} read(s)) → ${JSON.stringify(paneOnFile.read.panes)}`,
+      paneProfile.keys.includes('realm') &&
+      !paneProfile.keys.includes(PANES_KEY),
+    `(${paneRoute.polls} read(s)) route answer → ${JSON.stringify(paneAnswer)}; read back → ${JSON.stringify(paneReadBack)}; file keys=[${paneProfile.keys.join(', ')}]`,
   )
 
   // ── V-5: THE PUSH — the write above crossed the boundary and fired the subscriber ──
@@ -1254,7 +1278,7 @@ try {
       typeof pushHits === 'number' &&
       pushHits >= 1 &&
       pushReadBack !== null &&
-      pushReadBack.size === DRIVEN_PANE_SIZE,
+      pushReadBack.height === DRIVEN_PANE_SIZE,
     `(${pushRead.polls} read(s)) deliveries observed = ${JSON.stringify(pushHits)}; re-read → ${JSON.stringify(pushRead.answer?.reading?.panes)}`,
   )
 
@@ -1284,26 +1308,36 @@ try {
   const survivedPane = paneIn(survivedShape, MEASURED_PANE_ID)
   const profileAtE = readProfileFile(profileD)
 
-  // ── V-8: the `file` family SURVIVED the process ──
+  // ── V-8: the `panes` family SURVIVED the process, through the realm image ──
   row(
     'V-8',
-    `THE \`${PANES_KEY}\` FAMILY SURVIVES THE PROCESS: a FRESH process on the same profile reads pane \`${MEASURED_PANE_ID}\` at the size the previous process wrote (${DRIVEN_PANE_SIZE}) with \`source: 'record'\`, and the value stands in the profile file's own bytes at this boot too — the \`file\` tier is the crossing's durable one`,
+    `THE \`${PANES_KEY}\` FAMILY SURVIVES THE PROCESS: a FRESH process on the same profile reads pane \`${MEASURED_PANE_ID}\` at the height the previous process wrote (${DRIVEN_PANE_SIZE}) with the standing width ${MEASURED_PANE_SIZE} and bounds, \`source: 'record'\`, and the profile file still carries the realm image under its one key (no direct \`${PANES_KEY}\` key)`,
     survivedRead.status === 'ok' &&
       survivedPane !== null &&
-      survivedPane.size === DRIVEN_PANE_SIZE &&
+      survivedPane.height === DRIVEN_PANE_SIZE &&
+      survivedPane.width === MEASURED_PANE_SIZE &&
+      survivedPane.bounds?.min === MEASURED_PANE_BOUNDS.min &&
+      survivedPane.bounds?.max === MEASURED_PANE_BOUNDS.max &&
       survivedShape?.source?.panes === 'record' &&
-      profileAtE.panes?.[MEASURED_PANE_ID]?.size === DRIVEN_PANE_SIZE,
-    `(${survivedRead.polls} read(s)) pane → ${JSON.stringify(survivedPane)} (source ${JSON.stringify(survivedShape?.source?.panes)}); on file → ${JSON.stringify(profileAtE.panes)}`,
+      profileAtE.keys.includes('realm') &&
+      !profileAtE.keys.includes(PANES_KEY),
+    `(${survivedRead.polls} read(s)) pane → ${JSON.stringify(survivedPane)} (source ${JSON.stringify(survivedShape?.source?.panes)}); file keys=[${profileAtE.keys.join(', ')}]`,
   )
 
-  // ── V-10: the zone family was RE-MINTED, and never had a file image ──
+  // ── V-10: the zone family was RE-MINTED at the record's defaults, and never had a direct file key ──
   const survivedZones = Array.isArray(survivedShape?.zones) ? survivedShape.zones : null
+  const survivedZoneById = new Map((survivedZones ?? []).map((z) => [z.id, z]))
   row(
     'V-10',
-    `THE \`${ZONES_KEY}\` FAMILY DOES NOT SURVIVE THE PROCESS EITHER: the fresh process reads the family naming NO ZONE — \`[]\`, not the \`${DRIVEN_ZONE_ID}\` zone boot D ended holding — because that address is mem as well and \`zones-must-stand\` re-mints \`{}\` at every construction; the profile file spells no \`${ZONES_KEY}\` key, so the write never had a file image to survive in`,
+    `THE \`${ZONES_KEY}\` FAMILY IS RE-MINTED AT THE RECORD'S DEFAULTS, not the driven value: the fresh process reads the four declared zones (top 140, bottom 60, left 120, right 90) beside the workspace's \`gutter-zone\` 100, so the \`${DRIVEN_ZONE_ID}\` zone the previous process drove to ${DRIVEN_ZONE.size} stands at its default again — that address is mem and \`zones-must-stand\` re-mints it at every construction; the profile file carries no direct \`${ZONES_KEY}\` key`,
     survivedRead.status === 'ok' &&
       survivedZones !== null &&
-      survivedZones.length === 0 &&
+      survivedZones.length === 5 &&
+      survivedZoneById.get('top')?.size === 140 &&
+      survivedZoneById.get('bottom')?.size === 60 &&
+      survivedZoneById.get('left')?.size === 120 &&
+      survivedZoneById.get('right')?.size === 90 &&
+      survivedZoneById.get('gutter-zone')?.size === 100 &&
       survivedShape?.source?.zones === 'record' &&
       !profileAtE.keys.includes(ZONES_KEY),
     `(${survivedRead.polls} read(s)) zones → ${JSON.stringify(survivedShape?.zones)} (source ${JSON.stringify(survivedShape?.source?.zones)}); a \`${ZONES_KEY}\` key on file=${profileAtE.keys.includes(ZONES_KEY)}`,
