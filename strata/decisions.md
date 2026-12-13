@@ -10159,6 +10159,31 @@ exercises re-authors the boot nodes. The envelope's shell and the runtime turn a
 revisioned layer ids), `tests/unit/tiles.test.ts` (`TL-18`), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`'s refusal
 read), the `D-118` bundle, the design record's removal semantics, and this row. The plan record declares itself.
 
+
+## D-529 — TILE LAYOUT MERGES INTO `main` ON THE USER'S PERMISSION — A FAST-FORWARD, NOT PUSHED
+
+**Status:** LANDED (2026-12-12) · **Source:** the user's answer *"Merge into `main`"* to the close-out question after
+phase 12.
+
+**THE ACT.** `main` stood at `478a4e2` (CH-247) and is an ancestor of `tile-layout`; this row's own commit is the
+fast-forward tip, so the merge is a **fast-forward and not a merge commit**. The branch tip before this row is `b746aca`
+(CH-268). The merge is performed in the repository's main worktree
+(`/var/home/rarasey/Projects/Provident-Electron`, clean and on `main`); the session's worktree stays on `tile-layout` at the
+same commit, so the two refs agree after the merge. **NOTHING IS PUSHED**: `origin/main` is unmoved.
+
+**THE READINGS AT THE TIP.** The four legs (`npm test` 3,496 passed / 2 skipped of 3,498, `typecheck`,
+`typecheck:tests`, `build`) are green; the app-layout battery is 21/21; `npm run battery` is 184/0; `npm run panes` is 7/7;
+`theme-control` is 61/61. The pre-existing Electron reds (`divergence`/`ui` for the shim's missing demo-module `inc`, and
+`crossings`' realm-store rows) are the ones CH-260 documents and are not this branch's.
+
+**WHAT `main` NOW CARRIES.** The zone/pane/stage display refactor: one tile model and engine; the foundation `tiles` module
+and the demo's dependency; a runtime tree authoritative over zone axis/membership, chrome lanes, minima/overflow, the
+collapsed extent, the structural set, the rendered order, the arrangement's axis and the lane thickness; the envelope's
+structural list built from the shared tree; and the named `tile-zone-occupied`/`tile-stage-occupied`/`tile-chrome-*`
+refusals. The envelope still authors the shell and the per-id node bodies.
+
+**SCOPE.** This row only. The branch's own commits are the work; the fast-forward is the merge.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-528","why":"D-528: the occupied-stage refusal"},{"path":"src/renderer/renderer.ts","d":"D-528","why":"D-528: the stage occupancy read and the revisioned mint layer"},{"path":"tests/unit/tiles.test.ts","d":"D-528","why":"D-528: TL-18 pins the stage refusal"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-528","why":"D-528: AL-17d reads the stage refusal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-528","why":"D-528: the D-118 bundle rebuilt"},{"path":"strata/records/tile-runtime-structure-design.md","d":"D-528","why":"D-528: the design's stage limit is answered"},{"path":"strata/decisions.md","d":"D-528","why":"D-528: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-529","why":"D-529: the merge row and its declaration"}]}
 ```
