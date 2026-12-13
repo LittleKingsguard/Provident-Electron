@@ -10234,6 +10234,22 @@ byte-identical. **READING: `UI RESULT: 0 failures (12/12 assertions, R0-R4)`; th
 flag omission), `scripts/electron-spawn.mjs` (the `omit` option), `tests/e2e/store-crossings/crossings-live.mjs` (the
 re-grain), and this row. The plan record declares itself.
 
+
+## D-531 — THE ELECTRON-LEG CLEANUP MERGES INTO `main` ON THE USER'S CONTINUE — A FAST-FORWARD, NOT PUSHED BY THIS SESSION
+
+**Status:** LANDED (2026-12-13) · **Source:** the user's *"Continue"* after the offer to merge the cleanup.
+
+**THE ACT.** `main` stands at `017ae4f` (CH-269, the refactor merge) and is an ancestor of `tile-layout`; the cleanup tip is
+`7e4fdf1` (CH-270), so the merge is a **fast-forward and not a merge commit**. The merge is performed in the main worktree
+(`/var/home/rarasey/Projects/Provident-Electron`, clean and on `main`); the session worktree stays on `tile-layout` at the
+same commit. **THIS SESSION RUNS NO PUSH**; `origin/main` may move only from outside it (the earlier merge was pushed by
+such a process).
+
+**THE READINGS AT THE TIP.** `divergence` **9 checks, 0 failures** (EXT 4/0); `ui` **12/12 assertions, R0–R4**;
+`crossings` **28 rows, 0 failures**; the four legs **3,496 passed / 2 skipped of 3,498**; `battery` 184/0; `panes` 7/7.
+
+**SCOPE.** This row only. The cleanup's own scope is `D-530`; the refactor's is `D-509`–`D-529`.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/modules/demo/index.ts","d":"D-530","why":"D-530: the sample's authored forest exported for the shim"},{"path":"scripts/ts-resolve-hooks.mjs","d":"D-530","why":"D-530: the direct-TS resolver"},{"path":"scripts/electron-divergence.mjs","d":"D-530","why":"D-530: the resolver registration, the shim composition and the subset checks"},{"path":"scripts/electron-ui.mjs","d":"D-530","why":"D-530: the UI's two live boots omit --in-process-gpu"},{"path":"scripts/electron-spawn.mjs","d":"D-530","why":"D-530: the spawn helper's omit option"},{"path":"tests/e2e/store-crossings/crossings-live.mjs","d":"D-530","why":"D-530: the crossings rows re-grained to the realm/view model"},{"path":"strata/decisions.md","d":"D-530","why":"D-530: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-531","why":"D-531: the cleanup merge row and its declaration"}]}
 ```
