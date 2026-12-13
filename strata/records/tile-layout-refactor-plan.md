@@ -8,7 +8,7 @@ parent-derived scroll axis, with a post-boot tree proven at the boundary) and ph
 consistency row), phase 6b-2 (the tree's runtime authority over the rendered structural order) and phase 7 (runtime
 addition and removal of structural nodes) landed. The envelope's structural-code retirement remains open, blocked by the
 boot order the B choice avoids; the add/remove design is `strata/records/tile-runtime-structure-design.md` and its
-implementation is `D-522`.
+implementation is `D-522`, and phase 8 (the structural turn's report on the app root) is `D-523`.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -175,7 +175,7 @@ rendered structural order; the envelope remains the boot-time node author (the B
 
 | Leg | Reading |
 |---|---|
-| `npm test` | **3,493 passed / 2 skipped of 3,495**, zero red |
+| `npm test` | **3,494 passed / 2 skipped of 3,496**, zero red |
 | `npm run typecheck` | `0` errors |
 | `npm run typecheck:tests` | `0` errors |
 | `npm run build` | exit `0` |
@@ -204,6 +204,15 @@ while the tree key stands, so every committed layout paint runs the structural t
 the rendered structure agree. **`TL-16`** pins the diff and its five refusals, **`TL-M4`** the factory shapes, **`AL-17d`**
 the mint/detach/re-attach and the occupied-zone and unknown-chrome refusals; the app-layout battery is 21/21. A stage with
 contributed pages is still the design's open limit (not exercised by the row).
+
+## Phase 8 — the structural turn's report (`D-523`)
+
+`tileStructuralReport` projects the diff as `remove=<ids>;mint=<ids>;refused=<reason:subject,...>`, and the structural
+turn writes it to the app root's own `props.tile-structure` in the same batch as the moves and the paint. No new node, no
+new census row: an agent reads `provident.get_node_state` and sees why a tree change was refused. `TL-17` pins the
+formatter; `AL-17d` reads the property at the landed turns — a detached boot tile and the minted marker, then
+`tile-zone-occupied:top` and `tile-chrome-unknown:weird-lane`. The applied lists are turn-scoped (a later idle paint
+rewrites them empty), so the row reads them at the landed render.
 
 ## The module boundary
 
@@ -255,5 +264,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-522","why":"D-522: phase 7 lands - runtime addition and removal"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-523","why":"D-523: phase 8 - the structural turn report"}]}
 ```

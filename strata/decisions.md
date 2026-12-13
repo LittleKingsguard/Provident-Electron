@@ -9999,6 +9999,33 @@ ownership maps, the present read, the structural turn and the paint-time reconci
 (`TL-16`), `tests/integration/module-system/tiles.test.ts` (`TL-M4`), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`
 and the row counts), the `D-118` bundle, the design record's status, and this row. The plan record declares itself.
 
+
+## D-523 — TILE PHASE 8: THE STRUCTURAL TURN'S REPORT STANDS ON THE APP ROOT, SO AN AGENT CAN READ WHY A TREE CHANGE WAS REFUSED
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 7; the design's *"every refusal is a value in the turn's report"* had no reader.
+
+**THE REPORT.** `tileStructuralReport(diff)` answers a compact, QUOTE-FREE text:
+`remove=<ids>;mint=<ids>;refused=<reason:subject,...>`. The structural turn writes it to the app root's own
+`props.tile-structure` in the SAME batch as the moves and the paint, so the one render carries the applied lists and the
+refusals together. It is a PROPERTY on the existing `app-surface` node — no new authored address, no new census row, no
+hand-written element; an agent reads it with `provident.get_node_state`, and the rendered HTML carries it as
+`tile-structure="…"`. A refused write is reported and changes no layout.
+
+**THE ROW.** `TL-17` pins the formatter (the three lists, the empty turn included). `AL-17d` reads the app root's
+`tile-structure` at the turns that land: the removal arm names a detached boot tile (`right`/`stage`/`left`) and the minted
+marker; the occupied arm names `tile-zone-occupied:top`; the unknown-lane arm names `tile-chrome-unknown:weird-lane`. The
+applied lists are the TURN's — a later idle paint rewrites the report with empty lists — so the row reads them at the landed
+render; the refusals are stable while the undeclared occupied/chrome id stays in the tree.
+
+**WHAT IT DOES NOT DO.** It adds no state machine and no second report; the diff remains the only authority and the report
+is its projection. The console warnings stay beside it for a human at the terminal. The envelope's structural retirement
+is unchanged (`D-512`, `D-517`, `D-519`, `D-520`).
+
+**SCOPE.** `src/shared/tiles.ts` (the formatter), `src/renderer/renderer.ts` (the property write in the batch),
+`tests/unit/tiles.test.ts` (`TL-17`), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`'s report reads), the `D-118`
+bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-522","why":"D-522: the structural diff and its five refusals"},{"path":"src/shared/tile-nodes.ts","d":"D-522","why":"D-522: the host node factory"},{"path":"src/renderer/renderer.ts","d":"D-522","why":"D-522: ownership, the present read, the mint/detach turn and the paint reconciliation"},{"path":"tests/unit/tiles.test.ts","d":"D-522","why":"D-522: TL-16 pins the diff"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-522","why":"D-522: TL-M4 pins the factory shapes"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-522","why":"D-522: AL-17d proves mint/detach/re-attach and the refusals"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-522","why":"D-522: the D-118 bundle rebuilt"},{"path":"strata/records/tile-runtime-structure-design.md","d":"D-522","why":"D-522: the design record states it is implemented"},{"path":"strata/decisions.md","d":"D-522","why":"D-522: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-523","why":"D-523: the structural report formatter"},{"path":"src/renderer/renderer.ts","d":"D-523","why":"D-523: the app root's tile-structure property"},{"path":"tests/unit/tiles.test.ts","d":"D-523","why":"D-523: TL-17 pins the report text"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-523","why":"D-523: AL-17d reads the report"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-523","why":"D-523: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-523","why":"D-523: this row and its declaration"}]}
 ```

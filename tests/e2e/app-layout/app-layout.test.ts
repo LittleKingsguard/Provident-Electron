@@ -4209,6 +4209,12 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       return str(asObject(rows[0])?.['status']) ?? ''
     }
 
+    /** The structural turn's report, read off the app root's own property (`D-523`). */
+    const reportOf = (html: string): string => {
+      const root = tagById(html, 'app-surface')
+      return root === null ? '' : (attrOf(root, 'tile-structure') ?? '')
+    }
+
     // ── ARM 1 — THE MINT: a fifth empty zone arrives in its declared place ──
     const added = await updateAt('3.0.0', [...LANES, { id: 'extra', kind: 'zone' }])
     expect(added.ok, `AL-17d PREREQUISITE — the adding replacement must answer as a value: ${trunc(added.text, 320)}`).toBe(true)
@@ -4229,6 +4235,10 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     expect(['updated', 'installed'], `AL-17d — the dropping replacement must be admitted: ${trunc(dropped.text, 320)}`).toContain(answerStatus(dropped))
     const dropView = await surfaceWithin(booted.client, (html) => html.includes('id="drop-marker"'))
     expect(dropView.html.includes('id="extra"'), `AL-17d — a tile the tree drops must leave the rendered structure: \`extra\` stood beside the landed \`drop-marker\` over ${String(dropView.polls)} bounded re-read(s).`).toBe(false)
+    // The probe tree drops the boot `right`/`stage`/`left` as well as `extra`; the report is the turn's own reading, and a
+    // document reload may have already taken a minted id, so the removal arm names a BOOT node the diff actually detached.
+    expect(reportOf(dropView.html), `AL-17d — the turn's report must name a detached boot tile and the new mint: it read ${trunc(reportOf(dropView.html), 320)}`).toMatch(/remove=[^;]*(right|stage|left)/)
+    expect(reportOf(dropView.html), 'AL-17d — and the minted marker').toContain('mint=drop-marker')
 
     // ── ARM 3 — THE RETURN: the same id is RE-ATTACHED, not duplicated ──
     const returned = await updateAt('5.0.0', [...LANES, { id: 'extra', kind: 'zone' }])
@@ -4242,10 +4252,12 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     // The marker proves the replacement LANDED before the refusal is read, so an unchanged page cannot pass this arm.
     const occupiedView = await surfaceWithin(booted.client, (html) => html.includes('id="occupied-marker"'))
     expect(occupiedView.html.includes('id="top"'), `AL-17d — a zone a pane record names must NOT be removed (\`tile-zone-occupied\`): \`top\` read absent over ${String(occupiedView.polls)} bounded re-read(s).`).toBe(true)
+    expect(reportOf(occupiedView.html), `AL-17d — and the report must name the refusal: it read ${trunc(reportOf(occupiedView.html), 240)}`).toContain('tile-zone-occupied:top')
     const unknownLane = await updateAt('7.0.0', [...LANES, { id: 'weird-lane', kind: 'chrome', size: 14 }, { id: 'lane-marker', kind: 'zone' }])
     expect(['updated', 'installed'], `AL-17d — the unknown-lane replacement must be admitted: ${trunc(unknownLane.text, 320)}`).toContain(answerStatus(unknownLane))
     const laneView = await surfaceWithin(booted.client, (html) => html.includes('id="lane-marker"'))
     expect(laneView.html.includes('id="weird-lane"'), 'AL-17d — a chrome id outside the host vocabulary must never be minted (`tile-chrome-unknown`).').toBe(false)
+    expect(reportOf(laneView.html), `AL-17d — and the report must name the unknown lane: it read ${trunc(reportOf(laneView.html), 240)}`).toContain('tile-chrome-unknown:weird-lane')
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──

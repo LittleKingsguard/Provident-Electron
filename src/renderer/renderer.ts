@@ -29,7 +29,7 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
-import { activeTileRoot, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, type TileDeclaration, type TileStructuralDiff, type TileZoneSizing } from '../shared/tiles.js'
+import { activeTileRoot, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, tileStructuralReport, type TileDeclaration, type TileStructuralDiff, type TileZoneSizing } from '../shared/tiles.js'
 import { tileNodeOf } from '../shared/tile-nodes.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
@@ -5878,6 +5878,17 @@ function syncTileStructure (shape: ModuleShape, reading: ViewClientReading | nul
   try {
     applyTileStructuralDiff(runtime, diff)
     redriveTileStructure(runtime, root)
+    // **THE TURN'S REPORT STANDS ON THE APP ROOT** (`D-523`): the agent's `provident.get_node_state` sees why a tree change
+    // was refused, in the same render as the moves. It is a PROPERTY and not a new node — no authored address, no census row.
+    try {
+      runtime.applyCommand({
+        kind: 'state-slice',
+        node: APP_ROOT_ID,
+        mutation: [{ targetProp: 'props.tile-structure', mode: 'replace', value: tileStructuralReport(diff) }],
+      })
+    } catch {
+      /* the report is an instrument; a refused write changes no layout */
+    }
   } finally {
     runtime.endBatch?.()
   }

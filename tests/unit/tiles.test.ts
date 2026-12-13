@@ -4,7 +4,7 @@
 // minimum and the parent overflows (scrolls) rather than squeezing.
 import { describe, expect, it } from 'vitest'
 
-import { activeTileRoot, flattenTiles, layoutTiles, resolveTileTree, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
+import { activeTileRoot, flattenTiles, layoutTiles, resolveTileTree, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, tileStructuralReport, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
 
 const byId = (root: TileBox, id: string): TileBox => {
   const found = flattenTiles(root).find((box) => box.id === id)
@@ -299,6 +299,16 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
       { reason: 'tile-pane-host', subject: 'pane-x' },
       { reason: 'tile-parent-missing', subject: 'child' },
     ])
+  })
+
+  it('TL-17 — the structural report is a quote-free text naming the removal, the mint and each refusal', () => {
+    const diff = {
+      remove: ['extra'],
+      mint: [{ tile: { id: 'fifth', kind: 'zone' } as TileDeclaration, parentId: null, parentAxis: 'vertical' as const }],
+      refusals: [{ reason: 'tile-zone-occupied' as const, subject: 'top' }],
+    }
+    expect(tileStructuralReport(diff)).toBe('remove=extra;mint=fifth;refused=tile-zone-occupied:top')
+    expect(tileStructuralReport({ remove: [], mint: [], refusals: [] }), 'an idle turn states its three empty lists').toBe('remove=;mint=;refused=')
   })
 
   it('TL-15 — a zone RE-PARENTED onto the other axis takes that axis’s member AND its scroll, with no static table', () => {

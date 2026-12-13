@@ -225,6 +225,13 @@ export interface TileStructuralDiff {
   readonly refusals: readonly { readonly reason: TileStructuralRefusal; readonly subject: string }[]
 }
 
+/** **THE STRUCTURAL TURN'S REPORT** (`D-523`): a compact, QUOTE-FREE text an agent can read off the app root's own
+ *  `tile-structure` property after a tree change. `remove` / `mint` are the applied ids in their order; `refused` is
+ *  `reason:subject`. No JSON quoting means the engine's attribute serialization cannot turn it into an escaped string. */
+export function tileStructuralReport(diff: TileStructuralDiff): string {
+  return `remove=${diff.remove.join(',')};mint=${diff.mint.map((entry) => entry.tile.id).join(',')};refused=${diff.refusals.map((refusal) => `${refusal.reason}:${refusal.subject}`).join(',')}`
+}
+
 export function tileStructuralDiff(
   root: TileDeclaration,
   present: ReadonlySet<string>,
