@@ -9929,6 +9929,34 @@ is 20/20 and the full suite and the four legs are green.
 **SCOPE.** `src/renderer/renderer.ts` (`redriveTileStructure` and its one call), `tests/e2e/app-layout/app-layout.test.ts`
 (`AL-17c`'s order arm), the `D-118` bundle, and this row. The plan record declares itself.
 
+
+## D-521 — TILE PHASE 7 DESIGN: A LIVE `layer-apply` MINT AND A `detach` REMOVAL, WITH THE HOST'S CHROME AND PANE OCCUPANCY AS REFUSALS
+
+**Status:** DESIGN (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's choice of
+*"Design add/remove nodes"* after `D-520` and the branch's verification record.
+
+**THE GAP.** The tree is authoritative over axis/membership, chrome lanes, minima, collapse, measured sizes and rendered
+order, but not over the SET of structural nodes: the envelope authors them at boot, so a new id has no node and a dropped id
+leaves one standing. This design closes it without the document reload `D-512` refused.
+
+**THE CHOICE.** Option **A** — a live `layer-apply` mint plus `detach` removal — over **B** (document reload: tears down the
+graph and re-composes module content/styles, the measured `D-512` failure) and **C** (pre-declared spare nodes: caps the
+structure and adds dead nodes). `layer-apply` already mints a flat forest under a target and is idempotent per `layerId`;
+the render pipeline uses `layer-apply` → `component-bind` → `move` for its own incremental mints, so the mechanism is the
+engine's and not a new one. Removal is `detach`, not `destroy`: a removed tile keeps its registered subtree (panes,
+contributed pages), and a later tree that re-declares the id re-attaches it. A zone a pane record names is NOT removable
+(`tile-zone-occupied`), because its removal would orphan or destroy live panes; a host chrome lane is not removable
+(`tile-chrome-host`); a new chrome id is refused (`tile-chrome-unknown`); a declared tile whose parent is absent is refused
+(`tile-parent-missing`). A new zone wears one generic `pane-in-zone` form; it does not get a generated class. The turn runs
+inside one batch, removes deepest-first, mints parents-first, reorders with the existing `D-520` move pass, then paints.
+
+**THE RECORD.** The whole design — ownership, the node factory, the diff, the turn, removal semantics, limits, risks and
+the acceptance rows (`TL-16`, `TL-M4`, `AL-17d`) — is `strata/records/tile-runtime-structure-design.md`. **No source or test
+is written by this pass**, and the design is not implemented; it is the unit the implementation will follow. The envelope
+remains the boot author, and the design does not retire it.
+
+**SCOPE.** The new design record, this row, and the plan record's phase-7 entry. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-520","why":"D-520: the tree reorders the rendered structural children on a tree change"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-520","why":"D-520: AL-17c's second arm proves the runtime order authority"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-520","why":"D-520: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-520","why":"D-520: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-runtime-structure-design.md","d":"D-521","why":"D-521: the add/remove design"},{"path":"strata/decisions.md","d":"D-521","why":"D-521: this row and its declaration"}]}
 ```

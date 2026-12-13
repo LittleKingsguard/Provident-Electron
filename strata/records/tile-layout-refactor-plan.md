@@ -5,9 +5,10 @@
 the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes), phase 5a (the
 collapsed-aware plan), phase 5b (the declared chrome lanes; literal absolute placement refused), phase 6a (the
 parent-derived scroll axis, with a post-boot tree proven at the boundary) and phase 6b-1 (the declaration/envelope
-consistency row) and phase 6b-2 (the tree's runtime authority over the rendered structural order) landed. The
-envelope's structural-code retirement remains open, blocked by the boot order the B choice avoids; adding or removing a
-structural node still needs that bootstrap design.
+consistency row) and phase 6b-2 (the tree's runtime authority over the rendered structural order) landed, and phase 7
+(the add/remove design, `D-521`) is recorded. The envelope's structural-code retirement remains open, blocked by the boot
+order the B choice avoids; the add/remove design is in `strata/records/tile-runtime-structure-design.md` and is not yet
+implemented.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -185,9 +186,22 @@ rendered structural order; the envelope remains the boot-time node author (the B
 | `npm run divergence` | red before the app runs on Node 26: `src/shared/demo-envelope.ts` imports `./app-branding.js`, which Node's type stripping resolves literally rather than to the `.ts` source. With a temporary `.js`→`.ts` resolver hook (not a repo file) the leg proceeds and reds at the DOM-shim host's `provident.dispatch` for `inc`, which is authored by the `demo` module (`D-328`) and is not composed into the module-less battery host. Both are pre-existing and harness/leg-owned, not the tile work |
 | `npm run ui` | cannot take a measurement: its `§5` precondition requires `npm run divergence` green, which the paragraph above explains |
 
-The two remaining refactor items are the ones the decisions name: **adding or removing a structural node** needs the
-bootstrap-order design (`D-512`, `D-517`, `D-519`, `D-520`), and the **full retirement of the envelope's structural code**
-stays blocked by the same boot order. `docs/L1/app-layout.md` is owed the `AL-17c` entry by its own layer.
+The two remaining refactor items are the ones the decisions name: **adding or removing a structural node** is designed
+in `strata/records/tile-runtime-structure-design.md` (`D-521`) and awaits implementation, and the **full retirement of the
+envelope's structural code** stays blocked by the boot order (`D-512`, `D-517`, `D-519`, `D-520`). `docs/L1/app-layout.md`
+is owed the `AL-17c` entry by its own layer.
+
+## Phase 7 — the add/remove design (`D-521`)
+
+The one blocked capability is designed rather than implemented. The record `strata/records/tile-runtime-structure-design.md`
+chooses a live `layer-apply` mint (`layerId: tile:<id>`, idempotent) plus a `detach` removal, over a document reload (the
+`D-512` measured failure) and over pre-declared spare nodes. Ownership is the boot structural ids union the host's minted
+ids; a zone a pane record names is not removable (`tile-zone-occupied`), a host chrome lane is not removable
+(`tile-chrome-host`), a new chrome id is refused (`tile-chrome-unknown`), and a declared tile whose parent is absent is
+refused (`tile-parent-missing`). A new zone wears one generic `pane-in-zone` form. The turn runs in one batch: remove
+deepest-first, mint parents-first, reorder with the `D-520` move pass, then paint. The acceptance rows to write are
+`TL-16` (the diff and its refusals), `TL-M4` (the factory shapes) and `AL-17d` (a fifth empty zone minted, detached and
+returned, with the two refusals). No source or test is written by the design pass; the envelope remains the boot author.
 
 ## The module boundary
 
@@ -239,5 +253,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-520","why":"D-520: phase 6b-2 - the tree reorders the rendered structure at runtime"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-521","why":"D-521: phase 7 - the add/remove design record"}]}
 ```
