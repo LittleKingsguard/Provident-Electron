@@ -5,8 +5,9 @@
 the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes), phase 5a (the
 collapsed-aware plan), phase 5b (the declared chrome lanes; literal absolute placement refused), phase 6a (the
 parent-derived scroll axis, with a post-boot tree proven at the boundary) and phase 6b-1 (the declaration/envelope
-consistency row) landed. The envelope's structural-code retirement remains open, blocked by the boot order the B choice
-avoids.
+consistency row) and phase 6b-2 (the tree's runtime authority over the rendered structural order) landed. The
+envelope's structural-code retirement remains open, blocked by the boot order the B choice avoids; adding or removing a
+structural node still needs that bootstrap design.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -154,6 +155,17 @@ per id, and each chrome lane's declared `size` equal to its authored `flex: 0 0 
 row is the invariant a later derivation (phase 6b-2) must preserve, and it makes the duplication safe to carry until the
 bootstrap-order design lands.
 
+## Phase 6b-2 — the tree's runtime authority over the rendered order (`D-520`)
+
+`redriveTileStructure` runs on a tile-key change, before the paint, and walks the tree. For each layout tile it reads the
+rendered child sequence (`app-surface` for the virtual `window` root, the tile's own id otherwise) and, where that sequence
+disagrees with the declared children that resolve a node, re-anchors every present child in the declared order with the
+engine's `move` — the all-or-nothing rule the pane arrangement already measured, because an authored rank can outrank a
+fresh anchor. Agreement costs nothing; an unreadable parent or a child with no element moves nothing. At boot the envelope's
+order is the tree's, so nothing moves. `AL-17c`'s second arm updates the probe to a tree whose strip precedes `top` and reads
+the flipped rendered order with the axis paint intact. Adding or removing a structural node still needs the bootstrap-order
+design; full envelope retirement remains open (`D-512`, `D-517`, `D-519`).
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -204,5 +216,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-519","why":"D-519: phase 6b-1 - the declaration/envelope consistency row"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-520","why":"D-520: phase 6b-2 - the tree reorders the rendered structure at runtime"}]}
 ```

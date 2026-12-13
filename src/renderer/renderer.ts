@@ -29,7 +29,7 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
-import { activeTileRoot, tileLayoutKey, tileLayoutPlan, type TileZoneSizing } from '../shared/tiles.js'
+import { activeTileRoot, tileLayoutKey, tileLayoutPlan, type TileDeclaration, type TileZoneSizing } from '../shared/tiles.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
@@ -2777,9 +2777,13 @@ async function main(): Promise<void> {
    *  moves a tile's id/axis/size/child re-applies the zone layout at that instant. The key makes a re-sent census a no-op. */
   let tileLayoutKeyHeld = ''
   const reDriveTileLayout = (shape: ModuleShape): void => {
-    const key = tileLayoutKey(activeTileRoot(shape))
+    const root = activeTileRoot(shape)
+    const key = tileLayoutKey(root)
     if (key === tileLayoutKeyHeld) return
     tileLayoutKeyHeld = key
+    // **THE STRUCTURE FIRST, THEN THE PAINT** (`D-520`): a tree change may reorder a layout tile's children as well as move
+    // its axes and sizes, and the paint's pane arrangement reads the tree it finds. A same-tree census never reaches here.
+    if (root !== null) redriveTileStructure(runtime, root)
     driveLayoutRegions(getViewClient().reading(), runtime)
   }
 
@@ -5683,6 +5687,101 @@ function paneArrangementAppendsOf (desired: readonly string[], current: readonly
   const here = current === null ? [] : current.filter((id) => wanted.has(id))
   if (here.length === desired.length && desired.every((id, at) => here[at] === id)) return []
   return desired
+}
+
+/** **THE RENDERED STRUCTURE AS THE TREE HOLDS IT** (`D-520`): the ids among `wanted` that are actual children of `parentId`,
+ *  in the rendered order. `null` where the parent or its child list cannot be read — the caller then moves nothing, because a
+ *  move against an unreadable parent is a write this turn cannot justify. The parent's own id is the envelope's (`props.id`
+ *  equals `css.id` for every structural node, and the tile root's virtual `window` maps to the app root). */
+function structuralChildIdsOf (runtime: TabsPageRuntime, parentId: string, wanted: readonly string[]): readonly string[] | null {
+  let parent: unknown = null
+  try {
+    parent = runtime.elementForNodeId(parentId)
+  } catch {
+    return null
+  }
+  if (parent === null || parent === undefined || typeof parent !== 'object') return null
+  let children: unknown = null
+  try {
+    children = (parent as { readonly children?: unknown }).children
+  } catch {
+    return null
+  }
+  if (children === null || children === undefined || typeof children !== 'object') return null
+  let count: unknown = null
+  try {
+    count = (children as { readonly length?: unknown }).length
+  } catch {
+    return null
+  }
+  if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null
+  const elements = new Map<string, unknown>()
+  for (const id of wanted) {
+    let element: unknown = null
+    try {
+      element = runtime.elementForNodeId(id)
+    } catch {
+      element = null
+    }
+    if (element !== null && element !== undefined) elements.set(id, element)
+  }
+  const held: string[] = []
+  for (let at = 0; at < count; at += 1) {
+    let child: unknown = null
+    try {
+      child = (children as Record<number, unknown>)[at]
+    } catch {
+      return null
+    }
+    if (child === null || child === undefined) continue
+    for (const [id, element] of elements) {
+      if (element === child) {
+        held.push(id)
+        break
+      }
+    }
+  }
+  return held
+}
+
+/** **THE TREE'S CHILD ORDER REACHES THE RENDERED STRUCTURE — ON A TREE CHANGE AND NEVER ON AN ORDINARY PAINT** (`D-520`).
+ *  The envelope authors the boot order; `capabilities.tiles` is the authority thereafter, so a runtime tree that reorders a
+ *  layout tile's children must reorder the NODES, not only their axes and sizes. The op is the engine's own `move` — the
+ *  one `driveZoneArrangement` already spends on panes — and the rule is the same: where the rendered sequence disagrees,
+ *  re-anchor EVERY present child in the declared order, because an untouched authored rank can outrank a fresh anchor and
+ *  a prefix kept in place would keep the old order. Agreement, an unreadable parent, or a child with no element costs nothing
+ *  and moves nothing. The walk descends after the parent's own children are stated, so a moved container's children are read
+ *  from the parent's new position. */
+function redriveTileStructure (runtime: TabsPageRuntime, root: TileDeclaration): void {
+  const walk = (tile: TileDeclaration): void => {
+    const children = tile.children ?? []
+    if (children.length > 0) {
+      const parentId = tile.id === 'window' ? APP_ROOT_ID : tile.id
+      const declared = children.map((child) => child.id)
+      const present = declared.filter((id) => {
+        try {
+          const element = runtime.elementForNodeId(id)
+          return element !== null && element !== undefined
+        } catch {
+          return false
+        }
+      })
+      const current = present.length === 0 ? [] : structuralChildIdsOf(runtime, parentId, present)
+      if (current !== null && !paneSequenceAgreesOf(present, current)) {
+        for (const id of present) {
+          try {
+            const answer = runtime.applyCommand({ kind: 'move', node: id, to: { parent: parentId } })
+            const status = typeof answer?.status === 'string' ? answer.status : 'no-answer'
+            if (status !== 'applied') console.error(`[provident-renderer] layout structure: the tile ${id} answered ${status} to its place in ${parentId}`)
+          } catch (error) {
+            console.error(`[provident-renderer] layout structure: the tile ${id}'s place in ${parentId} threw — ${String(error)}`)
+          }
+        }
+      }
+      for (const child of children) walk(child)
+    }
+  }
+  walk(root)
 }
 
 /** **WHETHER THE TREE'S ZONE CHILDREN READ EXACTLY THE FAMILY HANDED IN — THE ONE PREDICATE THE ARRANGEMENT'S RE-STATEMENT

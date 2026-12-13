@@ -9895,6 +9895,40 @@ the invariant, not the refactor.
 
 **SCOPE.** `tests/integration/module-system/tiles.test.ts` (`TL-M3`), and this row. The plan record declares itself.
 
+
+## D-520 — TILE PHASE 6b-2: THE TREE IS AUTHORITATIVE OVER THE RENDERED STRUCTURAL ORDER, NOT ONLY THE AXES AND SIZES
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 6b-1; the runtime structural-change gap the authority exposed.
+
+**THE GAP.** A runtime tree that changed a layout tile's CHILD ORDER changed the plan but not the DOM: the host re-applied
+axes and sizes and left the envelope's authored order standing. The declaration was an authority over figures and a fiction
+over structure, which is half of the adaptability the B choice promised.
+
+**THE FIX.** `redriveTileStructure` runs on the same key change as the paint, before it, and walks the tree. For each layout
+tile it reads the rendered child sequence (`app-surface` for the virtual `window` root, the tile's own id otherwise) and,
+where that sequence disagrees with the declared children that resolve a node, re-anchors EVERY present child in the declared
+order with the engine's `move` — the op `driveZoneArrangement` already spends on panes. The rule is the same all-or-nothing
+one for the same measured reason: an authored rank can outrank a fresh anchor, so a kept prefix would keep the old order.
+Agreement costs nothing; an unreadable parent or a child with no element moves nothing. The walk descends after a parent's
+children are stated, so a moved container's own children are read from its new position. At boot the envelope's order is the
+tree's, so the turn moves nothing; the envelope remains the node author and the tree becomes the order authority thereafter.
+
+**THE BOUNDARY.** `AL-17c`'s second arm updates the probe to a tree whose strip stands BEFORE `top` (and whose collapse
+control stays `top`'s FOLLOWING sibling, the one adjacency the sheet's glyph rule reads). The rendered order flips, and the
+zone's axis paint survives the move. The first arm's axis change and the second arm's order change are the two halves of
+"the tree is the layout authority at runtime".
+
+**WHAT REMAINS.** ADDING or REMOVING a structural node still needs the bootstrap-order design: there is no node for a new id
+to move, and no lawful removal of an old one. Full retirement of the envelope's structural code (`D-512`, `D-517`, `D-519`)
+is unchanged.
+
+**THE ROWS.** `AL-17c`'s two arms; `TL-M3` keeps the declaration and the boot envelope one structure; the app-layout battery
+is 20/20 and the full suite and the four legs are green.
+
+**SCOPE.** `src/renderer/renderer.ts` (`redriveTileStructure` and its one call), `tests/e2e/app-layout/app-layout.test.ts`
+(`AL-17c`'s order arm), the `D-118` bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"tests/integration/module-system/tiles.test.ts","d":"D-519","why":"D-519: TL-M3 pins the declaration and the boot envelope to one structure"},{"path":"strata/decisions.md","d":"D-519","why":"D-519: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-520","why":"D-520: the tree reorders the rendered structural children on a tree change"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-520","why":"D-520: AL-17c's second arm proves the runtime order authority"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-520","why":"D-520: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-520","why":"D-520: this row and its declaration"}]}
 ```

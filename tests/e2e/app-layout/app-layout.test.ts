@@ -4129,6 +4129,58 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       styleDeclares(top, 'overflow-x', 'auto'),
       `AL-17c — and the boot's scroll axis must be gone with the boot's member: it read ${textOf(top)}.`,
     ).toBe(false)
+
+    // ── ARM 2 — THE TREE IS AUTHORITATIVE OVER THE STRUCTURAL ORDER TOO (`D-520`) ─────────────────────────────────────────
+    // The same `window` axis, but the strip now stands BEFORE the zone it serves. The envelope authored `top` then
+    // `top-collapse` then the strip; a tree that reverses the first two must move the NODES, not only their sizes, or the
+    // declaration is an authority over figures and a fiction over structure. The collapse control stays `top`'s FOLLOWING
+    // sibling, which is the one adjacency the sheet's glyph rule reads.
+    const reordered = JSON.stringify({
+      name: 'zz-layout-probe',
+      version: '2.0.0',
+      capabilities: {
+        tiles: [{
+          id: 'window',
+          kind: 'layout',
+          axis: 'horizontal',
+          children: [
+            { id: 'zone-top-horizontal', kind: 'chrome', size: 14 },
+            { id: 'top', kind: 'zone' },
+            { id: 'top-collapse', kind: 'chrome', size: 14 },
+            { id: 'arrangement', kind: 'layout' },
+            { id: 'zone-bottom-horizontal', kind: 'chrome', size: 14 },
+            { id: 'bottom', kind: 'zone' },
+            { id: 'bottom-collapse', kind: 'chrome', size: 14 },
+          ],
+        }],
+      },
+      client: 'function (ctx) { void ctx; }',
+    })
+    const updated = await call(booted.client, 'module.update', { name: 'zz-layout-probe', version: '2.0.0', source: reordered })
+    const updatedRows = Array.isArray(updated.value) ? updated.value : [updated.value]
+    expect(updated.ok, `AL-17c — the reordering replacement must answer as a value: ${trunc(updated.text, 320)}`).toBe(true)
+    expect(
+      str(asObject(updatedRows[0])?.['status']),
+      `AL-17c — the reordering replacement must be admitted: ${trunc(updated.text, 320)}`,
+    ).toBe('updated')
+    const order = await surfaceWithin(booted.client, (html) => {
+      const stripAt = html.indexOf('id="zone-top-horizontal"')
+      const zoneAt = html.indexOf('id="top"')
+      return stripAt !== -1 && zoneAt !== -1 && stripAt < zoneAt
+    })
+    const stripAt = order.html.indexOf('id="zone-top-horizontal"')
+    const zoneAt = order.html.indexOf('id="top"')
+    expect(stripAt >= 0 && zoneAt >= 0, `AL-17c — both nodes must stand in the page: strip ${String(stripAt)}, zone ${String(zoneAt)}`).toBe(true)
+    expect(
+      stripAt,
+      `AL-17c — the tree's child order must reach the RENDERED structure: the strip stood at ${String(stripAt)} and the top ` +
+        `zone at ${String(zoneAt)} over ${String(order.polls)} bounded re-read(s), so the move did not land or it moved the ` +
+        `wrong way.`,
+    ).toBeLessThan(zoneAt)
+    expect(
+      styleDeclares(styleOf(order.html, 'top'), 'width', '140px'),
+      'AL-17c — and the reorder must not have dropped the axis paint: the zone still takes the horizontal parent’s width.',
+    ).toBe(true)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──
