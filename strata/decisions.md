@@ -10250,6 +10250,37 @@ such a process).
 
 **SCOPE.** This row only. The cleanup's own scope is `D-530`; the refactor's is `D-509`–`D-529`.
 
+
+## D-532 — THE FOUNDATION'S FIRST PACKAGE RELEASE IS PREPARED: THE `files` WHITELIST, THE RELEASE METADATA, A `prepack` FOUNDATION BUILD, THE RELEASE CHECK, AND THE SCRIPT-KEY CENSUS EXTENDED
+
+**Status:** PREPARED (not published, not tagged, not pushed) · **Date:** 2026-12-13 · **Source:** the user's *"Prepare for
+a package release of the foundation"*.
+
+**THE PACKAGE.** `provident-electron@0.1.0` is the first release (`npm view` answered **404** at preparation). The publishable
+tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and `LICENSE`; `prepack` runs
+`npm run build:foundation`; the metadata adds the repository/homepage/bugs, `publishConfig: {access: public}` and keywords.
+`engines` and `exports` stay **absent** — this is an Electron app package and the project's config row pins both absent.
+
+**THE CHECK.** `scripts/release-foundation.mjs` builds the foundation (`menus, tiles, workspace`; no demo), asks npm for the
+tarball the whitelist would publish (`npm pack --dry-run --json --ignore-scripts`), and refuses a pack that misses one of the
+twelve required files (main/preload/standalone/battery-host, renderer, `dist/modules/{menus,tiles,workspace}`, README,
+LICENSE, package.json) or carries `dist/modules/demo.json` or a `src/`/`tests/`/`scripts/`/`strata/`/`docs/`/`archive/`/`demo/`/
+`gemma4 scenario tests/`/`node_modules/` path. **READING: GREEN — `provident-electron-0.1.0.tgz`, 12 files, 1,593,527 bytes
+packed / 7,315,205 unpacked.**
+
+**THE CENSUS.** The package release adds **one** `scripts` key — `prepack` — because a publish that did not build the
+foundation could pack the normal (demo-carrying) `dist`. The project's rule is that the `scripts` key set is a **loop
+instrument** and is extended, never a lower bound (`D-38`); the seven census arrays (`ui-leg-contract`, `focus-model`,
+`overlay`, `theme`, `container`, `menu-template` and `theme-control`'s read of the first) carry `prepack` beside the landed
+keys and stay gating. `release-foundation.mjs` is invoked directly, so no second key is added.
+
+**THE RECORD.** `strata/records/foundation-release.md` carries the version, the artifact set, the tarball reading, the
+publish checklist (the release check, the floor, `npm publish --access public`, the tag/push left to the operator) and the
+whole-`dist/` downstream rule. **NOTHING IS PUBLISHED, TAGGED OR PUSHED BY THIS PASS.**
+
+**SCOPE.** `package.json` (the whitelist, metadata, `prepack`), `scripts/release-foundation.mjs` (new), `README.md` (the
+foundation set and the release section), the seven script-key census rows, the release record, and this row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/decisions.md","d":"D-531","why":"D-531: the cleanup merge row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-532","why":"D-532: the files whitelist, the release metadata and the prepack"},{"path":"scripts/release-foundation.mjs","d":"D-532","why":"D-532: the release check"},{"path":"README.md","d":"D-532","why":"D-532: the foundation artifact set and the release section"},{"path":"tests/ui-leg-contract.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/focus-model.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/overlay.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/theme.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/container.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/menu-template.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-532","why":"D-532: the D-118 bundle rebuilt after package.json moved"},{"path":"strata/records/foundation-release.md","d":"D-532","why":"D-532: the release record"},{"path":"strata/decisions.md","d":"D-532","why":"D-532: this row and its declaration"}]}
 ```

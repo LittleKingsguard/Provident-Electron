@@ -1,10 +1,36 @@
 {
   "name": "provident-electron",
   "version": "0.1.0",
-  "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) — full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure. The sample module ships as a reference; `npm run build:foundation` excludes it for a downstream app.",
+  "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) \u2014 full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure. The sample module ships as a reference; `npm run build:foundation` excludes it for a downstream app.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "dist/main/main.mjs",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LittleKingsguard/Provident-Electron.git"
+  },
+  "homepage": "https://github.com/LittleKingsguard/Provident-Electron#readme",
+  "bugs": {
+    "url": "https://github.com/LittleKingsguard/Provident-Electron/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "electron",
+    "provident",
+    "provident-ssr",
+    "ssr",
+    "mcp",
+    "agentic",
+    "prebuild",
+    "prebuilt"
+  ],
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:provident-storeroom --outfile=dist/main/main.mjs && esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/preload.cjs && esbuild src/main/standalone.ts --bundle --platform=node --format=esm --outfile=dist/main/standalone.mjs && esbuild src/main/battery-host.ts --bundle --platform=node --format=esm --outfile=dist/main/battery-host.mjs && esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --loader:.wasm=base64 --outdir=dist/renderer && cp src/renderer/index.html dist/renderer/index.html && node scripts/build-modules.mjs",
@@ -22,7 +48,8 @@
     "crossings": "npm run build && xvfb-run -a node tests/e2e/store-crossings/crossings-live.mjs",
     "mcp": "npm run build && node scripts/mcp-cli.mjs",
     "build:foundation": "node scripts/build-foundation.mjs",
-    "start:foundation": "npm run build:foundation && electron ."
+    "start:foundation": "npm run build:foundation && electron .",
+    "prepack": "npm run build:foundation"
   },
   "dependencies": {
     "@auspicion/provident-storeroom-js-wasm": "^2.2.1",

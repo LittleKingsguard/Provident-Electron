@@ -32,7 +32,7 @@ npm install && npm run build   # main (esm), preload (cjs), standalone, battery 
 npm test && npm run typecheck && npm run typecheck:tests
 npm start                      # build + launch, HTTP MCP on :3787 (stdio: -- --mcp-transport=stdio,
                                # or PROVIDENT_MCP_TRANSPORT / PROVIDENT_MCP_PORT)
-npm run build:foundation       # the downstream prebuild: menus + workspace, no demo artifact
+npm run build:foundation       # the downstream prebuild: menus + tiles + workspace, no demo artifact
 npm run start:foundation       # build:foundation + launch
 npm run mcp -- --help          # the local MCP CLI
 npm run battery | npm run divergence | npm run ui | npm run panes   # Electron legs; ui/panes need a DISPLAY
@@ -41,9 +41,26 @@ npm run battery | npm run divergence | npm run ui | npm run panes   # Electron l
 **Updating a downstream app to the current foundation build.** `npm run build:foundation` cleans and rebuilds the whole
 `dist/` tree, and the downstream must take that whole tree — `dist/main`, `dist/renderer` and `dist/modules`. Replacing
 only `dist/modules` keeps the old renderer and the old pane/header behaviour. Verify the build ends with
-`[build-foundation] artifact set: menus, workspace`, copy `dist/` into the downstream app or package, and launch a
+`[build-foundation] artifact set: menus, tiles, workspace`, copy `dist/` into the downstream app or package, and launch a
 **fresh** profile (`--provident-user-data=<new-directory>`); an existing profile keeps the rows it already holds. The full
 checklist, including `module.list` and rendered-HTML verification, is `docs/guides/forking.md` §1.3.
+
+## Package release
+
+The package is **`provident-electron`**; the first release is **`0.1.0`**. The publishable tarball is the
+**foundation** build, never the sample: `files` whitelists `dist`, `README.md` and `LICENSE`, and `prepack` runs
+`npm run build:foundation` so a publish cannot carry the demo.
+
+```sh
+node scripts/release-foundation.mjs   # build:foundation + npm pack --dry-run, and the artifact/forbidden-path check
+npm publish --access public           # the operator's act; prepack rebuilds the foundation first
+```
+
+The check refuses a tarball that misses `dist/main` (main, preload, standalone, battery host), `dist/renderer`,
+`dist/modules/{menus,tiles,workspace}.json`, README, LICENSE or package.json, and one that carries `demo.json`,
+`src/`, `tests/`, `scripts/`, `strata/`, `docs/`, `archive/` or `node_modules`. The release record is
+`strata/records/foundation-release.md`. A downstream takes the **whole `dist/` tree** (see §1.3 of
+`docs/guides/forking.md`).
 
 ## The MCP surface
 
@@ -124,10 +141,11 @@ the same pipeline. A template's `stage` is a builder action called with no argum
 executor when a module system stands, so a deployed module whose entry did not compile answers `loaded:false` with
 `entry-malformed` instead of silently disappearing behind a boot log (`D-463`).
 
-**The foundation's own modules.** `menus` is the operator surface and `workspace` is the pane/zone management (the gutter
-pane, the inspector, the gutter zone and the resizable target) — both ship in the foundation build. `workspace` is
-foundation tooling, not sample content: the normal build also ships the `demo` sample, and `npm run build:foundation`
-excludes only that sample.
+**The foundation's own modules.** `menus` is the operator surface, `workspace` is the pane/zone management (the gutter
+pane, the inspector, the gutter zone and the resizable target), and `tiles` is the tile layout declaration (`window`,
+the zones, the arrangement, the stage and the eight chrome lanes). All three ship in the foundation build. `workspace`
+and `tiles` are foundation tooling, not sample content: the normal build also ships the `demo` sample, and
+`npm run build:foundation` excludes only that sample.
 
 **Deployment set.** An app may place `app.modules.json` at its package root (`modulesDir`, `disable` on a fresh profile
 only, `update: never|on-change`); absent is today's `dist/modules` seed. The descriptor is deployment config, never a

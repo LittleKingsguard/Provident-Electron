@@ -1019,6 +1019,7 @@ describeC('§3.5 X-1 + §3.4 R-9 / R-11 / R-12 — the red set\'s own premise (e
       'divergence',
       'mcp',
       'panes', // ⟶ ADDED 2026-10-30: the `secure-panels` unit's live leg key (D-37); an extended INSTRUMENT, never a licence (D-38)
+      'prepack', // ⟶ ADDED 2026-12-13: the package release's publish guard (`npm run build:foundation`, D-532); an extended INSTRUMENT, never a licence (D-38)
       'start',
       'start:foundation',
       'start:http',

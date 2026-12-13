@@ -185,6 +185,7 @@ describe('U-REALDOM-BOOT — the leg surface (§2, §3.0 R0–R4, §3.1–§3.6,
     'mcp',
     'panes', // ⟶ ADDED 2026-10-30: the pane unit's own live leg key, `npm run build && node tests/e2e/secure-panels/panes-live.mjs` (D-37); a key set is a loop instrument, so this row is EXTENDED and stays gating rather than treating the set as a lower bound (D-38)
     'crossings', // ⟶ ADDED 2026-11-03: the crossings' live leg key (D-94) — see the note above
+    'prepack', // ⟶ ADDED 2026-12-13: the package release's publish guard (`npm run build:foundation`, D-532); a scripts key set is a loop instrument, so this row is EXTENDED and stays gating
   ]
 
   // strata:gates — the script key set is a loop instrument, not module machinery (D-38)
