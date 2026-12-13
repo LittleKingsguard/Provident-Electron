@@ -41,7 +41,7 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 // §2.1 item 1 (ci-ui-leg.md) — the TWO spawn sites below are now calls into the
@@ -937,6 +937,29 @@ async function main() {
     failures += 1
     console.error(`  ✗ electron connect/drive failed: ${e.message}`)
     electronOut = null
+  }
+
+  // ---- FR-20 P1: the boot's census line IS the composed assembly (EXT checks) --
+  // `npm run build` composes `runtime/` and writes `runtime/assembly.json`; the boot prints one stderr line
+  // `[provident-census] root=… dir=… descriptor=… modules=n digest=…`. These rows diff the two readings, so a build
+  // that composes one tree and a boot that reads another fails HERE, by name — the P1 gate the request asks for.
+  {
+    const census = /\[provident-census\] root=(\S+) dir=(\S+) descriptor=(\S+) modules=(\d+) digest=([0-9a-f]{64})/.exec(estderr)
+    ext('P1 — the electron boot printed the census line', census !== null)
+    const assemblyPath = join(root, 'runtime', 'assembly.json')
+    const assembly = census !== null && existsSync(assemblyPath)
+      ? JSON.parse(readFileSync(assemblyPath, 'utf8'))
+      : null
+    ext(
+      'P1 — the boot census digest equals runtime/assembly.json',
+      assembly !== null && census !== null && assembly.modulesDigest === census[5],
+      assembly === null ? 'no runtime/assembly.json — run npm run build' : `boot=${String(census?.[5]).slice(0, 12)} assembly=${String(assembly.modulesDigest).slice(0, 12)}`,
+    )
+    ext(
+      "P1 — the boot module count equals the assembly's module map",
+      assembly !== null && census !== null && Number(census[4]) === Object.keys(assembly.modules ?? {}).length,
+      assembly === null ? 'no assembly' : `boot=${String(census?.[4])} assembly=${Object.keys(assembly.modules ?? {}).length}`,
+    )
   }
 
   // ---- leg 2: DOM-shim battery host (same demo + dispatch) -------------------

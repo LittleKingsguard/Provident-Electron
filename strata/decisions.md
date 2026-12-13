@@ -10403,6 +10403,49 @@ the declarations). FR-20 **P1** (composed runtime tree + the `[provident-census]
 check-published-types,release-foundation}.mjs`, `tests/unit/module-manifest.test.ts`, `tests/engine-pin-version.test.ts`,
 `demo/pane-drag-demo/demo.mjs`, `README.md`, `strata/records/foundation-modular-build-sdk.md`, and this row. No app code.
 
-```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-modular-build-sdk.md","d":"D-536","why":"D-536: the 0.1.2 SDK record"}]}
-```
+
+## D-538 — FR-20 P1 LANDS: `runtime/` IS THE COMPOSED TREE, `assembly.json` CARRIES THE DIGEST/MODULE MAP, AND THE BOOT PRINTS `[provident-census]` ON STDERR
+
+**Status:** LANDED (tree at `0.1.3`, prepared not published; package shape unchanged) · **Date:** 2026-12-13 · **Source:** the user's *"Continue"*
+and the selection *"P1 — composed runtime tree"*.
+
+**THE TREE.** `scripts/compose-runtime.mjs` exports `composeRuntime({root, dist, out, foundation})` and keeps its CLI behind
+the `import.meta.url` guard. It removes `runtime/`, copies `dist/` verbatim, measures the copied module set against
+`dist/modules`, and writes `runtime/assembly.json` — `{schema: "assembly/1", distDigest, modulesDigest, modules: {name:
+"version:sha8"}}`. In the foundation build (`PROVIDENT_BUILD=foundation`, which `build:foundation` already sets) the verdict
+requires `menus`, `tiles`, `workspace` and refuses `demo`. `clean` removes both trees and `build` ends with the compose step;
+`runtime/` is ignored.
+
+**THE READING.** `src/shared/module-census.ts` owns `appRootOf` (the normalized two-level root, the depth assertion FR-20
+named), `moduleCensusDigest` (sorted `name \0 sha256(source) \n`) and `moduleCensusModules`. `src/main/main.ts` uses
+`appRootOf(import.meta.url)`, names a `root-refused=…` when that root carries no `package.json`, and prints
+`[provident-census] root=… dir=… descriptor=… modules=n digest=…` to **stderr** — stdout is the stdio MCP transport's
+JSON-RPC channel. A script cannot import the bundled TS module, so `tests/unit/compose-runtime.test.ts` (`CR-2`) pins the
+script's digest/map to the graph's on the same artifacts, order-independent; `CR-1` pins the depth for BOTH
+`dist/main/main.mjs` and `runtime/main/main.mjs`; `CR-3`/`CR-4` pin the copy, the assembly and both refusals.
+
+**THE P1 GATE IS MEASURED AT THE BOUNDARY.** The divergence leg adds three `[EXT]` rows: the boot printed the census line;
+the boot's digest equals `runtime/assembly.json`'s `modulesDigest`; the boot's module count equals the assembly's map. A build
+that composes one tree and a boot that reads another now fails by name. Measured: compose `digest=11f54432…` (4 modules),
+boot `digest=11f54432…` (4 modules), `EXT 7/0`, pinned `R13 9/0`.
+
+**THE GATES.** `npm test` **3,504 passed / 2 skipped of 3,506**; `typecheck`/`typecheck:tests`/`build` clean; release check
+GREEN on `0.1.3` (**17 files, 1,618,540 packed / 7,391,680 unpacked**); `battery` **184/0**; `panes` **7/7**; `divergence`
+**9/0** with **EXT 7/0**. (Two full-suite runs during the pass timed out on 5 s rows while an unrelated Rust test held the
+host at ~110 % CPU; the same rows pass alone and the suite is green with the host idle. No timeout was raised, no row
+changed.)
+
+**THE OPEN CONTRACT QUESTION, RECORDED NOT GUESSED.** The package keeps `main: dist/main/main.mjs` and `files: ["dist", …]`.
+Moving `main` into `runtime/` requires the tarball to ship `runtime/` (a second copy of `dist/`), and a committed root
+`app.modules.json` naming `runtime/modules` would break a `dist/` boot in a tree that has not composed — including the
+published package. The composition is therefore the DEPLOYMENT layout; whether the package's own `main`/`files` move is a
+release-contract decision for the owner (`strata/records/fr20-p1-composed-runtime.md`).
+
+**BOUNDARY NOTE.** The `D-536` row's own `boundary-declared` block is retired here: it declared only its record page, and a
+later edit to `strata/decisions.md` would otherwise force every future pass to re-touch that record (whose own block already
+declares its write set). `D-535`'s block remains and this pass edits both of its paths.
+
+**SCOPE.** `package.json`, `.gitignore`, `src/main/main.ts`, `src/shared/module-census.ts`, `scripts/compose-runtime.mjs`,
+`scripts/electron-divergence.mjs`, `tests/unit/compose-runtime.test.ts`, `README.md`, `strata/marks.json`,
+`strata/records/fr20-p1-composed-runtime.md`, the `strata/records/foundation-release.md` pointer, and this row. No MCP,
+module or renderer surface moves.

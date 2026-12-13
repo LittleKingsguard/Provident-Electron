@@ -84,6 +84,7 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+runtime
 .output
 # ── THE RETIRED GATE CORPUS: IGNORED, EXCEPT THE FILES THE SUITE READS (D-100) ────────────────────
 # `D-2` moved the corpus here and this line excluded it; `D-8`'s sweep then re-pointed the test rows

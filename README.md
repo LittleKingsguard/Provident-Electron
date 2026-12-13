@@ -28,7 +28,8 @@ the SSR fragment. The HTML is a view, never a live surface.
 ## Setup and run
 
 ```sh
-npm install && npm run build   # main (esm), preload (cjs), standalone, battery host, renderer (esm)
+npm install && npm run build   # main (esm), preload (cjs), standalone, battery host, renderer (esm);
+                               # `build` also composes the boot tree: dist/ → runtime/ + assembly.json
 npm test && npm run typecheck && npm run typecheck:tests
 npm start                      # build + launch, HTTP MCP on :3787 (stdio: -- --mcp-transport=stdio,
                                # or PROVIDENT_MCP_TRANSPORT / PROVIDENT_MCP_PORT)
@@ -45,10 +46,19 @@ only `dist/modules` keeps the old renderer and the old pane/header behaviour. Ve
 **fresh** profile (`--provident-user-data=<new-directory>`); an existing profile keeps the rows it already holds. The full
 checklist, including `module.list` and rendered-HTML verification, is `docs/guides/forking.md` §1.3.
 
+**The composed runtime (FR-20 P1).** `npm run build` ends with `node scripts/compose-runtime.mjs`: it removes `runtime/`,
+copies `dist/` verbatim, and writes `runtime/assembly.json` (`{distDigest, modulesDigest, modules: {name: "version:sha8"}}`).
+The boot prints the same readings on one **stderr** line —
+`[provident-census] root=… dir=… descriptor=… modules=n digest=…` — so a deployment can diff what it composed against what
+the app read; the `divergence` leg's P1 rows do exactly that. The published package keeps `main: dist/main/main.mjs` and
+`files: ["dist", …]`; whether `main` moves into `runtime/` (and the tarball ships it) is the open contract question recorded
+in `strata/records/fr20-p1-composed-runtime.md`.
+
 ## Package release
 
 The package is **`provident-electron`**; the current release is **`0.1.2`**. (`0.1.0` was a broken publish — the whole
-repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable foundation.)
+repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable foundation.) The tree
+carries **`0.1.3`**, which adds FR-20 P1's composed runtime tree and is **prepared, not yet published**.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 

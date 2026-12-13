@@ -33,6 +33,7 @@ import {createModuleExecutor} from './modules/index.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
+import {appRootOf, moduleCensusDigest, rootCarriesPackage} from '../shared/module-census.js'
 import {APP_DEFAULT_NAME} from '../shared/app-branding.js'
 import {createSsrHost, type SsrHost} from './ssr-host.js'
 import {demoEnvelope} from '../shared/demo-envelope.js'
@@ -808,12 +809,23 @@ async function main(): Promise<void> {
     // `electron dist/main/main.mjs` by the Electron battery, and Electron reports the SCRIPT's directory as the app path in
     // that shape. The package root is two directories above this artifact (`dist/main` -> the package), the same root the
     // old `new URL('../modules', import.meta.url)` reached for `dist/modules`. The descriptor lives at that root.
-    const appRoot = fileURLToPath(new URL('../../', import.meta.url))
+    const appRoot = appRootOf(import.meta.url)
+    // **THE DEPTH ASSERTION, NAMED** (FR-20 P1, `D-538`): the census root is the bundle's two-level parent. If that root
+    // carries no package.json, the reading below would silently fall back to an empty or wrong module dir; say so instead.
+    if (!rootCarriesPackage(appRoot)) {
+      console.error(`[provident-census] root-refused=${appRoot} — the bundle's two-level root carries no package.json`)
+    }
     const census = appCensusFrom(appRoot)
     for (const refusal of census.refusals) {
       console.error(`[provident-main] app census: '${refusal.name}' refused — ${refusal.reason}`)
     }
     const artifacts = readModuleArtifacts(census.directory)
+    // **THE ONE MACHINE-READABLE LINE** (FR-20 P1): stderr, never stdout — stdout is the stdio MCP transport's JSON-RPC
+    // channel. `scripts/compose-runtime.mjs` writes the same digest and module map into `runtime/assembly.json`, so a
+    // deployment diffs the boot against the tree it composed.
+    console.error(
+      `[provident-census] root=${appRoot} dir=${census.directory} descriptor=${census.descriptor.modulesDir} modules=${artifacts.length} digest=${moduleCensusDigest(artifacts)}`,
+    )
     const freshProfile = moduleSurface.list().length === 0
     const seeded = seedModuleCensus(moduleSurface, artifacts, {
       update: census.descriptor.update,
