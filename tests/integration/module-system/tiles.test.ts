@@ -124,6 +124,40 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     }
   })
 
+  it('TL-M5 · the envelope builder states each tile KIND’s shape — the zone provider, the lane class, the stage carrier and the arrangement container', () => {
+    interface BuiltNode {
+      readonly css?: Record<string, unknown>
+      readonly props?: Record<string, unknown>
+      readonly component?: Record<string, unknown>
+      readonly children?: readonly BuiltNode[]
+    }
+    const nodes = new Map<string, BuiltNode>()
+    const walk = (value: unknown): void => {
+      if (value === null || typeof value !== 'object') return
+      const node = value as BuiltNode
+      const id = node.css?.['id']
+      if (typeof id === 'string') nodes.set(id, node)
+      for (const child of node.children ?? []) walk(child)
+    }
+    walk((demoEnvelope() as unknown as { template: { root: unknown } }).template.root)
+
+    // A zone provides its form by position (the four `pane-in-<id>` classes); the provider is the builder's, not a literal
+    // per node.
+    expect(nodes.get('top')?.component, 'the top zone provides `pane-in-top`').toEqual({ reference: 'zone-format', value: ['pane-in-top'] })
+    expect(nodes.get('left')?.component, 'the left zone provides `pane-in-left`').toEqual({ reference: 'zone-format', value: ['pane-in-left'] })
+    expect(nodes.get('top')?.css?.['style'], 'a vertical parent makes the zone scroll x').toEqual({ 'overflow-x': 'auto' })
+    expect(nodes.get('left')?.css?.['style'], 'a horizontal parent makes the zone scroll y').toEqual({ 'overflow-y': 'auto' })
+    // The lanes keep the host's two classes and their own operands: a strip is a `gutter-handle`; a collapse names its zone.
+    expect(nodes.get('zone-top-horizontal')?.css?.['classes'], 'a strip is a gutter handle').toEqual(['gutter-handle'])
+    expect(nodes.get('top-collapse')?.css?.['classes'], 'a control is a zone-collapse').toEqual(['zone-collapse'])
+    expect(nodes.get('top-collapse')?.props?.['zone'], 'the control names the zone it collapses').toBe('top')
+    expect(nodes.get('right-collapse')?.props?.['zone']).toBe('right')
+    // The arrangement is the container the tree's axis makes a row; the stage carries the measured carrier.
+    expect(nodes.get('arrangement')?.css?.['classes']).toEqual(['arrangement'])
+    expect(nodes.get('arrangement')?.css?.['style']).toMatchObject({ display: 'flex', 'flex-direction': 'row' })
+    expect((nodes.get('stage')?.children ?? []).map((child) => child.css?.['id']), 'the stage carries the measured carrier').toContain('layout-measured')
+  })
+
   it('TL-M4 · the host factory mints the four structural shapes — a layout’s axis, a zone’s parent-axis scroll and generic form, a stage’s remainder, and a lane’s thickness and cursor', () => {
     const layout = tileNodeOf({ id: 'row', kind: 'layout', axis: 'horizontal' }, 'vertical')
     expect(layout.node).toEqual({ type: 'div', css: { id: 'row', style: { display: 'flex', 'flex-direction': 'row' } }, props: { id: 'row' } })

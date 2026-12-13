@@ -10102,6 +10102,34 @@ is not retired.
 
 **SCOPE.** The new design record, this row, and the plan record's phase-11 entry. The plan record declares itself.
 
+
+## D-527 — TILE PHASE 11 LANDS: THE ENVELOPE BUILDS ITS STRUCTURAL NODES FROM THE SHARED TREE, SO THE DUPLICATED LIST IS GONE
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+the phase-11 design (`D-526`).
+
+**WHAT LANDED.** The current tree moved to `src/shared/tile-tree.ts`; `src/modules/tiles/index.ts` imports it and publishes
+it as its `capabilities.tiles`, so the module still declares the layout. `src/shared/demo-envelope.ts` imports the same tree
+and builds the app root's structural children and the arrangement's children with `structuralNodeOf`/`structuralChildrenOf`:
+the layout is the arrangement container, a zone takes the parent-axis style and its `zoneFormatProviderOf` provider, the
+stage carries the measured-figures carrier, and the chrome lanes are the existing `zoneCollapseNodeOf`/`zoneStripNodeOf`
+factories selected by the id's suffix. The shell (top bar, tabs row, app root, overlay) stays authored; the boot order, the
+chrome handlers, the zone providers and the authored census are unchanged. **The hand-written structural list and order are
+gone**; the tree is the one source.
+
+**THE ROWS.** `TL-M3` keeps the authored envelope and the module tree one structure (order, one author per id, the lane's
+declared thickness against its authored `flex`); `TL-M5` pins the builder's per-kind shapes — the zone providers,
+`overflow-x`/`overflow-y` by parent axis, the strip/control classes and operands, the arrangement container and the stage
+carrier. The app-layout battery is 21/21 and `theme-control` is 61/61; the full suite and the four legs are green.
+
+**WHAT IT DOES NOT DO.** The shell code is not a tile tree and is not retired; the runtime structural turn and its paint
+reconciler (`D-522`) are unmoved; a pane is still the pane composition's. The root `window` remains virtual (the top bar is
+the app root's first child, not a tile).
+
+**SCOPE.** `src/shared/tile-tree.ts` (new), `src/modules/tiles/index.ts` (publishes it), `src/shared/demo-envelope.ts` (the
+builder), `tests/integration/module-system/tiles.test.ts` (`TL-M5`), the `D-118` bundle, the design record's status, and
+this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-envelope-retirement-design.md","d":"D-526","why":"D-526: the envelope-retirement design"},{"path":"strata/decisions.md","d":"D-526","why":"D-526: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tile-tree.ts","d":"D-527","why":"D-527: the one tree both the module and the envelope read"},{"path":"src/modules/tiles/index.ts","d":"D-527","why":"D-527: the module publishes the shared tree"},{"path":"src/shared/demo-envelope.ts","d":"D-527","why":"D-527: the structural builder over the tree"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-527","why":"D-527: TL-M5 pins the builder's per-kind shapes"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-527","why":"D-527: the D-118 bundle rebuilt"},{"path":"strata/records/tile-envelope-retirement-design.md","d":"D-527","why":"D-527: the design record states it is implemented"},{"path":"strata/decisions.md","d":"D-527","why":"D-527: this row and its declaration"}]}
 ```

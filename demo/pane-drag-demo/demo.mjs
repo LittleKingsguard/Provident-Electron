@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 110
-// @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
+// @source-count 111
+// @body-sha256 61f42ad323c1464b6176b575504ae34b244f80aa6d4fee7d5ef8bc02561682b5
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -92,7 +92,7 @@
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
-// @source 81598488c6d2e2d7514d669ad3ec8d6a5726de2d52b2d7e7e64cc0728d28502b src/shared/demo-envelope.ts
+// @source 3b503933639272d8d8792c0276bad65a1ebb6a38301426e432daf82dadbd2c86 src/shared/demo-envelope.ts
 // @source e9d02ba7800d5abb69c895179250f12fb2b52e51a2092c138b0228a2ff642ca8 src/shared/dialogue-door.ts
 // @source db34e9bb81198c44fbc2bd14d399e9e5361923f17756c7ca7ab0391e123070f3 src/shared/family-door.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
@@ -114,6 +114,7 @@
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
 // @source 40efe64ae5fbea9e1c5ef698f3b41f5a2a1af3457a37fcab279e06a54b429d03 src/shared/tile-nodes.ts
+// @source 308426d5b749fa796589a95ecfeaf986c9fd9f95453e190c8d81751538e1d507 src/shared/tile-tree.ts
 // @source 0cf089ec907d2ecf63b14a3c9d8e571ec4454871d0671632ad3f692fba6f502b src/shared/tiles.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
 // @source 0c86a8e1ac5e2ab4cc7d76b4c88da286f10d108caace634e6304405449061b1b src/shared/types.ts
@@ -1169,6 +1170,114 @@ function createGutterAffordance(options) {
     controller
   };
 }
+
+// src/shared/view-shape.ts
+var PANE_STATUS_WORDS = ["busy", "waiting", "done"];
+var DEFAULT_PANE_ID = "pane-a";
+var DEFAULT_PANE_SIZE = 100;
+var DEFAULT_PANE_BOUNDS = { min: 0, max: 200 };
+var DECLARED_PANE_IDS = [];
+var DECLARED_ZONE_IDS = ["top", "bottom", "left", "right"];
+var MENUS_PANE_ZONE_ID = "top";
+var DEFAULT_ZONE_SIZES = [
+  { id: "top", size: 140 },
+  // a HEIGHT: the bar under the title bar, where the menus pane stands
+  { id: "bottom", size: 60 },
+  // a HEIGHT: the strip at the foot of the window
+  { id: "left", size: 120 },
+  // a WIDTH: the rail at the stage's left
+  { id: "right", size: 90 }
+  // a WIDTH: the rail at the stage's right
+];
+var viewZonesPlaceholder = (ids, sizeOf) => {
+  const family = {};
+  for (const id of ids) family[id] = defaultZoneRecord(id, sizeOf);
+  return family;
+};
+var defaultZoneRecord = (id, sizeOf) => {
+  const held = DEFAULT_ZONE_SIZES.find((entry) => entry.id === id);
+  if (held !== void 0) return { size: held.size };
+  const declared = sizeOf?.(id);
+  return typeof declared === "number" && Number.isFinite(declared) ? { size: declared } : {};
+};
+var viewPanesPlaceholder = (ids, zoneOf2) => {
+  const family = {};
+  for (const id of ids) {
+    const geometry = defaultPaneGeometry(id);
+    const record = { width: geometry.width, height: geometry.height };
+    if (id === DEFAULT_PANE_ID) {
+      record["bounds"] = { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max };
+    } else {
+      record["zone"] = zoneOf2?.(id) ?? MENUS_PANE_ZONE_ID;
+    }
+    family[id] = record;
+  }
+  return family;
+};
+var defaultPaneGeometry = (id) => ({
+  id,
+  width: DEFAULT_PANE_SIZE,
+  height: DEFAULT_PANE_SIZE,
+  bounds: { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max }
+});
+var paneGeometryIn = (panes, id) => {
+  const held = panes.find((pane2) => pane2.id === id);
+  if (held === void 0) {
+    return { status: "committed", pane: defaultPaneGeometry(id), source: "default" };
+  }
+  const pane = { id: held.id, width: held.width, height: held.height };
+  if (held.bounds !== void 0) pane.bounds = { min: held.bounds.min, max: held.bounds.max };
+  if (held.zone !== void 0) pane.zone = held.zone;
+  if (held.index !== void 0) pane.index = held.index;
+  if (held.collapsed !== void 0) pane.collapsed = held.collapsed;
+  if (held.status !== void 0) pane.status = held.status;
+  if (held.updatedAt !== void 0) pane.updatedAt = held.updatedAt;
+  return { status: "committed", pane, source: "record" };
+};
+var zoneIn = (zones, id) => {
+  const held = zones.find((zone2) => zone2.id === id);
+  if (held === void 0) return null;
+  const zone = { id: held.id };
+  if (held.slot !== void 0) zone.slot = held.slot;
+  if (held.distance !== void 0) zone.distance = held.distance;
+  if (held.size !== void 0) zone.size = held.size;
+  if (held.display !== void 0) zone.display = held.display;
+  if (held.collapsed !== void 0) zone.collapsed = held.collapsed;
+  return zone;
+};
+
+// src/shared/tile-tree.ts
+var zoneSize = (id) => DEFAULT_ZONE_SIZES.find((entry) => entry.id === id)?.size;
+var CHROME = 14;
+var chromeLane = (id) => ({ id, kind: "chrome", size: CHROME });
+var WINDOW_TREE = {
+  id: "window",
+  kind: "layout",
+  axis: "vertical",
+  children: [
+    { id: "top", kind: "zone", size: zoneSize("top") },
+    chromeLane("top-collapse"),
+    chromeLane("zone-top-horizontal"),
+    {
+      id: "arrangement",
+      kind: "layout",
+      axis: "horizontal",
+      minSize: 240,
+      children: [
+        { id: "left", kind: "zone", size: zoneSize("left") },
+        chromeLane("left-collapse"),
+        chromeLane("zone-left-vertical"),
+        { id: "stage", kind: "stage", minSize: 320 },
+        chromeLane("zone-right-vertical"),
+        { id: "right", kind: "zone", size: zoneSize("right") },
+        chromeLane("right-collapse")
+      ]
+    },
+    chromeLane("zone-bottom-horizontal"),
+    { id: "bottom", kind: "zone", size: zoneSize("bottom") },
+    chromeLane("bottom-collapse")
+  ]
+};
 
 // src/shared/demo-envelope.ts
 var ZONE_TOP_STRIP_ID = "zone-top-horizontal";
@@ -4103,81 +4212,6 @@ installClassInstrument((value) => {
     return true;
   }
 }, () => false);
-
-// src/shared/view-shape.ts
-var PANE_STATUS_WORDS = ["busy", "waiting", "done"];
-var DEFAULT_PANE_ID = "pane-a";
-var DEFAULT_PANE_SIZE = 100;
-var DEFAULT_PANE_BOUNDS = { min: 0, max: 200 };
-var DECLARED_PANE_IDS = [];
-var DECLARED_ZONE_IDS = ["top", "bottom", "left", "right"];
-var MENUS_PANE_ZONE_ID = "top";
-var DEFAULT_ZONE_SIZES = [
-  { id: "top", size: 140 },
-  // a HEIGHT: the bar under the title bar, where the menus pane stands
-  { id: "bottom", size: 60 },
-  // a HEIGHT: the strip at the foot of the window
-  { id: "left", size: 120 },
-  // a WIDTH: the rail at the stage's left
-  { id: "right", size: 90 }
-  // a WIDTH: the rail at the stage's right
-];
-var viewZonesPlaceholder = (ids, sizeOf) => {
-  const family = {};
-  for (const id of ids) family[id] = defaultZoneRecord(id, sizeOf);
-  return family;
-};
-var defaultZoneRecord = (id, sizeOf) => {
-  const held = DEFAULT_ZONE_SIZES.find((entry) => entry.id === id);
-  if (held !== void 0) return { size: held.size };
-  const declared = sizeOf?.(id);
-  return typeof declared === "number" && Number.isFinite(declared) ? { size: declared } : {};
-};
-var viewPanesPlaceholder = (ids, zoneOf2) => {
-  const family = {};
-  for (const id of ids) {
-    const geometry = defaultPaneGeometry(id);
-    const record = { width: geometry.width, height: geometry.height };
-    if (id === DEFAULT_PANE_ID) {
-      record["bounds"] = { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max };
-    } else {
-      record["zone"] = zoneOf2?.(id) ?? MENUS_PANE_ZONE_ID;
-    }
-    family[id] = record;
-  }
-  return family;
-};
-var defaultPaneGeometry = (id) => ({
-  id,
-  width: DEFAULT_PANE_SIZE,
-  height: DEFAULT_PANE_SIZE,
-  bounds: { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max }
-});
-var paneGeometryIn = (panes, id) => {
-  const held = panes.find((pane2) => pane2.id === id);
-  if (held === void 0) {
-    return { status: "committed", pane: defaultPaneGeometry(id), source: "default" };
-  }
-  const pane = { id: held.id, width: held.width, height: held.height };
-  if (held.bounds !== void 0) pane.bounds = { min: held.bounds.min, max: held.bounds.max };
-  if (held.zone !== void 0) pane.zone = held.zone;
-  if (held.index !== void 0) pane.index = held.index;
-  if (held.collapsed !== void 0) pane.collapsed = held.collapsed;
-  if (held.status !== void 0) pane.status = held.status;
-  if (held.updatedAt !== void 0) pane.updatedAt = held.updatedAt;
-  return { status: "committed", pane, source: "record" };
-};
-var zoneIn = (zones, id) => {
-  const held = zones.find((zone2) => zone2.id === id);
-  if (held === void 0) return null;
-  const zone = { id: held.id };
-  if (held.slot !== void 0) zone.slot = held.slot;
-  if (held.distance !== void 0) zone.distance = held.distance;
-  if (held.size !== void 0) zone.size = held.size;
-  if (held.display !== void 0) zone.display = held.display;
-  if (held.collapsed !== void 0) zone.collapsed = held.collapsed;
-  return zone;
-};
 
 // src/shared/theme.ts
 function memberKey() {

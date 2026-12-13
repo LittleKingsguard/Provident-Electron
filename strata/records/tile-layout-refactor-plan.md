@@ -9,7 +9,7 @@ consistency row), phase 6b-2 (the tree's runtime authority over the rendered str
 addition and removal of structural nodes) landed. The envelope's structural-code retirement remains open, blocked by the
 boot order the B choice avoids; the add/remove design is `strata/records/tile-runtime-structure-design.md` and its
 implementation is `D-522`, phase 8 (the structural turn's report on the app root) is `D-523`, phase 9 (the chrome lane's tree-owned thickness and
-D-523's row re-grain) is `D-524`, phase 10 (the arrangement's own axis) is `D-525`, and phase 11 (the envelope retirement design) is `D-526`.
+D-523's row re-grain) is `D-524`, phase 10 (the arrangement's own axis) is `D-525`, phase 11 (the envelope retirement design) is `D-526`, and its implementation is `D-527`.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -176,7 +176,7 @@ rendered structural order; the envelope remains the boot-time node author (the B
 
 | Leg | Reading |
 |---|---|
-| `npm test` | **3,494 passed / 2 skipped of 3,496**, zero red |
+| `npm test` | **3,495 passed / 2 skipped of 3,497**, zero red |
 | `npm run typecheck` | `0` errors |
 | `npm run typecheck:tests` | `0` errors |
 | `npm run build` | exit `0` |
@@ -187,9 +187,9 @@ rendered structural order; the envelope remains the boot-time node author (the B
 | `npm run divergence` | red before the app runs on Node 26: `src/shared/demo-envelope.ts` imports `./app-branding.js`, which Node's type stripping resolves literally rather than to the `.ts` source. With a temporary `.js`→`.ts` resolver hook (not a repo file) the leg proceeds and reds at the DOM-shim host's `provident.dispatch` for `inc`, which is authored by the `demo` module (`D-328`) and is not composed into the module-less battery host. Both are pre-existing and harness/leg-owned, not the tile work |
 | `npm run ui` | cannot take a measurement: its `§5` precondition requires `npm run divergence` green, which the paragraph above explains |
 
-The one remaining refactor item is the one the decisions name: the **full retirement of the envelope's structural code**
-is designed in `strata/records/tile-envelope-retirement-design.md` (`D-526`) and awaits implementation. `docs/L1/app-layout.md`
-is owed the `AL-17c` and `AL-17d` entries by its own layer.
+The refactor's named items are landed: the envelope's structural **list** is now the shared tree's, and only the shell
+and the per-id node bodies remain authored. `docs/L1/app-layout.md` is owed the `AL-17c` and `AL-17d` entries by its own
+layer, and the stage-with-pages removal limit stands.
 
 ## Phase 7 — runtime addition and removal (`D-521` design, `D-522` implementation)
 
@@ -233,16 +233,16 @@ exact height, minimum and overflow; a leaf layout is skipped and the root's axis
 `flex-direction: column`. The zone members follow the new parent axis (`D-518`). A future second container would want the
 generic orientation block; the current envelope's one non-root layout is the arrangement.
 
-## Phase 11 — the envelope retirement design (`D-526`)
+## Phase 11 — the envelope retirement (`D-526` design, `D-527` implementation)
 
-The last open item is designed, not implemented. `strata/records/tile-envelope-retirement-design.md` chooses a **shared
-tree + envelope builder** over the structure-first runtime mint (boot-order, chrome handlers and first-frame cost) and over
-build-time codegen. The tree moves to `src/shared/tile-tree.ts`; the `tiles` module imports and publishes it; the envelope
-builds its structural nodes from the same tree with the existing per-id factories, so the hand-written structural list and
-order retire while the shell, the boot order, the chrome handlers and the authored census all stand. `TL-M3` becomes the
-builder's equality; a missed node reds the authored census or `AL-1`. The runtime structural turn and its paint reconciler
-are unmoved.
-
+The tree moved to `src/shared/tile-tree.ts`; the `tiles` module imports and publishes it, and `demo-envelope.ts` builds the
+app root's structural children and the arrangement's from the same tree with `structuralNodeOf`/`structuralChildrenOf`.
+The layout is the arrangement container, a zone takes the parent-axis style and its provider, the stage carries the measured
+carrier, and the chrome lanes are the existing factories selected by id suffix. The shell stays authored; the boot order,
+the chrome handlers, the zone providers and the authored census are unchanged. The hand-written structural list and order
+are gone. `TL-M3` keeps the two spellings one structure, `TL-M5` pins the builder's per-kind shapes, and the app-layout
+battery (21/21) and `theme-control` (61/61) are the boot/node-body guard. The runtime structural turn and its paint
+reconciler are unmoved.
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -293,5 +293,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-526","why":"D-526: phase 11 - the envelope retirement design"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-527","why":"D-527: phase 11 lands - the envelope builds from the shared tree"}]}
 ```

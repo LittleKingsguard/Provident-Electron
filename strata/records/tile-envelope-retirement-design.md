@@ -1,6 +1,6 @@
 # Tile envelope retirement — design for one structure and one author
 
-**Status:** DESIGN (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+**Status:** IMPLEMENTED at `D-527` (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
 phase 10; the last open refactor item (`D-512`, `D-517`, `D-519`, `D-520`).
 
 The runtime tree is authoritative over axes, sizes, minima, chrome lanes, collapse, order, the set of structural nodes,

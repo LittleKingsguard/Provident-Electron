@@ -46,6 +46,8 @@
 // Counter increment: find the counter node by authored props.id, write
 // content+1.
 import { APP_DEFAULT_NAME, APP_NAME_ID } from './app-branding.js'
+import { WINDOW_TREE } from './tile-tree.js'
+import type { TileAxis, TileDeclaration } from './tiles.js'
 
 const INC_BODY = `function (ctx) {
   const all = ctx.tree.allNodes();
@@ -885,6 +887,58 @@ function zoneStripNodeOf (id: string, style: Record<string, string>): Record<str
  *  gesture witness), so it cannot half-work again. **NEITHER NODE AUTHORS A FIGURE**: a menu's and an item's shape
  *  is the class hook's, and `D-187`'s fill/adjust/scroll rule is the PANE's and never theirs. */
 
+/** **THE BOOT STRUCTURE IS THE TREE'S** (`D-526`): the app root's structural children and the arrangement's are built from
+ *  `WINDOW_TREE`, the same declaration the `tiles` module publishes. The shell (top bar, tabs, overlay) stays authored;
+ *  the per-id factories below are the node bodies. The order, the sibling placement and the stage's carrier are the
+ *  tree's/factories'; the measured reasons for the sibling placements stay in
+ *  `docs/L3/renderer-wiring/design-zone-handles.md` and `design-zone-collapse.md`, and `TL-M3`/`TL-M5` pin the result. */
+function structuralNodeOf(tile: TileDeclaration, parentAxis: TileAxis): Record<string, unknown> {
+  const id = tile.id
+  if (tile.kind === 'layout') {
+    return {
+      type: 'div',
+      css: { id, classes: ['arrangement'], style: arrangementStyle },
+      props: { id },
+      children: structuralChildrenOf(tile),
+    }
+  }
+  if (tile.kind === 'zone') {
+    // The zone's arrangement axis is its PARENT's inverse: a zone under a vertical parent fixes the height and scrolls x,
+    // one under a horizontal parent fixes the width and scrolls y (`D-518`'s derivation, at the boot's authored style).
+    return {
+      type: 'div',
+      css: { id, style: parentAxis === 'vertical' ? horizontalZoneStyle : verticalZoneStyle },
+      props: { id },
+      component: zoneFormatProviderOf(id),
+      children: [],
+    }
+  }
+  if (tile.kind === 'stage') {
+    return {
+      type: 'div',
+      css: { id: STAGE_ID, classes: ['stage'], style: stageStyle },
+      props: { id: STAGE_ID },
+      children: [
+        // THE MEASURED-FIGURES CARRIER (`D-203`, `D-204`, `D-207`, `D-208`; `A-8`) — the stage's instrument child, never a
+        // region: its one reader is `AL-12`, and its writer is the paint's last act (`reportMeasuredFigures`).
+        { type: 'span', css: { id: LAYOUT_MEASURED_ID, style: measuredCarrierStyle }, props: { id: LAYOUT_MEASURED_ID } },
+      ],
+    }
+  }
+  if (tile.kind === 'chrome') {
+    if (id.endsWith('-collapse')) return zoneCollapseNodeOf(id, id.slice(0, -'-collapse'.length))
+    if (id.endsWith('-vertical')) return zoneStripNodeOf(id, verticalZoneStripStyle)
+    return zoneStripNodeOf(id, horizontalZoneStripStyle)
+  }
+  // A pane is the pane composition's, never a boot structural node (`D-522`).
+  return { type: 'div', css: { id }, props: { id } }
+}
+
+function structuralChildrenOf(tile: TileDeclaration): Record<string, unknown>[] {
+  const axis: TileAxis = tile.axis ?? 'vertical'
+  return (tile.children ?? []).map((child) => structuralNodeOf(child, axis))
+}
+
 /** The demo legacy envelope. */
 export function demoEnvelope() {
   /** The authored `css.style` OBJECTS are the two spots where the literal's inferred shape has to
@@ -1003,161 +1057,11 @@ export function demoEnvelope() {
                   },
                 ],
               },
-              // ---- THE TOP ZONE (`D-185`, `D-187`) ------------------------------------------------
-              // The four zone nodes carry the record's DECLARED ids as LITERALS, on `css.id` AND `props.id`,
-              // because the paint addresses a zone BY ID and no op takes a walk — and because five more
-              // exports would move the published surface past the `19` the map carries (design §9). **The id
-              // must EQUAL `DECLARED_ZONE_IDS`' member of the same name**: the equality is a constraint
-              // `AL-10` measures, never a derivation (ASM-AE-1). `top`/`bottom` fix the HEIGHT and
-              // `left`/`right` the WIDTH, and **NEITHER FIGURE IS AUTHORED HERE**: `['zones', id, 'size']`
-              // owns it and the paint writes it, and where no `size` stands the paint writes NO dimension and
-              // nothing authored stands in (`D-174`, `D-185`, `D-129`). Each zone authors its own `overflow`
-              // on the ARRANGEMENT axis — the OUTER of `D-187`'s two depths. Reader: the paint's `css.style`
-              // write (`AL-10`).
-              {
-                type: 'div',
-                css: { id: 'top', style: horizontalZoneStyle },
-                props: { id: 'top' },
-                // THE ZONE PROVIDES ITS FORM TO WHATEVER PANE STANDS UNDER IT (see the block above `PANE_ZONE_REFERENCE`):
-                // a class name and nothing else, resolved by position at every compile — so a pane moved in or out of this
-                // zone takes or sheds it with nothing written. The zone is still an ELEMENT: it renders with its children.
-                component: zoneFormatProviderOf('top'),
-                children: [],
-              },
-              // ---- THE `top` ZONE'S STRIP — ITS **FOLLOWING SIBLING** IN THE ROOT COLUMN ---------------------
-              // **THE ZONE'S SIBLING AND NEVER ITS CHILD, AND THAT IS MEASURED RATHER THAN PREFERRED**
-              // (`docs/L3/renderer-wiring/design-zone-handles.md` rev 1 §2; `D-234`): `paintStyle` hands the engine
-              // ONE `css.style` value in `replace` mode, so a ZONE's authored style does not survive its first paint
-              // (`#top` reads `height: 140px` and nothing else) — which means a zone can carry no `position:
-              // relative` for an absolutely placed child and no authored layout at all for a flowed one, and the tree
-              // could state no placement for a strip inside it. **AND THE SECOND REASON IS STRUCTURAL**: the record
-              // admits a zone of `size: 0` (`D-234`'s minimize marker), and a handle inside a zero-sized zone is a
-              // handle no press can land on — where a SIBLING keeps its own `14px` and a zone dragged to nothing is a
-              // zone dragged back.
-              // **IT STANDS ON THE ZONE'S BOTTOM EDGE**, the one facing the stage: that edge's position IS the zone's
-              // `size` (`D-185`), so it is the edge a person pushes. Its pointer axis is `y` and its sign is `+1`
-              // (the figure grows as the edge moves DOWN) — all three in `renderer.ts`'s `ZONE_DRAG_HANDLES`, which
-              // is the wiring's half of this node.
-              // ---- THE `top` ZONE'S COLLAPSE CONTROL — ITS **FOLLOWING SIBLING** IN THE ROOT COLUMN ---------------
-              // **THE ZONE'S SIBLING AND NEVER ITS CHILD** (the three measured reasons stand above `zoneCollapseNodeOf`),
-              // and **THE SIBLINGSHIP IS WHAT THE SHEET'S GLYPH RULE READS** — `[collapsed="true"] + .zone-collapse::before`
-              // — so this placement and that rule are ONE landing (`design-zone-collapse.md` §6, §7). The control is pressed
-              // by a person and dispatched by an agent into one act, and its zone's presentation is one press away.
-              zoneCollapseNodeOf(ZONE_TOP_COLLAPSE_ID, 'top'),
-              zoneStripNodeOf(ZONE_TOP_STRIP_ID, horizontalZoneStripStyle),
-              // ---- THE ARRANGEMENT CONTAINER (`D-176`, `D-185`) ----------------------------------
-              // ONE `div` between the two full-width zones, holding `left` + the stage + `right` in a ROW so
-              // the sidebars stretch BETWEEN the top and bottom zones — the charter's own nesting, in `css`
-              // and nowhere else. **STRUCTURAL, AND RESOLVED BY NOTHING**: it authors no id because no reader
-              // can be written for one (`D-177`), and it states no dimension because the stage takes the
-              // remainder (`D-185`).
-              {
-                type: 'div',
-                css: { id: 'arrangement', classes: ['arrangement'], style: arrangementStyle },
-                props: { id: 'arrangement' },
-                children: [
-                  // ---- THE LEFT SIDEBAR ZONE (`D-185`) --------------------------------------------
-                  // A sidebar fixes the WIDTH and leaves the height adjustable; its `overflow-y` scrolls the
-                  // axis it fixes at the zone depth, and no figure is authored for it (`D-174`, `AL-10`).
-                  {
-                    type: 'div',
-                    css: { id: 'left', style: verticalZoneStyle },
-                    props: { id: 'left' },
-                    // ITS FORM CLASS, PROVIDED BY POSITION (the block above `PANE_ZONE_REFERENCE`) — the LEFT/RIGHT pair is
-                    // what the sheet's whole sidebar block keys on now, and no pane's id stands in it.
-                    component: zoneFormatProviderOf('left'),
-                  },
-                  // ---- THE `left` ZONE'S STRIP — ITS **FOLLOWING SIBLING** IN THE ARRANGEMENT ROW ------------
-                  // **ON THE ZONE'S RIGHT EDGE**, the one facing the stage, because that edge's position is the
-                  // width `['zones','left','size']` carries; pointer axis `x`, sign `+1` (the figure grows as the
-                  // edge moves RIGHT) — `renderer.ts`'s `ZONE_DRAG_HANDLES`. It is the zone's SIBLING for the two
-                  // reasons the `top` strip's comment states (a replaced `css.style` and a lawful `size: 0`), and
-                  // this row is the ROW container, so its `flex: 0 0 14px` is a WIDTH here.
-                  // ---- THE `left` ZONE'S COLLAPSE CONTROL — ITS **FOLLOWING SIBLING** IN THE ARRANGEMENT ROW -------
-                  // The same placement as the `top` control's and for the same three reasons, one container over: its box is
-                  // the row's `14px` lane and never a child of the zone the record may drag to nothing.
-                  zoneCollapseNodeOf(ZONE_LEFT_COLLAPSE_ID, 'left'),
-                  zoneStripNodeOf(ZONE_LEFT_STRIP_ID, verticalZoneStripStyle),
-                  // ---- THE STAGE (`D-185`) ------------------------------------------------------
-                  // THE FLEX REMAINDER and `overflow`, and **NO dimension**: the stage is DERIVED, so a figure
-                  // here would be a second authority nothing stores and nothing repairs. **RESOLVED BY
-                  // NOTHING, NEVER PAINTED, NEVER STORED** (`D-185`) — no reader can be written for it by id,
-                  // which is why it authors none (`D-177`) — and the ONE body that decides its children's
-                  // `display` is the stage paint's (`C-4`, `D-129`). Its children are the record's TWO
-                  // TERMINAL PAGES, and the landing page holds the `h1` and the four content cards.
-                  {
-                    type: 'div',
-                    css: { id: STAGE_ID, classes: ['stage'], style: stageStyle },
-                    props: { id: STAGE_ID },
-                    children: [
-                      // ---- THE DEMO CONTENTS' PLACEHOLDER (`S-27`, `D-328`) ----------------------
-                      // **ONE STYLE-LESS WRAPPER, AND NO id ON THE STAGE**: the module `demo` contributes the two
-                      // terminal pages under this id — `C-6`'s merge resolves a parent BY ID, and the stage authors
-                      // none (`D-177`, `D-185`). It carries no `style`, no `content` and no handler: the stage is a
-                      // block with `overflow`, not a flex container, so the wrapper changes no flow, and the stage
-                      // paint still writes each page's `display` by id. **THE STAGE'S ONE id HERE IS THIS PLACEHOLDER
-                      // AND IT IS NOT THE STAGE'S OWN** (`D-328`).
-                      // ---- THE MEASURED-FIGURES CARRIER (`D-203`, `D-204`, `D-207`, `D-208`; `A-8`) ----
-                      // **THE STAGE'S LAST CHILD, AND IT IS AN INSTRUMENT AND NOT A REGION**: a `span` carrying
-                      // its two ids and an authored `display: 'none'`, so it takes no ground from the stage it
-                      // stands in (`docs/L3/app-envelope/design.md` rev 6 §2). **NO `content` IS AUTHORED** —
-                      // what stands before a real realm measures is EMPTY (`D-174`, `D-129`) — and **NO
-                      // `handlers` BODY**: a figure here is MEASURED and never computed, and `D-208` measured
-                      // twice why a driven body cannot take the reading at all (the app boots through
-                      // `bootstrap()`, and every driver envelope replaces the graph the app renders). **ITS
-                      // WRITER IS `renderer-wiring`'s `reportMeasuredFigures`**, the paint turn's last act; its
-                      // ONE reader is `AL-12`, which reads this node's TEXT out of
-                      // `provident.get_rendered_html` — the ONE way a COMPUTED style reaches a battery row.
-                      {
-                        type: 'span',
-                        css: { id: LAYOUT_MEASURED_ID, style: measuredCarrierStyle },
-                        props: { id: LAYOUT_MEASURED_ID },
-                      },
-                    ],
-                  },
-                  // ---- THE `right` ZONE'S STRIP — ITS **PRECEDING SIBLING** IN THE ARRANGEMENT ROW ------------
-                  // **ON THE ZONE'S LEFT EDGE**, the edge facing the stage, so the same leftward pointer GROWS this
-                  // zone's width where it SHRANK `left`'s — the sign is one coefficient negated (`-1`), `D-238`'s own
-                  // form. It is the `right` zone's PRECEDING sibling and the stage's FOLLOWING one, which is the one
-                  // place the two affordances' boxes could meet; the strip wins there because it is the later sibling
-                  // in markup order (the design's §6 corner, stated rather than measured).
-                  zoneStripNodeOf(ZONE_RIGHT_STRIP_ID, verticalZoneStripStyle),
-                  // ---- THE RIGHT SIDEBAR ZONE (`D-185`) -------------------------------------------
-                  {
-                    type: 'div',
-                    css: { id: 'right', style: verticalZoneStyle },
-                    props: { id: 'right' },
-                    component: zoneFormatProviderOf('right'),
-                  },
-                  // ---- THE `right` ZONE'S COLLAPSE CONTROL — ITS **FOLLOWING SIBLING** IN THE ARRANGEMENT ROW -----
-                  // **IT STANDS AFTER ITS ZONE AND NOT BEFORE IT, WHICH IS THE WHOLE OF WHAT THE GLYPH RULE NEEDS**: the
-                  // `right` strip PRECEDES this zone (the pointer's sign is that one negation), so the follow-sibling slot
-                  // the zone leaves open is the end of the arrangement's row — and `index.html`'s
-                  // `[collapsed="true"] + .zone-collapse::before` reads the zone's painted attribute through exactly that
-                  // adjacency. Authored on the other side it would be a control whose glyph never turned.
-                  zoneCollapseNodeOf(ZONE_RIGHT_COLLAPSE_ID, 'right'),
-                ],
-              },
-              // ---- THE `bottom` ZONE'S STRIP — ITS **PRECEDING SIBLING** IN THE ROOT COLUMN ------------
-              // **ON THE ZONE'S TOP EDGE**: the figure is the distance from the window's FOOT up to that edge
-              // (`D-185`), so the same downward pointer SHRINKS this zone's height where it grew `top`'s — sign
-              // `-1`, axis `y`. It stands BEFORE the zone it moves and it is not inside it, so a `bottom` zone the
-              // record drags to `0` is still a zone a person can pull back out.
-              zoneStripNodeOf(ZONE_BOTTOM_STRIP_ID, horizontalZoneStripStyle),
-              // ---- THE BOTTOM ZONE (`D-185`) -----------------------------------------------------
-              // The second full-width zone: it fixes the HEIGHT and leaves each pane's width adjustable, and it
-              // authors no figure (`D-174`, `D-191`).
-              {
-                type: 'div',
-                css: { id: 'bottom', style: horizontalZoneStyle },
-                props: { id: 'bottom' },
-                component: zoneFormatProviderOf('bottom'),
-              },
-
-              // ---- THE `bottom` ZONE'S COLLAPSE CONTROL — ITS **FOLLOWING SIBLING** IN THE ROOT COLUMN --------------
-              // The fourth and last of the controls, placed exactly as its three siblings are: the zone's next sibling, its
-              // own `14px` box, and the glyph the sheet paints from the attribute the paint writes on the ZONE beside it.
-              zoneCollapseNodeOf(ZONE_BOTTOM_COLLAPSE_ID, 'bottom'),
+              // ---- THE STRUCTURAL TREE, BUILT FROM `WINDOW_TREE` (`D-526`) --------------------------
+              // The app root's structural children are the tree's root children in order: the zones, the lanes, the
+              // arrangement (whose children are the tree's arrangement children), the stage and its carrier. The shell's
+              // top bar above is the one child the tree does not name; the opener comment below still applies.
+              ...structuralChildrenOf(WINDOW_TREE),
 
               // **THE OPENER IS NO LONGER HERE, AND THE POSITION IT HELD IS SUPERSEDED RATHER THAN ABANDONED**
               // (`D-178` §3's pin, superseded on the user's ruling — *"Make the 'Security & settings' button an
