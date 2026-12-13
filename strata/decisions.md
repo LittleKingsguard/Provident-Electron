@@ -10026,6 +10026,31 @@ is unchanged (`D-512`, `D-517`, `D-519`, `D-520`).
 `tests/unit/tiles.test.ts` (`TL-17`), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`'s report reads), the `D-118`
 bundle, and this row. The plan record declares itself.
 
+
+## D-524 — TILE PHASE 9: THE CHROME LANE'S THICKNESS IS THE TREE'S, AND D-523'S ROW IS RE-GRAINED TO THE STABLE REFUSALS
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 8; the tree declared a lane's `size` but the boot lane's authored `flex` was never re-stated.
+
+**THE LANE'S FIGURE.** The layout paint now walks the tree's `chrome` tiles and writes each lane's `css.style` from
+`tileNodeOf` — the same `flex: 0 0 <size>px` and cursor the mint factory uses. The boot lanes re-state their authored
+`14`; a runtime tree that widens or narrows a lane reaches the node. The lane's class, handlers and id are untouched; only
+the style is the lane's figure. `AL-17d`'s fifth arm updates the probe to a `20px` strip and reads `flex: 0 0 20px` on
+`zone-top-horizontal`.
+
+**THE RE-GRAIN.** `D-523` claimed the e2e read the turn's applied `remove`/`mint` lists. Measured: those lists are the
+TURN's, and a module update's document reload can wipe and re-mint a node in a later turn, so a row that reads them at a
+poll is timing-dependent. The row now reads the **refusals**, which are stable while the undeclared occupied zone and
+unknown lane stay in the tree (`tile-zone-occupied:top`, `tile-chrome-unknown:weird-lane`); the formatter and its three
+lists are pinned by `TL-17`, and the report remains the agent's route to the refusals. The report itself is unmoved.
+
+**WHAT IT DOES NOT DO.** It does not apply the ROOT's axis to the app root: the top bar is outside the tile tree, so the
+shell's column is not the tile root's to change. The arrangement's axis is a container fact the plan uses; a runtime flip is
+not painted by this row and stays a stated limit. The envelope's structural retirement is unchanged.
+
+**SCOPE.** `src/renderer/renderer.ts` (the lane paint and its `TileAxis` import), `tests/e2e/app-layout/app-layout.test.ts`
+(`AL-17d`'s fifth arm and the report re-grain), the `D-118` bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-523","why":"D-523: the structural report formatter"},{"path":"src/renderer/renderer.ts","d":"D-523","why":"D-523: the app root's tile-structure property"},{"path":"tests/unit/tiles.test.ts","d":"D-523","why":"D-523: TL-17 pins the report text"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-523","why":"D-523: AL-17d reads the report"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-523","why":"D-523: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-523","why":"D-523: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-524","why":"D-524: the lane thickness is painted from the tree"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-524","why":"D-524: AL-17d's lane arm and the report re-grain"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-524","why":"D-524: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-524","why":"D-524: this row and its declaration"}]}
 ```

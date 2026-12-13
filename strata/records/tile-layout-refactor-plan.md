@@ -8,7 +8,8 @@ parent-derived scroll axis, with a post-boot tree proven at the boundary) and ph
 consistency row), phase 6b-2 (the tree's runtime authority over the rendered structural order) and phase 7 (runtime
 addition and removal of structural nodes) landed. The envelope's structural-code retirement remains open, blocked by the
 boot order the B choice avoids; the add/remove design is `strata/records/tile-runtime-structure-design.md` and its
-implementation is `D-522`, and phase 8 (the structural turn's report on the app root) is `D-523`.
+implementation is `D-522`, phase 8 (the structural turn's report on the app root) is `D-523`, and phase 9 (the chrome lane's tree-owned thickness and
+D-523's row re-grain) is `D-524`.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -214,6 +215,16 @@ formatter; `AL-17d` reads the property at the landed turns — a detached boot t
 `tile-zone-occupied:top` and `tile-chrome-unknown:weird-lane`. The applied lists are turn-scoped (a later idle paint
 rewrites them empty), so the row reads them at the landed render.
 
+## Phase 9 — the lane thickness and the report re-grain (`D-524`)
+
+The layout paint walks the tree's `chrome` tiles and writes each lane's `css.style` from `tileNodeOf`: the same
+`flex: 0 0 <size>px` and cursor the mint factory uses. The boot lanes re-state `14`; a runtime `20px` reaches
+`zone-top-horizontal` (`AL-17d`'s fifth arm). D-523's applied-list claim is re-grained: the turn's `remove`/`mint` lists are
+timing-dependent across a module update's document reload, so the row reads the stable **refusals**
+(`tile-zone-occupied:top`, `tile-chrome-unknown:weird-lane`) while `TL-17` pins the formatter's three lists. The root's
+axis is deliberately not painted onto the app root (the top bar is outside the tile tree); the arrangement's runtime axis
+flip stays a stated limit.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -264,5 +275,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-523","why":"D-523: phase 8 - the structural turn report"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-524","why":"D-524: phase 9 - the lane thickness and the report re-grain"}]}
 ```

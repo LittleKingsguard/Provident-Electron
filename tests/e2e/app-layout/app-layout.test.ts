@@ -4235,10 +4235,6 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     expect(['updated', 'installed'], `AL-17d — the dropping replacement must be admitted: ${trunc(dropped.text, 320)}`).toContain(answerStatus(dropped))
     const dropView = await surfaceWithin(booted.client, (html) => html.includes('id="drop-marker"'))
     expect(dropView.html.includes('id="extra"'), `AL-17d — a tile the tree drops must leave the rendered structure: \`extra\` stood beside the landed \`drop-marker\` over ${String(dropView.polls)} bounded re-read(s).`).toBe(false)
-    // The probe tree drops the boot `right`/`stage`/`left` as well as `extra`; the report is the turn's own reading, and a
-    // document reload may have already taken a minted id, so the removal arm names a BOOT node the diff actually detached.
-    expect(reportOf(dropView.html), `AL-17d — the turn's report must name a detached boot tile and the new mint: it read ${trunc(reportOf(dropView.html), 320)}`).toMatch(/remove=[^;]*(right|stage|left)/)
-    expect(reportOf(dropView.html), 'AL-17d — and the minted marker').toContain('mint=drop-marker')
 
     // ── ARM 3 — THE RETURN: the same id is RE-ATTACHED, not duplicated ──
     const returned = await updateAt('5.0.0', [...LANES, { id: 'extra', kind: 'zone' }])
@@ -4258,6 +4254,17 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     const laneView = await surfaceWithin(booted.client, (html) => html.includes('id="lane-marker"'))
     expect(laneView.html.includes('id="weird-lane"'), 'AL-17d — a chrome id outside the host vocabulary must never be minted (`tile-chrome-unknown`).').toBe(false)
     expect(reportOf(laneView.html), `AL-17d — and the report must name the unknown lane: it read ${trunc(reportOf(laneView.html), 240)}`).toContain('tile-chrome-unknown:weird-lane')
+
+    // ── ARM 5 — THE LANE'S THICKNESS IS THE TREE'S: a declared 20px reaches the strip (`D-524`) ──
+    const wide = LANES.map((lane) => (lane.id === 'zone-top-horizontal' ? { ...lane, size: 20 } : lane))
+    const widened = await updateAt('8.0.0', wide)
+    expect(['updated', 'installed'], `AL-17d — the widened-lane replacement must be admitted: ${trunc(widened.text, 320)}`).toContain(answerStatus(widened))
+    const laneWidth = await surfaceWithin(booted.client, (html) => styleDeclares(styleOf(html, 'zone-top-horizontal'), 'flex', '0 0 20px'))
+    expect(
+      styleDeclares(styleOf(laneWidth.html, 'zone-top-horizontal'), 'flex', '0 0 20px'),
+      `AL-17d — a lane's declared size must reach its node: the strip read ${textOf(styleOf(laneWidth.html, 'zone-top-horizontal'))} ` +
+        `over ${String(laneWidth.polls)} bounded re-read(s).`,
+    ).toBe(true)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──

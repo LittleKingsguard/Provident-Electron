@@ -29,7 +29,7 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
-import { activeTileRoot, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, tileStructuralReport, type TileDeclaration, type TileStructuralDiff, type TileZoneSizing } from '../shared/tiles.js'
+import { activeTileRoot, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, tileStructuralReport, type TileAxis, type TileDeclaration, type TileStructuralDiff, type TileZoneSizing } from '../shared/tiles.js'
 import { tileNodeOf } from '../shared/tile-nodes.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
@@ -8253,6 +8253,26 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
     }
     if (tileRoot !== null && overflow.has(tileRoot.id)) {
       paintStyle(runtime, APP_ROOT_ID, { ...appRootStyle, overflow: 'auto' })
+    }
+    // **THE CHROME LANES' THICKNESS IS THE TREE'S** (`D-524`): the declaration's `size` is the lane's figure, so a runtime
+    // tree that widens or narrows a lane reaches the node. The mint factory states the same shape for a new lane; this
+    // re-states it for the boot lanes the envelope authored. The cursor is the lane's own vocabulary. The lane's class and
+    // handlers are not touched — only its `css.style`, which is the lane's whole figure.
+    if (tileRoot !== null) {
+      const paintLanes = (tile: TileDeclaration, parentAxis: TileAxis): void => {
+        const axis: TileAxis = tile.axis ?? 'vertical'
+        for (const child of tile.children ?? []) {
+          if (child.kind === 'chrome') {
+            const shape = tileNodeOf(child, axis)
+            const style = (shape.node.css as { readonly style?: Record<string, string> } | undefined)?.style ?? {}
+            if (!paintStyle(runtime, child.id, style)) {
+              console.error(`[provident-renderer] layout paint: the chrome lane ${child.id} refused its ${String(child.size)}px`)
+            }
+          }
+          paintLanes(child, axis)
+        }
+      }
+      paintLanes(tileRoot, tileRoot.axis ?? 'vertical')
     }
   }
   // ⟶ **AND THE ARRANGEMENT, ONCE, BEFORE ANY PANE'S STYLE IS COMPOSED** (`D-252`'s turn, re-grained for the order): every
