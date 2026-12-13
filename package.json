@@ -24,11 +24,19 @@
     "./build": {
       "default": "./dist/bin/build-modules.mjs"
     },
+    "./preflight": {
+      "default": "./dist/bin/preflight.mjs"
+    },
+    "./reset": {
+      "default": "./dist/bin/reset.mjs"
+    },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },
   "bin": {
-    "provident-build-modules": "dist/bin/build-modules.mjs"
+    "provident-build-modules": "dist/bin/build-modules.mjs",
+    "provident-preflight": "dist/bin/preflight.mjs",
+    "provident-reset": "dist/bin/reset.mjs"
   },
   "files": [
     "dist",

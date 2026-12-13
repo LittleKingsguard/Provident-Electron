@@ -32,6 +32,8 @@ const REQUIRED = [
   'dist/types/module-broker.d.ts',
   'dist/types/tiles.d.ts',
   'dist/bin/build-modules.mjs',
+  'dist/bin/preflight.mjs',
+  'dist/bin/reset.mjs',
 ]
 const EXCLUDED = ['dist/modules/demo.json']
 const EXCLUDED_PREFIXES = ['src/', 'tests/', 'scripts/', 'strata/', 'docs/', 'archive/', 'demo/', 'gemma4 scenario tests/', 'node_modules/']

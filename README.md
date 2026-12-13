@@ -36,6 +36,8 @@ npm start                      # build + launch, HTTP MCP on :3787 (stdio: -- --
 npm run build:foundation       # the downstream prebuild: menus + tiles + workspace, no demo artifact
 npm run start:foundation       # build:foundation + launch
 npm run mcp -- --help          # the local MCP CLI
+node scripts/preflight.mjs     # every bare import resolves from the deployment + a 15 s live boot
+node scripts/reset.mjs <dir>   # remove a profile dir, contained to the app root
 npm run battery | npm run divergence | npm run ui | npm run panes   # Electron legs; ui/panes need a DISPLAY
 ```
 
@@ -58,7 +60,8 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 The package is **`provident-electron`**; the current release is **`0.1.2`**. (`0.1.0` was a broken publish — the whole
 repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable foundation.) The tree
-carries **`0.1.3`**, which adds FR-20 P1's composed runtime tree and is **prepared, not yet published**.
+carries **`0.1.3`**, which adds FR-20 P1's composed runtime tree and P2's preflight/reset gates and is **prepared, not yet
+published**.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
@@ -69,6 +72,13 @@ contract at **`provident-electron/types`** (`dist/types/module-manifest.d.ts`, a
 (`buildModules({src, out, workingDir, exclude, requireCompilableHalves})`). The bin resolves `esbuild` from the app's
 install (declared as an optional peer) and fails with a sentence when it is absent.
 
+**FR-20 P2 — the deployment gates.** **`provident-electron/preflight`** / the **`provident-preflight`** bin resolves every
+bare import in the deployed `.mjs`/`.cjs`/`.js` files **from the deployment's own location** (`runtime/` after a build,
+else `dist/`; `electron` and the optional `esbuild` are named skips) and then boots the app for 15 s, failing on a load
+error or an exit before the `[provident-census]` readiness line — **no warning arm**. **`provident-electron/reset`** / the
+**`provident-reset`** bin removes a profile directory only when it is a strict descendant of the app root (the root itself,
+`..`, an outside path and a symlink target are refused).
+
 ```sh
 node scripts/release-foundation.mjs   # build:foundation + npm pack --dry-run, and the artifact/forbidden-path check
 npm publish --access public           # the operator's act; prepack rebuilds the foundation first
@@ -76,8 +86,8 @@ npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.2"
 ```
 
 The check refuses a tarball that misses `dist/main` (main, preload, standalone, battery host), `dist/renderer`,
-`dist/modules/{menus,tiles,workspace}.json`, `dist/types/module-manifest.d.ts` and its closure, `dist/bin/build-modules.mjs`,
-README, LICENSE or package.json, and one that carries `demo.json`,
+`dist/modules/{menus,tiles,workspace}.json`, `dist/types/module-manifest.d.ts` and its closure, `dist/bin/{build-modules,
+preflight,reset}.mjs`, README, LICENSE or package.json, and one that carries `demo.json`,
 `src/`, `tests/`, `scripts/`, `strata/`, `docs/`, `archive/` or `node_modules`. The release record is
 `strata/records/foundation-release.md` (0.1.1) and `strata/records/foundation-modular-build-sdk.md` (0.1.2). A downstream
 takes the **whole `dist/` tree** (see §1.3 of `docs/guides/forking.md`).

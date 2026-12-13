@@ -1,21 +1,22 @@
-// scripts/emit-bin.mjs — **THE CALLABLE BUILD'S BIN** (FR-20 §1a; `D-536`).
+// scripts/emit-bin.mjs — **THE CALLABLE TOOLS' BINS** (FR-20 §1a/P2; `D-536`, `D-539`).
 //
-// `scripts/build-modules.mjs` is the one module build. The package ships the SAME file at
-// `dist/bin/build-modules.mjs`, exposed as `bin: { "provident-build-modules": … }` and as the
-// `provident-electron/build` subpath, with a shebang added (a linked bin needs one) and the
-// executable bit set. There is no second build to drift: the emitted bytes are a copy.
+// The package ships the SAME tool files at `dist/bin/<name>.mjs`, exposed as `bin` entries and as
+// `provident-electron/<name>` subpaths, with a shebang added (a linked bin needs one) and the
+// executable bit set. There is no second build to drift: each emitted artifact is a copy.
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const SRC = join(ROOT, 'scripts', 'build-modules.mjs')
-const OUT = join(ROOT, 'dist', 'bin', 'build-modules.mjs')
 const SHEBANG = '#!/usr/bin/env node\n'
+const TOOLS = ['build-modules', 'preflight', 'reset']
 
-const source = readFileSync(SRC, 'utf8')
-const body = source.startsWith('#!') ? source.replace(/^#![^\n]*\n/, '') : source
-mkdirSync(dirname(OUT), { recursive: true })
-writeFileSync(OUT, `${SHEBANG}${body}`, 'utf8')
-chmodSync(OUT, 0o755)
-console.log(`[emit-bin] wrote ${OUT}`)
+for (const tool of TOOLS) {
+  const source = readFileSync(join(ROOT, 'scripts', `${tool}.mjs`), 'utf8')
+  const body = source.startsWith('#!') ? source.replace(/^#![^\n]*\n/, '') : source
+  const out = join(ROOT, 'dist', 'bin', `${tool}.mjs`)
+  mkdirSync(dirname(out), { recursive: true })
+  writeFileSync(out, `${SHEBANG}${body}`, 'utf8')
+  chmodSync(out, 0o755)
+  console.log(`[emit-bin] wrote ${out}`)
+}

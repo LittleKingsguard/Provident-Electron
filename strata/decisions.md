@@ -10449,3 +10449,37 @@ declares its write set). `D-535`'s block remains and this pass edits both of its
 `scripts/electron-divergence.mjs`, `tests/unit/compose-runtime.test.ts`, `README.md`, `strata/marks.json`,
 `strata/records/fr20-p1-composed-runtime.md`, the `strata/records/foundation-release.md` pointer, and this row. No MCP,
 module or renderer surface moves.
+
+
+## D-539 — FR-20 P2 LANDS: PREFLIGHT RESOLVES EVERY BARE IMPORT FROM THE DEPLOYMENT AND BOOTS FOR 15 S; RESET IS CONTAINED TO THE APP ROOT
+
+**Status:** LANDED (tree at `0.1.3`, prepared not published) · **Date:** 2026-12-13 · **Source:** the user's *"Continue"*
+after P1, and FR-20 §3.
+
+**PREFLIGHT.** `scripts/preflight.mjs` exports `preflightStatic`, `preflightBoot` and `preflight`. The static half reads every
+import/export/require form in the deployed `.mjs`/`.cjs`/`.js` files and resolves each bare specifier **from that deployed
+file's own location** (`createRequire(file).resolve`, then the ESM resolver from the same parent), anchored at `runtime/`
+when composed and `dist/` otherwise. `electron` (the host's) and `esbuild` (the build bin's optional peer) are **named**
+skips; there is **no warning arm**. The live half spawns the app with a fresh scratch profile and the landed Chromium flags,
+waits up to 15 s for the `[provident-census]` readiness line, and fails on a load error on stderr or an exit before
+readiness. `PF-1`..`PF-3` pin the reader, the deployment anchor (a fixture package resolves under the temp root; a missing
+one is named) and all four boot outcomes.
+
+**RESET.** `scripts/reset.mjs` exports `containmentProblem` and `resetProfile`. The target must be a STRICT descendant of the
+app root — the root itself, `..`, an absolute outside path and a symlink target are refused by name; a dry run removes
+nothing; an absent target is a lawful no-op. `RL-1`..`RL-3` pin every refusal and the lawful removal.
+
+**SHIPPED AS BINS, NOT SCRIPT KEYS.** The package exposes `./preflight` / `./reset` and the `provident-preflight` /
+`provident-reset` bins; `scripts/emit-bin.mjs` copies the same bytes to `dist/bin` and the release check requires both. No
+`package.json` `scripts` key was added, so the script-key census rows are untouched.
+
+**MEASURED.** `[preflight] deployment=…/runtime files=8 checked=16 skipped=electron, esbuild` · every specifier resolves ·
+live boot ready in **868 ms** · `PREFLIGHT: GREEN`. `npm test` **3,510 passed / 2 skipped of 3,512**; `typecheck`,
+`typecheck:tests`, `build` clean; release check GREEN on `0.1.3`; `battery` 184/0; `panes` 7/7; `divergence` 9/0 (EXT 7/0).
+
+**NOT DONE.** FR-20 **P3** (one battery skeleton, `{transport, dom, guard}`, a missing capability fails not skips). The tree
+is `0.1.3` and unpublished; the registry's `0.1.2` predates P1/P2 and npm refuses a republish.
+
+**SCOPE.** `package.json`, `scripts/{preflight,reset,emit-bin,release-foundation}.mjs`, `tests/unit/{preflight,reset}.test.ts`,
+`README.md`, `strata/marks.json`, `demo/pane-drag-demo/demo.mjs`, `strata/records/fr20-p2-preflight-reset.md`, the
+`strata/records/foundation-release.md` pointer, and this row. No MCP, module or renderer surface moves.
