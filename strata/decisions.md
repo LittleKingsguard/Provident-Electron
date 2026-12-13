@@ -10329,6 +10329,25 @@ tag/push state and the remaining housekeeping (`0.0.0-stage` deprecate/unpublish
 
 **SCOPE.** `strata/records/foundation-release.md` and this row. No package, test, script or app code changes.
 
+
+## D-535 — THE `v0.1.1` PUSH IS LANDED: `origin/main` AND THE TAG AT `e0e8d85`; THE `0.0.0-stage` STUB IS DEPRECATED; THE RECORD STATES THE PUSH
+
+**Status:** LANDED · **Date:** 2026-12-13 · **Source:** the user's *"Pushed"*.
+
+**THE REMOTE.** `origin` is SSH (`git@github.com:LittleKingsguard/Provident-Electron.git`). `git ls-remote` confirms:
+`refs/heads/main` = **`e0e8d85`** and the annotated tag `refs/tags/v0.1.1` = **`d9ab19c`** peeling to **`e0e8d85`**. The local
+`main` and `release/foundation` are `e0e8d85`; the main worktree is clean and tracks `origin/main`. The push carries the
+cleanup, the release preparation, the 0.1.1 patch and the record.
+
+**THE REGISTRY.** `0.1.1` is `latest`; `0.1.0` is deprecated *“broken publish — use 0.1.1”*; the `0.0.0-stage` stub is now
+also deprecated *“placeholder stub — use 0.1.1”*.
+
+**THE RECORD.** `strata/records/foundation-release.md` now states **PUBLISHED AND PUSHED**, the remote refs, the tag, the
+stub deprecation and the 0.1.0 unpublish option. The tag stays at `e0e8d85`; this record-update commit is local until the
+operator pushes it (`git push origin main`; the tag needs no move).
+
+**SCOPE.** `strata/records/foundation-release.md` and this row. No package, test, script or app code changes.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-release.md","d":"D-534","why":"D-534: the published 0.1.1 record, the tag and the prepared push"},{"path":"strata/decisions.md","d":"D-534","why":"D-534: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-release.md","d":"D-535","why":"D-535: the landed push, the remote refs and the stub deprecation"},{"path":"strata/decisions.md","d":"D-535","why":"D-535: this row and its declaration"}]}
 ```

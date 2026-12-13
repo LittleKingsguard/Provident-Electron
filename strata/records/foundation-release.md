@@ -1,7 +1,8 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-**Status:** **PUBLISHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` created locally · **Push:** prepared, not
-executed · **Source:** the user's *"Prepare for 0.1.1 patch"* and *"Ready the git tag/push and update records"*.
+**Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**
+`origin/main` = `e0e8d85`, the annotated tag `d9ab19c` → `e0e8d85` · **Source:** the user's *"Prepare for 0.1.1 patch"*,
+*"Ready the git tag/push and update records"* and *"Pushed"*.
 
 ## The published state
 
@@ -9,7 +10,7 @@ executed · **Source:** the user's *"Prepare for 0.1.1 patch"* and *"Ready the g
 |---|---|---|
 | **0.1.1** | **`latest`**; tarball 200; `repository` + `prepack` present | **12 files / 1,593,623 bytes packed / 7,315,434 unpacked** — the foundation |
 | 0.1.0 | tarball **200** (the earlier 404 was propagation); **deprecated**: *“broken publish — use 0.1.1”* | 2,337 files / 128,793,539 — the whole repository |
-| 0.0.0-stage | tarball 200; **not** deprecated | 2 files / 340 — a stub |
+| 0.0.0-stage | tarball 200; **deprecated**: *“placeholder stub — use 0.1.1”* | 2 files / 340 — a stub |
 
 `npm pack provident-electron@0.1.1` confirms the set: `LICENSE`, `README.md`, `package.json`, `dist/main/{main.mjs,
 preload.cjs, standalone.mjs, battery-host.mjs}`, `dist/renderer/{renderer.js, index.html}`,
@@ -59,22 +60,20 @@ required files or carries `dist/modules/demo.json`, `src/`, `tests/`, `scripts/`
 files**, **1,593,623 bytes packed / 7,315,434 unpacked**; 12/12 required present; the sample absent; no source/test/doc
 path. The registry's `0.1.1` row matches.
 
-## The tag and the push
+## The tag and the push — LANDED
 
-- **`v0.1.1`** is an annotated tag on the release record's commit; the release source is `1ffd60a` (CH-273).
-- **Not pushed by this session.** The push is prepared:
-  `git push origin main` and `git push origin v0.1.1` — or the tag and commit may be pushed together. `origin/main` stood at
-  `017ae4f` before this pass, so the push carries the cleanup, the release preparation, the 0.1.1 patch and this record.
+- **`v0.1.1`** is an annotated tag at `e0e8d85` (object `d9ab19c`); the release package source is `1ffd60a` (CH-273).
+- **Pushed.** `origin/main` is `e0e8d85`; `refs/tags/v0.1.1` is the annotated object `d9ab19c` peeling to `e0e8d85`. The push
+  carries the cleanup, the release preparation, the 0.1.1 patch and this record. The remote is SSH
+  (`git@github.com:LittleKingsguard/Provident-Electron.git`); `git ls-remote` confirms both refs.
 - The `v0.1.1` tag message states the published tarball and the 0.1.0 deprecation.
 
 ## Remaining housekeeping
 
-- **`0.0.0-stage`** — the 2-file / 340-byte stub is still published and not deprecated.
-  `npm deprecate provident-electron@0.0.0-stage "placeholder stub — use 0.1.1"` or
-  `npm unpublish provident-electron@0.0.0-stage --force`.
+- **`0.0.0-stage`** — **deprecated** *“placeholder stub — use 0.1.1”*; the stub remains published (2 files / 340 bytes).
 - **`0.1.0`** — deprecated; the whole-repo tarball serves. A 72-hour unpublish remains the operator's option:
   `npm unpublish provident-electron@0.1.0 --force`.
-- The tag push and the main push are the operator's remaining act.
+- The tag and the main push are **landed**; the only remaining act is any registry unpublish the operator chooses.
 
 ## The script-key census
 
@@ -83,5 +82,6 @@ census arrays stand.
 
 ## What this record does not do
 
-It does not push. It does not unpublish or deprecate the `0.0.0-stage` stub. It does not change the app's runtime or the
-Electron legs' readings.
+It does not unpublish `0.1.0` or the `0.0.0-stage` stub. It does not change the app's runtime or the Electron legs'
+readings. The record-update commit that adds this paragraph is local until the operator pushes it; the `v0.1.1` tag stays
+at `e0e8d85`.
