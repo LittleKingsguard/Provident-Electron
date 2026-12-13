@@ -1,25 +1,28 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-**Status:** PREPARED (not published, not tagged, not pushed) · **Date:** 2026-12-13 · **Source:** the user's *"Prepare for
-0.1.1 patch"* after the publish-status check.
+**Status:** **PUBLISHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` created locally · **Push:** prepared, not
+executed · **Source:** the user's *"Prepare for 0.1.1 patch"* and *"Ready the git tag/push and update records"*.
 
-## Why 0.1.1
+## The published state
 
-`0.1.0` **is published on the registry but is not the foundation and is not installable**:
+| Version | Registry reading | Content |
+|---|---|---|
+| **0.1.1** | **`latest`**; tarball 200; `repository` + `prepack` present | **12 files / 1,593,623 bytes packed / 7,315,434 unpacked** — the foundation |
+| 0.1.0 | tarball **200** (the earlier 404 was propagation); **deprecated**: *“broken publish — use 0.1.1”* | 2,337 files / 128,793,539 — the whole repository |
+| 0.0.0-stage | tarball 200; **not** deprecated | 2 files / 340 — a stub |
 
-| `0.1.0` check | Reading |
-|---|---|
-| packument / `dist-tags` | 200; `latest` = `0.1.0` |
-| tarball | **HTTP 404** — `curl` and `npm pack` both fail; the packument is served, the tarball is not |
-| content | **2,337 files / 128,793,539 bytes unpacked** — the whole repository |
-| metadata | `files`, `repository`, `homepage`, `prepack` **absent**; `main: dist/main/main.mjs` (and the gitignored `dist` is not in the tarball) |
+`npm pack provident-electron@0.1.1` confirms the set: `LICENSE`, `README.md`, `package.json`, `dist/main/{main.mjs,
+preload.cjs, standalone.mjs, battery-host.mjs}`, `dist/renderer/{renderer.js, index.html}`,
+`dist/modules/{menus.json, tiles.json, workspace.json}` — **no `demo.json`**. The 12-file count and the 7,315,434 unpacked
+size are the release check's own numbers.
 
-It was published from the **main worktree** (`main` at `77a5f50`), whose `package.json` has none of the release fields; the
-prepared foundation lived on `release/foundation` and was never published. The `0.0.0-stage` version is a **2-file /
-340-byte stub**, not the release.
+## Why 0.1.1 existed
 
-`0.1.1` is the corrected, first installable release; `0.1.0` is to be **deprecated** (and may be unpublished within npm's
-72-hour window if the operator prefers).
+`0.1.0` was published from the **main worktree** (`main` at `77a5f50`), whose `package.json` carried none of the release
+fields, so npm packed the **whole repository**: 2,337 files / 128.8 MB, no `files`/`repository`/`prepack`, and the `main`
+entry point in a gitignored `dist` that was not in the tarball. Its tarball returned 404 at the first check (propagation),
+which is why the check read “not installable”. `0.1.1` is the corrected, first installable release; `0.1.0` is
+**deprecated**.
 
 ## The package
 
@@ -36,7 +39,7 @@ prepared foundation lived on `release/foundation` and was never published. The `
 
 `engines` and `exports` stay **absent** (the project's config row pins both absent; this is an Electron app package).
 
-## The artifact set
+## The artifact set and the check
 
 `npm run build:foundation` cleans and rebuilds the whole downstream tree and excludes only the `demo` sample:
 
@@ -54,26 +57,31 @@ required files or carries `dist/modules/demo.json`, `src/`, `tests/`, `scripts/`
 
 **READING (2026-12-13, `0.1.1`):** `FOUNDATION RELEASE CHECK: GREEN` — tarball `provident-electron-0.1.1.tgz`, **12
 files**, **1,593,623 bytes packed / 7,315,434 unpacked**; 12/12 required present; the sample absent; no source/test/doc
-path.
+path. The registry's `0.1.1` row matches.
 
-## The publish checklist (the operator's act)
+## The tag and the push
 
-1. `node scripts/release-foundation.mjs` — GREEN (above).
-2. The floor at the patch tip: `npm test`; `typecheck`; `typecheck:tests`; `build`; `battery`; `panes`; the Electron legs
-   (`divergence`, `ui`, `crossings`) as their units state.
-3. `npm publish --access public` — `0.1.1`; the `prepack` rebuilds the foundation; the `files` whitelist is the tarball.
-4. `npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.1"`; the `0.0.0-stage` stub is deprecated or
-   unpublished (it is not `latest`). Or, within 72 hours, `npm unpublish provident-electron@0.1.0 --force` and/or the
-   stub, then republish `0.1.1`/`0.1.0` as the operator chooses.
-5. Verify the published row/tarball, then tag `v0.1.1` and push — **only on the operator's word**.
-6. A downstream takes the **whole `dist/` tree** and boots a fresh profile; `docs/guides/forking.md` §1.3 is the checklist.
+- **`v0.1.1`** is an annotated tag on the release record's commit; the release source is `1ffd60a` (CH-273).
+- **Not pushed by this session.** The push is prepared:
+  `git push origin main` and `git push origin v0.1.1` — or the tag and commit may be pushed together. `origin/main` stood at
+  `017ae4f` before this pass, so the push carries the cleanup, the release preparation, the 0.1.1 patch and this record.
+- The `v0.1.1` tag message states the published tarball and the 0.1.0 deprecation.
+
+## Remaining housekeeping
+
+- **`0.0.0-stage`** — the 2-file / 340-byte stub is still published and not deprecated.
+  `npm deprecate provident-electron@0.0.0-stage "placeholder stub — use 0.1.1"` or
+  `npm unpublish provident-electron@0.0.0-stage --force`.
+- **`0.1.0`** — deprecated; the whole-repo tarball serves. A 72-hour unpublish remains the operator's option:
+  `npm unpublish provident-electron@0.1.0 --force`.
+- The tag push and the main push are the operator's remaining act.
 
 ## The script-key census
 
-The release carried the one `prepack` key from `D-532`; the patch adds **no** script key (the version is data). The seven
+The release carries the one `prepack` key from `D-532`; the 0.1.1 patch and this record add **no** script key. The seven
 census arrays stand.
 
 ## What this record does not do
 
-It does not publish, tag, push, deprecate or unpublish. It does not change the app's runtime or the Electron legs'
-readings. The `0.1.0` tarball remains unavailable until the registry serves it; the patch is the installable path.
+It does not push. It does not unpublish or deprecate the `0.0.0-stage` stub. It does not change the app's runtime or the
+Electron legs' readings.

@@ -10308,6 +10308,27 @@ PASS.**
 **SCOPE.** `package.json` + `package-lock.json` (the version), `README.md`, `demo/pane-drag-demo/demo.mjs` (the D-118
 rebuild), `strata/records/foundation-release.md`, and this row.
 
+
+## D-534 — 0.1.1 IS PUBLISHED: THE 12-FILE FOUNDATION IS `latest`; 0.1.0 IS DEPRECATED; THE `v0.1.1` TAG IS CREATED AND THE PUSH IS PREPARED
+
+**Status:** PUBLISHED (`0.1.1`) · **Tag:** `v0.1.1` created locally · **Push:** prepared, not executed · **Date:**
+2026-12-13 · **Source:** the user's *"Check publish"*, then *"Ready the git tag/push and update records"*.
+
+**THE REGISTRY.** `0.1.1` is **`latest`** (2026-12-13T15:29:02Z): tarball 200, **12 files / 1,593,623 bytes packed /
+7,315,434 unpacked**, `repository` and `prepack: npm run build:foundation` present — the foundation set, no demo. `0.1.0`
+is **deprecated** with *"broken publish — use 0.1.1"*; its tarball now serves (the earlier 404 was propagation) and is the
+**whole repository** (2,337 files / 128,793,539). `0.0.0-stage` remains a **2-file / 340-byte stub**, not deprecated.
+
+**THE TAG AND THE PUSH.** The annotated tag **`v0.1.1`** is created on this record's commit (the release package source is
+`1ffd60a`, CH-273); the tag message states the published tarball and the 0.1.0 deprecation. **NOTHING IS PUSHED BY THIS
+PASS**: the prepared commands are `git push origin main` and `git push origin v0.1.1`; `origin/main` stood at `017ae4f`
+before this pass, so the push carries the cleanup, the release preparation, the 0.1.1 patch and this record.
+
+**THE RECORD.** `strata/records/foundation-release.md` now states the published registry readings, the artifact set, the
+tag/push state and the remaining housekeeping (`0.0.0-stage` deprecate/unpublish; the 72-hour `0.1.0` unpublish option).
+
+**SCOPE.** `strata/records/foundation-release.md` and this row. No package, test, script or app code changes.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-533","why":"D-533: the 0.1.1 patch version"},{"path":"package-lock.json","d":"D-533","why":"D-533: the lockfile's 0.1.1"},{"path":"README.md","d":"D-533","why":"D-533: the current release and the 0.1.0 note"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-533","why":"D-533: the D-118 bundle rebuilt after package.json moved"},{"path":"strata/records/foundation-release.md","d":"D-533","why":"D-533: the 0.1.1 release record"},{"path":"strata/decisions.md","d":"D-533","why":"D-533: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-release.md","d":"D-534","why":"D-534: the published 0.1.1 record, the tag and the prepared push"},{"path":"strata/decisions.md","d":"D-534","why":"D-534: this row and its declaration"}]}
 ```
