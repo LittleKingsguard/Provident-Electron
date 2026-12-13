@@ -47,13 +47,15 @@ checklist, including `module.list` and rendered-HTML verification, is `docs/guid
 
 ## Package release
 
-The package is **`provident-electron`**; the first release is **`0.1.0`**. The publishable tarball is the
-**foundation** build, never the sample: `files` whitelists `dist`, `README.md` and `LICENSE`, and `prepack` runs
-`npm run build:foundation` so a publish cannot carry the demo.
+The package is **`provident-electron`**; the current release is **`0.1.1`**. (`0.1.0` was a broken publish — the whole
+repository rather than the foundation, and its tarball is not served — so it is deprecated in favour of `0.1.1`.) The
+publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and `LICENSE`,
+and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
 ```sh
 node scripts/release-foundation.mjs   # build:foundation + npm pack --dry-run, and the artifact/forbidden-path check
 npm publish --access public           # the operator's act; prepack rebuilds the foundation first
+npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.1"
 ```
 
 The check refuses a tarball that misses `dist/main` (main, preload, standalone, battery host), `dist/renderer`,

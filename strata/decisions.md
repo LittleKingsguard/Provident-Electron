@@ -10281,6 +10281,33 @@ whole-`dist/` downstream rule. **NOTHING IS PUBLISHED, TAGGED OR PUSHED BY THIS 
 **SCOPE.** `package.json` (the whitelist, metadata, `prepack`), `scripts/release-foundation.mjs` (new), `README.md` (the
 foundation set and the release section), the seven script-key census rows, the release record, and this row.
 
+
+## D-533 — THE 0.1.1 PATCH PREPARES THE CORRECTED FOUNDATION RELEASE; THE PUBLISHED 0.1.0 IS BROKEN, SUPERSEDED AND TO BE DEPRECATED
+
+**Status:** PREPARED (not published, not tagged, not pushed) · **Date:** 2026-12-13 · **Source:** the user's *"Prepare for
+0.1.1 patch"* after the publish-status check.
+
+**THE PUBLISHED 0.1.0, MEASURED.** The registry serves the packument (`latest` = `0.1.0`) but **not the tarball** (HTTP
+404 by `curl` and `npm pack`); the packument's `dist` reads **2,337 files / 128,793,539 bytes unpacked**, and the version's
+metadata carries **no `files`, `repository`, `homepage` or `prepack`** — the whole repository from the main worktree (`main`
+at `77a5f50`), not the foundation. The `0.0.0-stage` version is a **2-file / 340-byte stub**. The prepared foundation lived
+on `release/foundation` and was never the published tree.
+
+**THE PATCH.** The release branch's package is bumped to **`0.1.1`** (`package.json` + `package-lock.json`); the demo bundle
+is rebuilt (the package.json is one of its provenance inputs); the README states the current release and the `0.1.0` note;
+the release record is re-headed. The release check runs at `0.1.1`: **GREEN — `provident-electron-0.1.1.tgz`, 12 files,
+1,593,623 bytes packed / 7,315,434 unpacked**, the foundation set (`menus, tiles, workspace`; no demo), no source/test/doc
+path. The patch adds **no** script key (the version is data; the `prepack` census entry stands).
+
+**THE OPERATOR'S ACT.** Publish `0.1.1` from `release/foundation` (`npm publish --access public`; the `prepack` rebuilds
+the foundation), then `npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.1"`; the `0.0.0-stage` stub is
+deprecated or unpublished (it is not `latest`), and the 72-hour unpublish of `0.1.0` is the operator's alternative. Tag
+`v0.1.1` and push only on the operator's word. **NOTHING IS PUBLISHED, TAGGED, PUSHED, DEPRECATED OR UNPUBLISHED BY THIS
+PASS.**
+
+**SCOPE.** `package.json` + `package-lock.json` (the version), `README.md`, `demo/pane-drag-demo/demo.mjs` (the D-118
+rebuild), `strata/records/foundation-release.md`, and this row.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-532","why":"D-532: the files whitelist, the release metadata and the prepack"},{"path":"scripts/release-foundation.mjs","d":"D-532","why":"D-532: the release check"},{"path":"README.md","d":"D-532","why":"D-532: the foundation artifact set and the release section"},{"path":"tests/ui-leg-contract.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/focus-model.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/overlay.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/theme.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/container.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"tests/menu-template.test.ts","d":"D-532","why":"D-532: the script-key census carries prepack"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-532","why":"D-532: the D-118 bundle rebuilt after package.json moved"},{"path":"strata/records/foundation-release.md","d":"D-532","why":"D-532: the release record"},{"path":"strata/decisions.md","d":"D-532","why":"D-532: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"package.json","d":"D-533","why":"D-533: the 0.1.1 patch version"},{"path":"package-lock.json","d":"D-533","why":"D-533: the lockfile's 0.1.1"},{"path":"README.md","d":"D-533","why":"D-533: the current release and the 0.1.0 note"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-533","why":"D-533: the D-118 bundle rebuilt after package.json moved"},{"path":"strata/records/foundation-release.md","d":"D-533","why":"D-533: the 0.1.1 release record"},{"path":"strata/decisions.md","d":"D-533","why":"D-533: this row and its declaration"}]}
 ```
