@@ -9,6 +9,7 @@ import type { LoadedModule } from '../../../src/main/modules/loader.js'
 import type { ModuleManifest } from '../../../src/shared/types.js'
 import { flattenTiles, layoutTiles, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../../src/shared/tiles.js'
 import { demoEnvelope } from '../../../src/shared/demo-envelope.js'
+import { tileNodeOf } from '../../../src/shared/tile-nodes.js'
 import tiles from '../../../src/modules/tiles/index.js'
 import demo from '../../../src/modules/demo/index.js'
 
@@ -121,5 +122,23 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
       const flex = style !== null && typeof style === 'object' ? (style as Record<string, unknown>)['flex'] : undefined
       expect(flex, `${lane.id}: the declared ${String(lane.size)}px is the authored flex basis`).toBe(`0 0 ${String(lane.size)}px`)
     }
+  })
+
+  it('TL-M4 · the host factory mints the four structural shapes — a layout’s axis, a zone’s parent-axis scroll and generic form, a stage’s remainder, and a lane’s thickness and cursor', () => {
+    const layout = tileNodeOf({ id: 'row', kind: 'layout', axis: 'horizontal' }, 'vertical')
+    expect(layout.node).toEqual({ type: 'div', css: { id: 'row', style: { display: 'flex', 'flex-direction': 'row' } }, props: { id: 'row' } })
+    expect(layout.component, 'a layout provides no zone form').toBeUndefined()
+    const column = tileNodeOf({ id: 'column', kind: 'layout', axis: 'vertical' }, 'horizontal')
+    expect((column.node.css as { style: Record<string, string> }).style['flex-direction']).toBe('column')
+    const zone = tileNodeOf({ id: 'fifth', kind: 'zone' }, 'horizontal')
+    expect(zone.node).toEqual({ type: 'div', css: { id: 'fifth', style: { 'overflow-y': 'auto' } }, props: { id: 'fifth' } })
+    expect(zone.component, 'a minted zone provides the generic form to its panes').toEqual({ reference: 'zone-format', value: ['pane-in-stage'] })
+    expect((tileNodeOf({ id: 'sixth', kind: 'zone' }, 'vertical').node.css as { style: Record<string, string> }).style).toEqual({ 'overflow-x': 'auto' })
+    const stage = tileNodeOf({ id: 'stage-2', kind: 'stage' }, 'vertical')
+    expect(stage.node).toEqual({ type: 'div', css: { id: 'stage-2', style: { flex: '1 1 0', overflow: 'auto' } }, props: { id: 'stage-2' } })
+    const strip = tileNodeOf({ id: 'zone-left-vertical', kind: 'chrome', size: 14 }, 'horizontal')
+    expect(strip.node).toEqual({ type: 'div', css: { id: 'zone-left-vertical', style: { flex: '0 0 14px', cursor: 'col-resize' } }, props: { id: 'zone-left-vertical' } })
+    expect((tileNodeOf({ id: 'top-collapse', kind: 'chrome', size: 14 }, 'vertical').node.css as { style: Record<string, string> }).style['cursor']).toBe('pointer')
+    expect((tileNodeOf({ id: 'zone-top-horizontal', kind: 'chrome', size: 14 }, 'vertical').node.css as { style: Record<string, string> }).style['cursor']).toBe('row-resize')
   })
 })

@@ -9957,6 +9957,48 @@ remains the boot author, and the design does not retire it.
 
 **SCOPE.** The new design record, this row, and the plan record's phase-7 entry. The plan record declares itself.
 
+
+## D-522 — TILE PHASE 7 LANDS: THE STRUCTURAL DIFF, THE NODE FACTORY AND THE BATCHED MINT/DETACH TURN, WITH THE PAINT AS THE RECONCILER
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after the
+phase-7 design (`D-521`).
+
+**WHAT LANDED.** The design is built, with four findings the implementation measured:
+
+- **`tileStructuralDiff`** (`src/shared/tiles.ts`) answers `remove` (owned ids no longer declared, deepest-first, and ONLY
+  those still present in their parent's child list), `mint` (declared ids with no node, parents-first, carrying the parent
+  id and axis) and named refusals. It gained **`tile-pane-host`**: a declared `pane` tile is the pane composition's and is
+  never a structural mint; `tile-zone-occupied`, `tile-chrome-host`, `tile-chrome-unknown` and `tile-parent-missing` stand
+  as designed.
+- **`tileNodeOf`** (`src/shared/tile-nodes.ts`, new) is the one authored shape: a layout's axis, a zone's parent-axis scroll
+  and its generic form, a stage's remainder, a lane's thickness and cursor. The design's open question 1 is answered with
+  **`pane-in-stage`** — the sheet's existing generic form — rather than a new `pane-in-zone` class, so no sheet rule is
+  invented for an id that has no specific form.
+- **`syncTileStructure`** (`src/renderer/renderer.ts`) runs inside one `beginBatch`/`endBatch`: detach the removals deepest
+  first, mint the additions (`layer-apply` with `layerId: tile:<id>` plus `component-bind` for a zone), re-attach a
+  re-declared owned id with `move` rather than re-minting it, then reorder with `D-520`'s move pass. Ownership is the boot
+  ids ∪ the minted ids, with **`tileOwnedParents`** so an id the tree dropped is still read as present in its own parent's
+  child list — without that map the removal skipped the very node it was asked to detach.
+- **THE PAINT IS THE RECONCILER.** The module update's composition can reload the document, which wipes the minted nodes
+  while the tree key stands. A key-only re-drive left them gone. `driveLayoutRegions` now runs `syncTileStructure` on every
+  committed layout paint; the key remains the app-state sink's fast path, and the diff is empty (and writes nothing) when
+  the tree and the rendered structure already agree. This is the measured answer to the design's document-reload risk.
+
+**THE ROWS.** `TL-16` pins the diff's order and all five refusals; `TL-M4` pins the four factory shapes and the generic form;
+`AL-17d` installs a tree with a fifth empty zone, reads it minted in its declared place, drops it and reads it gone, returns
+it and reads it back, then reads a populated zone REFUSED and an unknown chrome lane absent beside a landed marker.
+`AL-17c`/`AL-1`/`AL-10` remain the regression rows; the app-layout battery is **21/21**.
+
+**WHAT REMAINS.** Retiring the envelope's structural code is still blocked by the boot order (`D-512`, `D-517`, `D-519`,
+`D-520`). The design's open questions 2 and 4 are answered by the rows (detach is unreadable through the parent list; one
+batch render suffices); question 3 (a stage with contributed pages) is not exercised by `AL-17d` and stays the design's
+limit.
+
+**SCOPE.** `src/shared/tiles.ts` (the diff), `src/shared/tile-nodes.ts` (the factory), `src/renderer/renderer.ts` (the
+ownership maps, the present read, the structural turn and the paint-time reconciliation), `tests/unit/tiles.test.ts`
+(`TL-16`), `tests/integration/module-system/tiles.test.ts` (`TL-M4`), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`
+and the row counts), the `D-118` bundle, the design record's status, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-runtime-structure-design.md","d":"D-521","why":"D-521: the add/remove design"},{"path":"strata/decisions.md","d":"D-521","why":"D-521: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-522","why":"D-522: the structural diff and its five refusals"},{"path":"src/shared/tile-nodes.ts","d":"D-522","why":"D-522: the host node factory"},{"path":"src/renderer/renderer.ts","d":"D-522","why":"D-522: ownership, the present read, the mint/detach turn and the paint reconciliation"},{"path":"tests/unit/tiles.test.ts","d":"D-522","why":"D-522: TL-16 pins the diff"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-522","why":"D-522: TL-M4 pins the factory shapes"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-522","why":"D-522: AL-17d proves mint/detach/re-attach and the refusals"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-522","why":"D-522: the D-118 bundle rebuilt"},{"path":"strata/records/tile-runtime-structure-design.md","d":"D-522","why":"D-522: the design record states it is implemented"},{"path":"strata/decisions.md","d":"D-522","why":"D-522: this row and its declaration"}]}
 ```

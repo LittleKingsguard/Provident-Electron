@@ -200,6 +200,106 @@ export function tileOverflowOf(root: TileDeclaration, viewport: TileViewport, si
   return flattenTiles(laid).filter((box) => box.overflow).map((box) => box.id)
 }
 
+/** **THE STRUCTURAL DIFF** (`D-522`): what the renderer must remove, mint and leave alone when the tree moves. The
+ *  renderer's ownership set is the boot ids union every id it minted; `kindOf` answers an owned id's kind after the
+ *  declaration dropped it, `paneZones` are the zones a pane record still names, and `hostChrome` is the host's lane
+ *  vocabulary (the four strips and four collapse controls). Refusals are named, never thrown. */
+export type TileStructuralRefusal =
+  | 'tile-zone-occupied'
+  | 'tile-chrome-host'
+  | 'tile-chrome-unknown'
+  | 'tile-pane-host'
+  | 'tile-parent-missing'
+
+export interface TileMint {
+  readonly tile: TileDeclaration
+  /** The rendered parent's id, or null for a child of the virtual root (the host maps null to the app root). */
+  readonly parentId: string | null
+  /** The parent's axis, which a zone's initial arrangement-axis scroll follows. */
+  readonly parentAxis: TileAxis
+}
+
+export interface TileStructuralDiff {
+  readonly remove: readonly string[]
+  readonly mint: readonly TileMint[]
+  readonly refusals: readonly { readonly reason: TileStructuralRefusal; readonly subject: string }[]
+}
+
+export function tileStructuralDiff(
+  root: TileDeclaration,
+  present: ReadonlySet<string>,
+  owned: ReadonlySet<string>,
+  kindOf: (id: string) => TileKind | undefined,
+  paneZones: ReadonlySet<string>,
+  hostChrome: ReadonlySet<string>,
+): TileStructuralDiff {
+  const declared = new Set<string>()
+  const collect = (tile: TileDeclaration): void => {
+    for (const child of tile.children ?? []) {
+      declared.add(child.id)
+      collect(child)
+    }
+  }
+  collect(root)
+
+  // **THE REMOVAL IS DEEPEST-FIRST, AND THE OWNED SET'S INSERTION ORDER IS THE DEPTH ORDER**: the host seeds it in the
+  // boot tree's DFS order and appends each mint AFTER its parent, so reversing it is children-before-parents without a
+  // second depth table. A zone a pane record names is not removable; a host chrome lane is not the tree's to delete.
+  const remove: string[] = []
+  const refusals: { readonly reason: TileStructuralRefusal; readonly subject: string }[] = []
+  for (const id of [...owned].reverse()) {
+    if (declared.has(id)) continue
+    // An id already gone from the rendered tree (a detached layer, or a document reload that re-authored the boot set) has
+    // nothing to remove; only a present node is detached. The present filter is what makes the turn safe to repeat.
+    if (!present.has(id)) continue
+    if (kindOf(id) === 'zone' && paneZones.has(id)) {
+      refusals.push({ reason: 'tile-zone-occupied', subject: id })
+      continue
+    }
+    if (hostChrome.has(id)) {
+      refusals.push({ reason: 'tile-chrome-host', subject: id })
+      continue
+    }
+    remove.push(id)
+  }
+
+  // **THE MINT IS PARENTS-FIRST**: a declared child with no rendered node is minted under the parent the tree names; a
+  // parent that is absent and not itself being minted refuses the subtree (`tile-parent-missing`). A pane tile is the
+  // pane composition's, a new chrome lane is the host's vocabulary's; neither is a structural mint.
+  const mint: TileMint[] = []
+  const willPresent = new Set(present)
+  const walk = (tile: TileDeclaration): void => {
+    const axis: TileAxis = tile.axis ?? 'vertical'
+    for (const child of tile.children ?? []) {
+      if (willPresent.has(child.id)) {
+        walk(child)
+        continue
+      }
+      const parentReady = tile.id === 'window' || willPresent.has(tile.id)
+      if (!parentReady) {
+        refusals.push({ reason: 'tile-parent-missing', subject: child.id })
+        walk(child)
+        continue
+      }
+      if (child.kind === 'pane') {
+        refusals.push({ reason: 'tile-pane-host', subject: child.id })
+        walk(child)
+        continue
+      }
+      if (child.kind === 'chrome' && !hostChrome.has(child.id)) {
+        refusals.push({ reason: 'tile-chrome-unknown', subject: child.id })
+        walk(child)
+        continue
+      }
+      mint.push({ tile: child, parentId: tile.id === 'window' ? null : tile.id, parentAxis: axis })
+      willPresent.add(child.id)
+      walk(child)
+    }
+  }
+  walk(root)
+  return { remove, mint, refusals }
+}
+
 /** The tree's layout plan for one viewport: the zone figures, the undefined tiles' minimums, and the overflowing parents. */
 export interface TileLayoutPlan {
   readonly zones: readonly TileZoneSizing[]

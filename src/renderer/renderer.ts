@@ -29,7 +29,8 @@ import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclaratio
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
 import { settingsDeclarationsOf, settingsRegionIdOf } from '../shared/settings-door.js'
 import { TOOL_GROUP_IDS } from '../shared/types.js'
-import { activeTileRoot, tileLayoutKey, tileLayoutPlan, type TileDeclaration, type TileZoneSizing } from '../shared/tiles.js'
+import { activeTileRoot, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, type TileDeclaration, type TileStructuralDiff, type TileZoneSizing } from '../shared/tiles.js'
+import { tileNodeOf } from '../shared/tile-nodes.js'
 import { createGestureSession, POINTER_TYPES } from '../shared/gesture-session.js'
 import { createGutterAffordance, domEventSource } from '../shared/gutter-affordance.js'
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
@@ -443,6 +444,9 @@ export interface TabsPagesReading {
 export interface TabsPageRuntime {
   elementForNodeId(id: string): unknown | null
   applyCommand(command: unknown): { readonly status?: unknown }
+  /** The runtime's one-render bracket (`D-487`), optional so a layout-less test runtime keeps its simpler shape. */
+  readonly beginBatch?: () => void
+  readonly endBatch?: () => void
 }
 
 /** THE ONE WRITE — `css.style` on the authored page node, the member the envelope's own style record already carries.
@@ -2775,16 +2779,13 @@ async function main(): Promise<void> {
   }
   /** **THE ACTIVE TREE'S RUNTIME RE-DRIVE** (`D-512`): the declaration is the layout authority, so a census change that
    *  moves a tile's id/axis/size/child re-applies the zone layout at that instant. The key makes a re-sent census a no-op. */
-  let tileLayoutKeyHeld = ''
   const reDriveTileLayout = (shape: ModuleShape): void => {
-    const root = activeTileRoot(shape)
-    const key = tileLayoutKey(root)
-    if (key === tileLayoutKeyHeld) return
-    tileLayoutKeyHeld = key
-    // **THE STRUCTURE FIRST, THEN THE PAINT** (`D-520`): a tree change may reorder a layout tile's children as well as move
-    // its axes and sizes, and the paint's pane arrangement reads the tree it finds. A same-tree census never reaches here.
-    if (root !== null) redriveTileStructure(runtime, root)
-    driveLayoutRegions(getViewClient().reading(), runtime)
+    // **THE SET, THE ORDER, THEN THE PAINT** (`D-520`, `D-522`): a tree change may add or drop a structural id, reorder a
+    // layout tile's children, and move its axes and sizes. The set and the order are one batched structural turn, and the
+    // paint's pane arrangement reads the tree it leaves. A same-tree census never reaches here.
+    const reading = getViewClient().reading()
+    syncTileStructure(shape, reading, runtime)
+    driveLayoutRegions(reading, runtime)
   }
 
   if (bridge?.channel) {
@@ -5767,6 +5768,7 @@ function redriveTileStructure (runtime: TabsPageRuntime, root: TileDeclaration):
         }
       })
       const current = present.length === 0 ? [] : structuralChildIdsOf(runtime, parentId, present)
+      console.error(`[tile-debug] order parent=${parentId} present=${present.join(',')} current=${current === null ? 'null' : current.join(',')}`)
       if (current !== null && !paneSequenceAgreesOf(present, current)) {
         for (const id of present) {
           try {
@@ -5782,6 +5784,162 @@ function redriveTileStructure (runtime: TabsPageRuntime, root: TileDeclaration):
     }
   }
   walk(root)
+}
+
+/** **THE HOST'S STRUCTURAL OWNERSHIP** (`D-522`): the boot ids (`tileAuthoredIds`), every id this host minted
+ *  (`tileMintedIds`), and the kind of every owned id (`tileOwnedKinds`). The map never shrinks, so a re-declared id is
+ *  lawful. It is seeded once from the first active tree, which is the boot tree `TL-M3` pins to the envelope. */
+const tileAuthoredIds = new Set<string>()
+const tileMintedIds = new Set<string>()
+const tileOwnedKinds = new Map<string, TileDeclaration['kind']>()
+/** The rendered parent of every owned id (`D-522`): null for a child of the virtual root. It is how a REMOVED id — one the
+ *  current tree no longer declares — is still read as present in its parent's child list. */
+const tileOwnedParents = new Map<string, string | null>()
+/** The active tree's identity as of the last structural turn (`D-512`): the same key is a no-op. */
+let tileLayoutKeyHeld = ''
+
+function seedTileOwnership (root: TileDeclaration): void {
+  if (tileOwnedKinds.size > 0) return
+  const walk = (tile: TileDeclaration): void => {
+    for (const child of tile.children ?? []) {
+      tileOwnedKinds.set(child.id, child.kind)
+      tileOwnedParents.set(child.id, tile.id === 'window' ? null : tile.id)
+      tileAuthoredIds.add(child.id)
+      walk(child)
+    }
+  }
+  walk(root)
+}
+
+/** **THE DECLARED IDS THAT ARE ACTUALLY RENDERED CHILDREN** (`D-522`): read through the parent's own child list, exactly
+ *  as `redriveTileStructure` reads order — a `detach`ed node is absent from its parent's list even where the element remains
+ *  registered, and a subtree whose parent is absent is not descended into. `app-surface` is the virtual root's parent. */
+function tilePresentIds (runtime: TabsPageRuntime, root: TileDeclaration): Set<string> {
+  const present = new Set<string>()
+  const declared = new Set<string>()
+  const collect = (tile: TileDeclaration): void => {
+    for (const child of tile.children ?? []) {
+      declared.add(child.id)
+      collect(child)
+    }
+  }
+  collect(root)
+  const walk = (tile: TileDeclaration, parentPresent: boolean): void => {
+    const children = tile.children ?? []
+    if (children.length === 0 || !parentPresent) return
+    const parentId = tile.id === 'window' ? APP_ROOT_ID : tile.id
+    const current = structuralChildIdsOf(runtime, parentId, children.map((child) => child.id))
+    if (current === null) return
+    for (const id of current) present.add(id)
+    for (const child of children) walk(child, present.has(child.id))
+  }
+  walk(root, true)
+  // **AN OWNED ID THE TREE NO LONGER DECLARES IS STILL A CANDIDATE FOR REMOVAL** (`D-522`): the declared walk cannot see it,
+  // so its OWN parent's child list is read (grouped, one read per parent). Without this set a dropped tile would be
+  // "absent" and the removal would skip it — the node would stand forever.
+  const byParent = new Map<string, string[]>()
+  for (const [id, parent] of tileOwnedParents) {
+    if (declared.has(id)) continue
+    const parentId = parent ?? APP_ROOT_ID
+    const held = byParent.get(parentId) ?? []
+    held.push(id)
+    byParent.set(parentId, held)
+  }
+  for (const [parentId, ids] of byParent) {
+    const current = structuralChildIdsOf(runtime, parentId, ids)
+    if (current !== null) for (const id of current) present.add(id)
+  }
+  return present
+}
+
+/** **THE STRUCTURAL TURN'S WRITES** (`D-522`): detach the owned ids the tree dropped (deepest-first), then mint the declared
+ *  ids that have no node (parents-first) with `layer-apply`, binding a zone's generic provider. A re-declared owned id is
+ *  re-attached with `move`, never re-minted, so a boot node and a preserved subtree come back whole; if the move fails
+ *  (a document reload took the layer), the mint is the fallback. Every refusal and every non-applied answer is REPORTED,
+ *  never thrown; the caller batches the writes into one render and then paints. */
+/** **THE ONE STRUCTURAL TURN, GATED BY THE TREE KEY** (`D-512`, `D-522`): called by the app-state sink AND by every layout
+ *  paint, because the module change's read can land a delivery before the store's own commit is visible — the paint's
+ *  later turn reads the shape again and this key gate makes the catch-up idempotent. With no committed view reading the
+ *  pane-occupancy refusal cannot be made, so the turn waits; it does not half-run. */
+function syncTileStructure (shape: ModuleShape, reading: ViewClientReading | null, runtime: TabsPageRuntime): void {
+  const root = activeTileRoot(shape)
+  if (root === null) return
+  if (reading === null || reading.status !== 'committed') return
+  seedTileOwnership(root)
+  const paneZones = new Set<string>()
+  for (const pane of reading.panes) {
+    const zone = (pane as { readonly zone?: unknown }).zone
+    if (typeof zone === 'string' && zone !== '') paneZones.add(zone)
+  }
+  const hostChrome = new Set<string>([...ZONE_COLLAPSE_IDS, ...ZONE_DRAG_HANDLES.map((handle) => handle.handleId)])
+  const present = tilePresentIds(runtime, root)
+  const diff = tileStructuralDiff(root, present, new Set(tileOwnedKinds.keys()), (id) => tileOwnedKinds.get(id), paneZones, hostChrome)
+  runtime.beginBatch?.()
+  try {
+    applyTileStructuralDiff(runtime, diff)
+    redriveTileStructure(runtime, root)
+  } finally {
+    runtime.endBatch?.()
+  }
+}
+
+function applyTileStructuralDiff (runtime: TabsPageRuntime, diff: TileStructuralDiff): void {
+  for (const refusal of diff.refusals) {
+    console.warn(`[provident-renderer] layout structure: ${refusal.reason} — ${refusal.subject}`)
+  }
+  for (const id of diff.remove) {
+    try {
+      const answer = runtime.applyCommand({ kind: 'detach', node: id })
+      const status = typeof answer?.status === 'string' ? answer.status : 'no-answer'
+      if (status !== 'applied') console.error(`[provident-renderer] layout structure: the tile ${id} answered ${status} to its removal`)
+    } catch (error) {
+      console.error(`[provident-renderer] layout structure: the tile ${id}'s removal threw — ${String(error)}`)
+    }
+  }
+  for (const entry of diff.mint) {
+    const id = entry.tile.id
+    const parentId = entry.parentId ?? APP_ROOT_ID
+    const shape = tileNodeOf(entry.tile, entry.parentAxis)
+    if (tileAuthoredIds.has(id) || tileMintedIds.has(id)) {
+      try {
+        const answer = runtime.applyCommand({ kind: 'move', node: id, to: { parent: parentId } })
+        if (answer?.status === 'applied') continue
+      } catch {
+        /* the node is gone (a reload) — the mint below is the fallback */
+      }
+    }
+    try {
+      const answer = runtime.applyCommand({
+        kind: 'layer-apply',
+        target: parentId,
+        layerId: `tile:${id}`,
+        sourceName: 'tile-layout',
+        decls: [],
+        mutation: [],
+        nodes: [shape.node],
+      })
+      const status = typeof answer?.status === 'string' ? answer.status : 'no-answer'
+      if (status !== 'applied') {
+        console.error(`[provident-renderer] layout structure: the tile ${id} answered ${status} to its mint`)
+        continue
+      }
+      tileMintedIds.add(id)
+      tileOwnedKinds.set(id, entry.tile.kind)
+      tileOwnedParents.set(id, entry.parentId)
+      if (shape.component !== undefined) {
+        const bound = runtime.applyCommand({
+          kind: 'component-bind',
+          node: id,
+          layerId: `tile:${id}:component`,
+          sourceName: 'tile-layout',
+          component: shape.component,
+        })
+        if (bound?.status !== 'applied') console.error(`[provident-renderer] layout structure: the zone ${id} refused its generic form`)
+      }
+    } catch (error) {
+      console.error(`[provident-renderer] layout structure: the tile ${id}'s mint threw — ${String(error)}`)
+    }
+  }
 }
 
 /** **WHETHER THE TREE'S ZONE CHILDREN READ EXACTLY THE FAMILY HANDED IN — THE ONE PREDICATE THE ARRANGEMENT'S RE-STATEMENT
@@ -7958,6 +8116,9 @@ function paintStyle(
 function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPageRuntime | null): void {
   if (runtime === null) return
   if (reading === null || reading.status !== 'committed') return
+  // **THE STRUCTURAL TURN RIDES THE PAINT** (`D-522`): the paint runs on the view deliveries, which are the turns that see
+  // the current module shape after a module change's read raced its own commit. The key makes a same-tree turn a no-op.
+  syncTileStructure(getModuleClient().shape(), reading, runtime)
   // **THE ACTIVE TILE TREE DECIDES THE ZONE AXIS AND MEMBERSHIP** (`D-511`): the record's `size` is still the only figure;
   // the tree supplies which zone is a child of which axis. Absent a tree (a fixture, or the census not yet filled), the
   // foundation's four-axis table stands unchanged.

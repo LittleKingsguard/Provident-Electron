@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 109
+// @source-count 110
 // @body-sha256 b9534773785ca7829108ccb9df5902b78d0a42cdc9a9ec88b999e1196017f968
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -79,7 +79,7 @@
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
 // @source f3bf5987155cad39eb3ffa7acf35970176e5fec9fdaef3063c22f32bec6e5256 src/renderer/render-pipeline.ts
-// @source 864e2eeb185e3c2aa4735fa8fca9dd1a16bedd0e5d1b4baeef2a99449674c473 src/renderer/renderer.ts
+// @source cf15cf36b3505ab30beaa0e8a4f1519510eda5a04cd737e4f6a93d1b81b8604d src/renderer/renderer.ts
 // @source b4aaedc68db799586e60fc2484d0c113e8f733552434df2a0666daf84efdbee8 src/renderer/runtime.ts
 // @source 7ec11e0571b39491d2021136ddbd5a43a81c96e5899c390c9cf6d929712c54f7 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -113,7 +113,8 @@
 // @source fa1dccffa352ec2d008b32ed39e550b35671d682a79369056fa59d136c58d9d0 src/shared/style-door.ts
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
-// @source 9b2fce39b2d9895cf9903cb2d19faf8af850b6eff7dc06fc092616f9d00848a2 src/shared/tiles.ts
+// @source 40efe64ae5fbea9e1c5ef698f3b41f5a2a1af3457a37fcab279e06a54b429d03 src/shared/tile-nodes.ts
+// @source 5c1f4876183125255f0a16b4fa722232c9cb1f532b6d6fd60bde62cf94f53026 src/shared/tiles.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
 // @source 0c86a8e1ac5e2ab4cc7d76b4c88da286f10d108caace634e6304405449061b1b src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts

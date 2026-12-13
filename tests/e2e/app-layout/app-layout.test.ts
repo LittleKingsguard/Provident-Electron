@@ -27,7 +27,7 @@
 // SOFTENED and this file carries no marker of any kind.
 //
 // ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
-// **SIX BOOTS FOR TWENTY ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
+// **SIX BOOTS FOR TWENTY-ONE ROWS, AND THE GROUPING IS THE WHOLE ECONOMY OF THIS FILE** (`D-165`, `D-173`: at this file
 // count roughly one run in two carries a spawn casualty, so a boot is the scarcest thing a battery spends). The L1
 // table's own instrument column is what decides the grouping — the rows that need a driver envelope are `AL-9` and
 // `AL-11`, and every other row is a plain `provident.get_rendered_html` (plus, where it names one, a `data` call):
@@ -61,9 +61,9 @@
 //     zone in, and the no-figure arm at (e) — and the re-grain is what stops the baseline claiming a figure for a rail the
 //     derivation collapses.)
 //   · group `driver`  — `AL-9`, `AL-11`: the two rows that need a body INSIDE the realm. ONE envelope, two acts.
-//   · group `late`    — `AL-17b`, `AL-17c`: the two rows whose grant carries `module`+`code`, one boot.
+//   · group `late`    — `AL-17b`, `AL-17c`, `AL-17d`: the three rows whose grant carries `module`+`code`, one boot.
 //
-// Six distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`, `late`) — `6 < 20`, and the count is asserted at
+// Six distinct boots, then (`skeleton`, `tabs`, `menus`, `view`, `driver`, `late`) — `6 < 21`, and the count is asserted at
 // teardown. A group's boot is created by the first row of that group that needs it, kept alive only for its own group,
 // and withdrawn before the next group asks; the groups are therefore strictly SEQUENTIAL, which is also what the
 // host-wide live-boot lock requires (`D-94`: one live boot at a time, host-wide, so no two spawning batteries' Electron
@@ -1285,7 +1285,7 @@ async function loadDriver(booted: Boot, acts: Act[]): Promise<void> {
   throw new Error(`the driver's envelope did not settle: \`${OUT_ID}\` is not addressable within ${SETTLE_READS_MAX} reads`)
 }
 
-// ---- the groups: six boots, twenty rows --------------------------------------
+// ---- the groups: six boots, twenty-one rows ----------------------------------
 /** **THE GROUPS, AND WHY THE BOOT IS SHARED** (the file header's table): a boot is the scarcest thing a battery spends
  *  (`D-165`, `D-173`), so the rows that can read one process's own page share it. The groups are STRICTLY SEQUENTIAL —
  *  a new group's boot is only taken after the previous group's is PROVEN gone — because the live-boot lock is
@@ -1351,7 +1351,7 @@ afterAll(async () => {
         report.survivors.map((row) => `  pid ${row.pid} (ppid ${row.ppid}) ${row.args}`).join('\n'),
     )
   }
-  // The count is a READING of this file's own economy, reported once: six boots for twenty rows (`AL-17b`'s needs a grant
+  // The count is a READING of this file's own economy, reported once: six boots for twenty-one rows (`AL-17b`'s needs a grant
   // no other group can carry — `D-390`).
   expect(bootCount, 'this battery makes SIX boots for its eighteen rows (the header’s grouping); a seventh boot is a row that did not share').toBeLessThanOrEqual(6)
 })
@@ -3987,7 +3987,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     ).toEqual({ pane: true, head: true })
   }, ROW_MS)
 
-  // ── group `late`: AL-17b, AL-17c — two modules installed AFTER boot, one boot ──
+  // ── group `late`: AL-17b, AL-17c, AL-17d — three modules/acts AFTER boot, one boot ──
   it('AL-17b — a module installed after boot: its pane is MINTED, rendered with the HOST\'s chrome, relocated by its derived drop, and withdrawn by a replacement that drops it (`D-389`, `D-390`)', async () => {
     const { booted } = await shared('late')
     const LATE = 'pane-late'
@@ -4181,6 +4181,71 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       styleDeclares(styleOf(order.html, 'top'), 'width', '140px'),
       'AL-17c — and the reorder must not have dropped the axis paint: the zone still takes the horizontal parent’s width.',
     ).toBe(true)
+  }, ROW_MS)
+
+  // ── group `late`: AL-17d — the TILE SET changes at runtime, the same boot ──
+  it('AL-17d — a post-boot tree MINTS a new zone, DETACHES it when the tree drops it, RE-ATTACHES it when the tree returns, and REFUSES a populated zone and an unknown chrome lane (`D-522`)', async () => {
+    const { booted } = await shared('late')
+    const LANES = [
+      { id: 'zone-top-horizontal', kind: 'chrome', size: 14 },
+      { id: 'top', kind: 'zone' },
+      { id: 'top-collapse', kind: 'chrome', size: 14 },
+      { id: 'arrangement', kind: 'layout' },
+      { id: 'zone-bottom-horizontal', kind: 'chrome', size: 14 },
+      { id: 'bottom', kind: 'zone' },
+      { id: 'bottom-collapse', kind: 'chrome', size: 14 },
+    ] as const
+    const updateAt = async (version: string, children: readonly unknown[]): Promise<CallAnswer> => {
+      const source = JSON.stringify({
+        name: 'zz-layout-probe',
+        version,
+        capabilities: { tiles: [{ id: 'window', kind: 'layout', axis: 'horizontal', children }] },
+        client: 'function (ctx) { void ctx; }',
+      })
+      return call(booted.client, 'module.update', { name: 'zz-layout-probe', version, source })
+    }
+    const answerStatus = (answer: CallAnswer): string => {
+      const rows = Array.isArray(answer.value) ? answer.value : [answer.value]
+      return str(asObject(rows[0])?.['status']) ?? ''
+    }
+
+    // ── ARM 1 — THE MINT: a fifth empty zone arrives in its declared place ──
+    const added = await updateAt('3.0.0', [...LANES, { id: 'extra', kind: 'zone' }])
+    expect(added.ok, `AL-17d PREREQUISITE — the adding replacement must answer as a value: ${trunc(added.text, 320)}`).toBe(true)
+    expect(['updated', 'installed'], `AL-17d PREREQUISITE — the adding replacement must be admitted: ${trunc(added.text, 320)}`).toContain(answerStatus(added))
+    const minted = await surfaceWithin(booted.client, (html) => html.includes('id="extra"'))
+    expect(
+      minted.html.includes('id="extra"'),
+      `AL-17d — a declared zone with no node must be MINTED by the structural turn: \`extra\` read absent over ` +
+        `${String(minted.polls)} bounded re-read(s).`,
+    ).toBe(true)
+    expect(
+      minted.html.indexOf('id="extra"') > minted.html.indexOf('id="bottom-collapse"'),
+      'AL-17d — and the minted zone must stand at its DECLARED place, after the last declared sibling.',
+    ).toBe(true)
+
+    // ── ARM 2 — THE REMOVAL: the tree drops it and the node is DETACHED ──
+    const dropped = await updateAt('4.0.0', [...LANES, { id: 'drop-marker', kind: 'zone' }])
+    expect(['updated', 'installed'], `AL-17d — the dropping replacement must be admitted: ${trunc(dropped.text, 320)}`).toContain(answerStatus(dropped))
+    const dropView = await surfaceWithin(booted.client, (html) => html.includes('id="drop-marker"'))
+    expect(dropView.html.includes('id="extra"'), `AL-17d — a tile the tree drops must leave the rendered structure: \`extra\` stood beside the landed \`drop-marker\` over ${String(dropView.polls)} bounded re-read(s).`).toBe(false)
+
+    // ── ARM 3 — THE RETURN: the same id is RE-ATTACHED, not duplicated ──
+    const returned = await updateAt('5.0.0', [...LANES, { id: 'extra', kind: 'zone' }])
+    expect(['updated', 'installed'], `AL-17d — the returning replacement must be admitted: ${trunc(returned.text, 320)}`).toContain(answerStatus(returned))
+    const back = await surfaceWithin(booted.client, (html) => html.includes('id="extra"'))
+    expect(back.html.includes('id="extra"'), `AL-17d — a re-declared id must be re-attached over ${String(back.polls)} bounded re-read(s).`).toBe(true)
+
+    // ── ARM 4 — THE REFUSALS: a populated zone stays, an unknown chrome lane never stands ──
+    const occupied = await updateAt('6.0.0', [...LANES.filter((lane) => lane.id !== 'top'), { id: 'extra', kind: 'zone' }, { id: 'occupied-marker', kind: 'zone' }])
+    expect(['updated', 'installed'], `AL-17d — the occupied-zone replacement must be admitted: ${trunc(occupied.text, 320)}`).toContain(answerStatus(occupied))
+    // The marker proves the replacement LANDED before the refusal is read, so an unchanged page cannot pass this arm.
+    const occupiedView = await surfaceWithin(booted.client, (html) => html.includes('id="occupied-marker"'))
+    expect(occupiedView.html.includes('id="top"'), `AL-17d — a zone a pane record names must NOT be removed (\`tile-zone-occupied\`): \`top\` read absent over ${String(occupiedView.polls)} bounded re-read(s).`).toBe(true)
+    const unknownLane = await updateAt('7.0.0', [...LANES, { id: 'weird-lane', kind: 'chrome', size: 14 }, { id: 'lane-marker', kind: 'zone' }])
+    expect(['updated', 'installed'], `AL-17d — the unknown-lane replacement must be admitted: ${trunc(unknownLane.text, 320)}`).toContain(answerStatus(unknownLane))
+    const laneView = await surfaceWithin(booted.client, (html) => html.includes('id="lane-marker"'))
+    expect(laneView.html.includes('id="weird-lane"'), 'AL-17d — a chrome id outside the host vocabulary must never be minted (`tile-chrome-unknown`).').toBe(false)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──

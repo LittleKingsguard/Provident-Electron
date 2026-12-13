@@ -5,10 +5,10 @@
 the zone axes/membership) phase 3b/B (the declaration-authoritative envelope with a runtime re-drive) and phase 3c (the min/overflow plan), phase 4a (the chrome reservation), phase 4b (the measured box sizes), phase 5a (the
 collapsed-aware plan), phase 5b (the declared chrome lanes; literal absolute placement refused), phase 6a (the
 parent-derived scroll axis, with a post-boot tree proven at the boundary) and phase 6b-1 (the declaration/envelope
-consistency row) and phase 6b-2 (the tree's runtime authority over the rendered structural order) landed, and phase 7
-(the add/remove design, `D-521`) is recorded. The envelope's structural-code retirement remains open, blocked by the boot
-order the B choice avoids; the add/remove design is in `strata/records/tile-runtime-structure-design.md` and is not yet
-implemented.
+consistency row), phase 6b-2 (the tree's runtime authority over the rendered structural order) and phase 7 (runtime
+addition and removal of structural nodes) landed. The envelope's structural-code retirement remains open, blocked by the
+boot order the B choice avoids; the add/remove design is `strata/records/tile-runtime-structure-design.md` and its
+implementation is `D-522`.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -175,33 +175,35 @@ rendered structural order; the envelope remains the boot-time node author (the B
 
 | Leg | Reading |
 |---|---|
-| `npm test` | **3,490 passed / 2 skipped of 3,492**, zero red |
+| `npm test` | **3,493 passed / 2 skipped of 3,495**, zero red |
 | `npm run typecheck` | `0` errors |
 | `npm run typecheck:tests` | `0` errors |
 | `npm run build` | exit `0` |
-| `tests/e2e/app-layout` | **20/20**, including `AL-17c`'s two arms (post-boot tree re-drives the axes and the rendered order) |
+| `tests/e2e/app-layout` | **21/21**, including `AL-17c`'s two arms (post-boot tree re-drives the axes and the rendered order) and `AL-17d` (runtime mint, detach, re-attach and the two refusals) |
 | `npm run battery` | **184 checks, 0 failures** |
 | `npm run panes` | **7/7** (`P-1`…`P-7`) |
 | `npm run crossings` | 28 rows, **10 failures** — all in the store-crossing family (`X-1`/`X-2`/`X-4`/`X-8`, `V-1`/`V-4`/`V-5`/`V-7`/`V-8`/`V-10`); none names a tile, zone, stage or layout row. The observed `panes` family carries the four zones plus `gutter-zone`, so the layout is present; the reds are the realm/mem-vs-profile state the render-store migration (`D-359`…`D-362`) left for their own unit |
 | `npm run divergence` | red before the app runs on Node 26: `src/shared/demo-envelope.ts` imports `./app-branding.js`, which Node's type stripping resolves literally rather than to the `.ts` source. With a temporary `.js`→`.ts` resolver hook (not a repo file) the leg proceeds and reds at the DOM-shim host's `provident.dispatch` for `inc`, which is authored by the `demo` module (`D-328`) and is not composed into the module-less battery host. Both are pre-existing and harness/leg-owned, not the tile work |
 | `npm run ui` | cannot take a measurement: its `§5` precondition requires `npm run divergence` green, which the paragraph above explains |
 
-The two remaining refactor items are the ones the decisions name: **adding or removing a structural node** is designed
-in `strata/records/tile-runtime-structure-design.md` (`D-521`) and awaits implementation, and the **full retirement of the
-envelope's structural code** stays blocked by the boot order (`D-512`, `D-517`, `D-519`, `D-520`). `docs/L1/app-layout.md`
-is owed the `AL-17c` entry by its own layer.
+The one remaining refactor item is the one the decisions name: the **full retirement of the envelope's structural code**
+stays blocked by the boot order (`D-512`, `D-517`, `D-519`, `D-520`). `docs/L1/app-layout.md` is owed the `AL-17c` and
+`AL-17d` entries by its own layer.
 
-## Phase 7 — the add/remove design (`D-521`)
+## Phase 7 — runtime addition and removal (`D-521` design, `D-522` implementation)
 
-The one blocked capability is designed rather than implemented. The record `strata/records/tile-runtime-structure-design.md`
-chooses a live `layer-apply` mint (`layerId: tile:<id>`, idempotent) plus a `detach` removal, over a document reload (the
-`D-512` measured failure) and over pre-declared spare nodes. Ownership is the boot structural ids union the host's minted
-ids; a zone a pane record names is not removable (`tile-zone-occupied`), a host chrome lane is not removable
-(`tile-chrome-host`), a new chrome id is refused (`tile-chrome-unknown`), and a declared tile whose parent is absent is
-refused (`tile-parent-missing`). A new zone wears one generic `pane-in-zone` form. The turn runs in one batch: remove
-deepest-first, mint parents-first, reorder with the `D-520` move pass, then paint. The acceptance rows to write are
-`TL-16` (the diff and its refusals), `TL-M4` (the factory shapes) and `AL-17d` (a fifth empty zone minted, detached and
-returned, with the two refusals). No source or test is written by the design pass; the envelope remains the boot author.
+The design record `strata/records/tile-runtime-structure-design.md` chooses a live `layer-apply` mint (`layerId:
+tile:<id>`, idempotent) plus a `detach` removal, over a document reload (the `D-512` measured failure) and over pre-declared
+spare nodes. `tileStructuralDiff` (pure) answers the present-only removals deepest-first, the missing mints parents-first,
+and the named refusals; `tileNodeOf` is the one authored shape; `syncTileStructure` batches the detach/mint/reorder and
+then paints. Ownership is the boot ids union the host's minted ids, with the parent map that lets a dropped id still be read
+as present. The implementation answered the design's questions: the generic zone form is the sheet's existing
+`pane-in-stage`; a declared `pane` tile is refused (`tile-pane-host`); `detach` is measured as absent through the parent
+list; one batch render suffices. The **paint** is the reconciler — a module update's document reload can wipe minted nodes
+while the tree key stands, so every committed layout paint runs the structural turn; the diff is empty when the tree and
+the rendered structure agree. **`TL-16`** pins the diff and its five refusals, **`TL-M4`** the factory shapes, **`AL-17d`**
+the mint/detach/re-attach and the occupied-zone and unknown-chrome refusals; the app-layout battery is 21/21. A stage with
+contributed pages is still the design's open limit (not exercised by the row).
 
 ## The module boundary
 
@@ -253,5 +255,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-521","why":"D-521: phase 7 - the add/remove design record"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-522","why":"D-522: phase 7 lands - runtime addition and removal"}]}
 ```

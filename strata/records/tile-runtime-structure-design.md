@@ -1,6 +1,6 @@
 # Tile runtime structural changes — design for adding and removing structural nodes
 
-**Status:** DESIGN (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's choice of
+**Status:** IMPLEMENTED at `D-522` (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's choice of
 *"Design add/remove nodes"* after `D-520` and the branch's verification record (`CH-260`).
 
 The tree is authoritative over zone axis and membership, chrome lanes, minima and overflow, the collapse extent, the

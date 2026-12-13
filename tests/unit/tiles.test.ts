@@ -4,7 +4,7 @@
 // minimum and the parent overflows (scrolls) rather than squeezing.
 import { describe, expect, it } from 'vitest'
 
-import { activeTileRoot, flattenTiles, layoutTiles, resolveTileTree, tileLayoutKey, tileLayoutPlan, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
+import { activeTileRoot, flattenTiles, layoutTiles, resolveTileTree, tileLayoutKey, tileLayoutPlan, tileStructuralDiff, zoneSizingsOf, type TileBox, type TileDeclaration } from '../../src/shared/tiles.js'
 
 const byId = (root: TileBox, id: string): TileBox => {
   const found = flattenTiles(root).find((box) => box.id === id)
@@ -243,6 +243,62 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
       'overflow-x', 'overflow-y', 'overflow-y', 'overflow-x',
     ])
     expect(zoneSizingsOf(current, (id) => (id === 'top' ? undefined : sizes.get(id))).map((entry) => entry.id), 'a record with no size is not defaulted').toEqual(['left', 'right', 'bottom'])
+  })
+
+  it('TL-16 — the structural diff removes owned ids the tree dropped (deepest-first), mints the missing (parents-first), and refuses by name', () => {
+    const hostChrome = new Set(['top-collapse', 'zone-top-horizontal', 'left-collapse', 'zone-left-vertical', 'zone-right-vertical', 'right-collapse', 'zone-bottom-horizontal', 'bottom-collapse'])
+    const boot = ['top', 'middle', 'left', 'stage', 'right', 'bottom']
+    const kinds = new Map<string, TileDeclaration['kind']>([
+      ['top', 'zone'], ['middle', 'layout'], ['left', 'zone'], ['stage', 'stage'], ['right', 'zone'], ['bottom', 'zone'],
+      ['dropped', 'layout'], ['dropped-child', 'zone'], ['top-collapse', 'chrome'],
+    ])
+    const present = new Set(boot)
+    const owned = new Set([...boot, 'dropped', 'dropped-child'])
+    const kindOf = (id: string): TileDeclaration['kind'] | undefined => kinds.get(id)
+
+    // A dropped layout and its child: children-before-parents in the removal, and only PRESENT ids are detached.
+    const dropped = tileStructuralDiff(current, new Set([...present, 'dropped', 'dropped-child']), owned, kindOf, new Set(), hostChrome)
+    expect(dropped.remove, 'the dropped subtree leaves child first').toEqual(['dropped-child', 'dropped'])
+    expect(dropped.mint).toEqual([])
+    expect(tileStructuralDiff(current, present, owned, kindOf, new Set(), hostChrome).remove, 'an already-absent owned id is not detached again').toEqual([])
+
+    // A new layout WITH a child: the layout is minted under the virtual root, the child under the layout, parent axis carried.
+    const fifth: TileDeclaration = {
+      ...current,
+      children: [...(current.children ?? []), { id: 'fifth', kind: 'layout', axis: 'horizontal', children: [{ id: 'sixth', kind: 'zone' }] }],
+    }
+    const added = tileStructuralDiff(fifth, present, owned, kindOf, new Set(), hostChrome)
+    expect(added.mint.map((entry) => [entry.tile.id, entry.parentId, entry.parentAxis])).toEqual([
+      ['fifth', null, 'vertical'],
+      ['sixth', 'fifth', 'horizontal'],
+    ])
+
+    // The zone a pane record names is not removable; a host chrome lane is not the tree's to delete.
+    const occupied = tileStructuralDiff(current, new Set([...present, 'dropped', 'dropped-child']), owned, kindOf, new Set(['dropped-child']), hostChrome)
+    expect(occupied.remove, 'the occupied zone stays').toEqual(['dropped'])
+    expect(occupied.refusals).toEqual([{ reason: 'tile-zone-occupied', subject: 'dropped-child' }])
+    const lane = tileStructuralDiff(current, new Set([...present, 'top-collapse']), new Set([...owned, 'top-collapse']), kindOf, new Set(), hostChrome)
+    expect(lane.refusals, 'a host lane is refused, not detached').toContainEqual({ reason: 'tile-chrome-host', subject: 'top-collapse' })
+
+    // A declared chrome id outside the host vocabulary is refused; a declared pane is the pane composition's, not a mint.
+    const unknownChrome: TileDeclaration = { id: 'window', kind: 'layout', axis: 'vertical', children: [{ id: 'weird', kind: 'chrome', size: 14 }] }
+    expect(tileStructuralDiff(unknownChrome, new Set(), new Set(), () => undefined, new Set(), hostChrome).refusals).toEqual([
+      { reason: 'tile-chrome-unknown', subject: 'weird' },
+    ])
+    const paneTree: TileDeclaration = { id: 'window', kind: 'layout', axis: 'vertical', children: [{ id: 'pane-x', kind: 'pane' }] }
+    expect(tileStructuralDiff(paneTree, new Set(), new Set(), () => undefined, new Set(), hostChrome).refusals).toEqual([
+      { reason: 'tile-pane-host', subject: 'pane-x' },
+    ])
+
+    // A refused parent refuses the subtree: the pane's child has no parent to stand under.
+    const orphanTree: TileDeclaration = {
+      id: 'window', kind: 'layout', axis: 'vertical',
+      children: [{ id: 'pane-x', kind: 'pane', axis: 'vertical', children: [{ id: 'child', kind: 'zone' }] }],
+    }
+    expect(tileStructuralDiff(orphanTree, new Set(), new Set(), () => undefined, new Set(), hostChrome).refusals).toEqual([
+      { reason: 'tile-pane-host', subject: 'pane-x' },
+      { reason: 'tile-parent-missing', subject: 'child' },
+    ])
   })
 
   it('TL-15 — a zone RE-PARENTED onto the other axis takes that axis’s member AND its scroll, with no static table', () => {
