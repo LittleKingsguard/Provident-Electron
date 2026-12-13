@@ -166,6 +166,29 @@ order is the tree's, so nothing moves. `AL-17c`'s second arm updates the probe t
 the flipped rendered order with the axis paint intact. Adding or removing a structural node still needs the bootstrap-order
 design; full envelope retirement remains open (`D-512`, `D-517`, `D-519`).
 
+## Verification at this head (2026-12-12)
+
+The refactor is functionally complete on branch `tile-layout`: the tree is the layout authority over zone axis and
+membership, chrome lanes, minimums and overflow, the collapsed extent, the measured arrangement/stage sizes, and the
+rendered structural order; the envelope remains the boot-time node author (the B choice). The readings:
+
+| Leg | Reading |
+|---|---|
+| `npm test` | **3,490 passed / 2 skipped of 3,492**, zero red |
+| `npm run typecheck` | `0` errors |
+| `npm run typecheck:tests` | `0` errors |
+| `npm run build` | exit `0` |
+| `tests/e2e/app-layout` | **20/20**, including `AL-17c`'s two arms (post-boot tree re-drives the axes and the rendered order) |
+| `npm run battery` | **184 checks, 0 failures** |
+| `npm run panes` | **7/7** (`P-1`…`P-7`) |
+| `npm run crossings` | 28 rows, **10 failures** — all in the store-crossing family (`X-1`/`X-2`/`X-4`/`X-8`, `V-1`/`V-4`/`V-5`/`V-7`/`V-8`/`V-10`); none names a tile, zone, stage or layout row. The observed `panes` family carries the four zones plus `gutter-zone`, so the layout is present; the reds are the realm/mem-vs-profile state the render-store migration (`D-359`…`D-362`) left for their own unit |
+| `npm run divergence` | red before the app runs on Node 26: `src/shared/demo-envelope.ts` imports `./app-branding.js`, which Node's type stripping resolves literally rather than to the `.ts` source. With a temporary `.js`→`.ts` resolver hook (not a repo file) the leg proceeds and reds at the DOM-shim host's `provident.dispatch` for `inc`, which is authored by the `demo` module (`D-328`) and is not composed into the module-less battery host. Both are pre-existing and harness/leg-owned, not the tile work |
+| `npm run ui` | cannot take a measurement: its `§5` precondition requires `npm run divergence` green, which the paragraph above explains |
+
+The two remaining refactor items are the ones the decisions name: **adding or removing a structural node** needs the
+bootstrap-order design (`D-512`, `D-517`, `D-519`, `D-520`), and the **full retirement of the envelope's structural code**
+stays blocked by the same boot order. `docs/L1/app-layout.md` is owed the `AL-17c` entry by its own layer.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
