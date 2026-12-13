@@ -301,6 +301,19 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     ])
   })
 
+  it('TL-18 — a stage with contributed pages is refused removal, like a populated zone; an empty stage is removable', () => {
+    const noStage: TileDeclaration = { id: 'window', kind: 'layout', axis: 'vertical', children: [{ id: 'top', kind: 'zone' }] }
+    const kinds = new Map<string, TileDeclaration['kind']>([['stage', 'stage'], ['top', 'zone']])
+    const kindOf = (id: string): TileDeclaration['kind'] | undefined => kinds.get(id)
+    const owned = new Set(['stage'])
+    const present = new Set(['stage'])
+    const refused = tileStructuralDiff(noStage, present, owned, kindOf, new Set(), new Set(), new Set(['stage']))
+    expect(refused.remove, 'the occupied stage stays').toEqual([])
+    expect(refused.refusals).toEqual([{ reason: 'tile-stage-occupied', subject: 'stage' }])
+    const empty = tileStructuralDiff(noStage, present, owned, kindOf, new Set(), new Set())
+    expect(empty.remove, 'an empty stage is removable').toEqual(['stage'])
+  })
+
   it('TL-17 — the structural report is a quote-free text naming the removal, the mint and each refusal', () => {
     const diff = {
       remove: ['extra'],

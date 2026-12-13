@@ -86,8 +86,8 @@ A same-tree census does nothing. Every refusal is a value in the turn's report a
 
 `detach`, not `destroy`. A removed structural node keeps its registered subtree — panes, contributed stage pages — so a
 later tree that re-declares the id re-attaches it with `move`. This is what makes removal reversible without re-running the
-pane composition. A zone named by a pane record is **not removable**; an empty zone, a stage and a layout are. A stage's
-contributed pages are detached with it and return on re-attach. A host chrome lane is not removable.
+pane composition. A zone named by a pane record is **not removable**; an empty zone, an EMPTY stage and a layout are. A stage with contributed
+pages is refused like a populated zone (`tile-stage-occupied`, `D-528`). A host chrome lane is not removable.
 
 ### Limits, stated
 
@@ -135,6 +135,7 @@ contributed pages are detached with it and return on re-attach. A host chrome la
 1. Is `pane-in-zone` the right generic class, or should a new zone use `pane-in-stage`'s form until the design names one?
 2. Does `detach` leave the node's element readable by `elementForNodeId` at this engine pin? The row must measure it before
    the loops rely on absence.
-3. Should a stage with contributed pages be removable at all, or refused like a populated zone?
+3. ~~Should a stage with contributed pages be removable at all, or refused like a populated zone?~~ ANSWERED at `D-528`:
+   refused (`tile-stage-occupied`).
 4. Is the batch's one render enough for a mint that also moves children, or does the engine need the pipeline's exact
    `layer-apply` → bindings → moves order per node?

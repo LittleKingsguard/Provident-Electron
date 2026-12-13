@@ -5795,6 +5795,10 @@ const tileOwnedKinds = new Map<string, TileDeclaration['kind']>()
 /** The rendered parent of every owned id (`D-522`): null for a child of the virtual root. It is how a REMOVED id — one the
  *  current tree no longer declares — is still read as present in its parent's child list. */
 const tileOwnedParents = new Map<string, string | null>()
+/** **ONE LAYER PER MINT ATTEMPT** (`D-528`): the engine's `layer-apply` is idempotent per layer id, and a detached node's
+ *  layer id outlives the node — so a re-mint after a detach needs a fresh id or it is a no-op. The pipeline revisions its
+ *  layer ids for the same reason. The counter is monotonic; the old layers are inert. */
+let tileMintRevision = 0
 /** The active tree's identity as of the last structural turn (`D-512`): the same key is a no-op. */
 let tileLayoutKeyHeld = ''
 
@@ -5872,8 +5876,24 @@ function syncTileStructure (shape: ModuleShape, reading: ViewClientReading | nul
     if (typeof zone === 'string' && zone !== '') paneZones.add(zone)
   }
   const hostChrome = new Set<string>([...ZONE_COLLAPSE_IDS, ...ZONE_DRAG_HANDLES.map((handle) => handle.handleId)])
+  // **A STAGE WITH CONTRIBUTED PAGES IS NOT THE TREE'S TO DELETE** (`D-528`): the boot stage's one host child is the
+  // measured carrier; more than one child is a contributed page (or a pane), and a pane whose record names no zone is a
+  // stage pane (`C-9`). Either makes the stage occupied, and the removal is refused like a populated zone's.
+  let stageChildCount = 0
+  try {
+    const stageElement = runtime.elementForNodeId(STAGE_ID) as { readonly children?: { readonly length?: unknown } } | null
+    const length = stageElement?.children?.length
+    stageChildCount = typeof length === 'number' && Number.isFinite(length) ? length : 0
+  } catch {
+    stageChildCount = 0
+  }
+  const stagePane = reading.panes.some((pane) => {
+    const zone = (pane as { readonly zone?: unknown }).zone
+    return typeof zone !== 'string' || zone === ''
+  })
+  const occupiedStages = stageChildCount > 1 || stagePane ? new Set<string>([STAGE_ID]) : new Set<string>()
   const present = tilePresentIds(runtime, root)
-  const diff = tileStructuralDiff(root, present, new Set(tileOwnedKinds.keys()), (id) => tileOwnedKinds.get(id), paneZones, hostChrome)
+  const diff = tileStructuralDiff(root, present, new Set(tileOwnedKinds.keys()), (id) => tileOwnedKinds.get(id), paneZones, hostChrome, occupiedStages)
   runtime.beginBatch?.()
   try {
     applyTileStructuralDiff(runtime, diff)
@@ -5920,10 +5940,12 @@ function applyTileStructuralDiff (runtime: TabsPageRuntime, diff: TileStructural
       }
     }
     try {
+      tileMintRevision += 1
+      const revision = String(tileMintRevision)
       const answer = runtime.applyCommand({
         kind: 'layer-apply',
         target: parentId,
-        layerId: `tile:${id}`,
+        layerId: `tile:${id}:${revision}`,
         sourceName: 'tile-layout',
         decls: [],
         mutation: [],
@@ -5941,7 +5963,7 @@ function applyTileStructuralDiff (runtime: TabsPageRuntime, diff: TileStructural
         const bound = runtime.applyCommand({
           kind: 'component-bind',
           node: id,
-          layerId: `tile:${id}:component`,
+          layerId: `tile:${id}:component:${revision}`,
           sourceName: 'tile-layout',
           component: shape.component,
         })

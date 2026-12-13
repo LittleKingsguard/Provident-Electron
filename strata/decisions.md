@@ -10130,6 +10130,35 @@ the app root's first child, not a tile).
 builder), `tests/integration/module-system/tiles.test.ts` (`TL-M5`), the `D-118` bundle, the design record's status, and
 this row. The plan record declares itself.
 
+
+## D-528 — TILE PHASE 12: A STAGE WITH CONTRIBUTED PAGES IS REFUSED REMOVAL, AND A RE-MINT USES A FRESH LAYER
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 11; the design's open question 3 and a re-mint defect the stage refusal exposed.
+
+**THE STAGE REFUSAL.** `tileStructuralDiff` gains `occupiedStages` and the refusal `tile-stage-occupied`. The renderer marks
+the stage occupied when its node carries more than one child — the boot stage's one host child is the measured carrier, so
+more than one is a contributed page or a pane — or when a pane whose record names no zone is present (`C-9`'s stage pane).
+A stage with contributed pages is therefore REFUSED removal, like a populated zone; the design's open question 3 is answered
+on the conservative side. An empty stage remains removable.
+
+**THE LAYER REVISION.** The stage refusal changes the graph a later re-add lands on, and exposed a defect: a `detach`ed
+node's `layer-apply` layer id outlives the node, so a re-mint with the same id is an engine no-op and the id never returns.
+The renderer now revisions the layer id per mint attempt (`tile:<id>:<n>`, with the component binding on the same suffix);
+the old layers are inert, and a detached id re-mints. This is the pipeline's own revision pattern.
+
+**THE ROWS.** `TL-18` pins the occupied-stage refusal and the empty-stage removal; `AL-17d` reads
+`tile-stage-occupied:stage` in the report at the turn that drops the stage, and its re-add arm passes with the revisioned
+layer. The app-layout battery is 21/21; the full suite and the four legs are green.
+
+**WHAT IT DOES NOT DO.** It does not remove a populated stage; it does not make a re-added BOOT chrome lane carry its
+authored gesture handlers when the fallback mint is used (the factory's lane is a spacer) — the runtime route this branch
+exercises re-authors the boot nodes. The envelope's shell and the runtime turn are otherwise unmoved.
+
+**SCOPE.** `src/shared/tiles.ts` (the refusal and the occupancy set), `src/renderer/renderer.ts` (the occupancy read and the
+revisioned layer ids), `tests/unit/tiles.test.ts` (`TL-18`), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`'s refusal
+read), the `D-118` bundle, the design record's removal semantics, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tile-tree.ts","d":"D-527","why":"D-527: the one tree both the module and the envelope read"},{"path":"src/modules/tiles/index.ts","d":"D-527","why":"D-527: the module publishes the shared tree"},{"path":"src/shared/demo-envelope.ts","d":"D-527","why":"D-527: the structural builder over the tree"},{"path":"tests/integration/module-system/tiles.test.ts","d":"D-527","why":"D-527: TL-M5 pins the builder's per-kind shapes"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-527","why":"D-527: the D-118 bundle rebuilt"},{"path":"strata/records/tile-envelope-retirement-design.md","d":"D-527","why":"D-527: the design record states it is implemented"},{"path":"strata/decisions.md","d":"D-527","why":"D-527: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/shared/tiles.ts","d":"D-528","why":"D-528: the occupied-stage refusal"},{"path":"src/renderer/renderer.ts","d":"D-528","why":"D-528: the stage occupancy read and the revisioned mint layer"},{"path":"tests/unit/tiles.test.ts","d":"D-528","why":"D-528: TL-18 pins the stage refusal"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-528","why":"D-528: AL-17d reads the stage refusal"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-528","why":"D-528: the D-118 bundle rebuilt"},{"path":"strata/records/tile-runtime-structure-design.md","d":"D-528","why":"D-528: the design's stage limit is answered"},{"path":"strata/decisions.md","d":"D-528","why":"D-528: this row and its declaration"}]}
 ```

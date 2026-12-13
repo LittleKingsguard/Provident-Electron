@@ -9,7 +9,7 @@ consistency row), phase 6b-2 (the tree's runtime authority over the rendered str
 addition and removal of structural nodes) landed. The envelope's structural-code retirement remains open, blocked by the
 boot order the B choice avoids; the add/remove design is `strata/records/tile-runtime-structure-design.md` and its
 implementation is `D-522`, phase 8 (the structural turn's report on the app root) is `D-523`, phase 9 (the chrome lane's tree-owned thickness and
-D-523's row re-grain) is `D-524`, phase 10 (the arrangement's own axis) is `D-525`, phase 11 (the envelope retirement design) is `D-526`, and its implementation is `D-527`.
+D-523's row re-grain) is `D-524`, phase 10 (the arrangement's own axis) is `D-525`, phase 11 (the envelope retirement design) is `D-526`, its implementation is `D-527`, and phase 12 (the occupied-stage refusal and the revisioned mint layer) is `D-528`.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -176,7 +176,7 @@ rendered structural order; the envelope remains the boot-time node author (the B
 
 | Leg | Reading |
 |---|---|
-| `npm test` | **3,495 passed / 2 skipped of 3,497**, zero red |
+| `npm test` | **3,496 passed / 2 skipped of 3,498**, zero red |
 | `npm run typecheck` | `0` errors |
 | `npm run typecheck:tests` | `0` errors |
 | `npm run build` | exit `0` |
@@ -187,9 +187,9 @@ rendered structural order; the envelope remains the boot-time node author (the B
 | `npm run divergence` | red before the app runs on Node 26: `src/shared/demo-envelope.ts` imports `./app-branding.js`, which Node's type stripping resolves literally rather than to the `.ts` source. With a temporary `.js`→`.ts` resolver hook (not a repo file) the leg proceeds and reds at the DOM-shim host's `provident.dispatch` for `inc`, which is authored by the `demo` module (`D-328`) and is not composed into the module-less battery host. Both are pre-existing and harness/leg-owned, not the tile work |
 | `npm run ui` | cannot take a measurement: its `§5` precondition requires `npm run divergence` green, which the paragraph above explains |
 
-The refactor's named items are landed: the envelope's structural **list** is now the shared tree's, and only the shell
-and the per-id node bodies remain authored. `docs/L1/app-layout.md` is owed the `AL-17c` and `AL-17d` entries by its own
-layer, and the stage-with-pages removal limit stands.
+The refactor's named items are landed: the envelope's structural **list** is now the shared tree's, only the shell and
+the per-id node bodies remain authored, and the stage-with-pages limit is a named refusal. `docs/L1/app-layout.md` is owed
+the `AL-17c` and `AL-17d` entries by its own layer.
 
 ## Phase 7 — runtime addition and removal (`D-521` design, `D-522` implementation)
 
@@ -243,6 +243,15 @@ the chrome handlers, the zone providers and the authored census are unchanged. T
 are gone. `TL-M3` keeps the two spellings one structure, `TL-M5` pins the builder's per-kind shapes, and the app-layout
 battery (21/21) and `theme-control` (61/61) are the boot/node-body guard. The runtime structural turn and its paint
 reconciler are unmoved.
+## Phase 12 — the occupied stage and the revisioned mint (`D-528`)
+
+A stage with contributed pages is refused removal (`tile-stage-occupied`): the renderer marks it occupied when its node has
+more than the measured carrier or a stage pane is present, and the diff refuses it like a populated zone; an empty stage
+stays removable. The stage refusal exposed a re-mint defect: a detached node's `layer-apply` layer id outlives it, so a
+same-id re-mint is a no-op. The mint now revisions its layer id (`tile:<id>:<n>`) and the component binding on the same
+suffix, the pipeline's own pattern; a detached id re-mints. `TL-18` pins the refusal/removal, `AL-17d` reads the refusal in
+the report, and the app-layout battery is 21/21.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -293,5 +302,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-527","why":"D-527: phase 11 lands - the envelope builds from the shared tree"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-528","why":"D-528: phase 12 - the occupied stage and the revisioned mint"}]}
 ```

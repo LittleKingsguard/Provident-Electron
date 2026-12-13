@@ -208,6 +208,7 @@ export type TileStructuralRefusal =
   | 'tile-zone-occupied'
   | 'tile-chrome-host'
   | 'tile-chrome-unknown'
+  | 'tile-stage-occupied'
   | 'tile-pane-host'
   | 'tile-parent-missing'
 
@@ -239,6 +240,7 @@ export function tileStructuralDiff(
   kindOf: (id: string) => TileKind | undefined,
   paneZones: ReadonlySet<string>,
   hostChrome: ReadonlySet<string>,
+  occupiedStages: ReadonlySet<string> = new Set(),
 ): TileStructuralDiff {
   const declared = new Set<string>()
   const collect = (tile: TileDeclaration): void => {
@@ -261,6 +263,10 @@ export function tileStructuralDiff(
     if (!present.has(id)) continue
     if (kindOf(id) === 'zone' && paneZones.has(id)) {
       refusals.push({ reason: 'tile-zone-occupied', subject: id })
+      continue
+    }
+    if (kindOf(id) === 'stage' && occupiedStages.has(id)) {
+      refusals.push({ reason: 'tile-stage-occupied', subject: id })
       continue
     }
     if (hostChrome.has(id)) {

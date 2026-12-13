@@ -4235,6 +4235,7 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
     expect(['updated', 'installed'], `AL-17d — the dropping replacement must be admitted: ${trunc(dropped.text, 320)}`).toContain(answerStatus(dropped))
     const dropView = await surfaceWithin(booted.client, (html) => html.includes('id="drop-marker"'))
     expect(dropView.html.includes('id="extra"'), `AL-17d — a tile the tree drops must leave the rendered structure: \`extra\` stood beside the landed \`drop-marker\` over ${String(dropView.polls)} bounded re-read(s).`).toBe(false)
+    expect(reportOf(dropView.html), `AL-17d — a stage with contributed pages must be REFUSED removal: it read ${trunc(reportOf(dropView.html), 320)}`).toContain('tile-stage-occupied:stage')
 
     // ── ARM 3 — THE RETURN: the same id is RE-ATTACHED, not duplicated ──
     const returned = await updateAt('5.0.0', [...LANES, { id: 'extra', kind: 'zone' }])
