@@ -10074,6 +10074,34 @@ minted layout gets its direction from the factory; a future second container wou
 **SCOPE.** `src/renderer/renderer.ts` (the arrangement composition), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`'s
 sixth arm), the `D-118` bundle, and this row. The plan record declares itself.
 
+
+## D-526 — TILE PHASE 11 DESIGN: A SHARED TREE AND AN ENVELOPE BUILDER RETIRE THE DUPLICATED STRUCTURAL LIST WITHOUT MOVING THE BOOT ORDER
+
+**Status:** DESIGN (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 10; the last open refactor item.
+
+**THE DUPLICATION.** The app root's structural children and the arrangement's children are written as node literals in
+`demo-envelope.ts`; the same ids/order/kinds live in the `tiles` module's `windowTree`. `TL-M3` pins the two spellings to one
+structure, but they are still two authors.
+
+**THE OPTIONS.** **A** — structure-first runtime mint (the envelope authors only the shell): strongest one-author shape, but
+it moves the boot order (the pane composition must wait for the mint), needs the chrome handlers in the mint factory, leaves
+the first frame an empty shell and re-grains the authored-census rows; it is the class the previous post-boot structural move
+was reverted from. **B** — shared tree + envelope builder (**recommended**): the tree moves to `src/shared/tile-tree.ts`, the
+`tiles` module imports and publishes it, and `demo-envelope.ts` builds the structural nodes from the same tree with the
+existing per-id factories. The shell stays authored, the boot order is unchanged, the chrome handlers/zone providers/stage
+carrier stay the same functions, and the hand-written structural **list/order** retires. **C** — build-time codegen of the
+literals from the tree: a second generated artifact and build machinery; the envelope remains a second source author.
+
+**THE RECORD.** `strata/records/tile-envelope-retirement-design.md` states B in full: the shared tree, the builder's
+per-kind mapping, the app-root top bar + tree order, the stage carrier, the chrome factory tables, the census/rows that
+guard it, and the risks (a missed node reds the authored census or `AL-1`; the tree's root is virtual; `TL-M3` becomes the
+builder's equality). No source, test or bundle is written by this pass; the design is the unit the implementation follows.
+The runtime structural turn (`D-522`) and its paint reconciler are unmoved; the envelope's shell code is not a tile tree and
+is not retired.
+
+**SCOPE.** The new design record, this row, and the plan record's phase-11 entry. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-525","why":"D-525: the arrangement's flex-direction from the tree's axis"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-525","why":"D-525: AL-17d's arrangement-axis arm"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-525","why":"D-525: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-525","why":"D-525: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-envelope-retirement-design.md","d":"D-526","why":"D-526: the envelope-retirement design"},{"path":"strata/decisions.md","d":"D-526","why":"D-526: this row and its declaration"}]}
 ```
