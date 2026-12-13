@@ -185,13 +185,15 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     // States:
     //   S1 the dependency set is unchanged apart from the version string
     //   S2 `type: module` is untouched (the package stays ESM-only)
-    //   S3 no `engines`/`exports`/`files` override was slipped in
+    //   S3 no `engines` override was slipped in, and the `exports` map is the ONE deliberate
+    //      addition since: FR-20 §1a's published subpath (`D-536`), asserted by shape here so a
+    //      later hand-edit that drops `provident-electron/types` still reds this row.
     const pkg = readJson('package.json')
     const deps = pkg.dependencies as Record<string, string>
     expect(Object.keys(deps).sort()).toEqual(['@auspicion/provident-storeroom-js-wasm', '@modelcontextprotocol/sdk', 'provident-ssr', 'provident-storeroom'])
     expect(pkg.type).toBe('module')
     expect(pkg.engines).toBeUndefined()
-    expect(pkg.exports).toBeUndefined()
+    expect((pkg.exports as Record<string, { types?: string }>)['./types']?.types, 'the published manifest subpath (FR-20 §1a, D-536)').toBe('./dist/types/module-manifest.d.ts')
     // The scripts entry set is unchanged (the retarget adds no script).
     const scripts = pkg.scripts as Record<string, string>
     for (const required of ['test', 'typecheck', 'build', 'battery', 'divergence']) {

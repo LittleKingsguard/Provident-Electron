@@ -10351,3 +10351,58 @@ operator pushes it (`git push origin main`; the tag needs no move).
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-release.md","d":"D-535","why":"D-535: the landed push, the remote refs and the stub deprecation"},{"path":"strata/decisions.md","d":"D-535","why":"D-535: this row and its declaration"}]}
 ```
+
+
+## D-536 — FR-20 §1A LANDS IN `provident-electron@0.1.2`: `types`/`exports`/`bin` PUBLISH THE MANIFEST CONTRACT AND THE CALLABLE MODULE BUILD, AND THE DECLARATION UNIT IS GATED DEPENDENCY-FREE
+
+**Status:** LANDED (not published) · **Date:** 2026-12-13 · **Source:** the user's selection *"Full §1a including bin"*
+after the 0.1.1 release, whose status table named exactly three missing package fields.
+
+**THE GAP.** `provident-electron@0.1.1` shipped `main` and `files` and **no `types`, no `exports`, no `bin`** (FR-20 §1a).
+A consumer could take the artifacts but could not import the manifest contract (`provident-electron/types` did not resolve)
+and could not call the module build; the first two are what kept FR-20's A1/A2 open and the consumer on a generated vendored
+copy.
+
+**THE PACKAGE.** `0.1.2` adds `types: dist/types/module-manifest.d.ts`, `typesVersions` for node10 readers, an `exports`
+map (`.` → `dist/main/main.mjs`, `./types` → the declaration leaf, `./build` → the callable build, `./dist/*` preserved,
+`./package.json`), and `bin: { "provident-build-modules": "dist/bin/build-modules.mjs" }`. `esbuild` enters only as an
+**optional peer**: the bin resolves it from the app's install and answers its absence with a sentence. **No dependency
+moves, no MCP/IPC surface moves, no runtime module moves.** `files` is unchanged — every new artifact is under `dist/`.
+
+**THE LEAF.** `src/shared/module-manifest.ts` re-exports FR-20's 21 manifest names plus `TileAxis`/`TileDeclaration`/`TileKind`
+(the `D-510` member added after the request), importing only `./types.js` and `./tiles.js`; the closure (`types.ts` →
+`module-broker.ts`, `tiles.ts`) has no non-relative import. `tsconfig.publish.json` emits four `.d.ts` files to `dist/types`.
+The IPC/MCP envelope and `module-contract.ts` (which imports `provident-ssr`) stay out. `tests/unit/module-manifest.test.ts`
+(MM-1..MM-4) pins the census in both directions and the dependency-free leaf; `scripts/check-published-types.mjs` refuses a
+non-relative specifier or a dropped name **in the emitted artifact**, so the gate reads what ships, not what was authored.
+
+**THE BUILD.** `scripts/build-modules.mjs` now exports `buildModules({src, out, workingDir, exclude, foundation,
+requireCompilableHalves})`: explicit `absWorkingDir`, the consumer's half-compile guard (both halves compiled at build time,
+so an escaping slip fails by name), and a CLI body behind the `import.meta.url` guard. `scripts/emit-bin.mjs` copies the SAME
+bytes to `dist/bin/build-modules.mjs` with a shebang and mode 755; `provident-electron/build` resolves it. **No script key was
+added**: `npm run build` appends `tsc -p tsconfig.publish.json && node scripts/emit-bin.mjs && node
+scripts/check-published-types.mjs`, and `prepack`'s `build:foundation` inherits it.
+
+**MEASURED, AGAINST THE BUILT PACKAGE.** A2: a temp consumer with only `provident-electron` in `node_modules` compiled a
+fixture importing five published names under `moduleResolution: bundler` — clean. A1's negative mutation: deleting `panes`
+from the emitted `ModuleCapabilities` made that consumer fail `TS2353`, and restoring it is green — a three-name re-export
+cannot satisfy the gate. The bin wrote a module artifact in a temp app and failed with the named remedy when esbuild was
+absent; `import('provident-electron/build')` answers a function; a runtime `import('provident-electron/types')` is refused
+(the subpath is type-only).
+
+**THE GATES.** `npm test` — **3,500 passed / 2 skipped of 3,502** after the two census extensions this pass needed and no
+new red: `engine-pin-version`'s S3 (it asserted `pkg.exports` was absent) now asserts the `./types` shape, and the D-118
+demo bundle was rebuilt because the version bump is one of its inputs. `typecheck`, `typecheck:tests`, `build` clean;
+`scripts/release-foundation.mjs` green with `dist/types/*.d.ts` and `dist/bin/build-modules.mjs` required.
+
+**NOT DONE HERE.** Not published (`npm publish --access public` is the operator's act; `prepack` rebuilds the foundation and
+the declarations). FR-20 **P1** (composed runtime tree + the `[provident-census]` line), **P2** (preflight + reset) and
+**P3** (one battery skeleton) stay open foundation-side asks. `0.1.1` stays installable; `0.1.2` supersedes it.
+
+**SCOPE.** `package.json`, `tsconfig.publish.json`, `src/shared/module-manifest.ts`, `scripts/{build-modules,emit-bin,
+check-published-types,release-foundation}.mjs`, `tests/unit/module-manifest.test.ts`, `tests/engine-pin-version.test.ts`,
+`demo/pane-drag-demo/demo.mjs`, `README.md`, `strata/records/foundation-modular-build-sdk.md`, and this row. No app code.
+
+```boundary-declared
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-modular-build-sdk.md","d":"D-536","why":"D-536: the 0.1.2 SDK record"}]}
+```

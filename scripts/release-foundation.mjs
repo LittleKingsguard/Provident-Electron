@@ -27,6 +27,11 @@ const REQUIRED = [
   'dist/modules/menus.json',
   'dist/modules/tiles.json',
   'dist/modules/workspace.json',
+  'dist/types/module-manifest.d.ts',
+  'dist/types/types.d.ts',
+  'dist/types/module-broker.d.ts',
+  'dist/types/tiles.d.ts',
+  'dist/bin/build-modules.mjs',
 ]
 const EXCLUDED = ['dist/modules/demo.json']
 const EXCLUDED_PREFIXES = ['src/', 'tests/', 'scripts/', 'strata/', 'docs/', 'archive/', 'demo/', 'gemma4 scenario tests/', 'node_modules/']
@@ -64,6 +69,13 @@ const packProblems = []
 if (pkg.name !== 'provident-electron') packProblems.push(`name is ${JSON.stringify(pkg.name)}, expected 'provident-electron'`)
 if (!Array.isArray(pkg.files) || !pkg.files.includes('dist')) packProblems.push('`files` does not carry `dist`')
 if (pkg.scripts?.prepack !== 'npm run build:foundation') packProblems.push('`prepack` is not `npm run build:foundation`')
+if (pkg.types !== 'dist/types/module-manifest.d.ts') packProblems.push('`types` is not `dist/types/module-manifest.d.ts`')
+if (pkg.exports?.['./types']?.types !== './dist/types/module-manifest.d.ts') {
+  packProblems.push('`exports["./types"].types` does not resolve the published manifest declaration')
+}
+if (pkg.bin?.['provident-build-modules'] !== 'dist/bin/build-modules.mjs') {
+  packProblems.push('`bin.provident-build-modules` does not name `dist/bin/build-modules.mjs`')
+}
 if (missing.length > 0) packProblems.push(`missing required artifact(s): ${missing.join(', ')}`)
 if (forbidden.length > 0) packProblems.push(`forbidden path(s) in the tarball: ${forbidden.join(', ')}`)
 if (packProblems.length > 0) fail(packProblems)

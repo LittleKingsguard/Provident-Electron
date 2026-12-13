@@ -3,20 +3,20 @@
   "instrument": "scripts/strata-marks.mjs",
   "suites": {
     "flat": {
-      "files": 85,
-      "sites": 2232
+      "files": 86,
+      "sites": 2247
     },
     "e2e": {
-      "files": 11,
-      "sites": 88
+      "files": 17,
+      "sites": 127
     },
     "integration": {
-      "files": 34,
-      "sites": 298
+      "files": 88,
+      "sites": 633
     },
     "unit": {
-      "files": 23,
-      "sites": 168
+      "files": 41,
+      "sites": 281
     }
   },
   "marked": [
@@ -705,16 +705,16 @@
   ],
   "readings": {
     "gating": {
-      "files": 57,
-      "sites": 404
+      "files": 136,
+      "sites": 894
     },
     "onNotice": {
       "files": 105,
-      "sites": 2382
+      "sites": 2394
     },
     "retained": {
-      "files": 11,
-      "sites": 88
+      "files": 17,
+      "sites": 127
     },
     "carveOut": 10
   }

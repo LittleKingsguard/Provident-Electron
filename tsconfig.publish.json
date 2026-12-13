@@ -1,0 +1,22 @@
+// tsconfig.publish.json — **THE PUBLISHED DECLARATION BUILD** (FR-20 §1a; `D-536`).
+//
+// Emits the declaration closure of `src/shared/module-manifest.ts` to `dist/types/` (the
+// `provident-electron/types` subpath). `types: []` refuses `@types/node`, and
+// `scripts/check-published-types.mjs` refuses a `provident-ssr`/`provident-storeroom`/`package.json`
+// import in the emitted files — the two halves of FR-20's A2 gate.
+//
+// `rootDir` is `src/shared`, so the leaf lands at `dist/types/module-manifest.d.ts` and its
+// two dependency-free sources sit beside it (`types.d.ts`, `module-broker.d.ts`, `tiles.d.ts`).
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist/types",
+    "rootDir": "src/shared",
+    "moduleResolution": "bundler",
+    "types": []
+  },
+  "include": ["src/shared/module-manifest.ts"]
+}

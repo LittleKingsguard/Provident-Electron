@@ -1,10 +1,35 @@
 {
   "name": "provident-electron",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) — full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure. The sample module ships as a reference; `npm run build:foundation` excludes it for a downstream app.",
   "license": "AGPL-3.0",
   "type": "module",
   "main": "dist/main/main.mjs",
+  "types": "dist/types/module-manifest.d.ts",
+  "typesVersions": {
+    "*": {
+      "types": [
+        "dist/types/module-manifest.d.ts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/module-manifest.d.ts",
+      "default": "./dist/main/main.mjs"
+    },
+    "./types": {
+      "types": "./dist/types/module-manifest.d.ts"
+    },
+    "./build": {
+      "default": "./dist/bin/build-modules.mjs"
+    },
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "provident-build-modules": "dist/bin/build-modules.mjs"
+  },
   "files": [
     "dist",
     "README.md",
@@ -21,6 +46,14 @@
   "publishConfig": {
     "access": "public"
   },
+  "peerDependencies": {
+    "esbuild": ">=0.28.0"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    }
+  },
   "keywords": [
     "electron",
     "provident",
@@ -33,7 +66,7 @@
   ],
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "build": "npm run clean && esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:provident-storeroom --outfile=dist/main/main.mjs && esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/preload.cjs && esbuild src/main/standalone.ts --bundle --platform=node --format=esm --outfile=dist/main/standalone.mjs && esbuild src/main/battery-host.ts --bundle --platform=node --format=esm --outfile=dist/main/battery-host.mjs && esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --loader:.wasm=base64 --outdir=dist/renderer && cp src/renderer/index.html dist/renderer/index.html && node scripts/build-modules.mjs",
+    "build": "npm run clean && esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:provident-storeroom --outfile=dist/main/main.mjs && esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/preload.cjs && esbuild src/main/standalone.ts --bundle --platform=node --format=esm --outfile=dist/main/standalone.mjs && esbuild src/main/battery-host.ts --bundle --platform=node --format=esm --outfile=dist/main/battery-host.mjs && esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --loader:.wasm=base64 --outdir=dist/renderer && cp src/renderer/index.html dist/renderer/index.html && node scripts/build-modules.mjs && tsc -p tsconfig.publish.json && node scripts/emit-bin.mjs && node scripts/check-published-types.mjs",
     "build:watch": "esbuild src/main/main.ts --bundle --platform=node --format=esm --external:electron --external:provident-storeroom --outfile=dist/main/main.mjs --watch & esbuild src/main/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main/preload.cjs --watch & esbuild src/renderer/renderer.ts --bundle --platform=browser --format=esm --loader:.wasm=base64 --outdir=dist/renderer --watch",
     "start": "npm run build && electron .",
     "start:http": "npm run build && electron . --mcp-transport=http",

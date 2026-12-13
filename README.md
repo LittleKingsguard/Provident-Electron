@@ -47,22 +47,30 @@ checklist, including `module.list` and rendered-HTML verification, is `docs/guid
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.1.1`**. (`0.1.0` was a broken publish — the whole
-repository rather than the foundation, and its tarball is not served — so it is deprecated in favour of `0.1.1`.) The
-publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and `LICENSE`,
-and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
+The package is **`provident-electron`**; the current release is **`0.1.2`**. (`0.1.0` was a broken publish — the whole
+repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable foundation.)
+The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
+`LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
+
+**FR-20 §1a — the package is consumable as a library, not only as an app.** `types` and `exports` publish the manifest
+contract at **`provident-electron/types`** (`dist/types/module-manifest.d.ts`, a dependency-free closure over `types.ts`,
+`module-broker.ts` and `tiles.ts` — no `provident-ssr`, no `provident-storeroom`, no `package.json`), and
+**`provident-electron/build`** / the **`provident-build-modules`** bin expose the module build as callable code
+(`buildModules({src, out, workingDir, exclude, requireCompilableHalves})`). The bin resolves `esbuild` from the app's
+install (declared as an optional peer) and fails with a sentence when it is absent.
 
 ```sh
 node scripts/release-foundation.mjs   # build:foundation + npm pack --dry-run, and the artifact/forbidden-path check
 npm publish --access public           # the operator's act; prepack rebuilds the foundation first
-npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.1"
+npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.2"
 ```
 
 The check refuses a tarball that misses `dist/main` (main, preload, standalone, battery host), `dist/renderer`,
-`dist/modules/{menus,tiles,workspace}.json`, README, LICENSE or package.json, and one that carries `demo.json`,
+`dist/modules/{menus,tiles,workspace}.json`, `dist/types/module-manifest.d.ts` and its closure, `dist/bin/build-modules.mjs`,
+README, LICENSE or package.json, and one that carries `demo.json`,
 `src/`, `tests/`, `scripts/`, `strata/`, `docs/`, `archive/` or `node_modules`. The release record is
-`strata/records/foundation-release.md`. A downstream takes the **whole `dist/` tree** (see §1.3 of
-`docs/guides/forking.md`).
+`strata/records/foundation-release.md` (0.1.1) and `strata/records/foundation-modular-build-sdk.md` (0.1.2). A downstream
+takes the **whole `dist/` tree** (see §1.3 of `docs/guides/forking.md`).
 
 ## The MCP surface
 
