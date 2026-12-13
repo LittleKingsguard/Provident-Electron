@@ -10051,6 +10051,29 @@ not painted by this row and stays a stated limit. The envelope's structural reti
 **SCOPE.** `src/renderer/renderer.ts` (the lane paint and its `TileAxis` import), `tests/e2e/app-layout/app-layout.test.ts`
 (`AL-17d`'s fifth arm and the report re-grain), the `D-118` bundle, and this row. The plan record declares itself.
 
+
+## D-525 — TILE PHASE 10: THE ARRANGEMENT'S OWN AXIS IS THE TREE'S — A RUNTIME FLIP REACHES THE CONTAINER
+
+**Status:** ACTIVE (branch `tile-layout`, not merged) · **Date:** 2026-12-12 · **Source:** the user's *"Continue"* after
+phase 9; D-524 left the arrangement's runtime axis flip as a stated limit.
+
+**THE FLIP.** The arrangement's paint now composes `flex-direction` from the declaration's own `axis` in the SAME
+whole-value write as its exact height, its minimum and its overflow — a second write would clobber the first, which is the
+paint's whole contract. A leaf layout (no children) is not a container this paint can orient, so it is skipped; the root
+`window` is deliberately not painted (the top bar is outside the tile tree). The boot arrangement states `row`, exactly the
+authored base, so the normal window is visually unchanged.
+
+**THE ROW.** `AL-17d`'s sixth arm updates the probe to an arrangement with `axis: 'vertical'` and the boot `left`/`stage`/
+`right` children, then reads `flex-direction: column` on the arrangement. The zone members follow the new parent axis (a
+vertical arrangement makes `left`/`right` height zones), which is the same derivation `D-518` states.
+
+**WHAT IT DOES NOT DO.** It does not paint the ROOT's axis (the shell's column is not the tile root's to change), and it
+does not add a generic layout-tile orientation path: the current envelope's one non-root layout is the arrangement. A
+minted layout gets its direction from the factory; a future second container would want the generic block.
+
+**SCOPE.** `src/renderer/renderer.ts` (the arrangement composition), `tests/e2e/app-layout/app-layout.test.ts` (`AL-17d`'s
+sixth arm), the `D-118` bundle, and this row. The plan record declares itself.
+
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-524","why":"D-524: the lane thickness is painted from the tree"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-524","why":"D-524: AL-17d's lane arm and the report re-grain"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-524","why":"D-524: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-524","why":"D-524: this row and its declaration"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"src/renderer/renderer.ts","d":"D-525","why":"D-525: the arrangement's flex-direction from the tree's axis"},{"path":"tests/e2e/app-layout/app-layout.test.ts","d":"D-525","why":"D-525: AL-17d's arrangement-axis arm"},{"path":"demo/pane-drag-demo/demo.mjs","d":"D-525","why":"D-525: the D-118 bundle rebuilt"},{"path":"strata/decisions.md","d":"D-525","why":"D-525: this row and its declaration"}]}
 ```

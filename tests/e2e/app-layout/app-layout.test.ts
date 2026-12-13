@@ -4265,6 +4265,23 @@ describe('app-layout — the skeleton, the tabs row, the zones, the stage and th
       `AL-17d — a lane's declared size must reach its node: the strip read ${textOf(styleOf(laneWidth.html, 'zone-top-horizontal'))} ` +
         `over ${String(laneWidth.polls)} bounded re-read(s).`,
     ).toBe(true)
+
+    // ── ARM 6 — THE ARRANGEMENT'S OWN AXIS IS THE TREE'S: a vertical row flips the container (`D-525`) ──
+    const vertical = wide.map((lane) => (lane.id === 'arrangement'
+      ? { id: 'arrangement', kind: 'layout', axis: 'vertical', children: [
+        { id: 'left', kind: 'zone' },
+        { id: 'stage', kind: 'stage', minSize: 320 },
+        { id: 'right', kind: 'zone' },
+      ] }
+      : lane))
+    const flipped = await updateAt('9.0.0', vertical)
+    expect(['updated', 'installed'], `AL-17d — the flipped-arrangement replacement must be admitted: ${trunc(flipped.text, 320)}`).toContain(answerStatus(flipped))
+    const column = await surfaceWithin(booted.client, (html) => styleDeclares(styleOf(html, 'arrangement'), 'flex-direction', 'column'))
+    expect(
+      styleDeclares(styleOf(column.html, 'arrangement'), 'flex-direction', 'column'),
+      `AL-17d — the arrangement's declared axis must reach its container: it read ${textOf(styleOf(column.html, 'arrangement'))} ` +
+        `over ${String(column.polls)} bounded re-read(s).`,
+    ).toBe(true)
   }, ROW_MS)
 
   // ── group `driver`: AL-9, AL-11 — the two rows that need a body inside the realm ──

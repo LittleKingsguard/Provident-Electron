@@ -8241,15 +8241,32 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
           ...(box === null ? {} : { flex: `0 0 ${String(box.width)}px` }),
           [min.member]: `${String(min.size)}px`,
         })
-      } else if (min.id === 'arrangement') {
-        const box = viewport.measured ? boxOf('arrangement') : null
-        paintStyle(runtime, 'arrangement', {
-          ...arrangementStyle,
-          ...(box === null ? {} : { flex: `0 0 ${String(box.height)}px` }),
-          [min.member]: `${String(min.size)}px`,
-          ...(overflow.has('arrangement') ? { overflow: 'auto' } : {}),
-        })
       }
+    }
+    // **THE ARRANGEMENT'S OWN AXIS IS THE TREE'S** (`D-525`): a runtime tree can flip the row, so the container's
+    // `flex-direction` is stated from the declaration in the same whole-value write as its exact height, minimum and
+    // overflow. A leaf layout (no children) is not a container this paint can orient, so it is skipped.
+    const tileOf = new Map<string, TileDeclaration>()
+    if (tileRoot !== null) {
+      const index = (tile: TileDeclaration): void => {
+        for (const child of tile.children ?? []) {
+          tileOf.set(child.id, child)
+          index(child)
+        }
+      }
+      index(tileRoot)
+    }
+    const arrangementTile = tileOf.get('arrangement')
+    if (arrangementTile !== undefined && (arrangementTile.children ?? []).length > 0) {
+      const box = viewport.measured ? boxOf('arrangement') : null
+      const min = plan.mins.find((entry) => entry.id === 'arrangement')
+      paintStyle(runtime, 'arrangement', {
+        ...arrangementStyle,
+        'flex-direction': arrangementTile.axis === 'horizontal' ? 'row' : 'column',
+        ...(box === null ? {} : { flex: `0 0 ${String(box.height)}px` }),
+        ...(min === undefined ? {} : { [min.member]: `${String(min.size)}px` }),
+        ...(overflow.has('arrangement') ? { overflow: 'auto' } : {}),
+      })
     }
     if (tileRoot !== null && overflow.has(tileRoot.id)) {
       paintStyle(runtime, APP_ROOT_ID, { ...appRootStyle, overflow: 'auto' })

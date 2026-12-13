@@ -8,8 +8,8 @@ parent-derived scroll axis, with a post-boot tree proven at the boundary) and ph
 consistency row), phase 6b-2 (the tree's runtime authority over the rendered structural order) and phase 7 (runtime
 addition and removal of structural nodes) landed. The envelope's structural-code retirement remains open, blocked by the
 boot order the B choice avoids; the add/remove design is `strata/records/tile-runtime-structure-design.md` and its
-implementation is `D-522`, phase 8 (the structural turn's report on the app root) is `D-523`, and phase 9 (the chrome lane's tree-owned thickness and
-D-523's row re-grain) is `D-524`.
+implementation is `D-522`, phase 8 (the structural turn's report on the app root) is `D-523`, phase 9 (the chrome lane's tree-owned thickness and
+D-523's row re-grain) is `D-524`, and phase 10 (the arrangement's own axis) is `D-525`.
 **Source:** the user's 2026-12-12 direction — panes, zones and stages become tile subtypes; tiles nest; the current setup
 becomes a module separate from and a dependency of the demo.
 
@@ -225,6 +225,14 @@ timing-dependent across a module update's document reload, so the row reads the 
 axis is deliberately not painted onto the app root (the top bar is outside the tile tree); the arrangement's runtime axis
 flip stays a stated limit.
 
+## Phase 10 — the arrangement's own axis (`D-525`)
+
+The arrangement's paint composes `flex-direction` from the declaration's own `axis` in the same whole-value write as its
+exact height, minimum and overflow; a leaf layout is skipped and the root's axis stays the shell's. The boot states `row`
+(unchanged); `AL-17d`'s sixth arm flips the arrangement to `vertical` with the boot `left`/`stage`/`right` children and reads
+`flex-direction: column`. The zone members follow the new parent axis (`D-518`). A future second container would want the
+generic orientation block; the current envelope's one non-root layout is the arrangement.
+
 ## The module boundary
 
 - A new foundation module, **`tiles`**, owns the structural tile tree (the top/middle/bottom and left/stage/right bands) and
@@ -275,5 +283,5 @@ content-derived (`D-517`). Retiring the envelope's structural code stays open un
 - `TL-6` — `flattenTiles` is document order.
 
 ```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-524","why":"D-524: phase 9 - the lane thickness and the report re-grain"}]}
+{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/tile-layout-refactor-plan.md","d":"D-525","why":"D-525: phase 10 - the arrangement axis"}]}
 ```
