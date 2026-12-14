@@ -1,13 +1,24 @@
-// scripts/preflight.mjs — **THE DEPLOYMENT'S TWO GATES** (FR-20 P2; `D-539`).
+// scripts/preflight.mjs — **THE DEPLOYMENT'S TWO GATES** (FR-20 P2; `D-539`; entry-graph scope `D-543`).
 //
 // WHAT THIS IS. One anchor: THE DEPLOYMENT the app boots (`runtime/` after `npm run build`, else `dist/`). The static half
-// resolves every bare import/require in the deployed `.mjs`/`.cjs`/`.js` files, **from the deployment file's own location**,
-// and refuses an unresolved one by name. `electron` is the host's (skipped) and `esbuild` is the build bin's optional peer
-// (skipped); every other bare specifier must resolve from this deployment, or the app will die at load in exactly the
-// shape the >18-minute RCA found.
+// scans the **app's own entry graph** — `main/main.mjs`, `main/preload.cjs`, `renderer/renderer.js`, plus the app's declared
+// `dependencies` — resolving every bare import/require **from the deployment's own location**, and refuses an unresolved one
+// by name. `electron` is the host's (skipped); `esbuild` is the build bin's optional peer (skipped); a specifier the app's
+// own manifest marks optional is skipped and NAMED (never silently).
 //
-// **NO WARNING ARM** (the request's own condition): a warning arm would have made that RCA green, because the missing
-// package resolved from the FOUNDATION's install even when the deployment could not reach it. A failure is a failure.
+// **THE FILE IS NOT THE LOAD GRAPH** (`D-39`, `D-543`). The first version scanned every `.js` file in the deployment,
+// including a materialized `runtime/node_modules`. That is a false positive by construction: a package may ship a
+// Cloudflare-only provider (`@cfworker/json-schema` in the MCP SDK) or a top-level `require('re2')` whose guard lives at its
+// IMPORTER (ajv falls back to native RegExp). Neither file is reachable from a Node boot, so a per-file scan teaches people
+// to add exclusions — and the next real miss (the `provident-storeroom` class) walks through. The scan therefore walks the
+// app's own module edges and **never descends into `node_modules`**; the declared-dependency check is the second net.
+//
+// **NO WARNING ARM**: a missing dependency is a failure, because a warning arm would have made the >18-minute RCA green
+// (the package resolved from the foundation's install even when the deployment could not reach it).
+//
+// **THE MATERIALIZED-ANCHOR RULE**: when the deployment carries its own `node_modules/` (the Q3=B shape), a specifier that
+// only resolves by walking UP to the app root is a MISS — the shipped tree is what boots, and a package absent from it is
+// absent. Without `deployment/node_modules`, the app root's install is the lawful anchor (the foundation's own dev shape).
 //
 // THE LIVE HALF. A 15 s boot: the app must print its readiness line (`[provident-census] …`) and stay up. A load error on
 // stderr, or an exit before readiness, fails. The timeout is a ceiling, never a skip.
@@ -15,11 +26,10 @@
 // **CALLABLE**: `preflightStatic(options)`, `preflightBoot(options)`, `preflight(options)`; the CLI runs both unless
 // `--static-only`.
 import { spawn } from 'node:child_process'
-import { createRequire } from 'node:module'
-import { builtinModules } from 'node:module'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { createRequire, builtinModules } from 'node:module'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const BUILTINS = new Set([...builtinModules, ...builtinModules.map((name) => `node:${name}`)])
@@ -28,22 +38,35 @@ export const SKIPPED = new Set(['electron', 'esbuild'])
 export const READY = /\[provident-census\]/
 const LOAD_ERROR = /(Cannot find module|ERR_MODULE_NOT_FOUND|ERR_PACKAGE_PATH_NOT_EXPORTED|ERR_UNSUPPORTED_DIR_IMPORT|Error \[ERR_)/
 
-const SPECIFIER_PATTERNS = [
-  // An import/export STATEMENT's `from` clause — anchored at a line start so a `from` in prose, a comment or an arbitrary
-  // expression never becomes a specifier (the first version matched `from` anywhere and produced `)) return ` as a "name").
+/** **THE APP'S OWN LOAD EDGES** — static `import`/`export … from`, side-effect imports and dynamic `import()` calls. A
+ *  bundled CJS body's `require()` is NOT an edge of the ESM entry (esbuild has already inlined or guarded it), so it is not
+ *  part of this set; the `.cjs` preload is scanned with `requireSpecifiersOf` below. */
+const ESM_PATTERNS = [
   /^\s*(?:import|export)\b[^\n;]*?\bfrom\s*['"]([^'"]+)['"]/gm,
-  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
-  /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
   /^\s*import\s*['"]([^'"]+)['"]/gm,
+  /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
 ]
+const REQUIRE_PATTERN = /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 
-/** Every distinct module specifier a source text names (ESM `from`, dynamic `import()`, CJS `require`, side-effect import). */
+/** Every explicit module specifier a source text names, in every form (kept for consumers that want the raw set). */
 export function bareSpecifiersOf(source) {
   const found = new Set()
-  for (const pattern of SPECIFIER_PATTERNS) {
+  for (const pattern of [...ESM_PATTERNS, REQUIRE_PATTERN]) {
     for (const match of source.matchAll(pattern)) found.add(match[1])
   }
   return [...found].sort()
+}
+
+export function esmSpecifiersOf(source) {
+  const found = new Set()
+  for (const pattern of ESM_PATTERNS) {
+    for (const match of source.matchAll(pattern)) found.add(match[1])
+  }
+  return [...found].sort()
+}
+
+export function requireSpecifiersOf(source) {
+  return [...new Set([...source.matchAll(REQUIRE_PATTERN)].map((match) => match[1]))].sort()
 }
 
 /** A specifier the deployment must itself resolve: not relative, not absolute, not a URL scheme, not a builtin. */
@@ -54,58 +77,170 @@ export function isDeploymentSpecifier(specifier) {
   return !SKIPPED.has(specifier)
 }
 
-/** Whether `specifier` resolves FROM `fromFile` — the deployment file's own location is the anchor. */
-export function resolvesFrom(specifier, fromFile) {
-  try {
-    createRequire(fromFile).resolve(specifier)
-    return true
-  } catch {
-    /* an `import`-only package: ask the ESM resolver from the same parent */
-  }
-  try {
-    import.meta.resolve(specifier, pathToFileURL(fromFile).href)
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** Every `.mjs`/`.cjs`/`.js` file under `dir` (module JSON and declarations are not load surfaces). */
-export function deployedFiles(dir) {
-  const out = []
-  const walk = (current) => {
-    for (const entry of readdirSync(current, { withFileTypes: true }).sort((left, right) => (left.name < right.name ? -1 : 1))) {
-      const path = join(current, entry.name)
-      if (entry.isDirectory()) walk(path)
-      else if (entry.isFile() && ['.mjs', '.cjs', '.js'].includes(extname(entry.name))) out.push(path)
-    }
-  }
-  if (existsSync(dir) && statSync(dir).isDirectory()) walk(dir)
-  return out
-}
-
 /** The deployment anchor: `runtime/` when the tree is composed, else `dist/`. */
 export function deploymentDir(root = process.cwd()) {
   const composed = resolve(root, 'runtime')
   return existsSync(composed) ? composed : resolve(root, 'dist')
 }
 
+/** The app's own load surfaces inside a deployment (missing ones are skipped). */
+export function entryFiles(deployment) {
+  return ['main/main.mjs', 'main/preload.cjs', 'renderer/renderer.js']
+    .map((path) => join(deployment, path))
+    .filter((path) => existsSync(path))
+}
+
+const isFile = (path) => {
+  try {
+    return statSync(path).isFile()
+  } catch {
+    return false
+  }
+}
+
+const inside = (dir, file) => {
+  const relation = relative(dir, file)
+  return relation !== '' && !relation.startsWith('..') && !isAbsolute(relation)
+}
+
+/** Resolve a relative/absolute import inside the deployment, trying the extensionless and directory forms. */
+export function resolveLocal(specifier, fromFile) {
+  const base = resolve(dirname(fromFile), specifier)
+  for (const candidate of [base, `${base}.mjs`, `${base}.js`, `${base}.cjs`, join(base, 'index.mjs'), join(base, 'index.js'), join(base, 'index.cjs')]) {
+    if (isFile(candidate)) return candidate
+  }
+  return null
+}
+
+/** The nearest `package.json` at or above `start` (bounded to `root`). */
+function manifestNear(start, root) {
+  let current = resolve(start)
+  const stop = resolve(root)
+  for (;;) {
+    const candidate = join(current, 'package.json')
+    if (isFile(candidate)) {
+      try {
+        return JSON.parse(readFileSync(candidate, 'utf8'))
+      } catch {
+        return null
+      }
+    }
+    if (current === stop || current === dirname(current)) return null
+    current = dirname(current)
+  }
+}
+
+/** The app's declared runtime dependencies (from the root package.json). */
+export function declaredDependencies(root) {
+  try {
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    return Object.keys(pkg.dependencies ?? {}).sort()
+  } catch {
+    return []
+  }
+}
+
+/** Specifiers the APP's own manifest marks optional (`optionalDependencies` / `peerDependenciesMeta.optional`). */
+export function optionalSpecifiers(root) {
+  const pkg = manifestNear(root, root)
+  if (pkg === null) return new Set()
+  const names = new Set(Object.keys(pkg.optionalDependencies ?? {}))
+  for (const [name, meta] of Object.entries(pkg.peerDependenciesMeta ?? {})) {
+    if (meta !== null && typeof meta === 'object' && meta.optional === true) names.add(name)
+  }
+  return names
+}
+
+/** The package name a bare specifier names (`@scope/name` for a scoped package). */
+export function packageNameOf(specifier) {
+  const parts = specifier.split('/')
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+}
+
 /**
- * Resolve every bare specifier the deployment names.
- * @returns {{deployment: string, files: number, checked: number, unresolved: Array<{file: string, specifier: string}>, skipped: string[]}}
+ * Whether `specifier` resolves FROM `fromFile` within the deployment's anchor.
+ * @returns {{ok: boolean, path?: string, outside?: string}}
  */
-export function preflightStatic({ root = process.cwd(), deployment = deploymentDir(root) } = {}) {
-  const files = deployedFiles(deployment)
-  const unresolved = []
-  let checked = 0
-  for (const file of files) {
-    for (const specifier of bareSpecifiersOf(readFileSync(file, 'utf8'))) {
-      if (!isDeploymentSpecifier(specifier)) continue
-      checked += 1
-      if (!resolvesFrom(specifier, file)) unresolved.push({ file, specifier })
+export function resolvesFrom(specifier, fromFile, deployment = null) {
+  let resolved = null
+  try {
+    resolved = createRequire(fromFile).resolve(specifier)
+  } catch {
+    /* an `import`-only package: ask the ESM resolver from the same parent */
+  }
+  if (resolved === null) {
+    try {
+      resolved = fileURLToPath(import.meta.resolve(specifier, pathToFileURL(fromFile).href))
+    } catch {
+      return { ok: false }
     }
   }
-  return { deployment, files: files.length, checked, unresolved, skipped: [...SKIPPED] }
+  // **THE MATERIALIZED-ANCHOR RULE**: a deployment that carries its own `node_modules/` may only reach packages inside it.
+  if (deployment !== null && existsSync(join(deployment, 'node_modules')) && !inside(join(deployment, 'node_modules'), resolve(resolved))) {
+    return { ok: false, outside: resolved }
+  }
+  return { ok: true, path: resolved }
+}
+
+/**
+ * Walk the app's entry graph and resolve every bare specifier from the deployment. `node_modules/` is never descended
+ * into (a package's optional files are its own guards, `D-39`); only the app's own files are the scan's unit.
+ *
+ * @returns {{deployment: string, entries: string[], files: number, checked: number,
+ *   unresolved: Array<{file: string, specifier: string, kind: 'bare'|'relative'|'declared'}>, skipped: string[]}}
+ */
+export function preflightStatic({ root = process.cwd(), deployment = deploymentDir(root), entries } = {}) {
+  const entryPaths = (entries ?? entryFiles(deployment)).map((entry) => resolve(entry))
+  const optional = optionalSpecifiers(root)
+  const unresolved = []
+  const skipped = new Set(SKIPPED)
+  let checked = 0
+  const seen = new Set()
+  const queue = [...entryPaths]
+
+  while (queue.length > 0) {
+    const file = queue.shift()
+    if (seen.has(file)) continue
+    seen.add(file)
+    const source = readFileSync(file, 'utf8')
+    const specifiers = extname(file) === '.cjs' ? [...new Set([...esmSpecifiersOf(source), ...requireSpecifiersOf(source)])] : esmSpecifiersOf(source)
+    for (const specifier of specifiers) {
+      if (!isDeploymentSpecifier(specifier)) {
+        if (specifier.startsWith('.')) {
+          const local = resolveLocal(specifier, file)
+          if (local === null) unresolved.push({ file, specifier, kind: 'relative' })
+          else if (!inside(deployment, local)) unresolved.push({ file, specifier, kind: 'relative' })
+          else if (!local.split(/[\\/]/).includes('node_modules')) queue.push(local)
+        }
+        continue
+      }
+      checked += 1
+      const resolution = resolvesFrom(specifier, file, deployment)
+      if (resolution.ok) continue
+      if (optional.has(packageNameOf(specifier))) skipped.add(`${specifier} (optional, app manifest)`)
+      else unresolved.push({ file, specifier, kind: 'bare' })
+    }
+  }
+
+  // The second net: every dependency the app DECLARES must resolve from the deployment (the `provident-storeroom` class).
+  const mainEntry = join(deployment, 'main', 'main.mjs')
+  const alreadyNamed = new Set(unresolved.map((entry) => entry.specifier))
+  for (const dependency of declaredDependencies(root)) {
+    checked += 1
+    if (!resolvesFrom(dependency, isFile(mainEntry) ? mainEntry : resolve(join(root, 'package.json')), deployment).ok) {
+      if (optional.has(dependency)) skipped.add(`${dependency} (optional, app manifest)`)
+      else if (!alreadyNamed.has(dependency)) unresolved.push({ file: join(root, 'package.json'), specifier: dependency, kind: 'declared' })
+    }
+  }
+
+  return {
+    deployment,
+    entries: entryPaths.map((entry) => relative(deployment, entry) || entry),
+    files: seen.size,
+    checked,
+    unresolved,
+    skipped: [...skipped],
+  }
 }
 
 /** The Electron binary, resolved only when the default boot is actually used (a unit fixture passes `command`). */
@@ -192,13 +327,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const timeoutArg = args.find((arg) => arg.startsWith('--timeout='))
   const timeoutMs = timeoutArg ? Number(timeoutArg.slice('--timeout='.length)) : 15000
   const staticOnly = args.includes('--static-only')
-  const reading = staticOnly ? { static: preflightStatic(), boot: null, ok: true } : await preflight({ timeoutMs })
-  const s = reading.static
-  console.log(`[preflight] deployment=${s.deployment} files=${s.files} checked=${s.checked} skipped=${s.skipped.join(', ')}`)
-  if (s.unresolved.length > 0) {
-    for (const { file, specifier } of s.unresolved) console.error(`  ✗ ${file}: ${specifier} does not resolve from the deployment`)
+  let reading
+  if (staticOnly) {
+    const staticReading = preflightStatic()
+    reading = { static: staticReading, boot: null, ok: staticReading.unresolved.length === 0 }
   } else {
-    console.log('  ✓ every bare specifier resolves from the deployment')
+    reading = await preflight({ timeoutMs })
+  }
+  const s = reading.static
+  console.log(`[preflight] deployment=${s.deployment} entries=${s.entries.join(', ')} files=${s.files} checked=${s.checked} skipped=${s.skipped.join(', ') || '(none)'}`)
+  if (s.unresolved.length > 0) {
+    for (const { file, specifier, kind } of s.unresolved) console.error(`  ✗ ${file}: ${specifier} does not resolve from the deployment (${kind})`)
+  } else {
+    console.log('  ✓ every bare specifier on the app\'s entry graph resolves from the deployment')
   }
   if (reading.boot !== null) {
     if (reading.boot.ok) console.log(`  ✓ live boot reached readiness in ${reading.boot.ms} ms`)

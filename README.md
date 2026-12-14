@@ -72,12 +72,16 @@ contract at **`provident-electron/types`** (`dist/types/module-manifest.d.ts`, a
 (`buildModules({src, out, workingDir, exclude, requireCompilableHalves})`). The bin resolves `esbuild` from the app's
 install (declared as an optional peer) and fails with a sentence when it is absent.
 
-**FR-20 P2 — the deployment gates.** **`provident-electron/preflight`** / the **`provident-preflight`** bin resolves every
-bare import in the deployed `.mjs`/`.cjs`/`.js` files **from the deployment's own location** (`runtime/` after a build,
-else `dist/`; `electron` and the optional `esbuild` are named skips) and then boots the app for 15 s, failing on a load
-error or an exit before the `[provident-census]` readiness line — **no warning arm**. **`provident-electron/reset`** / the
-**`provident-reset`** bin removes a profile directory only when it is a strict descendant of the app root (the root itself,
-`..`, an outside path and a symlink target are refused).
+**FR-20 P2 — the deployment gates.** **`provident-electron/preflight`** / the **`provident-preflight`** bin scans the
+app's **entry graph** (`main/main.mjs`, `main/preload.cjs`, `renderer/renderer.js`) and resolves every bare import **from
+the deployment's own location** (`runtime/` after a build, else `dist/`), then checks the app's declared `dependencies` as
+a second net. It never descends into `node_modules` (a package's optional providers are its own guarded paths — the D-39
+fix), and a materialized deployment (its own `node_modules/`) may only reach packages **inside it** — a package present
+only at the app root is a miss. `electron` and the optional `esbuild` are named skips; an app-declared optional dependency
+is skipped **and named**. A miss is a failure (no warning arm); the live half boots for 15 s and fails on a load error or
+an exit before the `[provident-census]` line. **`provident-electron/reset`** / the **`provident-reset`** bin removes a
+profile directory only when it is a strict descendant of the app root (the root itself, `..`, an outside path and a symlink
+target are refused).
 
 **FR-20 P3 — one battery skeleton.** **`provident-electron/battery`** exports `declareCapabilities(label, {transport, dom,
 guard})` (a closed vocabulary, one canonical `[capabilities] …` line), `capabilityViolation`/`assertCapabilities` (a

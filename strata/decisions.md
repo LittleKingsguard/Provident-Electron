@@ -10580,3 +10580,40 @@ comments change; `check-published-types` and the four legs still pass.
 **SCOPE.** `docs/guides/modules.md`, `docs/guides/forking.md`, `src/shared/types.ts`, the `strata/records/foundation-release.md`
 pointer, `strata/records/doc-cleanup-guides-2026-12-14.md`, and this row. The `../Provident-Demo` edits are outside this
 repository's boundary and are listed in the record.
+
+
+## D-543 — D-39: THE PACKAGED PREFLIGHT SCANS THE APP'S ENTRY GRAPH, NEVER THE DEPLOYMENT'S `node_modules`; THE DECLARED DEPENDENCIES ARE THE SECOND NET
+
+**Status:** LANDED (tree at `0.1.4`, prepared not published) · **Date:** 2026-12-14 · **Source:** the consumer's D-39, handed
+over in full with the mechanism and both verified guards.
+
+**THE DEFECT.** The static half enumerated every `.js` file in the deployment and resolved each file's specifiers, so a
+materialized deployment (Q3=B, `runtime/node_modules`) reported two false positives: `@cfworker/json-schema` (a
+Cloudflare-only provider in the MCP SDK that nothing imports) and `re2` (a top-level `require` inside `ajv/dist/runtime/re2.js`
+whose guard is at its importer). The scan's unit was the FILE; a Node boot's unit is the REACHABLE module. A gate red on a
+clean deployment teaches exclusions, and the next real miss walks through.
+
+**THE FIX.** (a) **Entry-graph scope**: start at `main/main.mjs`, `main/preload.cjs`, `renderer/renderer.js`; follow only
+relative imports inside the deployment; never descend into `node_modules`; an ESM file's edges are static imports/exports and
+dynamic `import()`, and `require()` is scanned only for a `.cjs`. (b) **Optional-peer awareness**: an app-declared
+`optionalDependencies`/`peerDependenciesMeta.optional` specifier is skipped **and named** beside `electron`/`esbuild`. Plus
+the **declared-dependencies net** (every `package.json` `dependencies` key must resolve from the deployment) and the
+**materialized-anchor rule** (a deployment with its own `node_modules` may only resolve inside it; a package present only at
+the app root is a miss). The boot half is unchanged.
+
+**A CLIBUG FOUND BY THE ACCEPTANCE.** `--static-only` computed the reading but hard-coded `ok: true`, so it printed
+`PREFLIGHT: GREEN` beside a miss and exited 0. Fixed in the same pass; the removed-storeroom fixture is the row that proves
+`FAILED`/exit 1.
+
+**MEASURED (A5, both directions).** The consumer's untouched materialized `runtime/`: `entries=main/main.mjs,
+main/preload.cjs, renderer/renderer.js files=3 checked=3 skipped=electron, esbuild` → GREEN. With
+`runtime/node_modules/provident-storeroom` removed: `✗ …: provident-storeroom does not resolve from the deployment (bare)` →
+FAILED, exit 1. `PF-1`..`PF-6` pin the ESM/CJS split, the unreachable-file and guarded-require cases, the anchor, the
+declared net, the named optional skip and the four boot outcomes.
+
+**THE CONSUMER.** `../Provident-Demo/DEFECTS.md` D-39 carries a top status: FIXED in the 0.1.4 tree; `latest` is still
+0.1.3, so the consumer's local gate stays authoritative until 0.1.4 publishes.
+
+**SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `package.json` (0.1.4),
+`demo/pane-drag-demo/demo.mjs`, `strata/marks.json`, `strata/records/d39-preflight-entry-graph.md`, the
+`strata/records/foundation-release.md` pointer, and this row.
