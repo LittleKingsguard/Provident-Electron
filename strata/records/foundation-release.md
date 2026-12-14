@@ -2,7 +2,8 @@
 
 > **Superseded 2026-12-14:** `0.1.5` is `latest` (published `2026-12-14T04:06:37Z`): the D-40 bin-shim entry guard, on top
 > of `0.1.4`'s D-39 fix and `0.1.3`'s FR-20 §1a/P1/P2/P3. See `strata/records/foundation-015-publication.md`. All
-> releases stay installable.
+> releases stay installable. The tree carries **`0.1.6`** (prepared): the external-Electron boot pass-through (`D-548`) and
+> the reset's named outside-root suppression (`D-549`).
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

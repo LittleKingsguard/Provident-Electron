@@ -43,6 +43,17 @@ const fixturePackage = (root: string, name: string, where = join(root, 'node_mod
   writeFileSync(join(dir, 'index.js'), 'module.exports = 1\n', 'utf8')
 }
 
+/** A stand-in for an external Electron: records its argv, prints the readiness line, stays up until killed. */
+const fakeElectron = (app: string, log: string): string => {
+  const path = join(app, 'fake-electron.cjs')
+  write(
+    path,
+    `#!/usr/bin/env node\nrequire('node:fs').appendFileSync(${JSON.stringify(log)}, JSON.stringify(process.argv.slice(2)) + '\\n')\nconsole.error('[provident-census] root=/x dir=/x descriptor=dist/modules modules=0 digest=abc')\nsetTimeout(() => {}, 3000)\n`,
+  )
+  chmodSync(path, 0o755)
+  return path
+}
+
 describe('preflight — the deployment gates (FR-20 P2, D-39)', () => {
   it('PF-1 — the reader separates ESM edges from a CJS require, and only deployment specifiers are checked', () => {
     const source = [
@@ -184,5 +195,39 @@ describe('preflight — the deployment gates (FR-20 P2, D-39)', () => {
       expect(source, `${tool}: and the module side too`).toMatch(/realpathSync\(fileURLToPath\(import\.meta\.url\)\)/)
       expect(source, `${tool}: the string compare must be gone`).not.toMatch(/import\.meta\.url === pathToFileURL\(process\.argv\[1\]\)\.href/)
     }
+  })
+
+  it('PF-7 — an EXTERNAL Electron (`binary`) gets the standard deployment boot: main + flags + a fresh profile', async () => {
+    const app = temp()
+    write(join(app, 'runtime', 'main', 'main.mjs'), 'export const boot = true\n')
+    const log = join(app, 'argv.log')
+    const fake = fakeElectron(app, log)
+
+    const reading = await preflightBoot({ root: app, binary: fake, timeoutMs: 4000 })
+    expect(reading.ok, reading.detail).toBe(true)
+    const argv = JSON.parse(readFileSync(log, 'utf8').trim()) as string[]
+    expect(argv[0], 'the deployment main is the first argument').toBe(join(app, 'runtime', 'main', 'main.mjs'))
+    expect(argv.join(' ')).toContain('--user-data-dir=')
+
+    // The env equivalent, when no flag is given.
+    const previous = process.env.PROVIDENT_ELECTRON
+    process.env.PROVIDENT_ELECTRON = fake
+    try {
+      const byEnv = await preflightBoot({ root: app, timeoutMs: 4000 })
+      expect(byEnv.ok, byEnv.detail).toBe(true)
+    } finally {
+      if (previous === undefined) delete process.env.PROVIDENT_ELECTRON
+      else process.env.PROVIDENT_ELECTRON = previous
+    }
+  })
+
+  it('D41-1 — the CLI `--command=<exe>` reaches the live half without a local electron install', () => {
+    const app = temp()
+    write(join(app, 'runtime', 'main', 'main.mjs'), 'export const boot = true\n')
+    const fake = fakeElectron(app, join(app, 'argv.log'))
+    const cli = fileURLToPath(new URL('../../scripts/preflight.mjs', import.meta.url))
+    const result = spawnSync(process.execPath, [cli, `--command=${fake}`, '--timeout=4000'], { cwd: app, encoding: 'utf8' })
+    expect(result.status, `${result.stdout}${result.stderr}`).toBe(0)
+    expect(result.stdout).toContain('live boot reached readiness')
   })
 })

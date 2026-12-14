@@ -61,7 +61,8 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 The package is **`provident-electron`**; the current release is **`0.1.5`** (published `2026-12-14T04:06:37Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
-guide/doc cleanup; `0.1.5` makes the bin shim run the body (D-40) (`strata/records/foundation-015-publication.md`).
+guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40). The tree carries **`0.1.6`** (prepared): the external-Electron
+boot pass-through (D-548) and the reset's named outside-root suppression (D-549).
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
@@ -79,9 +80,13 @@ a second net. It never descends into `node_modules` (a package's optional provid
 fix), and a materialized deployment (its own `node_modules/`) may only reach packages **inside it** — a package present
 only at the app root is a miss. `electron` and the optional `esbuild` are named skips; an app-declared optional dependency
 is skipped **and named**. A miss is a failure (no warning arm); the live half boots for 15 s and fails on a load error or
-an exit before the `[provident-census]` line. **`provident-electron/reset`** / the **`provident-reset`** bin removes a
+an exit before the `[provident-census]` line. A host that does not install Electron can point the boot at another install
+with **`--command=<exe>`** or **`PROVIDENT_ELECTRON=<exe>`** — the standard vector, deployment main and a fresh scratch
+profile are unchanged; **`--args=<json array>`** replaces the vector for a custom command. **`provident-electron/reset`** / the **`provident-reset`** bin removes a
 profile directory only when it is a strict descendant of the app root (the root itself, `..`, an outside path and a symlink
-target are refused).
+target are refused). An outside-root target — a disposable test profile in temp — needs the explicit, printed
+**`--allow-outside-root`**; even then `/`, the user's home, a one-segment path and any target that contains the app root stay
+refused.
 
 **FR-20 P3 — one battery skeleton.** **`provident-electron/battery`** exports `declareCapabilities(label, {transport, dom,
 guard})` (a closed vocabulary, one canonical `[capabilities] …` line), `capabilityViolation`/`assertCapabilities` (a

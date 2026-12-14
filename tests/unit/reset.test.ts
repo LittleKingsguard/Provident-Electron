@@ -4,7 +4,7 @@
 // app root, never the root, never outside; a symlink target is refused rather than followed. Red-first: each refusal is a
 // named error, and the lawful child is actually removed.
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -49,5 +49,24 @@ describe('reset — the containment guard (FR-20 P2)', () => {
     const root = temp()
     expect(resetProfile({ root, target: join(root, 'never-existed') }).removed).toBe(true)
     expect(() => resetProfile({ root, target: '' })).toThrow(/target is required/)
+  })
+
+  it('RL-4 — the NAMED outside-root suppression admits a temp profile, prints its reading, and still floors the catastrophic set', () => {
+    const parent = temp()
+    const root = join(parent, 'app')
+    mkdirSync(root)
+    const outside = mkdtempSync(join(tmpdir(), 'provident-outside-'))
+    expect(() => resetProfile({ root, target: outside }), 'outside is refused by default').toThrow(/outside/)
+
+    const reading = resetProfile({ root, target: outside, allowOutsideRoot: true })
+    expect(reading.outsideRoot).toBe(true)
+    expect(reading.removed).toBe(true)
+    expect(existsSync(outside)).toBe(false)
+
+    expect(() => resetProfile({ root, target: '/', allowOutsideRoot: true })).toThrow(/filesystem root/)
+    expect(() => resetProfile({ root, target: tmpdir(), allowOutsideRoot: true })).toThrow(/one-segment/)
+    expect(() => resetProfile({ root, target: homedir(), allowOutsideRoot: true })).toThrow(/home directory/)
+    expect(() => resetProfile({ root, target: parent, allowOutsideRoot: true })).toThrow(/contains the app root/)
+    expect(() => resetProfile({ root, target: root, allowOutsideRoot: true })).toThrow(/app root itself/)
   })
 })

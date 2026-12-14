@@ -21,7 +21,9 @@
 // absent. Without `deployment/node_modules`, the app root's install is the lawful anchor (the foundation's own dev shape).
 //
 // THE LIVE HALF. A 15 s boot: the app must print its readiness line (`[provident-census] …`) and stay up. A load error on
-// stderr, or an exit before readiness, fails. The timeout is a ceiling, never a skip.
+// stderr, or an exit before readiness, fails. The timeout is a ceiling, never a skip. The host may not install Electron: the
+// boot takes `binary` (API) / `--command=<exe>` / `PROVIDENT_ELECTRON` for an external install, keeping the standard vector
+// and a fresh scratch profile; `command`/`args` remain the raw override for fixtures (`D-548`).
 //
 // **CALLABLE**: `preflightStatic(options)`, `preflightBoot(options)`, `preflight(options)`; the CLI runs both unless
 // `--static-only`.
@@ -262,7 +264,7 @@ async function electronBinary(root) {
  * @param {string[]} [options.args] override the argument vector.
  * @returns {Promise<{ok: boolean, reason: string, detail: string, ms: number}>}
  */
-export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, command, args } = {}) {
+export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, command, args, binary } = {}) {
   const started = Date.now()
   const ready = new RegExp(READY)
   let child
@@ -270,10 +272,12 @@ export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, c
   if (command === undefined) {
     const deployment = deploymentDir(root)
     const main = join(deployment, 'main', 'main.mjs')
-    const binary = await electronBinary(root)
+    // **THE HOST MAY NOT INSTALL ELECTRON** (`D-548`): `binary` / `PROVIDENT_ELECTRON` points the standard deployment boot at
+    // another install's executable without changing the argument vector, the fresh profile or the readiness contract.
+    const executable = binary ?? process.env.PROVIDENT_ELECTRON ?? (await electronBinary(root))
     profile = mkdtempSync(join(tmpdir(), 'provident-preflight-'))
     child = spawn(
-      binary,
+      executable,
       [main, '--mcp-transport=stdio', '--no-sandbox', '--disable-gpu', '--disable-software-rasterizer', '--in-process-gpu', '--ozone-platform=x11', '--disable-dev-shm-usage', `--user-data-dir=${profile}`],
       { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0', ELECTRON_DISABLE_SANDBOX: '1' } },
     )
@@ -338,12 +342,37 @@ if (isEntryPoint()) {
   const timeoutArg = args.find((arg) => arg.startsWith('--timeout='))
   const timeoutMs = timeoutArg ? Number(timeoutArg.slice('--timeout='.length)) : 15000
   const staticOnly = args.includes('--static-only')
+  // **THE EXTERNAL-ELECTRON PASS-THROUGH** (`D-548`): `--command=<exe>` points the STANDARD deployment boot at another
+  // install's Electron (same main, flags and fresh profile); `--args=<json array>` replaces the vector for a custom command;
+  // `PROVIDENT_ELECTRON` is the env equivalent of `--command`.
+  const commandArg = args.find((arg) => arg.startsWith('--command='))
+  const argsArg = args.find((arg) => arg.startsWith('--args='))
+  let bootOptions = {}
+  if (commandArg !== undefined) {
+    const executable = commandArg.slice('--command='.length)
+    if (executable === '') {
+      console.error('--command= needs an executable path')
+      process.exit(2)
+    }
+    if (argsArg !== undefined) {
+      try {
+        const parsed = JSON.parse(argsArg.slice('--args='.length))
+        if (!Array.isArray(parsed) || parsed.some((item) => typeof item !== 'string')) throw new Error('not a string array')
+        bootOptions = { command: executable, args: parsed }
+      } catch (error) {
+        console.error(`--args= must be a JSON array of strings — ${String(error instanceof Error ? error.message : error)}`)
+        process.exit(2)
+      }
+    } else {
+      bootOptions = { binary: executable }
+    }
+  }
   let reading
   if (staticOnly) {
     const staticReading = preflightStatic()
     reading = { static: staticReading, boot: null, ok: staticReading.unresolved.length === 0 }
   } else {
-    reading = await preflight({ timeoutMs })
+    reading = await preflight({ timeoutMs, ...bootOptions })
   }
   const s = reading.static
   console.log(`[preflight] deployment=${s.deployment} entries=${s.entries.join(', ')} files=${s.files} checked=${s.checked} skipped=${s.skipped.join(', ') || '(none)'}`)

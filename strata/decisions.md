@@ -10724,3 +10724,57 @@ edit.
 
 **SCOPE.** `README.md`, `strata/records/foundation-015-publication.md`, the superseded note in
 `strata/records/foundation-release.md`, and this row. No package, test, script or app byte changes.
+
+
+## D-548 — THE PREFLIGHT BOOT HALF ACCEPTS AN EXTERNAL ELECTRON (`--command`, `--args`, `PROVIDENT_ELECTRON`), SO A HOST THAT INSTALLS NONE CAN STILL RUN THE LIVE GATE
+
+**Status:** LANDED (tree at `0.1.6`, prepared not published) · **Date:** 2026-12-14 · **Source:** the consumer's follow-up to
+D-40 — its app deliberately installs no local Electron, and the packaged gate could only use `--static-only` because
+`preflightBoot` threw when `<root>/node_modules/electron` was absent.
+
+**THE API.** `preflightBoot` gains `binary`: an external Electron executable that gets the STANDARD deployment boot
+(deployment `main/main.mjs`, the landed flags, a fresh scratch `--user-data-dir`, the 15 s ceiling, the
+`[provident-census]` readiness). `PROVIDENT_ELECTRON` is the env fallback; the raw `{command, args}` override is unchanged
+for fixtures. Precedence: `command` > `binary` / `PROVIDENT_ELECTRON` / root-local `electron`.
+
+**THE CLI.** `--command=<exe>` maps to `binary` (standard vector); `--args=<json array>` with `--command` replaces the
+vector verbatim for a custom command. The static half, the entry-graph scope and the `--static-only` arm are untouched.
+
+**MEASURED.** `PF-7` drives a fake external Electron and asserts the deployment main is `argv[0]` and the scratch profile is
+present, then does the same through `PROVIDENT_ELECTRON`; `D41-1` runs the CLI with `--command=<fake>` in an app root with no
+`node_modules/electron` and gets exit 0 + `live boot reached readiness`. The preflight unit file is **10/10**.
+
+**THE CONSUMER.** Its gate can now run `provident-preflight --command="$FOUNDATION/node_modules/electron/dist/electron"`
+(or `PROVIDENT_ELECTRON=…`); `--static-only` stays valid.
+
+**SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `package.json` (0.1.6),
+`demo/pane-drag-demo/demo.mjs`, `strata/marks.json`, `strata/records/preflight-external-electron.md`, the
+`strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-549 — THE RESET'S OUTSIDE-ROOT SUPPRESSION IS OPTION (A): `--allow-outside-root` NAMES ITSELF, BECAUSE THE FOUNDATION'S OWN HARNESS USES OS-TEMP PROFILES
+
+**Status:** LANDED (tree at `0.1.6`, prepared not published) · **Date:** 2026-12-14 · **Source:** the consumer's policy
+question before its P4 slice — its batteries reset `/tmp/opencode/<run>` profiles, outside the app root.
+
+**THE ANSWER.** The consumer offered (a) an explicit, printed `--allow-outside-root` or (b) move test profiles under the app
+root. The foundation's own harness uses `mkdtempSync(join(tmpdir(), …))` (electron-spawn's scratch and `makeFreshProfile`), so
+the framework-consistent shape is **(a)**: an explicit, printed suppression — moving the harness under the root would make
+the production guard the odd one out.
+
+**THE IMPLEMENTATION.** `containmentProblem(root, target, {allowOutsideRoot})` / `resetProfile({... allowOutsideRoot})`; the
+CLI accepts `--allow-outside-root`. Without the flag nothing changes. With it an outside-root target is admitted and the
+reading NAMES it (`outsideRoot: true`; CLI: `[reset] allowed outside the app root by --allow-outside-root (named
+suppression): …`). **The suppression has a floor**: `/`, the user's home, a one-segment path (e.g. `/tmp`), the app root
+itself and any target containing it stay refused, and a symlink target is still refused.
+
+**MEASURED.** `RL-4`: outside target refused by default; removed with the flag and `outsideRoot: true`; `/`, `tmpdir()`,
+`homedir()`, the app root's parent and the app root itself refused by name. `RL-1`..`RL-3` stand; the reset unit file is
+4/4; `typecheck`/`typecheck:tests` clean.
+
+**PACKAGING TRACEABILITY.** The 0.1.5 tarball's `README.md` predates the record commits — `README.md` is the only delta, as
+`foundation-015-publication.md` states. The next publish starts from the prepublish tree; the post-publication README line is
+a documented one-file delta that cannot be inside the tarball it announces.
+
+**SCOPE.** `scripts/reset.mjs`, `tests/unit/reset.test.ts`, `README.md`, `strata/marks.json`,
+`strata/records/reset-outside-root-suppression.md`, the `strata/records/foundation-release.md` pointer, and this row.
