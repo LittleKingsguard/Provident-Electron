@@ -10518,3 +10518,33 @@ The operator's `npm publish --access public` (OTP) is the remaining act.
 `tests/e2e/{store-crossings/crossings-live,secure-panels/panes-live}.mjs`, `tests/unit/battery-harness.test.ts`, `README.md`,
 `strata/marks.json`, `demo/pane-drag-demo/demo.mjs`, `strata/records/fr20-p3-battery-skeleton.md`, the
 `strata/records/foundation-release.md` pointer, and this row. No MCP, module or renderer surface moves.
+
+
+## D-541 — `provident-electron@0.1.3` IS PUBLISHED: `latest` ON THE REGISTRY WITH P1/P2/P3, THE TARBALL'S 20 FILES AND SUBPATHS VERIFIED FROM THE PACKAGE, `v0.1.3` PUSHED
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-14 · **Source:** the user's *"Check again"* after the operator completed
+the OTP-gated publish.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.3`**; publish time `2026-12-14T00:28:04.333Z`; the tarball answers **HTTP 200**
+after a ~45 s propagation window (the first probe read 404). It carries **20 files / 1,625,530 bytes packed / 7,411,863
+bytes unpacked**, shasum `ef395bd43651b19cc114b8fd632d327aad690739`, with the three bins
+(`provident-build-modules`, `provident-preflight`, `provident-reset`) and `exports["./battery"] =
+./dist/bin/battery-harness.mjs`.
+
+**VERIFIED FROM THE ARTIFACT.** `npm pack provident-electron@0.1.3 --ignore-scripts` extracted into a `node_modules` holding
+nothing else: the 20 files are the foundation set (no `demo.json`); `provident-electron/battery` and
+`provident-electron/preflight` export their functions; a fixture importing `ModuleManifest`/`ModuleCapabilities`/
+`TileDeclaration` from `provident-electron/types` compiles under `moduleResolution: bundler` with `types: []`.
+
+**WHAT 0.1.3 CARRIES.** P1 (the composed `runtime/`, `assembly.json`, the `[provident-census]` boot line — `D-538`), P2
+(`provident-preflight` and `provident-reset` as bins/subpaths — `D-539`), and P3 (`provident-electron/battery`, the
+declared `{transport, dom, guard}` skeleton every leg now uses — `D-540`). §1a's declarations/callable build arrived in
+0.1.2 and are unchanged.
+
+**THE GIT STATE.** `origin/main` = **`0a3cd7f`**; annotated `refs/tags/v0.1.3` = `03db8b9` peeling to `0a3cd7f`. `0.1.1`
+and `0.1.2` stay installable; nothing was deprecated or unpublished.
+
+**FR-20 IS CLOSED.** No open FR-20 item remains; the working tree equals the published `0.1.3`.
+
+**SCOPE.** `strata/records/foundation-013-publication.md`, the superseded note in `strata/records/foundation-release.md`, and
+this row. No package, test, script or app byte changes.
