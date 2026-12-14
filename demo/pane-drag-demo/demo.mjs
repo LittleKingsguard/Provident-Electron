@@ -117,7 +117,7 @@
 // @source 308426d5b749fa796589a95ecfeaf986c9fd9f95453e190c8d81751538e1d507 src/shared/tile-tree.ts
 // @source 7f6d6319a4653d9dff74197d947e18442acc5e577d005f3ba2b266472d6c4c2b src/shared/tiles.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 0c86a8e1ac5e2ab4cc7d76b4c88da286f10d108caace634e6304405449061b1b src/shared/types.ts
+// @source 897610a92cf754d38d4130451ebedd9e678a6e4399654d83b20a4fa1639e1d63 src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

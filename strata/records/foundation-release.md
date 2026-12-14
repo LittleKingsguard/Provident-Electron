@@ -2,6 +2,8 @@
 
 > **Superseded 2026-12-14:** `0.1.3` is `latest` (published `2026-12-14T00:28:04Z`) and carries FR-20 §1a, P1, P2 and P3
 > (`strata/records/foundation-013-publication.md`). It supersedes this release and `0.1.2`; both stay installable.
+> The tree is now ahead of `0.1.3` by docs/comments only (the guide cleanup, `strata/records/doc-cleanup-guides-2026-12-14.md`);
+> a future publish is `0.1.4`.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

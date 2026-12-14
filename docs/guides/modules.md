@@ -1,9 +1,13 @@
 # Writing a module — the contract, the two halves, and the declared capabilities
 
 **What this is.** The implementer's guide to the module surface this app runs today: one JSON manifest, two optional
-halves, the ctx each half is handed, and the seventeen members a manifest may declare. It is a GUIDE and not an authority —
+halves, the ctx each half is handed, and the twenty members a manifest may declare. It is a GUIDE and not an authority —
 the contract is `src/shared/module-contract.ts`, its design is `docs/L2/module-system/` and `docs/L3/module-system/`, and
 where the two disagree the code and the design pages win.
+
+**The published contract.** From `provident-electron@0.1.2` the manifest types are a dependency-free package subpath:
+`import type { ModuleManifest, ModuleCapabilities, … } from 'provident-electron/types'` (FR-20 §1a). A module author
+outside this repository should prefer that import to a hand copy; the subpath re-exports this file's manifest block only.
 
 ## 1. What a module is
 
@@ -154,10 +158,12 @@ with `createSsrHost({ envelope })` or replace it with `ssrHost.render(envelope)`
 | `settings` | `{id, label}`: one section on the settings surface; its bodyless named handlers run the contributing module's actions (`D-505`) | §4 |
 | `styles` | `{id, text}`: one CSS sheet the host composes | §4 |
 | `families` | `{root, record?, durable?}`: a record family the host mints | §4 |
+| `addresses` | the store address PREFIXES the module owns (and its `requires` descendants inherit) | §4.1 |
 | `placeholders` | ids the module fills in the secure overlay's isolated graph | `docs/L2/secure-panels/interface.md` |
 | `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
 | `requests` | the tools a CLIENT half may `ctx.call` | §2 |
 | `app` | `{name?, icon?, loading?}`: the app name/icon and the loading indicator a module brands while active | §4 |
+| `tiles` | the nested tile tree: `{id, kind:'pane'\|'zone'\|'stage'\|'layout'\|'chrome', axis?, size?, minSize?, children?}` | §4 |
 
 ## 3.1 The render pipeline — author, intercept, and the foundation's apply (`D-483`)
 
@@ -369,6 +375,14 @@ are kept. The event surface is withdrawn only when the source text changes or th
   map answers the node id, the container's authored `props.pane` makes it answerable. **A pane whose `zone` is outside the
   composed set is dropped and named `pane-zone-undeclared`** at the composition, and a later carrier's zone seats it on
   the next composition (`D-434`). A zone declares `{zoneId, size, axis?}`: `horizontal` arranges panes side by side.
+- **Tiles — the layout authority** (`D-510`, `D-526`). `capabilities.tiles` carries nested tile roots and is the ONE
+  layout authority: panes, zones, stages and chrome lanes are tile kinds. A tile's `size` is its length on the PARENT's
+  axis and it spans the cross axis; defined sizes claim first, undefined siblings split the remainder, and a share below
+  `minSize` takes the minimum while the parent overflows (scrolls) rather than squeezing. `kind: 'chrome'` names a resize
+  or collapse lane and its thickness. The host writes every tile's box through the graph, so each tile is visible to
+  `provident.dispatch`, `get_rendered_html` and `get_markdown`; a structural change at runtime re-drives the paint, and a
+  zone, stage or occupied lane the tree does not name is refused by name. The foundation's own `tiles` module declares the
+  window tree; a downstream that authors its panes itself still inherits that tree unless it declares its own.
 - **Dialogues.** `{name, kind}`: `file` picks files and the handle **reads** them; `save` picks one path and the handle
   **writes** the operator's chosen path; `directory` picks one directory as a ROOT and the handle **lists** a relative
   path inside it. The operator's pick is the grant; a path outside it is refused, never followed (`D-413`, `D-420`,

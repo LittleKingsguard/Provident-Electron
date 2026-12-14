@@ -144,11 +144,11 @@ The last line runs the full build (`npm run build` cleans `dist/` first) with `P
 the artifact set back. A correct run ends with:
 
 ```text
-[build-foundation] artifact set: menus, workspace
+[build-foundation] artifact set: menus, tiles, workspace
 ```
 
-If the output names `demo`, or omits `menus` or `workspace`, the build has not produced the foundation set; do not copy
-it downstream. The current set is exactly:
+If the output names `demo`, or omits `menus`, `tiles` or `workspace`, the build has not produced the foundation set; do
+not copy it downstream. The current set is exactly:
 
 ```text
 dist/main/main.mjs
@@ -158,15 +158,33 @@ dist/main/battery-host.mjs      # the test/battery host; not needed by an end-us
 dist/renderer/index.html
 dist/renderer/renderer.js
 dist/modules/menus.json
+dist/modules/tiles.json
 dist/modules/workspace.json
+dist/types/module-manifest.d.ts  # the published manifest contract (provident-electron/types)
+dist/types/{types,module-broker,tiles}.d.ts
+dist/bin/build-modules.mjs      # the callable module build (provident-electron/build)
+dist/bin/preflight.mjs          # the deployment preflight  (provident-electron/preflight)
+dist/bin/reset.mjs              # the contained profile reset (provident-electron/reset)
+dist/bin/battery-harness.mjs    # the battery skeleton      (provident-electron/battery)
 ```
+
+`npm run build` also composes the boot tree: `runtime/` is `dist/` copied verbatim plus `runtime/assembly.json`
+(`{distDigest, modulesDigest, modules: {name: "version:sha8"}}`), and the boot prints the same readings on one stderr line
+`[provident-census] root=… dir=… descriptor=… modules=n digest=…` (FR-20 P1). Diff the two when a deployment and a boot
+disagree; the `divergence` leg does it on every run.
 
 **Update the downstream app.** Copy the **whole** `dist/` directory into the downstream app (or its packaged
 `resources/app/dist`), keeping the names above. Keep the downstream's `package.json` `"main": "dist/main/main.mjs"` and its
 Electron/preload wiring. If the downstream has its own `app.modules.json`, point `modulesDir` at the copied
-`dist/modules`; do not point it at a mix of an old modules directory and a new renderer. If the downstream consumes this
-repository as a dependency rather than copying `dist/`, update the dependency to the current commit/tag, run `npm ci`, and
-let the package's own `dist/` stand — the renderer fix is not delivered by a module update.
+`dist/modules`; do not point it at a mix of an old modules directory and a new renderer.
+
+**Or take the package.** From `provident-electron@0.1.2` the foundation is on npm: `npm install provident-electron@0.1.3`
+delivers the whole `dist/` tree, and the package exposes the manifest contract at **`provident-electron/types`**, the module
+build at **`provident-electron/build`** (or the `provident-build-modules` bin), the deployment gates at
+**`provident-electron/preflight`** / **`provident-electron/reset`**, and the battery skeleton at
+**`provident-electron/battery`**. `main` stays `dist/main/main.mjs`; the package does not ship `runtime/` — compose it after
+copying `dist/` (the foundation's `scripts/compose-runtime.mjs` is the reference implementation) or keep booting
+`dist/main/main.mjs` directly. A downstream that imports the types instead of vendoring them can delete its hand copy.
 
 **Use a fresh profile for the first run.** The seed is forward-only (`D-16`, `D-352`): an existing profile keeps the rows
 it already holds, including an old `demo` row and old module sources. A fresh profile is the reliable way to see the

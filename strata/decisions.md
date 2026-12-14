@@ -10548,3 +10548,35 @@ and `0.1.2` stay installable; nothing was deprecated or unpublished.
 
 **SCOPE.** `strata/records/foundation-013-publication.md`, the superseded note in `strata/records/foundation-release.md`, and
 this row. No package, test, script or app byte changes.
+
+
+## D-542 — DOC CLEANUP: THE DOWNSTREAM STATUSES CITE THE ROWS THAT LANDED THEM, AND THE TWO GUIDES ARE REFRESHED FOR `0.1.3`
+
+**Status:** LANDED (docs/comments only) · **Date:** 2026-12-14 · **Source:** the user's *"Run doc cleanup and regenerate
+guide docs"* after the 0.1.3 release.
+
+**DOWNSTREAM (consumer working tree).** `../Provident-Demo` is not a git checkout; its status lag was corrected where it
+lives. `DEFECTS.md` gains current top statuses: D-28 RESOLVED (`D-508`, guide §3.1), D-29 RESOLVED BY DESIGN (`D-508`, the
+store record is the agent route and the chrome is DOM-only), D-35 LANDED (`D-504`, `ctx.node({kind:'stage', pageId})`; the
+consumer's adoption remains), D-3 CLOSED FOR THE POLICY HALF (`D-508`; the FR-03 residual is upgrade semantics — pairs die
+at deactivation per `D-468`). The `DRAFT` headers of FR-01..FR-13, FR-17 and FR-20 now read LANDED / PARTIAL-ALTERNATIVE /
+CLOSED with their rows; FR-20 names `0.1.3`; the `foundation-requests/README.md` 2026-12-04 table is replaced by a
+2026-12-14 reading of all twenty FRs; `unblock/README.md` records UR-07 landed and UR-09 closed. UR-04 (native menu) and
+UR-08 (cross-module calls) stay **declined**, not open.
+
+**GUIDES (this tree).** `docs/guides/modules.md`: the census is **twenty** members, with `addresses` and `tiles` rows and a
+new **§4 Tiles — the layout authority** paragraph (kinds, parent-axis sizing, defined/undefined/minimum/overflow, chrome
+lanes, graph-visible boxes, runtime re-drive, named refusals), plus the published-contract note
+(`provident-electron/types`). `docs/guides/forking.md`: the verdict line is `menus, tiles, workspace`; the artifact list
+carries `tiles.json`, `dist/types/*`, the four `dist/bin` tools and the composed `runtime/` + `assembly.json`; a new **Or
+take the package** paragraph names `npm install provident-electron@0.1.3` and its `types`/`build`/`preflight`/`reset`/
+`battery` subpaths, with `main` staying `dist/main/main.mjs`. `src/shared/types.ts`'s `tiles` docblock no longer says
+"applied nowhere": the tree is the one layout authority.
+
+**WHAT THIS IS NOT.** No runtime byte, manifest signature, MCP/IPC surface or package field moves. The published `0.1.3`
+stays the release; the tree is ahead of it by comments/guides only, so a future publish is `0.1.4`. The declaration emit's
+comments change; `check-published-types` and the four legs still pass.
+
+**SCOPE.** `docs/guides/modules.md`, `docs/guides/forking.md`, `src/shared/types.ts`, the `strata/records/foundation-release.md`
+pointer, `strata/records/doc-cleanup-guides-2026-12-14.md`, and this row. The `../Provident-Demo` edits are outside this
+repository's boundary and are listed in the record.

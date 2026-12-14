@@ -484,9 +484,11 @@ export interface ModuleCapabilities {
    *  apply while it is active. Declarative and validated at admission; the foundation owns both applications and their
    *  inverse. */
   app?: ModuleAppDeclaration
-  /** **THE TILE LAYOUT** (`D-510`, branch `tile-layout`): the nested tile roots a module declares. Panes, zones and stages
-   *  are tile kinds; the host will compute their boxes. The declaration is admitted by `admitTiles` (ids, kinds, axes,
-   *  sizes and nesting); until the host application lands, the declaration is carried in the census and applied nowhere. */
+  /** **THE TILE LAYOUT** (`D-510`, branch `tile-layout`; the host application landed in `D-526`): the nested tile roots a
+   *  module declares. Panes, zones, stages and chrome lanes are tile kinds; this member is the ONE layout authority the host
+   *  paints from. The declaration is admitted by `admitTiles` (ids, kinds, axes, sizes and nesting); a structural change at
+   *  runtime re-drives the paint, and a zone/stage/lane the tree does not name is refused by name. See
+   *  `docs/guides/modules.md` §4 and `strata/records/tile-layout-refactor-plan.md`. */
   tiles?: readonly TileDeclaration[]
 }
 
