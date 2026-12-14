@@ -38,6 +38,10 @@ const BUILTINS = new Set([...builtinModules, ...builtinModules.map((name) => `no
 /** The host supplies `electron`; the optional build tool is not on the app's load path. Stated, never silently skipped. */
 export const SKIPPED = new Set(['electron', 'esbuild'])
 export const READY = /\[provident-census\]/
+/** **THE RENDERER-READY FALLBACK** (`D-552`): a boot that mounted the renderer and armed the MCP backend is up, even when the
+ *  deployment predates P1's `[provident-census]` line (a runtime composed before 0.1.3). Either marker is readiness. */
+export const READY_FALLBACK = /\[provident-main\] renderer ready/
+export const DEFAULT_READY = /\[provident-census\]|\[provident-main\] renderer ready/
 const LOAD_ERROR = /(Cannot find module|ERR_MODULE_NOT_FOUND|ERR_PACKAGE_PATH_NOT_EXPORTED|ERR_UNSUPPORTED_DIR_IMPORT|Error \[ERR_)/
 
 /** **THE APP'S OWN LOAD EDGES** — static `import`/`export … from`, side-effect imports and dynamic `import()` calls. A
@@ -264,9 +268,9 @@ async function electronBinary(root) {
  * @param {string[]} [options.args] override the argument vector.
  * @returns {Promise<{ok: boolean, reason: string, detail: string, ms: number}>}
  */
-export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, command, args, binary } = {}) {
+export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, command, args, binary, ready } = {}) {
   const started = Date.now()
-  const ready = new RegExp(READY)
+  const readyRe = ready === undefined ? DEFAULT_READY : ready instanceof RegExp ? ready : new RegExp(String(ready))
   let child
   let profile = null
   if (command === undefined) {
@@ -317,7 +321,7 @@ export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, c
     )
     child.stderr.on('data', (chunk) => {
       stderr += String(chunk)
-      if (ready.test(stderr)) finish(true, 'ready')
+      if (readyRe.test(stderr)) finish(true, 'ready', stderr.match(readyRe)?.[0] ?? 'ready')
       else if (LOAD_ERROR.test(stderr)) finish(false, 'load-error', stderr.trim().split('\n').slice(-3).join(' | '))
     })
     child.stdout.resume()
@@ -355,6 +359,16 @@ if (isEntryPoint()) {
   // `PROVIDENT_ELECTRON` is the env equivalent of `--command`.
   const commandArg = args.find((arg) => arg.startsWith('--command='))
   const argsArg = args.find((arg) => arg.startsWith('--args='))
+  const readyArg = args.find((arg) => arg.startsWith('--ready='))
+  let ready
+  if (readyArg !== undefined) {
+    try {
+      ready = new RegExp(readyArg.slice('--ready='.length))
+    } catch (error) {
+      console.error(`--ready= must be a valid regular expression — ${String(error instanceof Error ? error.message : error)}`)
+      process.exit(2)
+    }
+  }
   let bootOptions = {}
   if (commandArg !== undefined) {
     const executable = commandArg.slice('--command='.length)
@@ -380,7 +394,7 @@ if (isEntryPoint()) {
     const staticReading = preflightStatic()
     reading = { static: staticReading, boot: null, ok: staticReading.unresolved.length === 0 }
   } else {
-    reading = await preflight({ timeoutMs, ...bootOptions })
+    reading = await preflight({ timeoutMs, ready, ...bootOptions })
   }
   const s = reading.static
   console.log(`[preflight] deployment=${s.deployment} entries=${s.entries.join(', ')} files=${s.files} checked=${s.checked} skipped=${s.skipped.join(', ') || '(none)'}`)
@@ -390,7 +404,7 @@ if (isEntryPoint()) {
     console.log('  ✓ every bare specifier on the app\'s entry graph resolves from the deployment')
   }
   if (reading.boot !== null) {
-    if (reading.boot.ok) console.log(`  ✓ live boot reached readiness in ${reading.boot.ms} ms`)
+    if (reading.boot.ok) console.log(`  ✓ live boot reached readiness via ${JSON.stringify(reading.boot.detail)} in ${reading.boot.ms} ms`)
     else console.error(`  ✗ live boot failed: ${reading.boot.reason} — ${reading.boot.detail}`)
   }
   if (!reading.ok) {

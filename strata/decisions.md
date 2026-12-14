@@ -10818,3 +10818,27 @@ marker — not the boot — is why that deployment cannot use the live half unti
 **SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `package.json` (0.1.7),
 `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`, `strata/records/preflight-stdin-pipe.md`, the
 `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-552 — D-42'S REMAINING HALF: READINESS IS THE CENSUS LINE OR THE RENDERER-READY MARKER, AND `--ready=<regex>` NAMES A CUSTOM ONE
+
+**Status:** LANDED (tree at `0.1.7`, prepared not published) · **Date:** 2026-12-14 · **Source:** the consumer's D-42 follow-up
+— the stdin half was fixed, the app reached `renderer ready — MCP backend armed`, but the gate timed out because
+`[provident-census]` never fired for a deployment composed before 0.1.3.
+
+**THE SHAPES.** The consumer recorded three: print the census unconditionally; accept the renderer-ready marker; a
+caller-supplied `--ready=<regex>`. Shape 1 cannot help a stale bundle (no census code exists to run), and the current build
+already prints it unconditionally; recomposition supplies it but a gate should not require a redeploy to observe a healthy
+boot.
+
+**THE LANDING.** Readiness is `[provident-census]` **or** `[provident-main] renderer ready` — a foundation-owned marker that
+predates 0.1.3 and proves the renderer mounted and the backend armed. The census stays primary. `--ready=<regex>` supplies a
+custom marker (invalid regex → exit 2), and the boot verdict **names the marker that matched**. The stdin pipe and the
+timeout stderr tail from D-551 stand.
+
+**MEASURED.** On the consumer's deployment the full gate now passes with its stale runtime untouched:
+`✓ live boot reached readiness via "[provident-main] renderer ready" in 2148 ms` → `PREFLIGHT: GREEN`, exit 0. `D42-3` pins
+the fallback; `D42-4` pins `--ready` and the invalid-regex refusal. The preflight unit file is **14/14**.
+
+**SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `strata/marks.json`,
+`strata/records/preflight-readiness-markers.md`, the `strata/records/foundation-release.md` pointer, and this row.

@@ -258,4 +258,32 @@ describe('preflight — the deployment gates (FR-20 P2, D-39)', () => {
     expect(reading.reason).toBe('timeout')
     expect(reading.detail).toContain('boot-probe: still waiting')
   })
+
+  it('D42-3 — the RENDERER-READY fallback is readiness for a deployment that predates `[provident-census]`', async () => {
+    const app = temp()
+    write(join(app, 'runtime', 'main', 'main.mjs'), 'export const boot = true\n')
+    const fake = join(app, 'fake-renderer-ready.cjs')
+    write(fake, `#!/usr/bin/env node\nconsole.error('[provident-main] renderer ready — MCP backend armed')\nsetTimeout(() => {}, 3000)\n`)
+    chmodSync(fake, 0o755)
+    const reading = await preflightBoot({ root: app, binary: fake, timeoutMs: 3000 })
+    expect(reading.ok, reading.detail).toBe(true)
+    expect(reading.detail).toContain('renderer ready')
+  })
+
+  it('D42-4 — `--ready=<regex>` supplies a custom marker; an invalid regex is refused', () => {
+    const app = temp()
+    write(join(app, 'runtime', 'main', 'main.mjs'), 'export const boot = true\n')
+    const fake = join(app, 'fake-custom-ready.cjs')
+    write(fake, `#!/usr/bin/env node\nconsole.error('bootstrap-complete')\nsetTimeout(() => {}, 3000)\n`)
+    chmodSync(fake, 0o755)
+    const cli = fileURLToPath(new URL('../../scripts/preflight.mjs', import.meta.url))
+
+    const ok = spawnSync(process.execPath, [cli, `--command=${fake}`, '--ready=bootstrap-complete', '--timeout=4000'], { cwd: app, encoding: 'utf8' })
+    expect(ok.status, `${ok.stdout}${ok.stderr}`).toBe(0)
+    expect(ok.stdout).toContain('bootstrap-complete')
+
+    const bad = spawnSync(process.execPath, [cli, '--ready=[', '--static-only'], { cwd: app, encoding: 'utf8' })
+    expect(bad.status).toBe(2)
+    expect(bad.stderr).toContain('valid regular expression')
+  })
 })

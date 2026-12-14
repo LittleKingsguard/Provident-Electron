@@ -80,8 +80,10 @@ a second net. It never descends into `node_modules` (a package's optional provid
 fix), and a materialized deployment (its own `node_modules/`) may only reach packages **inside it** — a package present
 only at the app root is a miss. `electron` and the optional `esbuild` are named skips; an app-declared optional dependency
 is skipped **and named**. A miss is a failure (no warning arm); the live half boots for 15 s and fails on a load error or
-an exit before the `[provident-census]` line. The boot **keeps stdin open** — a stdio-MCP app reads a closed stdin as its
-client disconnecting and exits 0 (D-42) — and a timeout verdict carries the last stderr lines. A host that does not install
+an exit before readiness. Readiness is the `[provident-census]` line **or** the `[provident-main] renderer ready` marker (a
+deployment composed before 0.1.3 has only the latter), and `--ready=<regex>` supplies a custom one; the verdict names the
+marker that matched. The boot **keeps stdin open** — a stdio-MCP app reads a closed stdin as its client disconnecting and
+exits 0 (D-42) — and a timeout verdict carries the last stderr lines. A host that does not install
 Electron can point the boot at another install with **`--command=<exe>`** or **`PROVIDENT_ELECTRON=<exe>`** — the standard
 vector, deployment main and a fresh scratch profile are unchanged; **`--args=<json array>`** replaces the vector for a custom
 command. **`provident-electron/reset`** / the **`provident-reset`** bin removes a
