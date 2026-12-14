@@ -10879,3 +10879,29 @@ recorded at the prepublish commit.
 
 **SCOPE.** `package.json` (0.1.8), `demo/pane-drag-demo/demo.mjs`, `README.md`,
 `strata/records/foundation-017-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-555 — `provident-electron@0.1.8` IS PUBLISHED: THE READINESS MARKERS, VERIFIED THROUGH THE PUBLISHED SHIM ON THE CONSUMER'S STALE DEPLOYMENT
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-14 · **Source:** the user's *"Check publish validation"*.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.8`**; publish time `2026-12-14T20:11:40.828Z`; tarball **HTTP 200**; **20 files /
+7,426,702 bytes unpacked**, shasum `e205f8885fee99145b126e9c60a2b975d388b230` — the exact 0.1.8 release check, so the published
+tarball is the readiness tree.
+
+**VERIFIED FROM THE ARTIFACT.** The published `dist/bin/preflight.mjs` carries the stdin pipe (2 sites) and the renderer-ready
+fallback (2 occurrences). The `.bin/provident-preflight` shim, run from the consumer's deployment with the external Electron
+(`--command`), reaches the FULL gate: `✓ live boot reached readiness via "[provident-main] renderer ready" in 4,788 ms` →
+`PREFLIGHT: GREEN`, exit 0 — on the consumer's untouched pre-0.1.3 `runtime/`.
+
+**WHAT IT CARRIES.** D-552/D-554: readiness = census OR renderer-ready; `--ready=<regex>`; the verdict names the marker. The
+stdin half (D-551) was 0.1.7.
+
+**THE GIT STATE.** `origin/main` = **`27836cd`**; annotated `refs/tags/v0.1.8` → `27836cd`. `0.1.7`'s tag correctly points at
+its published commit `0f626ba`; earlier releases stay installable.
+
+**THE CONSUMER.** Its full gate now passes with the published package and no redeploy; recomposing `runtime/` from 0.1.7+
+still supplies the census line as the primary marker but is no longer required.
+
+**SCOPE.** `README.md`, `strata/records/foundation-018-publication.md`, the superseded note in
+`strata/records/foundation-release.md`, and this row.
