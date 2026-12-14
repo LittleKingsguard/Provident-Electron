@@ -12,7 +12,8 @@
 // against the transport the scenario actually opened; `dom: 'cdp'` requires at least one page evaluate and `dom: 'none'`
 // forbids one; `guard: 'child'` requires at least one child reachable by the parent-exit guard and `guard: 'none'` forbids
 // one. A malformed declaration is refused at declare time, so a typo cannot silently weaken the claim.
-import { pathToFileURL } from 'node:url'
+import {realpathSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
 
 export const TRANSPORTS = ['stdio', 'http']
 export const DOMS = ['none', 'cdp']
@@ -89,6 +90,17 @@ export function guardChild(child) {
   return child
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** **THE BIN SHIM IS A SYMLINK** (`D-40`): `import.meta.url` is the real file while `process.argv[1]` is
+ *  `node_modules/.bin/<name>` — a string compare never matches, so the shim runs nothing and exits 0. Compare realpaths. */
+const isEntryPoint = () => {
+  if (process.argv[1] === undefined) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   console.log('battery-harness — import `declareCapabilities`/`capabilityViolation`/`waitFor`/`guardChild`; it has no CLI.')
 }

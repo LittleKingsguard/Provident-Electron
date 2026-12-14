@@ -16,9 +16,9 @@
 // `provident-electron/build` subpath, so a downstream no longer re-implements it.
 //
 // **NO MODULES IS NOT AN ERROR**: the directory may not exist yet, and the build says so rather than failing.
-import { existsSync, readFileSync, readdirSync, rmSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import {existsSync, readFileSync, readdirSync, rmSync, mkdirSync, statSync, writeFileSync, realpathSync} from 'node:fs'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 
 /** **THE FOUNDATION BUILD'S ONE EXCLUSION** (`D-439`): `src/modules/demo` is the SAMPLE module — the stage pages, the
  *  gutter card, `pane-a` and `pane-inspector` — and a downstream foundation app must have nothing to uninstall, so the
@@ -145,6 +145,17 @@ async function loadEsbuild() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** **THE BIN SHIM IS A SYMLINK** (`D-40`): `import.meta.url` is the real file while `process.argv[1]` is
+ *  `node_modules/.bin/<name>` — a string compare never matches, so the shim runs nothing and exits 0. Compare realpaths. */
+const isEntryPoint = () => {
+  if (process.argv[1] === undefined) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   await buildModules({ foundation: process.env.PROVIDENT_BUILD === 'foundation' || process.argv.includes('--foundation') })
 }

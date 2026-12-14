@@ -6,9 +6,9 @@
 // followed; `rmSync` would unlink it, but a caller who means a link should say so.
 //
 // **CALLABLE**: `containmentProblem(root, target)`, `resetProfile({root, target, dryRun})`; the CLI takes the target.
-import { existsSync, lstatSync, rmSync } from 'node:fs'
+import {existsSync, lstatSync, rmSync, realpathSync} from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 
 /** The refusal for a target outside the root's strict subtree, or `null` when it is contained. */
 export function containmentProblem(root, target) {
@@ -34,7 +34,18 @@ export function resetProfile({ root = process.cwd(), target, dryRun = false } = 
   return { removed: !dryRun, target: resolved, dryRun }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** **THE BIN SHIM IS A SYMLINK** (`D-40`): `import.meta.url` is the real file while `process.argv[1]` is
+ *  `node_modules/.bin/<name>` — a string compare never matches, so the shim runs nothing and exits 0. Compare realpaths. */
+const isEntryPoint = () => {
+  if (process.argv[1] === undefined) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   const args = process.argv.slice(2)
   const dryRun = args.includes('--dry-run')
   const target = args.find((arg) => !arg.startsWith('--'))

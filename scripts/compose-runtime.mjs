@@ -21,10 +21,10 @@
 //   node scripts/compose-runtime.mjs --foundation
 //
 // **CALLABLE**: `composeRuntime(options)` returns the reading and writes only under `options.out`.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, realpathSync} from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join, relative, resolve, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 
 const FOUNDATION_REQUIRED = ['menus', 'tiles', 'workspace']
 
@@ -166,7 +166,18 @@ export function composeRuntime({
   return { outDir, distDigest, modulesDigest, modules, files: fileCount(outDir) }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** **THE BIN SHIM IS A SYMLINK** (`D-40`): `import.meta.url` is the real file while `process.argv[1]` is
+ *  `node_modules/.bin/<name>` — a string compare never matches, so the shim runs nothing and exits 0. Compare realpaths. */
+const isEntryPoint = () => {
+  if (process.argv[1] === undefined) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   const reading = composeRuntime({
     foundation: process.env.PROVIDENT_BUILD === 'foundation' || process.argv.includes('--foundation'),
   })

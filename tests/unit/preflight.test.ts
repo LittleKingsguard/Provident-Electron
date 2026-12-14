@@ -4,9 +4,11 @@
 // not resolve from the foundation's install), does NOT descend into `node_modules` (`D-39`: a package's optional files are
 // its own guarded paths, not the app's load graph), and checks the app's declared dependencies as the second net. The boot
 // fixtures use `node -e` so the rows run without Electron; the real boot is the `preflight` bin.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
@@ -150,5 +152,37 @@ describe('preflight — the deployment gates (FR-20 P2, D-39)', () => {
     const timeout = await preflightBoot({ command: process.execPath, args: ['-e', 'setTimeout(() => {}, 4000)'], timeoutMs: 250 })
     expect(timeout.ok).toBe(false)
     expect(timeout.reason).toBe('timeout')
+  })
+
+  it('D40-1 — **THE BIN SHIM**: `node_modules/.bin/provident-preflight` runs the body and its exit code is the gate', () => {
+    // A faithful copy of the emitted bin: the source plus a shebang, exposed through the shim path a package install creates.
+    const source = readFileSync(fileURLToPath(new URL('../../scripts/preflight.mjs', import.meta.url)), 'utf8')
+    const app = temp()
+    const bin = join(app, 'node_modules', 'provident-electron', 'dist', 'bin', 'preflight.mjs')
+    write(bin, `#!/usr/bin/env node\n${source}`)
+    chmodSync(bin, 0o755)
+    const shim = join(app, 'node_modules', '.bin', 'provident-preflight')
+    mkdirSync(join(app, 'node_modules', '.bin'), { recursive: true })
+    symlinkSync(bin, shim)
+    write(join(app, 'runtime', 'main', 'main.mjs'), "import 'provident-storeroom'\n")
+    write(join(app, 'package.json'), JSON.stringify({ name: 'app', dependencies: { 'provident-storeroom': '*' } }))
+
+    const broken = spawnSync(shim, ['--static-only'], { cwd: app, encoding: 'utf8' })
+    expect(broken.status, 'the shim must exit non-zero on a broken deployment').toBe(1)
+    expect(`${broken.stdout}${broken.stderr}`).toContain('provident-storeroom')
+
+    fixturePackage(app, 'provident-storeroom', join(app, 'runtime', 'node_modules'))
+    const clean = spawnSync(shim, ['--static-only'], { cwd: app, encoding: 'utf8' })
+    expect(clean.status, 'and exit zero on the clean one').toBe(0)
+    expect(clean.stdout).toContain('PREFLIGHT: GREEN')
+  })
+
+  it('D40-2 — the whole emitted family compares REALPATHS, not the symlink string', () => {
+    for (const tool of ['build-modules', 'preflight', 'reset', 'battery-harness', 'compose-runtime']) {
+      const source = readFileSync(fileURLToPath(new URL(`../../scripts/${tool}.mjs`, import.meta.url)), 'utf8')
+      expect(source, `${tool}: the shim is a symlink; the entry guard must realpath it`).toMatch(/realpathSync\(process\.argv\[1\]\)/)
+      expect(source, `${tool}: and the module side too`).toMatch(/realpathSync\(fileURLToPath\(import\.meta\.url\)\)/)
+      expect(source, `${tool}: the string compare must be gone`).not.toMatch(/import\.meta\.url === pathToFileURL\(process\.argv\[1\]\)\.href/)
+    }
   })
 })

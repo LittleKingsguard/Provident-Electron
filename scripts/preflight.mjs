@@ -27,10 +27,10 @@
 // `--static-only`.
 import { spawn } from 'node:child_process'
 import { createRequire, builtinModules } from 'node:module'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import {existsSync, mkdtempSync, readFileSync, rmSync, statSync, realpathSync} from 'node:fs'
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import {fileURLToPath, pathToFileURL} from 'node:url'
 
 const BUILTINS = new Set([...builtinModules, ...builtinModules.map((name) => `node:${name}`)])
 /** The host supplies `electron`; the optional build tool is not on the app's load path. Stated, never silently skipped. */
@@ -322,7 +322,18 @@ export async function preflight(options = {}) {
   return { static: staticReading, boot, ok: boot.ok }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** **THE BIN SHIM IS A SYMLINK** (`D-40`): `import.meta.url` is the real file while `process.argv[1]` is
+ *  `node_modules/.bin/<name>` — a string compare never matches, so the shim runs nothing and exits 0. Compare realpaths. */
+const isEntryPoint = () => {
+  if (process.argv[1] === undefined) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntryPoint()) {
   const args = process.argv.slice(2)
   const timeoutArg = args.find((arg) => arg.startsWith('--timeout='))
   const timeoutMs = timeoutArg ? Number(timeoutArg.slice('--timeout='.length)) : 15000

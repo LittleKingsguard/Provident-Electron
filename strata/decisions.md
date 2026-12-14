@@ -10666,3 +10666,34 @@ only).
 
 **SCOPE.** `README.md`, `strata/records/foundation-014-publication.md`, the superseded note in
 `strata/records/foundation-release.md`, and this row. No package, test, script or app byte changes.
+
+
+## D-546 — D-40: EVERY CALLABLE TOOL'S ENTRY GUARD COMPARES REALPATHS, SO THE BIN SHIM RUNS THE BODY; THE ACCEPTANCE IS SPAWNED THROUGH THE SHIM
+
+**Status:** LANDED (tree at `0.1.5`, prepared not published) · **Date:** 2026-12-14 · **Source:** the consumer's D-40 (MED),
+filed after `provident-preflight --static-only` exited 0 in silence on a broken tree.
+
+**THE DEFECT.** Every emitted tool gated its CLI body on `import.meta.url === pathToFileURL(process.argv[1]).href`. The
+`node_modules/.bin/<name>` entry is a SYMLINK: Node resolves the module to the real file while `process.argv[1]` keeps the
+shim path, so the compare never matched and the process exited 0 having run nothing. A gate wired ahead of every battery
+answering "pass" in silence on a broken tree is worse than no gate.
+
+**THE FIX.** One `isEntryPoint()` in `scripts/{build-modules,preflight,reset,battery-harness,compose-runtime}.mjs` compares
+`realpathSync(process.argv[1])` to `realpathSync(fileURLToPath(import.meta.url))` (a catch answers false). `emit-bin.mjs`
+copies the fixed sources, so `dist/bin/*` carries the same guard; `provident-preflight`, `provident-build-modules` and
+`provident-reset` are the shim-reachable bins.
+
+**ACCEPTANCE, THROUGH THE SHIM.** A shim symlink to the emitted `preflight.mjs`, cwd = the consumer: clean deployment →
+`PREFLIGHT: GREEN`, exit 0; the A5 fixture with `runtime/node_modules/provident-storeroom` removed → `PREFLIGHT: FAILED`,
+exit 1 naming `provident-storeroom`; restored → GREEN, exit 0. `D40-1` spawns `node_modules/.bin/provident-preflight` (a
+faithful copy of the emitted bin behind a symlink) in both directions; `D40-2` pins the realpath guard across all five tools
+and asserts the old string compare is gone. **The earlier tests spawned the FILE**, which cannot see the shim — the same
+"test the deployment, not the tree" lesson as the storeroom incident.
+
+**THE CONSUMER.** `../Provident-Demo/DEFECTS.md` D-40 now carries a top status: FIXED in the `0.1.5` tree, A5 through the
+shim both ways; its `package.json` keeps calling the real file path until `0.1.5` publishes, then the call becomes
+`provident-preflight --static-only`.
+
+**SCOPE.** `package.json` (0.1.5), `scripts/{build-modules,preflight,reset,battery-harness,compose-runtime}.mjs`,
+`tests/unit/preflight.test.ts`, `README.md`, `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`,
+`strata/records/d40-bin-shim-gate.md`, the `strata/records/foundation-release.md` pointer, and this row.
