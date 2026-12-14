@@ -60,8 +60,8 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 The package is **`provident-electron`**; the current release is **`0.1.2`**. (`0.1.0` was a broken publish — the whole
 repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable foundation.) The tree
-carries **`0.1.3`**, which adds FR-20 P1's composed runtime tree and P2's preflight/reset gates and is **prepared, not yet
-published**.
+carries **`0.1.3`**, which adds FR-20 P1's composed runtime tree, P2's preflight/reset gates and P3's one battery skeleton
+and is **prepared, not yet published**.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
@@ -79,6 +79,12 @@ error or an exit before the `[provident-census]` readiness line — **no warning
 **`provident-reset`** bin removes a profile directory only when it is a strict descendant of the app root (the root itself,
 `..`, an outside path and a symlink target are refused).
 
+**FR-20 P3 — one battery skeleton.** **`provident-electron/battery`** exports `declareCapabilities(label, {transport, dom,
+guard})` (a closed vocabulary, one canonical `[capabilities] …` line), `capabilityViolation`/`assertCapabilities` (a
+declared capability that did not happen is a **failure**, never a skip), `waitFor` and `guardChild`. Every Electron leg
+declares its own triple — `divergence`/`ui`/`crossings`/`panes` are `stdio · none · child`, the battery host is
+`stdio · none · none` — and fails on a disagreement.
+
 ```sh
 node scripts/release-foundation.mjs   # build:foundation + npm pack --dry-run, and the artifact/forbidden-path check
 npm publish --access public           # the operator's act; prepack rebuilds the foundation first
@@ -87,7 +93,7 @@ npm deprecate provident-electron@0.1.0 "broken publish — use 0.1.2"
 
 The check refuses a tarball that misses `dist/main` (main, preload, standalone, battery host), `dist/renderer`,
 `dist/modules/{menus,tiles,workspace}.json`, `dist/types/module-manifest.d.ts` and its closure, `dist/bin/{build-modules,
-preflight,reset}.mjs`, README, LICENSE or package.json, and one that carries `demo.json`,
+preflight,reset,battery-harness}.mjs`, README, LICENSE or package.json, and one that carries `demo.json`,
 `src/`, `tests/`, `scripts/`, `strata/`, `docs/`, `archive/` or `node_modules`. The release record is
 `strata/records/foundation-release.md` (0.1.1) and `strata/records/foundation-modular-build-sdk.md` (0.1.2). A downstream
 takes the **whole `dist/` tree** (see §1.3 of `docs/guides/forking.md`).

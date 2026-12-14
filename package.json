@@ -30,6 +30,9 @@
     "./reset": {
       "default": "./dist/bin/reset.mjs"
     },
+    "./battery": {
+      "default": "./dist/bin/battery-harness.mjs"
+    },
     "./dist/*": "./dist/*",
     "./package.json": "./package.json"
   },

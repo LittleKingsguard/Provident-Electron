@@ -88,7 +88,7 @@ function readPkg(): Pkg {
 // predicates below are FAMILIES over any `scripts/`-local module, never a
 // literal filename.
 // ---------------------------------------------------------------------------
-const RESERVED_SCRIPT_NAMES = new Set(['mcp-cli.mjs', 'electron-divergence.mjs', 'electron-ui.mjs'])
+const RESERVED_SCRIPT_NAMES = new Set(['mcp-cli.mjs', 'electron-divergence.mjs', 'electron-ui.mjs', 'battery-harness.mjs'])
 
 function helperCandidates(): string[] {
   return readdirSync(SCRIPTS_DIR).filter((f) => f.endsWith('.mjs') && !RESERVED_SCRIPT_NAMES.has(f))

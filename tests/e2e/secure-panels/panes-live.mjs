@@ -82,8 +82,12 @@ import {
   repoRoot,
   spawnElectron,
 } from '../../../scripts/electron-spawn.mjs'
+import { declareCapabilities, capabilityViolation } from '../../../scripts/battery-harness.mjs'
 
 const root = repoRoot
+/** **ONE SKELETON, DECLARED** (FR-20 P3, `D-540`): this leg is deliberately transport-only (its own header refuses CDP and
+ *  renderer eval), and its exit hook kills every boot it spawned. */
+const CAPABILITIES = declareCapabilities('panes', { transport: 'stdio', dom: 'none', guard: 'child' })
 /** The built main-process bundle every boot runs (`npm run build`). */
 const mainBundle = join(root, 'dist', 'main', 'main.mjs')
 /** The ONE additive startup flag the seam parses: it relocates the user-data root for THIS
@@ -702,6 +706,16 @@ function clickNote(note) {
   if (note === 'absent') return 'THERE IS NO RENDERED `[data-group="data"]` ROW TO CLICK at this head'
   if (note === '') return '(the click body wrote no note — the driver\'s envelope did not render an observation)'
   return `the click body reported: ${note}`
+}
+
+// FR-20 P3 — the declaration is a claim about what ran; a disagreement is a FAILURE, never a skip.
+rowsChecked += 1
+const capabilityProblems = capabilityViolation(CAPABILITIES, { transport: 'stdio', evaluates: 0, guarded: 1 })
+if (capabilityProblems.length > 0) {
+  failures += 1
+  console.error(`  ✗ capabilities: ${capabilityProblems.join('; ')}`)
+} else {
+  console.log('  ✓ capabilities — the declared transport/dom/guard are what ran')
 }
 
 console.log(`\nPANES RESULT: ${failures} failure(s) — ${rowsChecked - failures}/${rowsChecked} of the design's rows green (P-1…P-7)`)

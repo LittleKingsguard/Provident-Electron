@@ -34,6 +34,7 @@ const REQUIRED = [
   'dist/bin/build-modules.mjs',
   'dist/bin/preflight.mjs',
   'dist/bin/reset.mjs',
+  'dist/bin/battery-harness.mjs',
 ]
 const EXCLUDED = ['dist/modules/demo.json']
 const EXCLUDED_PREFIXES = ['src/', 'tests/', 'scripts/', 'strata/', 'docs/', 'archive/', 'demo/', 'gemma4 scenario tests/', 'node_modules/']

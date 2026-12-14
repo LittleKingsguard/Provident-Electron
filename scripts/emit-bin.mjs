@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SHEBANG = '#!/usr/bin/env node\n'
-const TOOLS = ['build-modules', 'preflight', 'reset']
+const TOOLS = ['build-modules', 'preflight', 'reset', 'battery-harness']
 
 for (const tool of TOOLS) {
   const source = readFileSync(join(ROOT, 'scripts', `${tool}.mjs`), 'utf8')

@@ -124,9 +124,13 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 // to carry one: the helper-carried retry is a RECORDED OPTION whose owner is
 // `U-DIVERGENCE-EXT`, not this unit.
 import { ChildProcessTransport, cleanupProfiles, electronEnv, makeFreshProfile, repoRoot, spawnElectron, stdioWiring } from './electron-spawn.mjs'
+import { declareCapabilities, capabilityViolation } from './battery-harness.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = repoRoot
+/** **ONE SKELETON, DECLARED** (FR-20 P3, `D-540`): this leg measures through a handler body over MCP — its own header pins
+ *  that `webContents.executeJavaScript`/CDP are NOT used — and it guards the Electron children it spawns. */
+const CAPABILITIES = declareCapabilities('ui', { transport: 'stdio', dom: 'none', guard: 'child' })
 const batteryHost = join(root, 'dist', 'main', 'battery-host.mjs')
 const mainBundle = join(root, 'dist', 'main', 'main.mjs')
 // The §5 precondition's leg: `scripts/electron-divergence.mjs` — the script
@@ -1579,6 +1583,12 @@ try {
   await teardown({ client: bootC.client, transport: bootC.transport, child: bootC.child })
   await teardown({ client: bootA.client, transport: bootA.transport, child: bootA.child })
   await teardown({ client: bootB.client, transport: bootB.transport, child: bootB.child })
+
+  // FR-20 P3 — the declaration is a claim about what ran; a disagreement is a FAILURE, never a skip.
+  for (const problem of capabilityViolation(CAPABILITIES, { transport: 'stdio', evaluates: 0, guarded: 1 })) {
+    failures += 1
+    console.error(`  ✗ capability: ${problem}`)
+  }
 
   // F-9 — the headline's arithmetic is DERIVED from the rows this leg actually
   // ran (11 assertion call sites mapped onto the five declared `R0`–`R4` rows),

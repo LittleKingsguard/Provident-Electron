@@ -17,9 +17,13 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { hooksScenariosEnvelope } from './fixtures/hooks-scenarios-data.mjs'
 import { userAuthEnvelope, mainEnvelope } from './fixtures/handlers-scenarios-data.mjs'
+import { declareCapabilities, capabilityViolation } from '../scripts/battery-harness.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const serverPath = join(here, '..', 'dist', 'main', 'battery-host.mjs')
+/** **ONE SKELETON, DECLARED** (FR-20 P3, `D-540`): stdio over the SDK transport; no page is evaluated; the SDK owns the
+ *  child, so no parent-exit guard of ours reaches it. */
+const CAPABILITIES = declareCapabilities('e2e-battery', { transport: 'stdio', dom: 'none', guard: 'none' })
 
 // Handler bodies (function-STRING data) — declared at the top so the top-level
 // scenario execution below can reference them (consts are not hoisted).
@@ -445,6 +449,15 @@ function countClass(html, cls) {
   let m
   while ((m = re.exec(html))) if (m[1].split(/\s+/).includes(cls)) c += 1
   return c
+}
+
+// FR-20 P3 — the declaration is a claim about what ran; a disagreement is a FAILURE, never a skip.
+checks += 1
+const capabilityProblems = capabilityViolation(CAPABILITIES, { transport: 'stdio', evaluates: 0, guarded: 0 })
+if (capabilityProblems.length === 0) console.log('  ✓ capabilities — the declared transport/dom/guard are what ran')
+else {
+  failures += 1
+  console.error(`  ✗ capabilities: ${capabilityProblems.join('; ')}`)
 }
 
 console.log(`\nBATTERY RESULT: ${checks} checks, ${failures} failures`)

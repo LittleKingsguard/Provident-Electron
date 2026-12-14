@@ -43,6 +43,7 @@ import { dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { declareCapabilities, capabilityViolation } from './battery-harness.mjs'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 // §2.1 item 1 (ci-ui-leg.md) — the TWO spawn sites below are now calls into the
 // shared helper. The base argument vector, the env pair, the stdio wiring and
@@ -72,6 +73,9 @@ else nodeModule.register(new URL('./ts-resolve-hooks.mjs', import.meta.url))
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = repoRoot
+/** **ONE SKELETON, DECLARED** (FR-20 P3, `D-540`): the divergence leg opens stdio, renders no page through CDP, and guards
+ *  the Electron child it spawns (the DOM-shim leg is the battery host, not a CDP page). */
+const CAPABILITIES = declareCapabilities('divergence', { transport: 'stdio', dom: 'none', guard: 'child' })
 const batteryHost = join(here, '..', 'dist', 'main', 'battery-host.mjs')
 
 // ===========================================================================
@@ -1103,6 +1107,12 @@ async function main() {
     offGreen ? checks === 1 : checks === PINNED_CHECKS,
     `checks=${checks} pinned=${PINNED_CHECKS} branch=${offGreen ? 'off-green (electron leg did not bootstrap, A-4.4)' : 'comparison stage'}`,
   )
+
+  // ---- FR-20 P3 — THE DECLARED CAPABILITIES ARE WHAT RAN (an EXTENSION check) ---
+  // `guarded: 1` is the Electron child `spawnElectron` owns (its exit cleanup); the battery-host child is the SDK's and is not
+  // counted. `evaluates: 0` is the leg's own property: it reads rendered HTML over MCP and never a CDP page.
+  const capProblems = capabilityViolation(CAPABILITIES, { transport: 'stdio', evaluates: 0, guarded: 1 })
+  ext('capabilities — the declared transport/dom/guard are what ran', capProblems.length === 0, capProblems.join('; '))
 
   console.log(`\nEXT RESULT: ${extChecks} extension checks, ${extFailures} extension failures (NOT counted in the pinned N — A-4.3)`)
   console.log(`\nR13 RESULT: ${checks} checks, ${failures} failures`)

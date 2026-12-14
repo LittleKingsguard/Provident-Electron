@@ -2,9 +2,9 @@
 
 > **Superseded 2026-12-13:** `0.1.2` is now `latest` (published `2026-12-13T19:53:22Z`) and supersedes this release:
 > it adds FR-20 §1a's published manifest declarations and the callable module build, and the tree's `0.1.3` adds P1's
-> composed runtime tree and P2's preflight/reset gates
-> (`strata/records/fr20-p1-composed-runtime.md`, `strata/records/fr20-p2-preflight-reset.md`). This release stays
-> installable.
+> composed runtime tree, P2's preflight/reset gates and P3's one battery skeleton
+> (`strata/records/fr20-p1-composed-runtime.md`, `strata/records/fr20-p2-preflight-reset.md`,
+> `strata/records/fr20-p3-battery-skeleton.md`). This release stays installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

@@ -98,8 +98,12 @@ import {
   repoRoot,
   spawnElectron,
 } from '../../../scripts/electron-spawn.mjs'
+import { declareCapabilities, capabilityViolation } from '../../../scripts/battery-harness.mjs'
 
 const root = repoRoot
+/** **ONE SKELETON, DECLARED** (FR-20 P3, `D-540`): stdio over the child-process transport, no page evaluate, and the
+ *  parent-exit hook at the top of this file kills every boot it spawned. */
+const CAPABILITIES = declareCapabilities('crossings', { transport: 'stdio', dom: 'none', guard: 'child' })
 /** The built main-process bundle every boot runs (`npm run build`). */
 const mainBundle = join(root, 'dist', 'main', 'main.mjs')
 /** The ONE additive startup flag the seam parses: it relocates the user-data root for THIS boot. */
@@ -1346,6 +1350,16 @@ try {
 } catch (e) {
   failures += 1
   console.error(`\n  ✗ the leg could not complete: ${e instanceof Error ? e.message : String(e)}`)
+}
+
+// FR-20 P3 — the declaration is a claim about what ran; a disagreement is a FAILURE, never a skip.
+rowsChecked += 1
+const capabilityProblems = capabilityViolation(CAPABILITIES, { transport: 'stdio', evaluates: 0, guarded: 1 })
+if (capabilityProblems.length > 0) {
+  failures += 1
+  console.error(`  ✗ capabilities: ${capabilityProblems.join('; ')}`)
+} else {
+  console.log('  ✓ capabilities — the declared transport/dom/guard are what ran')
 }
 
 // ---- the reading ------------------------------------------------------------

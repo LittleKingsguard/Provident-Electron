@@ -10483,3 +10483,38 @@ is `0.1.3` and unpublished; the registry's `0.1.2` predates P1/P2 and npm refuse
 **SCOPE.** `package.json`, `scripts/{preflight,reset,emit-bin,release-foundation}.mjs`, `tests/unit/{preflight,reset}.test.ts`,
 `README.md`, `strata/marks.json`, `demo/pane-drag-demo/demo.mjs`, `strata/records/fr20-p2-preflight-reset.md`, the
 `strata/records/foundation-release.md` pointer, and this row. No MCP, module or renderer surface moves.
+
+
+## D-540 — FR-20 P3 LANDS: ONE BATTERY SKELETON WITH A CLOSED `{transport, dom, guard}` VOCABULARY, AND A DECLARED CAPABILITY THAT DID NOT HAPPEN FAILS
+
+**Status:** LANDED (tree at `0.1.3`, prepared not published) · **Date:** 2026-12-13 · **Source:** the user's *"Continue"*
+after P2, and FR-20 §4.
+
+**THE SKELETON.** `scripts/battery-harness.mjs` exports `declareCapabilities(label, {transport, dom, guard})` — a closed
+vocabulary (`stdio|http`, `none|cdp`, `none|child`) that throws at declare time on a typo and prints one canonical
+`[capabilities] …` line — plus `capabilityViolation`/`assertCapabilities` (the post-hoc claim: the transport that was
+opened, the page evaluates that happened, the children the parent-exit guard reaches), `waitFor` (a timeout is a NAMED
+failure) and `guardChild`. The package exposes it as `provident-electron/battery` and emits the same bytes to
+`dist/bin/battery-harness.mjs`; the release check requires it. **A missing declared capability is a FAILURE, never a
+skip** — the defect class the consumer's RCA-12 named.
+
+**WIRED, TRUTHFULLY.** Every foundation leg declares its own triple and asserts it: `divergence`, `ui`, `crossings` and
+`panes` are `stdio · none · child` (the Electron children are guarded by the exit hooks); the `e2e-battery` leg is
+`stdio · none · none` (the SDK owns its child). A consumer battery that uses CDP declares `dom: 'cdp'` and the harness
+requires at least one evaluate — the arm exists and is unit-pinned, it is simply not what any foundation leg does (the `ui`
+and `panes` headers both pin that CDP is not their channel).
+
+**MEASURED.** `[capabilities]` lines printed by all five legs; `BATTERY RESULT: 185 checks, 0 failures`; `PANES RESULT: 0
+failure(s) — 8/8`; `CROSSINGS RESULT: 0 failure(s) — 29 row(s)`; `R13 9/0, EXT 8/0`; `UI RESULT: 0 failures (12/12)`. The
+added capability row is the only new row per leg (184→185, 7→8, 28→29, EXT 7→8); no existing row moved. `npm test`
+**3,514 passed / 2 skipped of 3,516**; `typecheck`/`typecheck:tests`/`build` clean; release check GREEN on `0.1.3` —
+**20 files, 1,625,530 packed / 7,411,863 unpacked**.
+
+**NOT DONE.** The tree is `0.1.3` and unpublished; the registry's `0.1.2` predates P1/P2/P3 and npm refuses a republish.
+The operator's `npm publish --access public` (OTP) is the remaining act.
+
+**SCOPE.** `package.json`, `scripts/{battery-harness,emit-bin,release-foundation}.mjs`,
+`scripts/electron-{divergence,ui}.mjs`, `tests/e2e-battery.test.mjs`,
+`tests/e2e/{store-crossings/crossings-live,secure-panels/panes-live}.mjs`, `tests/unit/battery-harness.test.ts`, `README.md`,
+`strata/marks.json`, `demo/pane-drag-demo/demo.mjs`, `strata/records/fr20-p3-battery-skeleton.md`, the
+`strata/records/foundation-release.md` pointer, and this row. No MCP, module or renderer surface moves.
