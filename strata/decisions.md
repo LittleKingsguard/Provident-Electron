@@ -10636,3 +10636,33 @@ tarball 200 after propagation, record the registry reading) are in that record.
 
 **SCOPE.** `README.md`, `docs/guides/forking.md`, `strata/records/foundation-014-prepublish.md`, the superseded note in
 `strata/records/foundation-release.md`, and this row. No package, test, script or app byte moves in this pass.
+
+
+## D-545 — `provident-electron@0.1.4` IS PUBLISHED: `latest` WITH THE D-39 PREFLIGHT FIX, THE 20-FILE TARBALL AND ALL FIVE SUBPATHS VERIFIED FROM THE PACKAGE, `v0.1.4` PUSHED
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-14 · **Source:** the user's *"Now validating on npm, wait for publish
+availability and confirm status"*.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.4`**; publish time `2026-12-14T02:07:53.738Z`; the tarball answered **HTTP 200**
+on the first probe. It carries **20 files / 1,627,529 bytes packed / 7,418,810 bytes unpacked**, shasum
+`46565d035b172a4c83183934891cedc50d41a617`, the three bins (`provident-build-modules`, `provident-preflight`,
+`provident-reset`) and the `/.types`, `/.build`, `/.preflight`, `/.reset`, `/.battery` subpaths.
+
+**VERIFIED FROM THE ARTIFACT.** Extracted into a `node_modules` holding nothing else: the 20 files are the foundation set (no
+`demo.json`, no `runtime/`, no source/test/script/corpus/doc path); `battery`, `preflight`, `build` and `reset` each answer
+their functions; a fixture importing `ModuleManifest`/`ModuleCapabilities`/`TileDeclaration` from `provident-electron/types`
+compiles under `moduleResolution: bundler` with `types: []`.
+
+**WHAT 0.1.4 CARRIES.** The D-39 preflight entry-graph fix (`D-543` — entry-graph scope, no `node_modules` descent, the
+declared-deps net, the materialized anchor, named optional skips) and the doc cleanup (`D-542`). No package field changed
+from 0.1.3.
+
+**THE GIT STATE.** `origin/main` = **`e535e34`**; annotated `refs/tags/v0.1.4` = `292d62a` peeling to `e535e34`. `0.1.1`,
+`0.1.2` and `0.1.3` stay installable; nothing was deprecated or unpublished.
+
+**AFTER.** The consumer's D-39 status moves to FIXED in 0.1.4 (published) and its local preflight can be dropped — the only
+downstream step left. The tree's `README.md` now names 0.1.4 as the current release (post-dating the tarball by this record
+only).
+
+**SCOPE.** `README.md`, `strata/records/foundation-014-publication.md`, the superseded note in
+`strata/records/foundation-release.md`, and this row. No package, test, script or app byte changes.

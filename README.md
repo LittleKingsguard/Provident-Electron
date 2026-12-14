@@ -58,10 +58,10 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.1.3`** (published `2026-12-14T00:28:04Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.1.4`** (published `2026-12-14T02:07:53Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
-foundation.) The tree carries **`0.1.4`**, which adds the D-39 preflight entry-graph fix on top of P1/P2/P3 and is
-**prepared for publish** (`strata/records/foundation-014-prepublish.md`).
+foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` adds the D-39 preflight entry-graph fix and the
+guide/doc cleanup (`strata/records/foundation-014-publication.md`).
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
