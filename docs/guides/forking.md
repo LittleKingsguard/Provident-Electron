@@ -178,8 +178,9 @@ disagree; the `divergence` leg does it on every run.
 Electron/preload wiring. If the downstream has its own `app.modules.json`, point `modulesDir` at the copied
 `dist/modules`; do not point it at a mix of an old modules directory and a new renderer.
 
-**Or take the package.** From `provident-electron@0.1.2` the foundation is on npm: `npm install provident-electron@0.1.3`
-delivers the whole `dist/` tree, and the package exposes the manifest contract at **`provident-electron/types`**, the module
+**Or take the package.** The foundation is on npm: `npm install provident-electron` (as of this writing `0.1.3` is
+`latest`; the tree's `0.1.4` adds the D-39 preflight scope fix and is prepared for publish). The package exposes the
+manifest contract at **`provident-electron/types`**, the module
 build at **`provident-electron/build`** (or the `provident-build-modules` bin), the deployment gates at
 **`provident-electron/preflight`** / **`provident-electron/reset`**, and the battery skeleton at
 **`provident-electron/battery`**. `main` stays `dist/main/main.mjs`; the package does not ship `runtime/` — compose it after

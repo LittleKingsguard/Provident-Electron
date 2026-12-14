@@ -10601,7 +10601,7 @@ the **declared-dependencies net** (every `package.json` `dependencies` key must 
 **materialized-anchor rule** (a deployment with its own `node_modules` may only resolve inside it; a package present only at
 the app root is a miss). The boot half is unchanged.
 
-**A CLIBUG FOUND BY THE ACCEPTANCE.** `--static-only` computed the reading but hard-coded `ok: true`, so it printed
+**A CLI BUG FOUND BY THE ACCEPTANCE.** `--static-only` computed the reading but hard-coded `ok: true`, so it printed
 `PREFLIGHT: GREEN` beside a miss and exited 0. Fixed in the same pass; the removed-storeroom fixture is the row that proves
 `FAILED`/exit 1.
 
@@ -10617,3 +10617,22 @@ declared net, the named optional skip and the four boot outcomes.
 **SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `package.json` (0.1.4),
 `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`, `strata/records/d39-preflight-entry-graph.md`, the
 `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-544 — `0.1.4` IS PREPARED FOR PUBLISH: THE D-39 PREFLIGHT SCOPE FIX AND THE DOC CLEANUP, WITH THE TARBALL AND THE FOUR LEGS RECORDED BEFORE THE OPERATOR'S PUBLISH
+
+**Status:** READY TO PUBLISH (not published) · **Date:** 2026-12-14 · **Source:** the user's *"Clean docs and make ready for
+publish"*.
+
+**WHAT SHIPS.** `0.1.4` carries the D-39 preflight entry-graph fix (`D-543`) and the doc cleanup (`D-542`) on top of the
+published 0.1.3. No package field moves: `main`, `files`, `prepack`, the `types`/`exports`/`bin` map and the optional
+`esbuild` peer are unchanged. The tree's `README.md` now states 0.1.3 as `latest` and 0.1.4 as prepared; `docs/guides/
+forking.md` installs the package version-neutrally.
+
+**THE READINESS GATES.** The record `strata/records/foundation-014-prepublish.md` carries the release check's tarball
+reading (20 files; the exact packed/unpacked bytes), the four legs (`test`, `typecheck`, `typecheck:tests`, `build`) and the
+Electron legs. The exact `npm publish --access public` command and the post-publish sequence (tag `v0.1.4`, push, verify the
+tarball 200 after propagation, record the registry reading) are in that record.
+
+**SCOPE.** `README.md`, `docs/guides/forking.md`, `strata/records/foundation-014-prepublish.md`, the superseded note in
+`strata/records/foundation-release.md`, and this row. No package, test, script or app byte moves in this pass.

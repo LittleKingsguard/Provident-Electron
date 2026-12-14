@@ -36,7 +36,7 @@ npm start                      # build + launch, HTTP MCP on :3787 (stdio: -- --
 npm run build:foundation       # the downstream prebuild: menus + tiles + workspace, no demo artifact
 npm run start:foundation       # build:foundation + launch
 npm run mcp -- --help          # the local MCP CLI
-node scripts/preflight.mjs     # every bare import resolves from the deployment + a 15 s live boot
+node scripts/preflight.mjs     # bare imports on the app's entry graph resolve + a 15 s live boot
 node scripts/reset.mjs <dir>   # remove a profile dir, contained to the app root
 npm run battery | npm run divergence | npm run ui | npm run panes   # Electron legs; ui/panes need a DISPLAY
 ```
@@ -58,10 +58,10 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.1.2`**. (`0.1.0` was a broken publish — the whole
-repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable foundation.) The tree
-carries **`0.1.3`**, which adds FR-20 P1's composed runtime tree, P2's preflight/reset gates and P3's one battery skeleton
-and is **prepared, not yet published**.
+The package is **`provident-electron`**; the current release is **`0.1.3`** (published `2026-12-14T00:28:04Z`). (`0.1.0` was
+a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
+foundation.) The tree carries **`0.1.4`**, which adds the D-39 preflight entry-graph fix on top of P1/P2/P3 and is
+**prepared for publish** (`strata/records/foundation-014-prepublish.md`).
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
