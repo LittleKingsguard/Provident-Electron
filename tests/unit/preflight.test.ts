@@ -230,4 +230,32 @@ describe('preflight — the deployment gates (FR-20 P2, D-39)', () => {
     expect(result.status, `${result.stdout}${result.stderr}`).toBe(0)
     expect(result.stdout).toContain('live boot reached readiness')
   })
+
+  it('D42-1 — the boot keeps STDIN OPEN: a stdio-MCP app must not read "client disconnected" and exit before readiness', async () => {
+    const app = temp()
+    write(join(app, 'runtime', 'main', 'main.mjs'), 'export const boot = true\n')
+    const fake = join(app, 'fake-stdio-app.cjs')
+    // The consumer's exact shape: stdin end ⇒ the app announces ready, says "stdin closed", and exits 0; the census only
+    // arrives while the pipe is still open. With `ignore` stdin this exits in ~0 ms and the census never prints.
+    write(
+      fake,
+      `#!/usr/bin/env node\nprocess.stdin.on('end', () => { console.error('[provident-mcp] stdio transport ready'); console.error('[provident-main] stdin closed — MCP client disconnected; exiting'); process.exit(0) })\nprocess.stdin.resume()\nsetTimeout(() => console.error('[provident-census] root=/x dir=/x descriptor=dist/modules modules=0 digest=abc'), 300)\nsetTimeout(() => {}, 5000)\n`,
+    )
+    chmodSync(fake, 0o755)
+    const reading = await preflightBoot({ root: app, binary: fake, timeoutMs: 4000 })
+    expect(reading.ok, reading.detail).toBe(true)
+    expect(reading.reason).toBe('ready')
+  })
+
+  it('D42-2 — a timeout verdict carries the last stderr lines, so the reason is visible without the early-exit branch', async () => {
+    const app = temp()
+    write(join(app, 'runtime', 'main', 'main.mjs'), 'export const boot = true\n')
+    const fake = join(app, 'fake-silent.cjs')
+    write(fake, `#!/usr/bin/env node\nconsole.error('boot-probe: still waiting for the renderer')\nsetTimeout(() => {}, 3000)\n`)
+    chmodSync(fake, 0o755)
+    const reading = await preflightBoot({ root: app, binary: fake, timeoutMs: 250 })
+    expect(reading.ok).toBe(false)
+    expect(reading.reason).toBe('timeout')
+    expect(reading.detail).toContain('boot-probe: still waiting')
+  })
 })

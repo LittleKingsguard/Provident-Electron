@@ -10778,3 +10778,43 @@ a documented one-file delta that cannot be inside the tarball it announces.
 
 **SCOPE.** `scripts/reset.mjs`, `tests/unit/reset.test.ts`, `README.md`, `strata/marks.json`,
 `strata/records/reset-outside-root-suppression.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-550 — `provident-electron@0.1.6` IS PUBLISHED: THE EXTERNAL-ELECTRON BOOT AND THE NAMED OUTSIDE-ROOT RESET, VERIFIED ON THE REGISTRY
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-14 · **Source:** the operator's publish, confirmed from the registry.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.6`**; publish time `2026-12-14T17:10:08.477Z`; the tarball answers **HTTP 200**.
+**20 files / 1,629,276 packed / 7,424,691 unpacked**, shasum `b749b5e6723e11f91be04907db877c980797f9d5`, the three bins.
+
+**WHAT IT CARRIES.** D-548 (external-Electron boot: `binary`/`PROVIDENT_ELECTRON`/`--command`, `--args`) and D-549 (the
+reset's named `--allow-outside-root` with its floor). No field changes from 0.1.5.
+
+**THE GIT STATE.** `origin/main` = **`58ab0b4`**; annotated `refs/tags/v0.1.6` = `5cdcef1` peeling to `58ab0b4`.
+
+**THE README DELTA.** The tarball's README is the prepublish text; the post-publication record commit updates the release
+line — the documented one-file delta.
+
+**SCOPE.** `strata/records/foundation-016-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-551 — D-42: THE BOOT HALF KEEPS STDIN OPEN; A CLOSED PIPE IS AN MCP CLIENT DISCONNECTING, AND THE TIMEOUT VERDICT NOW CARRIES STDERR
+
+**Status:** LANDED (tree at `0.1.7`, prepared not published) · **Date:** 2026-12-14 · **Source:** the consumer's D-42, measured
+on 0.1.6: `preflightBoot` spawned `stdio: ['ignore','pipe','pipe']` while passing `--mcp-transport=stdio`, so the app read
+`/dev/null` as stdin, announced ready, said `stdin closed — MCP client disconnected; exiting`, and exited 0 before the census
+line.
+
+**THE FIX.** Both spawn forms use `['pipe','pipe','pipe']`; the parent never writes and never ends stdin, and an `error`
+handler swallows EPIPE on a child that exits first. The timeout verdict now carries the last three stderr lines, like the
+early-exit branch that exposed the defect.
+
+**MEASURED.** `D42-1` (a fake stdio app that exits on stdin end and prints the census only while the pipe is open) reaches
+readiness; `D42-2` (a silent fake) names its stderr probe in the timeout detail. The preflight unit file is **12/12**; the
+real gate on this tree's `runtime/` is GREEN with a **1,270 ms** boot. On the consumer's deployment the app now stays up
+(`renderer ready — MCP backend armed`) instead of exiting; its `runtime/` predates 0.1.3's `[provident-census]` line, so the
+marker — not the boot — is why that deployment cannot use the live half until it recomposes from 0.1.6.
+
+**SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `package.json` (0.1.7),
+`demo/pane-drag-demo/demo.mjs`, `strata/marks.json`, `strata/records/preflight-stdin-pipe.md`, the
+`strata/records/foundation-release.md` pointer, and this row.

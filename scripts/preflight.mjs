@@ -279,10 +279,15 @@ export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, c
     child = spawn(
       executable,
       [main, '--mcp-transport=stdio', '--no-sandbox', '--disable-gpu', '--disable-software-rasterizer', '--in-process-gpu', '--ozone-platform=x11', '--disable-dev-shm-usage', `--user-data-dir=${profile}`],
-      { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0', ELECTRON_DISABLE_SANDBOX: '1' } },
+      // **STDIN IS THE MCP CLIENT'S PIPE** (`D-42`): the app is spawned with `--mcp-transport=stdio`, so an `ignore` stdin
+      // is /dev/null — the app reads `stdin closed — MCP client disconnected` and exits 0 before the census line. Keep the
+      // pipe OPEN (never write, never end it) until readiness or the ceiling.
+      { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, DISPLAY: process.env.DISPLAY || ':0', ELECTRON_DISABLE_SANDBOX: '1' } },
     )
+    child.stdin.on('error', () => { /* the child may exit while the pipe is open; a write never happens */ })
   } else {
-    child = spawn(command, args ?? [], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: process.env })
+    child = spawn(command, args ?? [], { cwd: root, stdio: ['pipe', 'pipe', 'pipe'], env: process.env })
+    child.stdin.on('error', () => { /* as above */ })
   }
 
   return new Promise((resolveAnswer) => {
@@ -306,7 +311,10 @@ export async function preflightBoot({ root = process.cwd(), timeoutMs = 15000, c
       }
       resolveAnswer({ ok, reason, detail, ms: Date.now() - started })
     }
-    const timer = setTimeout(() => finish(false, 'timeout', `no readiness line within ${timeoutMs} ms`), timeoutMs)
+    const timer = setTimeout(
+      () => finish(false, 'timeout', `no readiness line within ${timeoutMs} ms${stderr ? ` — ${stderr.trim().split('\n').slice(-3).join(' | ')}` : ''}`),
+      timeoutMs,
+    )
     child.stderr.on('data', (chunk) => {
       stderr += String(chunk)
       if (ready.test(stderr)) finish(true, 'ready')
