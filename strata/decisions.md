@@ -10697,3 +10697,30 @@ shim both ways; its `package.json` keeps calling the real file path until `0.1.5
 **SCOPE.** `package.json` (0.1.5), `scripts/{build-modules,preflight,reset,battery-harness,compose-runtime}.mjs`,
 `tests/unit/preflight.test.ts`, `README.md`, `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`,
 `strata/records/d40-bin-shim-gate.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-547 — `provident-electron@0.1.5` IS PUBLISHED: THE BIN SHIM RUNS THE BODY, VERIFIED THROUGH THE PUBLISHED SHIM BOTH WAYS, `v0.1.5` PUSHED
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-14 · **Source:** the user's *"Check 0.1.5 publish"*.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.5`**; publish time `2026-12-14T04:06:37.452Z`; the tarball answers **HTTP 200**.
+It carries **20 files / 1,627,992 bytes packed / 7,420,553 bytes unpacked**, shasum
+`5b4efddaf065b85fbbf0fef9ad40a3cef9e8e092`, and the three bins.
+
+**VERIFIED THROUGH THE PUBLISHED SHIM.** The tarball extracted into a `node_modules` holding nothing else, with the
+`node_modules/.bin/provident-preflight` symlink an install creates: clean deployment → `PREFLIGHT: GREEN`, exit 0; the
+materialized `provident-storeroom` moved away → `PREFLIGHT: FAILED`, exit 1 naming it; restored → GREEN, exit 0. The D-40
+silent no-op is gone in the shipped artifact, not only in the tree.
+
+**WHAT 0.1.5 CARRIES.** The D-40 realpath entry guard (`D-546`) across `build-modules`/`preflight`/`reset`/
+`battery-harness`/`compose-runtime`; no package field changes from 0.1.4.
+
+**THE GIT STATE.** `origin/main` = **`713a448`**; annotated `refs/tags/v0.1.5` = `79c6307` peeling to `713a448`. `0.1.1`…
+`0.1.4` stay installable; nothing was deprecated or unpublished.
+
+**THE CONSUMER.** `../Provident-Demo/DEFECTS.md` D-40 now reads FIXED and PUBLISHED in 0.1.5; the one-line
+`provident-preflight --static-only` is safe, so the consumer's `package.json` can drop the real-file path on its next chain
+edit.
+
+**SCOPE.** `README.md`, `strata/records/foundation-015-publication.md`, the superseded note in
+`strata/records/foundation-release.md`, and this row. No package, test, script or app byte changes.
