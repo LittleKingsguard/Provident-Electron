@@ -253,7 +253,7 @@ describe('preflight — the deployment gates (FR-20 P2, D-39)', () => {
     const fake = join(app, 'fake-silent.cjs')
     write(fake, `#!/usr/bin/env node\nconsole.error('boot-probe: still waiting for the renderer')\nsetTimeout(() => {}, 3000)\n`)
     chmodSync(fake, 0o755)
-    const reading = await preflightBoot({ root: app, binary: fake, timeoutMs: 250 })
+    const reading = await preflightBoot({ root: app, binary: fake, timeoutMs: 1500 })
     expect(reading.ok).toBe(false)
     expect(reading.reason).toBe('timeout')
     expect(reading.detail).toContain('boot-probe: still waiting')

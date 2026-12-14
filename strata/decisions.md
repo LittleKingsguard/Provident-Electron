@@ -10842,3 +10842,40 @@ the fallback; `D42-4` pins `--ready` and the invalid-regex refusal. The prefligh
 
 **SCOPE.** `scripts/preflight.mjs`, `tests/unit/preflight.test.ts`, `README.md`, `strata/marks.json`,
 `strata/records/preflight-readiness-markers.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-553 — `provident-electron@0.1.7` IS PUBLISHED (THE STDIN HALF OF D-42); THE TAG IS CORRECTED TO THE PUBLISHED COMMIT
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-14 · **Source:** the operator's publish, confirmed from the registry.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.7`**; publish time `2026-12-14T18:03:31.569Z`; tarball **HTTP 200**; **20 files /
+7,425,455 bytes unpacked**, shasum `214c6d845fe370d7447393894d1384a01607ca4a`.
+
+**WHAT IT CARRIES.** The stdin pipe from `D-551`: the published `dist/bin/preflight.mjs` has the `['pipe','pipe','pipe']`
+sites and NOT the renderer-ready fallback, and its unpacked size matches the `0f626ba` build. So the readiness work (`D-552`)
+post-dates the publish.
+
+**THE TAG.** `v0.1.7` was first created at `cf3a2b5`; the registry artifact proved the published tree was `0f626ba`, so the tag
+was deleted and recreated at `0f626ba`. No published version was republished or moved.
+
+**SCOPE.** `strata/records/foundation-017-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-554 — `0.1.8` IS PREPARED FOR THE READINESS HALF (D-552): THE RENDERER-READY FALLBACK AND `--ready`, ON TOP OF THE PUBLISHED 0.1.7
+
+**Status:** READY TO PUBLISH (not published) · **Date:** 2026-12-14 · **Source:** the tag/publication verification: the 0.1.7
+publish preceded `cf3a2b5`, so the readiness markers ship as `0.1.8`.
+
+**THE CORRIGENDUM.** `D-552`'s record labels the readiness work `0.1.7`; the published 0.1.7 is the stdin-only tree, so the
+readiness work is `0.1.8`. The code is unchanged from `cf3a2b5`; only the version, the README release line and this
+correction are new.
+
+**READINESS.** `0.1.8` ships `[provident-census]` OR `[provident-main] renderer ready` as readiness, plus `--ready=<regex>`;
+the verdict names the marker. `D42-3`/`D42-4` pin it; the consumer's full gate was measured GREEN via the fallback in
+2,148 ms.
+
+**THE GATES.** The record `strata/records/foundation-017-publication.md` carries the release check and the leg readings
+recorded at the prepublish commit.
+
+**SCOPE.** `package.json` (0.1.8), `demo/pane-drag-demo/demo.mjs`, `README.md`,
+`strata/records/foundation-017-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
