@@ -25,6 +25,11 @@ export interface TileDeclaration {
   readonly size?: number
   /** The floor used when this tile's share of the remainder is too small. */
   readonly minSize?: number
+  /** **AN OVERLAY LANE CLAIMS NO AXIS SPACE** (`D-560`): a chrome leaf with `overlay: true` is still in the tree's child
+   *  ORDER (the host positions it against its parent's edge), but its `size` is a THICKNESS the layout does not subtract —
+   *  the content tiles keep it. The zone collapse controls use this: their old full-height in-flow lane was a 14px empty
+   *  column beside every zone. A resize strip stays in flow (`D-517`). */
+  readonly overlay?: boolean
   /** **THE CHROME RESERVATION** (`D-514`): the total length of host-owned chrome (strips, collapse controls) that stands
    *  along this tile's CHILD axis. The layout subtracts it before splitting the children, so the content boxes and their
    *  overflow are measured against the room the content actually has; the chrome itself remains the host's nodes. */
@@ -60,17 +65,21 @@ const lengthOf = (value: number | undefined): number | undefined =>
  *  beyond the parent's main length is overflow, never a squeeze: the user's rule says a too-small share falls to the
  *  self-declared minimum and the parent scrolls. */
 function childLengths(children: readonly TileDeclaration[], main: number): { readonly lengths: readonly number[]; readonly overflow: boolean } {
-  const defined = children.reduce((sum, child) => sum + (lengthOf(child.size) ?? 0), 0)
-  const undefinedCount = children.filter((child) => lengthOf(child.size) === undefined).length
+  // **AN OVERLAY IS IN THE ORDER AND NOT IN THE BUDGET** (`D-560`): it claims zero on the parent's axis, so the content
+  // tiles split the whole room and the zone collapse control floats over the edge instead of taking a column.
+  const laid = children.map((child, index) => ({ child, index })).filter(({ child }) => child.overlay !== true)
+  const defined = laid.reduce((sum, { child }) => sum + (lengthOf(child.size) ?? 0), 0)
+  const undefinedCount = laid.filter(({ child }) => lengthOf(child.size) === undefined).length
   const remaining = Math.max(0, main - defined)
   const share = undefinedCount === 0 ? 0 : remaining / undefinedCount
   const lengths = children.map((child) => {
+    if (child.overlay === true) return 0
     const fixed = lengthOf(child.size)
     if (fixed !== undefined) return fixed
     const floor = lengthOf(child.minSize) ?? 0
     return Math.max(share, floor)
   })
-  const total = lengths.reduce((sum, length) => sum + length, 0)
+  const total = laid.reduce((sum, { index }) => sum + (lengths[index] ?? 0), 0)
   return { lengths, overflow: total > main }
 }
 

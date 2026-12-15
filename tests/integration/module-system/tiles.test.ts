@@ -30,16 +30,16 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     const roots = tiles.capabilities.tiles ?? []
     expect(roots.map((root) => root.id), 'one root, the window').toEqual(['window'])
     const box = layoutTiles(roots[0], { width: 1200, height: 900 })
-    expect([byId(box, 'top').height, byId(box, 'arrangement').height, byId(box, 'bottom').height]).toEqual([140, 644, 60])
-    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width]).toEqual([120, 934, 90])
+    expect([byId(box, 'top').height, byId(box, 'arrangement').height, byId(box, 'bottom').height]).toEqual([140, 672, 60])
+    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'right').width]).toEqual([120, 962, 90])
     expect([byId(box, 'stage').kind, byId(box, 'arrangement').kind], 'the stage and the row are tile kinds').toEqual(['stage', 'layout'])
     // **THE CHROME IS IN THE TREE** (`D-517`): each lane is a declared `chrome` leaf of `14`, so the declaration states the
     // host chrome's order and thickness instead of leaving a scalar reservation to drift from the envelope's markup.
     const chromeIds = ['top-collapse', 'zone-top-horizontal', 'left-collapse', 'zone-left-vertical', 'zone-right-vertical', 'right-collapse', 'zone-bottom-horizontal', 'bottom-collapse']
     expect(chromeIds.map((id) => byId(box, id).kind), 'every lane is a chrome tile').toEqual(chromeIds.map(() => 'chrome'))
     expect(chromeIds.map((id) => byId(box, id).children.length), 'the eight lanes are leaves').toEqual(chromeIds.map(() => 0))
-    expect([byId(box, 'top-collapse').height, byId(box, 'zone-top-horizontal').height], 'the root lanes are 14 high').toEqual([14, 14])
-    expect([byId(box, 'zone-left-vertical').width, byId(box, 'right-collapse').width], 'the row lanes are 14 wide').toEqual([14, 14])
+    expect([byId(box, 'top-collapse').height, byId(box, 'zone-top-horizontal').height], 'the strips are 14 high; the collapse overlay claims none').toEqual([0, 14])
+    expect([byId(box, 'zone-left-vertical').width, byId(box, 'right-collapse').width], 'the strips are 14 wide; the collapse overlay claims none').toEqual([14, 0])
     // **THE DECLARATION'S AXES MATCH THE HOST'S FOUR-AXIS TABLE** (`D-518`): the boot's fixed members and scroll axes are
     // the ones `LAYOUT_ZONE_AXES` names, so the tree's derivation and the no-tree fallback agree where both apply.
     const sizes: Record<string, number> = { top: 140, bottom: 60, left: 120, right: 90 }
@@ -119,8 +119,14 @@ describe('tiles — the declaration-only module and the demo dependency (`D-510`
     for (const lane of lanes) {
       const node = authored.find((candidate) => (candidate.css as { id: string }).id === lane.id)
       const style = node?.css?.style
-      const flex = style !== null && typeof style === 'object' ? (style as Record<string, unknown>)['flex'] : undefined
-      expect(flex, `${lane.id}: the declared ${String(lane.size)}px is the authored flex basis`).toBe(`0 0 ${String(lane.size)}px`)
+      const held = style !== null && typeof style === 'object' ? (style as Record<string, unknown>) : {}
+      if (lane.overlay === true) {
+        // **A COLLAPSE CONTROL IS AN OVERLAY** (`D-560`): its declared 14px is a BOX, not an axis claim.
+        expect(held['position'], `${lane.id}: a collapse control overlays its parent`).toBe('absolute')
+        expect([held['width'], held['height']], `${lane.id}: its declared ${String(lane.size)}px is the overlay's box`).toEqual([`${String(lane.size)}px`, `${String(lane.size)}px`])
+      } else {
+        expect(held['flex'], `${lane.id}: the declared ${String(lane.size)}px is the authored flex basis`).toBe(`0 0 ${String(lane.size)}px`)
+      }
     }
   })
 

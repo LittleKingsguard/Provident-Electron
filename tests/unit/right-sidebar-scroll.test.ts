@@ -40,10 +40,10 @@ describe('the right sidebar scrolls on one axis only (D-556)', () => {
     expect(chip).toContain('flex: 0 0 auto')
   })
 
-  it('RS-4 — a sidebar pane grows to its content (one scroller, the ZONE) and a window resize re-drives the plan', () => {
+  it('RS-4 — a window resize re-drives the plan (the pane keeps its own internal scroll for a manual shrink)', () => {
     const renderer = readFileSync(new URL('../../src/renderer/renderer.ts', import.meta.url), 'utf8')
-    expect(renderer, 'the record figure is a floor, not a nested scrollport').toContain("style['min-height'] = 'max-content'")
     expect(renderer, 'the resize turn is registered').toContain("window.addEventListener('resize'")
     expect(renderer, 'and it re-plans at the new viewport').toContain('reDriveTileLayout(getModuleClient().shape())')
+    expect(renderer, 'a resized-smaller pane is NOT grown past its figure').not.toContain("style['min-height'] = 'max-content'")
   })
 })

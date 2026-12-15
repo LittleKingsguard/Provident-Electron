@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 111
-// @body-sha256 61f42ad323c1464b6176b575504ae34b244f80aa6d4fee7d5ef8bc02561682b5
+// @body-sha256 c7d74a323946508c5ebd793abcecdf3c917b19e5cbcf3f64ba9ff6c319e689e7
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -64,7 +64,7 @@
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
 // @source 1af6e253b7d52e882bbd275720f981399091a08fd870ac1bf7d151a5548c927a src/main/modules/activation.ts
-// @source 5094cc14ef2abb8a180a62486b06ae2331887754458f5b3deb7cd0d491ef8377 src/main/modules/admission.ts
+// @source 3fa57b5df1bc2a10f84458c65d2f943218fd2a6765755d61b2df11bd74a7be40 src/main/modules/admission.ts
 // @source f0cb013c61efe9b971378402baf04926a023e2abff19f7ae1814283d72477453 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
@@ -79,7 +79,7 @@
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
 // @source f3bf5987155cad39eb3ffa7acf35970176e5fec9fdaef3063c22f32bec6e5256 src/renderer/render-pipeline.ts
-// @source 376bddf40495f8a37c567654fcb523fc488e0ffe62d49e2ed4394ac441b3df52 src/renderer/renderer.ts
+// @source ae07712c1479b5113d2326892a30015240c0ec2159c22de640b73e63d6fc034f src/renderer/renderer.ts
 // @source b4aaedc68db799586e60fc2484d0c113e8f733552434df2a0666daf84efdbee8 src/renderer/runtime.ts
 // @source 7ec11e0571b39491d2021136ddbd5a43a81c96e5899c390c9cf6d929712c54f7 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -92,7 +92,7 @@
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
-// @source 3b503933639272d8d8792c0276bad65a1ebb6a38301426e432daf82dadbd2c86 src/shared/demo-envelope.ts
+// @source 0a79b9df17a741e9514c2e5008f34325bfdc37b5ec3387cdf343426ecc33f038 src/shared/demo-envelope.ts
 // @source e9d02ba7800d5abb69c895179250f12fb2b52e51a2092c138b0228a2ff642ca8 src/shared/dialogue-door.ts
 // @source db34e9bb81198c44fbc2bd14d399e9e5361923f17756c7ca7ab0391e123070f3 src/shared/family-door.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
@@ -113,9 +113,9 @@
 // @source fa1dccffa352ec2d008b32ed39e550b35671d682a79369056fa59d136c58d9d0 src/shared/style-door.ts
 // @source 14d8f138229afda6f8acd22d83f8d0d7befca7d364d7bf456ee07034e11305b0 src/shared/tabs-landing.ts
 // @source 99fb9ca1fee7e52e61225cc649982ecc5fc8e9dc0cebe41fdd5bc477aae22e3c src/shared/theme.ts
-// @source 40efe64ae5fbea9e1c5ef698f3b41f5a2a1af3457a37fcab279e06a54b429d03 src/shared/tile-nodes.ts
-// @source 308426d5b749fa796589a95ecfeaf986c9fd9f95453e190c8d81751538e1d507 src/shared/tile-tree.ts
-// @source 7f6d6319a4653d9dff74197d947e18442acc5e577d005f3ba2b266472d6c4c2b src/shared/tiles.ts
+// @source aba9806bfda63888660c9d503c69865ef7259f9a6ec1331f08f75db3f092228e src/shared/tile-nodes.ts
+// @source 77880f5b81495729396851cbb34bfb6904e4115d26a17b88b08aac4b27b43288 src/shared/tile-tree.ts
+// @source 9f891b15c111d05691598e712779623b41852e3198ee74898874795847f69fde src/shared/tiles.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
 // @source 897610a92cf754d38d4130451ebedd9e678a6e4399654d83b20a4fa1639e1d63 src/shared/types.ts
 // @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
@@ -1249,14 +1249,14 @@ var zoneIn = (zones, id) => {
 // src/shared/tile-tree.ts
 var zoneSize = (id) => DEFAULT_ZONE_SIZES.find((entry) => entry.id === id)?.size;
 var CHROME = 14;
-var chromeLane = (id) => ({ id, kind: "chrome", size: CHROME });
+var chromeLane = (id, overlay = false) => ({ id, kind: "chrome", size: CHROME, ...overlay ? { overlay: true } : {} });
 var WINDOW_TREE = {
   id: "window",
   kind: "layout",
   axis: "vertical",
   children: [
     { id: "top", kind: "zone", size: zoneSize("top") },
-    chromeLane("top-collapse"),
+    chromeLane("top-collapse", true),
     chromeLane("zone-top-horizontal"),
     {
       id: "arrangement",
@@ -1265,17 +1265,17 @@ var WINDOW_TREE = {
       minSize: 240,
       children: [
         { id: "left", kind: "zone", size: zoneSize("left") },
-        chromeLane("left-collapse"),
+        chromeLane("left-collapse", true),
         chromeLane("zone-left-vertical"),
         { id: "stage", kind: "stage", minSize: 320 },
         chromeLane("zone-right-vertical"),
         { id: "right", kind: "zone", size: zoneSize("right") },
-        chromeLane("right-collapse")
+        chromeLane("right-collapse", true)
       ]
     },
     chromeLane("zone-bottom-horizontal"),
     { id: "bottom", kind: "zone", size: zoneSize("bottom") },
-    chromeLane("bottom-collapse")
+    chromeLane("bottom-collapse", true)
   ]
 };
 

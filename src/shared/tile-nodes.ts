@@ -25,6 +25,22 @@ export interface TileNodeShape {
  *  horizontal strips resize rows. The three spellings match `ZONE_DRAG_HANDLES` and the collapse controls. */
 const laneCursorOf = (id: string): string => (id.endsWith('-collapse') ? 'pointer' : id.endsWith('-vertical') ? 'col-resize' : 'row-resize')
 
+/** **THE COLLAPSE CONTROL'S OVERLAY BOX** (`D-560`): a `14px` square against its parent's bottom edge, flush with the edge
+ *  whose zone it collapses (`right` for the four lanes). The parent (`appRootStyle`/`arrangementStyle`) is `position:
+ *  relative`, and the plan gives the lane no axis space, so the control costs no column. */
+export function overlayLaneStyleOf (id: string): Record<string, string> {
+  const base: Record<string, string> = {
+    position: 'absolute',
+    width: '14px',
+    height: '14px',
+    'z-index': '2',
+    cursor: 'pointer',
+  }
+  if (id === 'left-collapse') return { ...base, left: '0', bottom: '0' }
+  if (id === 'top-collapse') return { ...base, right: '0', top: '0' }
+  return { ...base, right: '0', bottom: '0' }
+}
+
 export function tileNodeOf(tile: TileDeclaration, parentAxis: TileAxis): TileNodeShape {
   const id = tile.id
   if (tile.kind === 'layout') {
@@ -47,6 +63,9 @@ export function tileNodeOf(tile: TileDeclaration, parentAxis: TileAxis): TileNod
   }
   if (tile.kind === 'stage') {
     return { node: { type: 'div', css: { id, style: { flex: '1 1 0', overflow: 'auto' } }, props: { id } } }
+  }
+  if (tile.overlay === true) {
+    return { node: { type: 'div', css: { id, style: overlayLaneStyleOf(id) }, props: { id } } }
   }
   // chrome — the admission refuses a chrome tile with children, and the turn refuses an id outside the host's lanes, so
   // this arm is only the four strips and four collapse controls (or a lane the host named).

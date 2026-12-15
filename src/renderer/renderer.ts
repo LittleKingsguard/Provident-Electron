@@ -7975,19 +7975,14 @@ function panePaintOf (zone: unknown, record: Record<string, unknown>, collapsed:
   } else {
     // THEN THE RECORD'S FIGURE, on the one axis this `zone` makes adjustable — `auto` if `collapsed` is stated, and only
     // where the record STATES it, so an unstated adjustable axis stays UNSET rather than taking a default this turn would
-    // have to invent.
+    // have to invent. **A PANE A PERSON RESIZES SMALLER THAN ITS CONTENT KEEPS ITS INTERNAL SCROLLBAR** (`D-560`): the figure
+    // is the pane's height and the BODY is the scroller (`D-243`/`D-270`); a growth-to-content rule here would silently
+    // refuse the operator's own resize, so the paint states the figure and nothing else.
     for (const member of paneAxisMembers(zone)) {
       const figure = record[member]
       if (typeof figure !== 'number' || !Number.isFinite(figure) || figure < 0) continue
       style[member] = `${String(figure)}px`
     }
-    // **A SIDEBAR PANE DOES NOT SCROLL TWICE** (`D-557`): a `left`/`right` pane fills the WIDTH, so its stored `height` is
-    // the adjustable figure and the BODY is the scroller. A small stored figure then makes every pane a nested scrollport,
-    // and each pane's scrollbar spends a lane of a rail that is already narrow — the "excessive amount of space" reported
-    // once the sidebar went into scrolling overflow. The record's figure stays the pane's FLOOR; the pane grows to its
-    // content, and the ZONE is the one scroller. `max-content` is the pane's own content height (the body is its flexible
-    // item), and a pane a person resizes taller still takes the larger figure.
-    if (placement !== null && placement.fill === 'width') style['min-height'] = 'max-content'
   }
   // AND THE SCROLL LAST, on the axis the pane adjusts (`D-234`'s column) — **ON THE PANE'S BODY AND NO LONGER ON THE PANE**
   // (`D-270`): the write replaces `css.style` whole, so whichever node carries the scroll must restate it here — and that

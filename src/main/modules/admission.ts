@@ -143,6 +143,7 @@ export function admitTiles(module: LoadedModule): Admission {
       readonly size?: unknown
       readonly minSize?: unknown
       readonly reserved?: unknown
+      readonly overlay?: unknown
       readonly children?: unknown
     }
     const id = typeof tile.id === 'string' ? tile.id : ''
@@ -159,6 +160,9 @@ export function admitTiles(module: LoadedModule): Admission {
       if (typeof valueOf !== 'number' || !Number.isFinite(valueOf) || valueOf < 0) {
         return { ok: false, reason: 'tiles-malformed', subject: `${id}:${key}` }
       }
+    }
+    if (tile.overlay !== undefined && typeof tile.overlay !== 'boolean') {
+      return { ok: false, reason: 'tiles-malformed', subject: `${id}:overlay` }
     }
     if (tile.children !== undefined && !Array.isArray(tile.children)) {
       return { ok: false, reason: 'tiles-malformed', subject: `${id}:children` }

@@ -11,8 +11,10 @@ const zoneSize = (id: string): number | undefined => DEFAULT_ZONE_SIZES.find((en
 /** The one thickness every strip and collapse control carries (`D-194`/`OWED-1`'s `14px`). */
 const CHROME = 14
 
-/** A chrome lane. `id` is the HOST node's id, so the declaration names the lane rather than describing it. */
-const chromeLane = (id: string): TileDeclaration => ({ id, kind: 'chrome', size: CHROME })
+/** A chrome lane. `id` is the HOST node's id, so the declaration names the lane rather than describing it. A COLLAPSE
+ *  control is an OVERLAY (`D-560`): `size` is its 14px box, but the plan claims no axis space for it, so the zone keeps
+ *  the column it used to lose to a full-height empty lane. A strip stays in flow. */
+const chromeLane = (id: string, overlay = false): TileDeclaration => ({ id, kind: 'chrome', size: CHROME, ...(overlay ? { overlay: true } : {}) })
 
 /** **THE CURRENT SETUP**: a vertical window of top `140`, the top lane pair, middle (the row), the bottom lane pair and
  *  bottom `60`; the row is horizontal, with left `120`, its lane pair, the stage (the remainder, floor `320`), the right
@@ -24,7 +26,7 @@ export const WINDOW_TREE: TileDeclaration = {
   axis: 'vertical',
   children: [
     { id: 'top', kind: 'zone', size: zoneSize('top') },
-    chromeLane('top-collapse'),
+    chromeLane('top-collapse', true),
     chromeLane('zone-top-horizontal'),
     {
       id: 'arrangement',
@@ -33,16 +35,16 @@ export const WINDOW_TREE: TileDeclaration = {
       minSize: 240,
       children: [
         { id: 'left', kind: 'zone', size: zoneSize('left') },
-        chromeLane('left-collapse'),
+        chromeLane('left-collapse', true),
         chromeLane('zone-left-vertical'),
         { id: 'stage', kind: 'stage', minSize: 320 },
         chromeLane('zone-right-vertical'),
         { id: 'right', kind: 'zone', size: zoneSize('right') },
-        chromeLane('right-collapse'),
+        chromeLane('right-collapse', true),
       ],
     },
     chromeLane('zone-bottom-horizontal'),
     { id: 'bottom', kind: 'zone', size: zoneSize('bottom') },
-    chromeLane('bottom-collapse'),
+    chromeLane('bottom-collapse', true),
   ],
 }

@@ -10946,9 +10946,10 @@ pane's scrollbar (and another ~15px on the zone's), and the narrow forms were cl
 stored `height` used as a fixed figure — the creation default `100` with taller content makes every pane a nested
 scrollport.
 
-**THE FIX IN THE PAINT.** `panePaintOf` writes `min-height: max-content` beside the figure for a `left`/`right` pane. The
-record's figure is the pane's FLOOR; the pane grows to its content and **the ZONE is the one scroller**. A pane resized
-taller takes the larger figure; a collapsed pane keeps its `auto`/`hidden` row.
+**THE FIX IN THE PAINT — REVERTED BY `D-560`.** This row first wrote `min-height: max-content` beside the figure. The user's
+following report is the rejection: *"a pane manually resized smaller than its contents should still cause an internal
+scrollbar"*. `D-560` removes the declaration; the record's figure is the pane's height and the body scrolls inside it. The
+extra space the row was chasing is the collapse lane, fixed there as an overlay.
 
 **THE RESIZE LAG.** The tile plan paints the stage's exact flex basis (`flex: 0 0 <width>px`) at the last view delivery; a
 window drag is not a delivery, so the stage kept its old width and the arrangement overflowed/left a gap for the whole
@@ -10956,10 +10957,8 @@ drag. `main()` now registers a resize turn — one `reDriveTileLayout(getModuleC
 (synchronous where `requestAnimationFrame` is absent), registered only where `window` exists — so the plan re-measures and
 repaints as the window moves.
 
-**MEASURED.** The demo's menus pane moved to `right` at `height: 60`: after the change the pane paints `min-height:
-max-content`, stands as tall as its four stacked names, its body has no scrollbar, and the zone does not need one; the
-before/after window is in `strata/records/right-sidebar-scroll.md`. `RS-4` pins the paint's `min-height` and the resize
-turn in the source.
+**MEASURED (THE PART THAT STANDS).** The resize turn: a window drag now re-runs the plan each animation frame. `RS-4`
+pins it (and asserts the `min-height` is gone). The pane-growth half is reversed by `D-560`.
 
 **SCOPE.** `src/renderer/renderer.ts`, `tests/unit/right-sidebar-scroll.test.ts`,
 `strata/records/right-sidebar-pane-growth.md`, `strata/marks.json`, and this row. (The CSS half is `D-556`; the version stays
@@ -10997,3 +10996,32 @@ the prepublish commit.
 
 **SCOPE.** `package.json` (0.1.10), `demo/pane-drag-demo/demo.mjs`, `README.md`,
 `strata/records/foundation-019-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-560 — THE COLLAPSE LANE IS AN OVERLAY: THE CONTROL CLAIMS NO AXIS SPACE; A PANE SHRUNK BY HAND STILL SCROLLS INTERNALLY
+
+**Status:** LANDED (tree at `0.1.10`, prepared not published) · **Date:** 2026-12-15 · **Source:** the user's screenshot (the
+red box) and *"a pane manually resized smaller than its contents should still cause an internal scrollbar"*.
+
+**THE RED BOX.** The highlighted band was the `right-collapse` chrome lane: a full-height 14px column beside the zone, empty
+but for its foot control. The tree declared it as an in-flow chrome leaf, so the layout subtracted 14px from the row for the
+whole height.
+
+**THE FIX.** `TileDeclaration.overlay?: boolean`; `childLengths` excludes an overlay from the axis budget and gives it a
+zero length; `layoutTiles` still walks it (zero box). `WINDOW_TREE` marks the four collapse lanes `overlay: true` (the four
+resize strips stay in flow). `tileNodeOf` and the envelope's collapse node use `overlayLaneStyleOf(id)` — an absolute 14×14
+box at the parent's corner, `z-index: 2`, with `appRootStyle`/`arrangementStyle` set `position: relative`. `admitTiles`
+accepts the boolean. Measured at 1200×900: stage `934 → 962`, arrangement `644 → 672`; the strips stay 14 and the collapse
+boxes read 0 in the plan.
+
+**THE PANE'S OWN SCROLLBAR STAYS.** `D-557`'s `min-height: max-content` is REMOVED: a pane the operator drags smaller than
+its content keeps its stored figure and its body's `overflow-y: auto`, so it scrolls INTERNALLY. The resize turn from
+`D-557` stands.
+
+**TESTS.** `TL-19` (overlay claims no axis), `TL-M1` (stage 962 / arrangement 672; strips 14, collapse overlays 0), `TL-M3`
+(a collapse lane's 14px is an absolute 14×14 box, not a flex basis), `RS-4` (the resize turn; the `min-height` stays gone).
+
+**SCOPE.** `src/shared/{tiles,tile-nodes,tile-tree,demo-envelope}.ts`, `src/main/modules/admission.ts`,
+`src/renderer/renderer.ts`, `tests/unit/tiles.test.ts`, `tests/integration/module-system/tiles.test.ts`,
+`tests/unit/right-sidebar-scroll.test.ts`, `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`,
+`strata/records/right-sidebar-pane-growth.md`, the `strata/records/foundation-release.md` pointer, and this row.

@@ -357,4 +357,19 @@ describe('tile layout — the pure model (branch tile-layout)', () => {
     const box = layoutTiles(current, { width: 1200, height: 900 })
     expect(flattenTiles(box).map((entry) => entry.id)).toEqual(['window', 'top', 'middle', 'left', 'stage', 'right', 'bottom'])
   })
+
+  it('TL-19 — an OVERLAY chrome lane is in the child order but claims no axis space (D-560)', () => {
+    const tree: TileDeclaration = {
+      id: 'row',
+      kind: 'layout',
+      axis: 'horizontal',
+      children: [
+        { id: 'left', kind: 'zone', size: 100 },
+        { id: 'stage', kind: 'stage' },
+        { id: 'control', kind: 'chrome', size: 14, overlay: true },
+      ],
+    }
+    const box = layoutTiles(tree, { width: 300, height: 100 })
+    expect([byId(box, 'left').width, byId(box, 'stage').width, byId(box, 'control').width]).toEqual([100, 200, 0])
+  })
 })

@@ -1,53 +1,73 @@
-# A rail pane grows to its content, and a window resize re-drives the plan
+# The rail's collapse control overlays; a manually shrunk pane still scrolls
 
-**Status:** LANDED (tree at `0.1.9`, prepared not published) · **Date:** 2026-12-15 ·
-**Source:** the user's screenshot in the project root and *"the sidebar takes a long time to reposition when window is
-dragged"*, after `D-556`'s one-axis scroll fix.
+**Status:** LANDED (tree at `0.1.10`, prepared not published) · **Date:** 2026-12-15 ·
+**Source:** the user's screenshot in the project root (the red box) and *"a pane manually resized smaller than its contents
+should still cause an internal scrollbar"*, after the `D-556` one-axis scroll fix.
 
-## The screenshot's extra space: every pane was its own scroller
+## The red box: the zone-collapse lane
 
-The screenshot showed six stacked panes (`Gnosis · D/Q/S/W`, `Search`, `Settings`), each with its own body scrollbar beside
-the zone's own. A 90px rail spent ~15px on every pane body's scrollbar (and another ~15px on the zone's), and the narrow
-forms were clipped to the remainder ("docume", "wiki nar").
+The highlighted band was the **`right-collapse` chrome lane**: a full-height 14px column standing beside the zone, empty but
+for a 14px control at its foot. The tile tree declared it as an in-flow chrome leaf (`size: 14`), so the layout engine
+subtracted 14px from the row and the band was dead space for the whole sidebar height.
 
-The cause is the stored `height` used as a FIXED figure: the modules' panes carry the creation default `100`, their content
-is taller, so every pane is a 100px nested scrollport. In a rail that already scrolls as a whole, the record's figure should
-be the pane's **floor**, not its only extent.
+`D-560` makes the four **collapse controls overlays**: still in the tree's child order, still 14px, but claiming **no axis
+space**. The content tiles split the whole room; the control is an absolute 14×14 square against its parent's corner
+(`right`/`bottom`; `left` for `left-collapse`; `top` for `top-collapse`). The four **resize strips** stay in flow — they are
+the edge a person drags.
 
-`panePaintOf` now writes `min-height: max-content` beside the figure for a `left`/`right` pane: the pane grows to its
-content, its body has nothing to scroll, and **the ZONE is the one scroller**. A pane a person resizes taller still takes
-the larger figure; a collapsed pane keeps its `auto`/`hidden` row.
+What changed:
 
-## The resize lag
+- `TileDeclaration.overlay?: boolean`; `childLengths` excludes an overlay from the defined/undefined budget and gives it a
+  zero length; `layoutTiles` still walks it (a zero box, for the tree's order).
+- `WINDOW_TREE` marks `top-/bottom-/left-/right-collapse` as `overlay: true` (the strips are unchanged).
+- `tileNodeOf` and the envelope's collapse node both use `overlayLaneStyleOf(id)`: `position: absolute`, 14×14, `z-index: 2`,
+  the parent's corner. `appRootStyle`/`arrangementStyle` are `position: relative` so the absolute box is the parent's.
+- `admitTiles` accepts (and validates) the boolean.
 
-The tile plan measures the viewport and paints the stage's **exact flex basis** (`flex: 0 0 <width>px`). That figure is
-recomputed on a view delivery — and a window drag is not one, so the stage kept the width it had at the last delivery and
-the arrangement overflowed (or left a gap) for the duration of the drag.
+Measured: at 1200×900 the row's stage grows from `934` to `962` (the two collapse overlays reclaimed 28px), the root's
+arrangement from `644` to `672`; the strips remain 14. The window screenshot after the change shows the right zone running to
+the arrangement's edge, the control as a small corner box, and no empty band.
 
-`main()` now registers a **resize turn**: one `reDriveTileLayout(getModuleClient().shape())` per animation frame
-(synchronous where `requestAnimationFrame` is absent), so the plan re-measures and repaints as the window moves. The writes
-stay off the resize dispatch, and the listener is registered only where `window` exists (the layout-less shim registers
-nothing).
+## The pane's own scrollbar stays
 
-## Measured
+The earlier attempt wrote `min-height: max-content` for a rail pane, growing it to its content. **That was wrong for the
+operator's own resize**: a pane a person drags smaller than its content must scroll INTERNALLY, which is the record's figure
+and the body's `overflow-y: auto` (`D-243`/`D-270`). The declaration is removed; `RS-4` asserts it stays removed. The pane at
+`height: 60` again scrolls its body, and the zone scrolls only if the panes' stored figures exceed it.
 
-- The demo's menus pane moved to `right` at `height: 60`: after the change it paints
-  `width: 100%; height: 60px; min-height: max-content`, stands as tall as its four stacked names, its body has no
-  scrollbar, and the zone does not need one. Before, the pane was 60px with a body scrollbar and the zone scrolled.
-- `RS-4` pins `min-height: max-content` in `panePaintOf` and the resize turn in `renderer.ts` (a source pin: the live
-  measurement is the rendered window).
+## The resize lag (kept)
 
-**Gates.** `npm test` **3,530 passed / 2 skipped of 3,532**; `typecheck` / `typecheck:tests` / `build` clean; release check
-GREEN on `0.1.9` — **20 files, 1,630,634 packed / 7,429,681 unpacked**; `battery` 185/0.
+The tile plan paints the stage's exact flex basis; a window drag is not a delivery, so the stage kept its old width. `main()`
+registers a resize turn — one `reDriveTileLayout(getModuleClient().shape())` per animation frame — so the plan re-measures and
+repaints as the window moves. `RS-4` pins it.
+
+## Tests
+
+- `TL-19` — an overlay chrome lane is in the child order and claims no axis space.
+- `TL-M1` — the module tree's boxes: stage `962`, arrangement `672`; the strips 14, the collapse overlays 0.
+- `TL-M3` — a collapse lane's declared 14px is an absolute 14×14 box (not an authored flex basis); a strip's is its flex.
+- `RS-4` — the resize turn is registered, and the pane is NOT grown past its figure.
+
+## Gates
+
+`npm test` **3,531 passed / 2 skipped of 3,533**; `typecheck` / `typecheck:tests` / `build` clean; release check GREEN on
+`0.1.10` — **20 files, 1,631,005 packed / 7,431,559 unpacked**; `battery` 185/0.
 
 ## Scope
 
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[
-{"path":"src/renderer/renderer.ts","d":"D-557","why":"D-557: min-height max-content for a sidebar pane and the resize re-drive"},
-{"path":"tests/unit/right-sidebar-scroll.test.ts","d":"D-557","why":"D-557: RS-4 pins the paint and the resize turn"},
-{"path":"demo/pane-drag-demo/demo.mjs","d":"D-557","why":"D-557: rebuilt (D-118) because renderer.ts is a demo input"},
-{"path":"strata/marks.json","d":"D-557","why":"D-557: regenerated by `strata-marks index` after RS-4"},
-{"path":"strata/records/right-sidebar-pane-growth.md","d":"D-557","why":"D-557: this record"}
+{"path":"src/shared/tiles.ts","d":"D-560","why":"D-560: the overlay member and the axis budget that skips it"},
+{"path":"src/shared/tile-nodes.ts","d":"D-560","why":"D-560: overlayLaneStyleOf and the chrome arm"},
+{"path":"src/shared/tile-tree.ts","d":"D-560","why":"D-560: the four collapse lanes are overlays"},
+{"path":"src/shared/demo-envelope.ts","d":"D-560","why":"D-560: the collapse node uses the overlay style; the parents are relative"},
+{"path":"src/main/modules/admission.ts","d":"D-560","why":"D-560: admit overlay as a boolean"},
+{"path":"src/renderer/renderer.ts","d":"D-560","why":"D-560: the pane figure stays (no min-height) and the resize turn"},
+{"path":"tests/unit/tiles.test.ts","d":"D-560","why":"D-560: TL-19"},
+{"path":"tests/integration/module-system/tiles.test.ts","d":"D-560","why":"D-560: TL-M1/TL-M3 follow the overlay"},
+{"path":"tests/unit/right-sidebar-scroll.test.ts","d":"D-560","why":"D-560: RS-4"},
+{"path":"demo/pane-drag-demo/demo.mjs","d":"D-560","why":"D-560: rebuilt (D-118) because the sources moved"},
+{"path":"strata/marks.json","d":"D-560","why":"D-560: regenerated by `strata-marks index` after TL-19"},
+{"path":"strata/records/right-sidebar-pane-growth.md","d":"D-560","why":"D-560: this record"}
 ]}
 ```

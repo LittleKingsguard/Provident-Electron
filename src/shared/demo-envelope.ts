@@ -48,6 +48,7 @@
 import { APP_DEFAULT_NAME, APP_NAME_ID } from './app-branding.js'
 import { WINDOW_TREE } from './tile-tree.js'
 import type { TileAxis, TileDeclaration } from './tiles.js'
+import { overlayLaneStyleOf } from './tile-nodes.js'
 
 const INC_BODY = `function (ctx) {
   const all = ctx.tree.allNodes();
@@ -501,7 +502,7 @@ const OVERLAY_VERB_ESCAPE = 'escape'
  *  machine's decision, and the consumer's declared product of it is the `inert` attribute on the AUTHORED app root —
  *  the shell's page CSS keys the layer's `display` on exactly that attribute. An INLINE `display` here would outrank the
  *  keyed rule and pin a CLOSED overlay open, so the authored data carries geometry and the mechanism keeps visibility. */
-export const appRootStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'column' }
+export const appRootStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'column', position: 'relative' }
 const overlayScrimStyle: Record<string, string> = {
   position: 'fixed',
   top: '0',
@@ -653,7 +654,7 @@ const tabAddStyle: Record<string, string> = {
  *  participation and is the paint's, which is why no zone authors one beside it (`D-129`). **The root's own
  *  column is `appRootStyle` above**, whose `display` this unit re-authors from `block` to the layout
  *  column: a `display` the RECORD owns is a zone's, and the root is no zone (`D-185`). */
-export const arrangementStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'row' }
+export const arrangementStyle: Record<string, string> = { display: 'flex', 'flex-direction': 'row', position: 'relative' }
 /** **THE STAGE — THE FLEX REMAINDER AND `overflow`, AND NO DIMENSION** (`D-185`): derived, so a figure here
  *  would be the second authority the record does not have. `overflow: auto` is `D-187`'s one declaration
  *  for the depth the stage adds to the two the zones and the panes carry. */
@@ -726,7 +727,7 @@ const ZONE_COLLAPSE_BODY = `function (ctx) {
  *  authored number beside either would be `D-129`'s second authority (`D-174`). **AND NOTHING HERE IS EVER PAINTED**:
  *  `paintStyle`'s subjects are the four zones, the panes and the rows' targets, so this box's placement is stable by
  *  construction. */
-const zoneCollapseStyle: Record<string, string> = { flex: '0 0 14px', cursor: 'pointer' }
+
 
 /** **ONE ZONE'S COLLAPSE CONTROL, AUTHORED ONCE AND PLACED FOUR TIMES — ITS ZONE'S *FOLLOWING SIBLING*, NEVER ITS CHILD**
  *  (`app-envelope` rev 8 §11; `design-zone-collapse.md` §7).
@@ -745,7 +746,7 @@ const zoneCollapseStyle: Record<string, string> = { flex: '0 0 14px', cursor: 'p
 function zoneCollapseNodeOf (id: string, zoneId: string): Record<string, unknown> {
   return {
     type: 'div',
-    css: { id, classes: ['zone-collapse'], style: zoneCollapseStyle },
+    css: { id, classes: ['zone-collapse'], style: overlayLaneStyleOf(id) },
     props: { id, zone: zoneId, tabindex: '0' },
     content: '',
     handlers: [{ name: ZONE_COLLAPSE_HANDLER_NAME, event: 'click', body: ZONE_COLLAPSE_BODY }],
