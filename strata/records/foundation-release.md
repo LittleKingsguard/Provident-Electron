@@ -1,8 +1,8 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-14:** `0.1.8` is `latest` (published `2026-12-14T20:11:40Z`): the readiness markers (renderer-ready
-> fallback + `--ready`) on top of 0.1.7's stdin pipe. See `strata/records/foundation-018-publication.md`. All releases stay
-> installable; the code tree equals the published 0.1.8 (this README line is the usual delta).
+> **Superseded 2026-12-15:** `0.1.8` is `latest` (published `2026-12-14T20:11:40Z`): the readiness markers. The tree carries
+> **`0.1.9`** (prepared): the right sidebar's one-axis scroll and stacked menus (`D-556`). See
+> `strata/records/foundation-018-publication.md` and `strata/records/right-sidebar-scroll.md`. All releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

@@ -1,6 +1,6 @@
 {
   "name": "provident-electron",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Prebuilt Electron shell for apps using the Provident SSR framework (provident-ssr) — full synthetic-event access + rendered-HTML visibility for MCP endpoints, for agentic use and debugging exposure. The sample module ships as a reference; `npm run build:foundation` excludes it for a downstream app.",
   "license": "AGPL-3.0",
   "type": "module",

@@ -10905,3 +10905,32 @@ still supplies the census line as the primary marker but is no longer required.
 
 **SCOPE.** `README.md`, `strata/records/foundation-018-publication.md`, the superseded note in
 `strata/records/foundation-release.md`, and this row.
+
+
+## D-556 — THE RIGHT SIDEBAR SCROLLS ON ONE AXIS AND ITS MENUS STACK: THE PERPENDICULAR AXIS IS HIDDEN AND THE MENUS' INNER WRAPPER IS THE COLUMN
+
+**Status:** LANDED (tree at `0.1.9`, prepared not published) · **Date:** 2026-12-15 · **Source:** the user's *"Excessive amount
+of space taken up when right sidebar goes into scrolling overflow"*.
+
+**THE REPORT AND THE CAUSE.** A pane in the `right` zone opened a HORIZONTAL scrollbar inside its body when the rail
+scrolled (the demo's menus pane at `60px` tall spent ~15px of its height on the lane). Two facts compose it: CSS Overflow
+computes a `visible` axis beside a scrolling one to `auto`, so `#right` and its body could scroll sideways; and the
+menus' stacking column stood on the host's `body-slot-<pane>` only — the module authors `#menus-body` INSIDE that slot, so
+the chips kept their inline row and overflowed the narrow rail.
+
+**THE FIX.** `#left, #right { overflow-x: hidden; }`; `.pane-in-left/.pane-in-right > .pane-body { overflow-x: hidden; }`;
+and `.pane-in-left/.pane-in-right > .pane-body > #menus-body { display: flex; flex-direction: column; align-items: stretch;
+min-width: 0; }` with `.menus-menu { flex: 0 0 auto; margin-right: 0 }`. The focused-menu release (`overflow: visible
+!important` while a panel is open) still unclips a sideways drop-down.
+
+**MEASURED.** From the running app on a fresh profile (`pane-menus` → `right`, height 60): before, the painted body opened
+the horizontal lane and `#menus-body` was an inline row; after, `#menus-body` computes `display: flex; flex-direction:
+column`, the names stack one per row, and the pane body has no horizontal lane (it scrolls vertically). The rendered
+inline styles and the before/after window are stated in `strata/records/right-sidebar-scroll.md`.
+
+**TESTS.** `RS-1`..`RS-3` in `tests/unit/right-sidebar-scroll.test.ts` pin the three declarations in the sheet, stated as a
+source pin: the live measurement is the rendered window, and the CSS is what a source row can keep from drifting.
+
+**SCOPE.** `src/renderer/index.html`, `tests/unit/right-sidebar-scroll.test.ts`, `package.json` (0.1.9),
+`demo/pane-drag-demo/demo.mjs`, `README.md`, `strata/marks.json`, `strata/records/right-sidebar-scroll.md`, the
+`strata/records/foundation-release.md` pointer, and this row.

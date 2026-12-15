@@ -849,7 +849,13 @@
        need the paint to publish one. **THE ONE THING THIS SHEET STILL OWNS IS THAT THE ROW READS LEFT-TO-RIGHT**: a
        child sequence is a visual sequence only because the container is `row`/`column` rather than a reversed one. */
     #top, #bottom { display: flex; flex-direction: row; align-items: stretch; }
-    #left, #right { display: flex; flex-direction: column; align-items: stretch; }
+    /* **A SIDEBAR SCROLLS ON ITS OWN AXIS AND NEVER SIDEWAYS** (`D-556`): the zone's record states the height and the paint
+       writes `overflow-y: auto`; without this, the perpendicular axis computes `auto` too (CSS Overflow: a `visible` axis
+       beside a scrolling one becomes `auto`), so a child one pixel wider than the rail opens a HORIZONTAL lane across the
+       pane's own height — the "excessive amount of space" the right sidebar reported when it went into scrolling overflow.
+       The focused-menu release at the top of the sheet still restores `visible` while a panel is open, so the sideways
+       drop-down is not clipped by this line. */
+    #left, #right { display: flex; flex-direction: column; align-items: stretch; overflow-x: hidden; }
     #top > *, #bottom > *, #left > *, #right > * { flex: 0 0 auto; }
     /* ══ IN A SIDEBAR THE PANE'S AXES FLIP, AND SO DOES EVERYTHING THAT STANDS ON THEM — FOR **EVERY** PANE, AND WITHOUT
        NAMING ONE ══════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -939,10 +945,34 @@
     .pane-in-right > .pane-body {
       display: flex;
       flex-direction: column;
+      /* **A SIDEBAR'S BODY IS A VERTICAL SCROLLER ONLY** (`D-556`): the fill is `width: 100%`, so any content that is wider
+         than the rail must wrap, stack or clip — never open a HORIZONTAL lane inside the body, which spends the pane's own
+         height on a scrollbar. The focused-menu release below restores `visible` while a panel is open, so a sidebar panel
+         still escapes the port. */
+      overflow-x: hidden;
       /* **AND THIS FORM OWES NO LANE ON EITHER AXIS, WHICH IS NOW TRUE OF BOTH FORMS** (the deleted lane pair above): a
          sidebar's strip is the body's BOTTOM item and spans its width (`width: auto !important` below), so no right-hand
          lane exists here to cancel — `D-270`'s `padding-right: 0; margin-right: 0` were the cancellation of a pair the
          `top`/`bottom` form carried, and that pair is gone, so the two declarations went with it (`D-70`). */
+    }
+    /* ══ **THE MENUS' INNER WRAPPER IS THE COLUMN, NOT JUST ITS SLOT** (`D-556`) ══ The module authors `#menus-body`
+       INSIDE the host's `body-slot-<pane>`, so `display: flex; flex-direction: column` on the SLOT alone blockifies the
+       WRAPPER and leaves the chips the inline row they are in the `top` form. In a rail too narrow for that row the body
+       then scrolls HORIZONTALLY — a lane inside the pane spending its height, the "excessive amount of space" reported
+       when the right sidebar went into scrolling overflow. The wrapper takes the column here, so each name is one row at
+       the pane's own width; the two menu rules below are the `flex: 0 0 auto` the slot's row already gives its own
+       children in the other form (the wrapper is that direct child, and its children are the ones that must stack). */
+    .pane-in-left > .pane-body > #menus-body,
+    .pane-in-right > .pane-body > #menus-body {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      min-width: 0;
+    }
+    .pane-in-left > .pane-body > #menus-body > .menus-menu,
+    .pane-in-right > .pane-body > #menus-body > .menus-menu {
+      flex: 0 0 auto;
+      margin-right: 0;
     }
     /* ══ **THE PANE IS A FLEX COLUMN AND THE SCROLL IS ITS BODY'S — THE HEAD ROW IS OUTSIDE THE SCROLLING BOX** ══
        The user's two reports, verbatim: *"Scrolling goes under the pane header"* and *"Also the scrollbar is present even if
