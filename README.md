@@ -63,8 +63,8 @@ a broken publish — the whole repository rather than the foundation — so it i
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
 outside-root reset; `0.1.7` fixed the boot's stdin pipe; `0.1.8` added the readiness markers — renderer-ready fallback and
-`--ready` (D-42). The tree carries **`0.1.9`** (prepared): the right sidebar scrolls on one axis only and its menus stack
-(D-556).
+`--ready` (D-42); `0.1.9` made the right sidebar scroll on one axis and its menus stack (D-556). The tree carries **`0.1.10`**
+(prepared): a rail pane grows to its content and a window resize re-drives the layout plan (D-557).
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 

@@ -10964,3 +10964,36 @@ turn in the source.
 **SCOPE.** `src/renderer/renderer.ts`, `tests/unit/right-sidebar-scroll.test.ts`,
 `strata/records/right-sidebar-pane-growth.md`, `strata/marks.json`, and this row. (The CSS half is `D-556`; the version stays
 `0.1.9`, which is unpublished.)
+
+
+## D-558 — `provident-electron@0.1.9` IS PUBLISHED (THE D-556 HALF); THE PANE-GROWTH/RESIZE FIX IS `0.1.10`
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-15 · **Source:** the user's *"check 0.1.9 availability"* and the
+operator's publish.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.9`**; publish time `2026-12-15T16:46:54.095Z`; tarball **HTTP 200**; **20 files /
+7,429,124 bytes unpacked**, shasum `651716a2af8bfb6f6fed88cb767a15f2902558f9`.
+
+**WHAT IT CARRIES.** The tarball carries D-556 (the one-axis scroll and the menus stack) and NOT D-557 (`min-height:
+max-content` 0 matches in `renderer.js`; the resize turn 0 matches). Its unpacked size matches the D-556 release check, so
+the publish preceded `6cc9734`.
+
+**THE TAG.** `v0.1.9` is at **`d78e5ae`**, the published commit — not at `6cc9734`.
+
+**SCOPE.** `strata/records/foundation-019-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-559 — `0.1.10` IS PREPARED FOR D-557: RAIL PANES GROW TO THEIR CONTENT AND A WINDOW RESIZE RE-DRIVES THE PLAN
+
+**Status:** READY TO PUBLISH (not published) · **Date:** 2026-12-15 · **Source:** the 0.1.9 publication check: the
+pane-growth/resize commit (`6cc9734`) post-dated the publish.
+
+**WHAT SHIPS.** D-557: a `left`/`right` pane's stored height is a **floor** (`min-height: max-content`; the zone is the one
+scroller) and the renderer registers a resize turn that re-runs the tile plan once per animation frame, so the stage's exact
+flex basis follows a window drag instead of waiting for the next delivery. No package field changes.
+
+**THE GATES.** The record `strata/records/foundation-019-publication.md` carries the release check and the legs recorded at
+the prepublish commit.
+
+**SCOPE.** `package.json` (0.1.10), `demo/pane-drag-demo/demo.mjs`, `README.md`,
+`strata/records/foundation-019-publication.md`, the `strata/records/foundation-release.md` pointer, and this row.
