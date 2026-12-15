@@ -1,7 +1,8 @@
 # Foundation package release — `provident-electron@0.1.1`
 
 > **Superseded 2026-12-15:** `0.1.8` is `latest` (published `2026-12-14T20:11:40Z`): the readiness markers. The tree carries
-> **`0.1.9`** (prepared): the right sidebar's one-axis scroll and stacked menus (`D-556`). See
+> **`0.1.9`** (prepared): the right sidebar's one-axis scroll, stacked menus, content-height panes and the resize re-drive
+> (`D-556`/`D-557`). See
 > `strata/records/foundation-018-publication.md` and `strata/records/right-sidebar-scroll.md`. All releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 

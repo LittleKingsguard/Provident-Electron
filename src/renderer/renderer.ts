@@ -2787,6 +2787,24 @@ async function main(): Promise<void> {
     syncTileStructure(shape, reading, runtime)
     driveLayoutRegions(reading, runtime)
   }
+  // **A WINDOW RESIZE RE-DRIVES THE LAYOUT PAINT** (`D-557`): the tile plan measures the viewport and writes the stage's
+  // EXACT flex basis, so without a turn here the stage keeps the width it had at the last delivery and the arrangement
+  // overflows (or leaves a gap) for as long as a drag lasts — the sidebar "takes a long time to reposition". One turn per
+  // animation frame is enough and keeps the writes off the resize event's own dispatch. A realm with no `requestAnimationFrame`
+  // gets the turn synchronously; a realm with no `window` (the layout-less shim) registers nothing.
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    let resizeScheduled = false
+    const turn = (): void => {
+      resizeScheduled = false
+      reDriveTileLayout(getModuleClient().shape())
+    }
+    window.addEventListener('resize', () => {
+      if (resizeScheduled) return
+      resizeScheduled = true
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(turn)
+      else turn()
+    })
+  }
 
   if (bridge?.channel) {
     // **THE RENDERER'S SECOND STORE — THE CENTRAL DATA REPOSITORY MODULES INTERACT WITH** (`D-343`): the wasm arm's
@@ -7963,6 +7981,13 @@ function panePaintOf (zone: unknown, record: Record<string, unknown>, collapsed:
       if (typeof figure !== 'number' || !Number.isFinite(figure) || figure < 0) continue
       style[member] = `${String(figure)}px`
     }
+    // **A SIDEBAR PANE DOES NOT SCROLL TWICE** (`D-557`): a `left`/`right` pane fills the WIDTH, so its stored `height` is
+    // the adjustable figure and the BODY is the scroller. A small stored figure then makes every pane a nested scrollport,
+    // and each pane's scrollbar spends a lane of a rail that is already narrow — the "excessive amount of space" reported
+    // once the sidebar went into scrolling overflow. The record's figure stays the pane's FLOOR; the pane grows to its
+    // content, and the ZONE is the one scroller. `max-content` is the pane's own content height (the body is its flexible
+    // item), and a pane a person resizes taller still takes the larger figure.
+    if (placement !== null && placement.fill === 'width') style['min-height'] = 'max-content'
   }
   // AND THE SCROLL LAST, on the axis the pane adjusts (`D-234`'s column) — **ON THE PANE'S BODY AND NO LONGER ON THE PANE**
   // (`D-270`): the write replaces `css.style` whole, so whichever node carries the scroll must restate it here — and that

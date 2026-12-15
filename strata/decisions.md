@@ -10934,3 +10934,33 @@ source pin: the live measurement is the rendered window, and the CSS is what a s
 **SCOPE.** `src/renderer/index.html`, `tests/unit/right-sidebar-scroll.test.ts`, `package.json` (0.1.9),
 `demo/pane-drag-demo/demo.mjs`, `README.md`, `strata/marks.json`, `strata/records/right-sidebar-scroll.md`, the
 `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-557 — THE SIDEBAR'S SECOND READ: A RAIL PANE'S STORED HEIGHT IS A FLOOR (THE ZONE IS THE ONE SCROLLER), AND A WINDOW RESIZE RE-DRIVES THE LAYOUT PLAN
+
+**Status:** LANDED (tree at `0.1.9`, prepared not published) · **Date:** 2026-12-15 · **Source:** the user's screenshot in the
+project root and *"the sidebar takes a long time to reposition when window is dragged"*.
+
+**THE SCREENSHOT.** Six stacked panes each carried a body scrollbar beside the zone's own: a 90px rail spent ~15px on every
+pane's scrollbar (and another ~15px on the zone's), and the narrow forms were clipped to the remainder. The cause is the
+stored `height` used as a fixed figure — the creation default `100` with taller content makes every pane a nested
+scrollport.
+
+**THE FIX IN THE PAINT.** `panePaintOf` writes `min-height: max-content` beside the figure for a `left`/`right` pane. The
+record's figure is the pane's FLOOR; the pane grows to its content and **the ZONE is the one scroller**. A pane resized
+taller takes the larger figure; a collapsed pane keeps its `auto`/`hidden` row.
+
+**THE RESIZE LAG.** The tile plan paints the stage's exact flex basis (`flex: 0 0 <width>px`) at the last view delivery; a
+window drag is not a delivery, so the stage kept its old width and the arrangement overflowed/left a gap for the whole
+drag. `main()` now registers a resize turn — one `reDriveTileLayout(getModuleClient().shape())` per animation frame
+(synchronous where `requestAnimationFrame` is absent), registered only where `window` exists — so the plan re-measures and
+repaints as the window moves.
+
+**MEASURED.** The demo's menus pane moved to `right` at `height: 60`: after the change the pane paints `min-height:
+max-content`, stands as tall as its four stacked names, its body has no scrollbar, and the zone does not need one; the
+before/after window is in `strata/records/right-sidebar-scroll.md`. `RS-4` pins the paint's `min-height` and the resize
+turn in the source.
+
+**SCOPE.** `src/renderer/renderer.ts`, `tests/unit/right-sidebar-scroll.test.ts`,
+`strata/records/right-sidebar-pane-growth.md`, `strata/marks.json`, and this row. (The CSS half is `D-556`; the version stays
+`0.1.9`, which is unpublished.)
