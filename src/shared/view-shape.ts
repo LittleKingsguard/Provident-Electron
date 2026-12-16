@@ -395,11 +395,22 @@ export const viewPanesPlaceholder = (
    *  record's mint must take it — `D-390` measured that it did not, and `MENUS_PANE_ZONE_ID` is the fallback for a caller
    *  that answers nothing (every row before this one). */
   zoneOf?: (paneId: string) => string | undefined,
+  /** **THE DECLARED SIZE, PER PANE** (`FR-21`, `D-561`): the creation applies a declaration's `width`/`height` instead of
+   *  the family default, so a module can size its own pane. A member the declaration leaves unstated keeps the default. */
+  sizeOf?: (paneId: string) => { readonly width?: number; readonly height?: number } | undefined,
+  /** **THE DECLARED PLACE, PER PANE** (`FR-21`, `D-561`): a non-negative integer is written as the record's `index`; the
+   *  operator's later drag still wins, because this is a creation value and not a second authority. */
+  orderOf?: (paneId: string) => number | undefined,
 ): Record<string, unknown> => {
   const family: Record<string, unknown> = {}
   for (const id of ids) {
     const geometry = defaultPaneGeometry(id)
-    const record: Record<string, unknown> = { width: geometry.width, height: geometry.height }
+    const declared = sizeOf?.(id)
+    const width = typeof declared?.width === 'number' && Number.isFinite(declared.width) && declared.width >= 0 ? declared.width : geometry.width
+    const height = typeof declared?.height === 'number' && Number.isFinite(declared.height) && declared.height >= 0 ? declared.height : geometry.height
+    const record: Record<string, unknown> = { width, height }
+    const order = orderOf?.(id)
+    if (typeof order === 'number' && Number.isInteger(order) && order >= 0) record['index'] = order
     // **THE BRANCH IS ON THE STAGE PANE AND NOT ON A LIST OF ZONE-RESIDENT IDS**, and that is what makes a THIRD declared
     // pane cost this placeholder NOTHING: the criterion the two records differ by is `C-9`'s — `DEFAULT_PANE_ID` is the
     // pane that stands in the STAGE, and absence of `zone` IS the stage — so every OTHER declared id is zone-resident and

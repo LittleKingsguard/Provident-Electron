@@ -2841,6 +2841,21 @@ async function main(): Promise<void> {
       // record's mint takes it — `D-390`'s gap, closed where the ids are answered. **ABSENT IS THE PLACEHOLDER'S CONSTANT**,
       // so a shape that names no zone for a pane mints exactly as it did.
       paneZoneOf: (paneId: string) => paneDeclarationsOf(getModuleClient().shape()).find((declaration) => declaration.pane.paneId === paneId)?.pane.zone,
+      // **AND THE DECLARED SIZE AND PLACE** (`FR-21`, `D-561`): the same live reading. A declared `width`/`height` is the
+      // record's creation figure (instead of the family's 100), and a declared `order` becomes the record's `index`; an
+      // unstated order falls back to the declaration's own position, so a module's panes stand in its authored order rather
+      // than the activation order. The operator's later drag still wins: these are creation values.
+      paneSizeOf: (paneId: string) => {
+        const held = paneDeclarationsOf(getModuleClient().shape()).find((declaration) => declaration.pane.paneId === paneId)?.pane
+        return held === undefined ? undefined : { width: held.width, height: held.height }
+      },
+      paneOrderOf: (paneId: string) => {
+        const list = paneDeclarationsOf(getModuleClient().shape())
+        const at = list.findIndex((declaration) => declaration.pane.paneId === paneId)
+        if (at < 0) return undefined
+        const order = list[at].pane.order
+        return typeof order === 'number' && Number.isInteger(order) && order >= 0 ? order : at
+      },
       // **AND A MODULE ZONE'S SIZE, FROM ITS OWN DECLARATION** (`D-395`): `zones-must-stand` refuses a memberless zone, so the
       // figure the record mints with is the module's statement — the four foundation zones keep `DEFAULT_ZONE_SIZES`.
       zoneSizeOf: (zoneId: string) => {

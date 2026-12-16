@@ -528,9 +528,15 @@ export interface PaneDeclaration {
    *  can be asked. **ABSENT IS THE STAGE** (`C-9`'s absence rule). */
   readonly zone?: string
   /** The axis defaults, used ONLY by a creation with no stored record; a stated member is never rewritten. Absent means the
-   *  family's own default, never `0`. */
+   *  family's own default, never `0`. **THE CREATION APPLIES THEM** (`FR-21`, `D-561`): the mint's placeholder reads these
+   *  members, so a declared `height: 240` creates a 240px pane instead of the family default. */
   readonly width?: number
   readonly height?: number
+  /** **THE PANE'S PLACE IN ITS ZONE** (`FR-21`, `D-561`): a non-negative integer the creation writes as the record's
+   *  `index`, so a module can put a pane at the top of a rail instead of inheriting its activation order. The stored
+   *  `index` remains the operator's authority after creation — a drag rewrites it and wins. Absent means the declaration's
+   *  own position in the composed set. */
+  readonly order?: number
   /** The authored HEAD row's node id — a node id the module's own contribution mints, never a subtree (`S-15`, `C-6`). */
   readonly head: string
   /** The authored SCROLL BODY's node id (`D-243`, `D-270`). A node id, same rule. */

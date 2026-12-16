@@ -11025,3 +11025,29 @@ its content keeps its stored figure and its body's `overflow-y: auto`, so it scr
 `src/renderer/renderer.ts`, `tests/unit/tiles.test.ts`, `tests/integration/module-system/tiles.test.ts`,
 `tests/unit/right-sidebar-scroll.test.ts`, `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`,
 `strata/records/right-sidebar-pane-growth.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-561 — FR-21: A PANE DECLARATION STATES ITS SIZE AND ITS PLACE, AND THE CREATION HONOURS BOTH
+
+**Status:** LANDED (tree at `0.1.10`, prepared not published) · **Date:** 2026-12-15 · **Source:** the consumer's FR-21
+(D-67 + D-66): the settings pane stood 6th of 7 and a declared `height: 240` created a 100px pane.
+
+**THE GAP.** `PaneDeclaration.width`/`height` promised "used ONLY by a creation with no stored record", but the creation
+placeholder wrote `DEFAULT_PANE_SIZE` and no `index`; there was no `order` member. A declaration carrying both members and
+honouring neither read as a capability.
+
+**THE SHAPE TAKEN (BOTH).** `PaneDeclaration.order?: number` (a non-negative integer) is written as the record's `index` at
+creation; the stored `index` remains the operator's authority after creation. `viewPanesPlaceholder` takes `sizeOf`/`orderOf`
+feeds and writes the declared `width`/`height` per axis (unstated keeps the family default) and the order; a malformed figure
+or non-integer order is ignored, never written. The renderer's realm view plan supplies the feeds from the live declarations
+(`paneSizeOf` = the declaration's members; `paneOrderOf` = `order`, else the declaration's position), beside the existing zone
+feeds; `ViewRecordOptions`/`ViewSurfaceOptions`/`RealmViewPlanOptions` carry them and the additive `standMissingFamilies`
+pass takes the same pair.
+
+**TESTS.** `VPM-1` (declared 200×240/order 1 creates that record; the stage pane keeps 100/100 and no index), `VPM-2` (absent
+feed = default; a partial figure fills one axis), `VPM-3` (malformed values ignored). `typecheck`/`typecheck:tests` clean.
+
+**SCOPE.** `src/shared/{types,view-shape}.ts`, `src/main/{view-record,view-surface}/index.ts`,
+`src/renderer/{realm-view,renderer}.ts`, `tests/unit/view-panes-mint.test.ts`, `demo/pane-drag-demo/demo.mjs`,
+`strata/marks.json`, `strata/records/fr21-pane-order-size.md`, the `strata/records/foundation-release.md` pointer, and this
+row.

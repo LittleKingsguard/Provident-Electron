@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 111
-// @body-sha256 c7d74a323946508c5ebd793abcecdf3c917b19e5cbcf3f64ba9ff6c319e689e7
+// @body-sha256 4eb6ff349e9df6b459d028f60f2d338852e119c5ba215460bdbb91494b36f324
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -68,8 +68,8 @@
 // @source f0cb013c61efe9b971378402baf04926a023e2abff19f7ae1814283d72477453 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
 // @source ed038e6df1488004d8d1b2bff85892ab404f9f6d1c18bd99e3bc62da6da63a57 src/main/tabs-record/index.ts
-// @source f39ceeddd2a03eb9ab5be5976dfabab349198a9f81955e67e17ffa95581d4ac9 src/main/view-record/index.ts
-// @source cb6d4294f610573a68d1fcb78655c897238ef80752cdbe353fe9427be412d741 src/main/view-surface/index.ts
+// @source 1345aa8c42e525b262560efcd45734188740d324fe8a8f7ec841f66ed12ea147 src/main/view-record/index.ts
+// @source 44be57695b465674e1dfad4d488768a215f2b1ac595e91f998cd302ebcac5eaf src/main/view-surface/index.ts
 // @source 4b8048edce2c96acd4e537aabb1633c6a5e6dbab78e9a3643dd72f8386a7e2a6 src/renderer/app-loading.ts
 // @source 0bef71a9c8bdb881117784c7dfc5ba6cac8f26d786d63fe054e80997bf9ad127 src/renderer/extensions.ts
 // @source 29b9dd16986c23e4f73f373a72bed9b79e45d2a635a1b130ce65c3ececa8d2de src/renderer/module-channel-client.ts
@@ -77,9 +77,9 @@
 // @source 5a1b3e629ee0fac9752f9fc5a7615979293f7cb8d238ea85a6229f5bb740ee25 src/renderer/module-render.ts
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
-// @source 3df64bcd39c8714408ff4e3ca5173febf87c338644eeb44a2b684ac4ef211a9e src/renderer/realm-view.ts
+// @source 57f9a0d706ee4f0739155637f1d9348b617d1d86ee4f0a88caea89d6886db0e1 src/renderer/realm-view.ts
 // @source f3bf5987155cad39eb3ffa7acf35970176e5fec9fdaef3063c22f32bec6e5256 src/renderer/render-pipeline.ts
-// @source ae07712c1479b5113d2326892a30015240c0ec2159c22de640b73e63d6fc034f src/renderer/renderer.ts
+// @source 7d17c688983f0efd4e5978d3e184080965f27c8a393a0c31b8f6cebeae7f4ef3 src/renderer/renderer.ts
 // @source b4aaedc68db799586e60fc2484d0c113e8f733552434df2a0666daf84efdbee8 src/renderer/runtime.ts
 // @source 7ec11e0571b39491d2021136ddbd5a43a81c96e5899c390c9cf6d929712c54f7 src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -117,8 +117,8 @@
 // @source 77880f5b81495729396851cbb34bfb6904e4115d26a17b88b08aac4b27b43288 src/shared/tile-tree.ts
 // @source 9f891b15c111d05691598e712779623b41852e3198ee74898874795847f69fde src/shared/tiles.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source 897610a92cf754d38d4130451ebedd9e678a6e4399654d83b20a4fa1639e1d63 src/shared/types.ts
-// @source d90049c19903d5a87b9365cb580237c6254ebf351b3e097cc0fa5e2754401f17 src/shared/view-shape.ts
+// @source b779cfa805498f1e32c0c304bd84372d5e652df55de65fcf59940555a342f023 src/shared/types.ts
+// @source e10af52c3a7bd751fdd58a944127277da0af6c95c11b59cff01e0e5e42c4aea9 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;
 var __export = (target2, all) => {
@@ -1200,11 +1200,16 @@ var defaultZoneRecord = (id, sizeOf) => {
   const declared = sizeOf?.(id);
   return typeof declared === "number" && Number.isFinite(declared) ? { size: declared } : {};
 };
-var viewPanesPlaceholder = (ids, zoneOf2) => {
+var viewPanesPlaceholder = (ids, zoneOf2, sizeOf, orderOf) => {
   const family = {};
   for (const id of ids) {
     const geometry = defaultPaneGeometry(id);
-    const record = { width: geometry.width, height: geometry.height };
+    const declared = sizeOf?.(id);
+    const width = typeof declared?.width === "number" && Number.isFinite(declared.width) && declared.width >= 0 ? declared.width : geometry.width;
+    const height = typeof declared?.height === "number" && Number.isFinite(declared.height) && declared.height >= 0 ? declared.height : geometry.height;
+    const record = { width, height };
+    const order = orderOf?.(id);
+    if (typeof order === "number" && Number.isInteger(order) && order >= 0) record["index"] = order;
     if (id === DEFAULT_PANE_ID) {
       record["bounds"] = { min: DEFAULT_PANE_BOUNDS.min, max: DEFAULT_PANE_BOUNDS.max };
     } else {
@@ -4485,20 +4490,20 @@ var zonesAdmitAt = (node, value, zoneIds) => {
 var PANE_UNUSABLE_MESSAGE = "the pane geometry carries a member that is no geometry \u2014 no finite non-negative width or height, or a bounds pair of two finite numbers whose min does not exceed its max, or a zone the pane names that this record does not declare, or an index that is not a non-negative integer, or a collapsed that is not a boolean, or a status outside busy/waiting/done, or an updatedAt that is not a string, or a pane id this record does not declare";
 var ZONE_UNUSABLE_MESSAGE = "the zone family holds a member that is no record, or a zone carrying a size that is not finite and non-negative, a distance that is not finite, a display that is not a string, a collapsed that is not a boolean, or a slot the crossing refuses, or a zone id this record does not declare";
 var ZONE_UNSTATED_SIZE_MESSAGE = "the zone family leaves a declared zone stating no finite non-negative size, so the zones are written their declared default fixed dimension";
-var panesMustStand = (getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, paneZoneOf) => (context) => {
+var panesMustStand = (getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, paneZoneOf, _zoneSizeOf, paneSizeOf, paneOrderOf) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   const node = nodeOf(context, VIEW_PANES_ADDRESS);
   if ((node === null || node.length === 0) && !plain(held)) {
     return {
       message: "the pane geometry does not stand",
-      repair: repairPanes(getStore, paneIds, carrierCheck2, paneZoneOf)
+      repair: repairPanes(getStore, paneIds, carrierCheck2, paneZoneOf, paneSizeOf, paneOrderOf)
     };
   }
   if (node === null || panesAdmitAt(node, held, paneIds(), zoneIds())) return true;
   if (!writeInstant(context)) return true;
   return { message: PANE_UNUSABLE_MESSAGE };
 };
-var repairPanes = (getStore, paneIds, carrierCheck2, paneZoneOf) => (context) => writeWholeValue(getStore, carrierCheck2)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds(), paneZoneOf));
+var repairPanes = (getStore, paneIds, carrierCheck2, paneZoneOf, paneSizeOf, paneOrderOf) => (context) => writeWholeValue(getStore, carrierCheck2)(context, VIEW_PANES_ADDRESS, PANES_TIER, viewPanesPlaceholder(paneIds(), paneZoneOf, paneSizeOf, paneOrderOf));
 var zonesMustStand = (getStore, _paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, _paneZoneOf, zoneSizeOf) => (context) => {
   const held = plain(context) ? context["value"] : void 0;
   const node = nodeOf(context, VIEW_ZONES_ADDRESS);
@@ -4567,8 +4572,8 @@ function viewFamily(spec) {
   const paired = spec;
   return {
     root,
-    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, paneZoneOf, zoneSizeOf) {
-      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck2, paneZoneOf, zoneSizeOf) };
+    declaration(getStore, paneIds = () => DECLARED_PANE_IDS, zoneIds = () => DECLARED_ZONE_IDS, carrierCheck2, paneZoneOf, zoneSizeOf, paneSizeOf, paneOrderOf) {
+      return { address: paired.address, id: paired.id, constraint: paired.body(getStore, paneIds, zoneIds, carrierCheck2, paneZoneOf, zoneSizeOf, paneSizeOf, paneOrderOf) };
     }
   };
 }

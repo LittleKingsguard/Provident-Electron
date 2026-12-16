@@ -2,7 +2,8 @@
 
 > **Superseded 2026-12-15:** `0.1.9` is `latest` (published `2026-12-15T16:46:54Z`): the right sidebar's one-axis scroll and
 > stacked menus (`D-556`). The tree carries **`0.1.10`** (prepared): rail panes grow to content and a window resize re-drives
-> the plan (`D-557`), and the collapse lane is an overlay (D-560). See `strata/records/foundation-019-publication.md`.
+> the plan (`D-557`), the collapse lane is an overlay (D-560), and a pane declaration states its size and place (FR-21).
+> See `strata/records/foundation-019-publication.md`.
 > All releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
