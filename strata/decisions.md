@@ -11051,3 +11051,27 @@ feed = default; a partial figure fills one axis), `VPM-3` (malformed values igno
 `src/renderer/{realm-view,renderer}.ts`, `tests/unit/view-panes-mint.test.ts`, `demo/pane-drag-demo/demo.mjs`,
 `strata/marks.json`, `strata/records/fr21-pane-order-size.md`, the `strata/records/foundation-release.md` pointer, and this
 row.
+
+
+## D-562 — `provident-electron@0.1.10` IS PUBLISHED: THE RESIZE RE-DRIVE, THE COLLAPSE OVERLAY AND FR-21'S PANE SIZE/ORDER, VERIFIED FROM THE TARBALL
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-15 · **Source:** the user's *"Check 0.1.10 publish status"*.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.10`**; publish time `2026-12-15T21:25:28.035Z`; tarball **HTTP 200**; **20 files /
+7,431,559 bytes unpacked**, shasum `cb702ea50bf8d74da05f36e9e9b1196d8635955a`.
+
+**VERIFIED FROM THE ARTIFACT.** The shipped `dist/renderer/renderer.js` carries `addEventListener("resize")` (1), the collapse
+overlay `overlayLaneStyleOf` (3), and FR-21's `paneSizeOf` (3) / `paneOrderOf` (4); `min-height: max-content` is absent. So
+the published tree is `1f4ba19` — D-557, D-560 and D-561. The tag is at `1f4ba19`.
+
+**WHAT IT CARRIES.** The resize turn; the collapse control as an absolute 14×14 overlay (the collapse lane reclaimed); the pane
+keeps its own body scroll when manually shrunk; and a pane declaration's `order`/`width`/`height` are honoured at creation,
+with the stored record the operator's after that.
+
+**THE GIT STATE.** `origin/main` = **`1f4ba19`**; `refs/tags/v0.1.10` → `1f4ba19`. `0.1.9` and earlier stay installable.
+
+**THE CONSUMER.** FR-21 now reads ANSWERED in the published 0.1.10; D-66/D-67 carry the matching statuses. The size applies
+at a fresh creation; an existing profile's record is not rewritten.
+
+**SCOPE.** `README.md`, `strata/records/foundation-010-publication.md`, the superseded note in
+`strata/records/foundation-release.md`, and this row.

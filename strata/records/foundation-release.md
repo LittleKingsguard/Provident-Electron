@@ -1,10 +1,9 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-15:** `0.1.9` is `latest` (published `2026-12-15T16:46:54Z`): the right sidebar's one-axis scroll and
-> stacked menus (`D-556`). The tree carries **`0.1.10`** (prepared): rail panes grow to content and a window resize re-drives
-> the plan (`D-557`), the collapse lane is an overlay (D-560), and a pane declaration states its size and place (FR-21).
-> See `strata/records/foundation-019-publication.md`.
-> All releases stay installable.
+> **Superseded 2026-12-15:** `0.1.10` is `latest` (published `2026-12-15T21:25:28Z`): the window-resize re-drive (`D-557`),
+> the collapse-control overlay with the pane's own internal scroll (`D-560`), and the pane declaration's size/order at
+> creation (FR-21, `D-561`). See `strata/records/foundation-010-publication.md`.
+> All releases stay installable; the code tree equals the published 0.1.10 (this README line is the usual delta).
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**
