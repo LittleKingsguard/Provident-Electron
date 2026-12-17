@@ -65,7 +65,9 @@ guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added 
 outside-root reset; `0.1.7` fixed the boot's stdin pipe; `0.1.8` added the readiness markers; `0.1.9` made the right sidebar
 scroll on one axis and its menus stack (D-556); `0.1.10` added the window-resize re-drive (D-557) and the collapse-control
 overlay with the pane's own internal scroll (D-560); `0.1.11` added the pane declaration's size/order at creation (FR-21,
-D-561); `0.1.12` made a thrown store refusal printable and stated the no-null value rule (D-80, D-565).
+D-561); `0.1.12` made a thrown store refusal printable and stated the no-null value rule (D-80, D-565). **The tree carries
+`0.2.0` (prepared)**: the auth channel — default `guest`/`user`/`admin` roles, module-declared roles and per-surface gates,
+local/OS and OIDC/OAuth2 sign-in, provider client secrets, and the `safeStorage`/passphrase vault (D-573…D-579).
 
 **The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` and the
 layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.1.12/docs`.

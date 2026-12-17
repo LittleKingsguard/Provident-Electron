@@ -11494,3 +11494,29 @@ types: 5 files, 33 names); `battery` **185/0**.
 
 **SCOPE.** `strata/records/auth-a5-agent-data-doors.md` carries the path set; this row is the ruling. The module-half
 `ctx.auth`/`onChange`, resource gating for guest HTTP, and the 0.2.0 prepublish remain.
+
+
+## D-580 — `0.2.0` IS PREPARED: THE AUTH CHANNEL ON TOP OF THE PUBLISHED `0.1.12`
+
+**Status:** PREPARED (tree at `0.2.0`; publish awaits the operator's OTP) · **Date:** 2026-12-17 · **Source:** the
+operator's *"Continue"* through A1–A5a.
+
+**THE FEATURE.** The manifest grammar/admission (`D-572`), the session service and local/OS arms (`D-573`), the isolated
+sign-in surface and its rendered row (`D-574`/`D-575`), OIDC/OAuth2 with PKCE/loopback/JWKS and provider grants
+(`D-576`/`D-578`), the safeStorage/passphrase vault and refresh restore (`D-577`), and the agent/data doors with per-connection
+authority (`D-579`). **No new dependency**: the JWS verifier is `node:crypto`; the vault uses `node:crypto` and Electron's
+`safeStorage`.
+
+**THE ARTIFACT.** Release check GREEN: `provident-electron-0.2.0.tgz` — **21 files, 1,655,803 packed / 7,535,839
+unpacked**, **20/20** required artifacts; the 21st is `dist/types/auth.d.ts`.
+
+**THE GATES.** `npm test` **3,571 passed / 2 skipped of 3,573** on the idle-host reading; the final run under load read
+**3,570 passed / 1 failed / 2 skipped** — the known 5 s `theme-control` row, which passes alone 61/61. The suite is run on the
+FULL build (the release check's `build:foundation` leaves `dist/modules` without the sample). `typecheck` / `typecheck:tests` /
+`build` clean; `battery` **185/0**.
+
+**THE REMAINING.** `ctx.auth`/`onChange` on the module halves, resource gating for a guest HTTP connection, the visible
+operator passphrase/provider-secret controls, and per-user agent tokens. The publish and the registry reading are the
+operator's next acts; `v0.2.0` tags the prepared commit, and `foundation-020-publication.md` records the reading.
+
+**SCOPE.** `strata/records/foundation-020-prepublish.md` carries the path set; this row is the ruling.
