@@ -23,6 +23,7 @@ import type {
   RefusalName,
 } from '../../shared/module-contract.js'
 import { FOUNDATION, admitAddresses, admitApp, admitConstraints, admitDeclaration, admitDialogues, admitFamilies, admitPublicTools, admitRequests, admitServices, admitSettings, admitSource, admitStorage, admitStyles, admitTiles } from './admission.js'
+import { admitAuth } from '../auth/admission.js'
 import { activate, withdraw, type ActivationOutcome, type ActiveRecord } from './activation.js'
 import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
@@ -260,6 +261,11 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
     for (const [name, count] of nameCounts) {
       if (count > 1) refused.set(name, { reason: 'module-duplicate', subject: name })
     }
+    // **THE AUTH GATES READ THE WHOLE SET'S ROLE DECLARATIONS** (`D-567`): the held modules and this delivery are the
+    // closure the per-manifest judge sees, so a foreign role's owner can be checked when it stands.
+    const admissionManifests = new Map<string, ModuleManifest>()
+    for (const [name, module] of held) admissionManifests.set(name, module.manifest)
+    for (const module of loaded) admissionManifests.set(module.manifest.name, module.manifest)
     for (const module of loaded) {
       for (const check of [
         admitSource,
@@ -276,6 +282,7 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
         admitRequests,
         admitConstraints,
         admitAddresses,
+        (candidate: LoadedModule) => admitAuth(candidate, { manifests: admissionManifests }),
       ]) {
         const admission = check(module)
         if (!admission.ok && !refused.has(module.manifest.name)) refused.set(module.manifest.name, admission)

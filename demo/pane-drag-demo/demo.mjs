@@ -100,7 +100,7 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
 // @source 5b89eff83146539fea52566ebea862ace8edf92785fe97d99a2455f870ab0735 src/shared/module-broker.ts
-// @source ce6e93d4a1357a4497d254c38055471f21c4851638071f3ea6c4201430f67351 src/shared/module-contract.ts
+// @source a2e140c7d01616e29f91a97280f19b261d6079d7c05d5b833ae14825ecf22ab7 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 704ab11b4ea047d124fe3720476b040cf474e83939c9de775754afddc4f947f7 src/shared/registry/index.ts
@@ -117,7 +117,7 @@
 // @source 77880f5b81495729396851cbb34bfb6904e4115d26a17b88b08aac4b27b43288 src/shared/tile-tree.ts
 // @source 9f891b15c111d05691598e712779623b41852e3198ee74898874795847f69fde src/shared/tiles.ts
 // @source 6ceeb8a6d81f2d764c0654a78c935a691b040c25883d36cb55a8e9a7e50dff90 src/shared/title-bar.ts
-// @source b779cfa805498f1e32c0c304bd84372d5e652df55de65fcf59940555a342f023 src/shared/types.ts
+// @source 81064fe3d3cf621ef17ee09bc86cdd0cebedaf2b679c360ade3b7afff783deb8 src/shared/types.ts
 // @source e10af52c3a7bd751fdd58a944127277da0af6c95c11b59cff01e0e5e42c4aea9 src/shared/view-shape.ts
 // @end-sources
 var __defProp = Object.defineProperty;

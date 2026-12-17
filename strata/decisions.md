@@ -10348,9 +10348,9 @@ operator pushes it (`git push origin main`; the tag needs no move).
 
 **SCOPE.** `strata/records/foundation-release.md` and this row. No package, test, script or app code changes.
 
-```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[{"path":"strata/records/foundation-release.md","d":"D-535","why":"D-535: the landed push, the remote refs and the stub deprecation"},{"path":"strata/decisions.md","d":"D-535","why":"D-535: this row and its declaration"}]}
-```
+**BOUNDARY NOTE (`D-572`).** The `D-535` row's own `boundary-declared` block is retired here: its pass is committed, and a
+later edit to `strata/decisions.md` would otherwise re-declare `strata/records/foundation-release.md` as in-flight (`P-5`).
+The record's own block declares its write set, and this register's declaration is the one the A1 record carries.
 
 
 ## D-536 — FR-20 §1A LANDS IN `provident-electron@0.1.2`: `types`/`exports`/`bin` PUBLISH THE MANIFEST CONTRACT AND THE CALLABLE MODULE BUILD, AND THE DECLARATION UNIT IS GATED DEPENDENCY-FREE
@@ -11275,3 +11275,39 @@ gated hit gets the same immutable per-revision decision `D-569` requires, and a 
 no session lookup, a public-only hit with none, and a gated hit with one cached decision. No source is touched.
 
 **SCOPE.** `strata/records/auth-channel-plan.md` and this row.
+
+
+## D-572 — A1 LANDS: THE AUTH GRAMMAR, THE MANIFEST JUDGE AND THE EFFECTIVE VIEW
+
+**Status:** LANDED (A1; tree only, no version bump, no release) · **Date:** 2026-12-17 · **Source:** the operator's
+*"Proceed on A1"*.
+
+**THE GRAMMAR.** `src/shared/auth.ts` is the pure declaration and reader seat: the three built-ins (`guest` is the
+public marker), namespaced `module:<module>.<role>` ids, the `oidc`/`oauth2`/`local` provider declaration, the
+`ModuleAuthDeclaration` block (`roles`, `providers`, `default`, `setup`, `gates`), the closed surface list and
+`effectiveCapabilities`. `ModuleCapabilities.auth?` is the manifest member; `module-manifest.ts` publishes the nine new
+names; the pin test's census and its dependency-free closure grow with them.
+
+**THE JUDGE.** `src/main/auth/admission.ts` refuses a reserved/duplicate/malformed role, a role outside the own or
+`requires` closure (`auth-role-unrequired`/`auth-role-unknown`; an absent owner is provisional, `D-366`'s rule), an
+unknown gate surface/key (`auth-gate-unknown`), an empty/malformed gate, a malformed/multi-secret provider, a
+non-loopback `http:` issuer, and a bad setup ask. `src/main/modules/index.ts` passes the held-plus-delivery manifest map
+into the judge, so a dependency's role declaration is read when it stands. `RefusalName` gains the eleven `auth-*` names.
+
+**THE VIEW.** `effectiveCapabilities(capabilities, roles)` applies the module default, lets a specific gate win, adds
+`guest` for every session and removes gated entries across eighteen surfaces, tile subtrees included, without mutating
+the declaration. **Nothing wires a session into it yet**: A2 owns the session, the re-drive and the UI.
+
+**THE TESTS.** `AR-1`…`AR-5` (unit) and `AG-1`…`AG-7` (integration, including the executor's own install call) are
+authored after the `D-30` sweep, unmarked and gating. The two standing sibling-census rows name the new
+`src/main/auth/` path and the two files that legitimately spell `dialogues`; the demo bundle is rebuilt (`D-118`).
+
+**GATES.** `npm test` **3,549 passed / 2 skipped of 3,551**; `typecheck`, `typecheck:tests` and `build` clean (published
+types: 5 declaration files, 33 names); `battery` **185/0**. An earlier run's only red was the known 5 s `theme-control`
+row under host load; the file passes alone 61/61 and the idle-host run is the reading above.
+
+**SCOPE.** `src/shared/auth.ts`, `src/main/auth/admission.ts`, `src/main/modules/index.ts`, `src/shared/types.ts`,
+`src/shared/module-contract.ts`, `src/shared/module-manifest.ts`, `tests/unit/auth/grammar.test.ts`,
+`tests/integration/auth/admission.test.ts`, `tests/unit/module-manifest.test.ts`, `tests/gesture-session.test.ts`,
+`tests/overlay.test.ts`, `demo/pane-drag-demo/demo.mjs`, `strata/modules.json`,
+`strata/records/auth-a1-grammar-admission.md`, and this row.

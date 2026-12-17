@@ -224,6 +224,19 @@ export type RefusalName =
   | 'render-node-unaddressable'
   | 'render-threw'
   | 'render-unavailable'
+  /** **THE AUTH GRAMMAR'S** (`D-567`): a malformed block/role/gate/provider, a reserved or duplicate role, a role no
+   *  declaration makes reachable, a foreign role outside `requires`, an unknown gate surface/key, and a bad setup ask. */
+  | 'auth-malformed'
+  | 'auth-role-malformed'
+  | 'auth-role-reserved'
+  | 'auth-role-duplicate'
+  | 'auth-role-unknown'
+  | 'auth-role-unrequired'
+  | 'auth-gate-malformed'
+  | 'auth-gate-unknown'
+  | 'auth-provider-malformed'
+  | 'auth-provider-duplicate'
+  | 'auth-setup-malformed'
 
 /** THE DOOR's TWO answers, each a VALUE naming its subject (`L2` §11, `ASM-MS-4`): `tool-unknown` for a
  *  name that does not stand — its `subject` the requested `module:<name>.<tool>` — and `handler-threw`

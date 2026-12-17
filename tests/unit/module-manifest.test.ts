@@ -15,8 +15,14 @@ const LEAF = 'src/shared/module-manifest.ts'
 /** **THE ONE CANONICAL LIST** (FR-20 §1a's requested shape, plus the tile tree `D-510` added). A name is published only
  *  when it appears here AND in the source it re-exports; a manifest member added upstream must be added here deliberately. */
 const PUBLISHED = [
+  'AuthProviderDeclaration',
+  'AuthProviderMode',
+  'AuthSurfaceKind',
+  'BuiltinRole',
   'KeyDeclaration',
+  'LocalProviderKind',
   'ModuleAppDeclaration',
+  'ModuleAuthDeclaration',
   'ModuleCapabilities',
   'ModuleCoeffects',
   'ModuleDependency',
@@ -28,12 +34,15 @@ const PUBLISHED = [
   'ModuleManifest',
   'ModulePublicToolDeclaration',
   'ModuleRequires',
+  'ModuleRoleDeclaration',
   'ModuleServiceDeclaration',
   'ModuleSettingsDeclaration',
   'ModuleStorageDeclaration',
   'ModuleStyleDeclaration',
   'PaneConstraintDeclaration',
   'PaneDeclaration',
+  'RoleGate',
+  'RoleId',
   'TabTemplateDeclaration',
   'TileAxis',
   'TileDeclaration',
@@ -60,8 +69,8 @@ describe('the published manifest contract (FR-20 §1a)', () => {
     )
   })
 
-  it('MM-2 — every published name is declared by types.ts or tiles.ts', () => {
-    const sources = read('src/shared/types.ts') + '\n' + read('src/shared/tiles.ts')
+  it('MM-2 — every published name is declared by types.ts, tiles.ts or auth.ts', () => {
+    const sources = read('src/shared/types.ts') + '\n' + read('src/shared/tiles.ts') + '\n' + read('src/shared/auth.ts')
     for (const name of PUBLISHED) {
       expect(
         new RegExp(`export\\s+(?:interface|type|const|function|class)\\s+${name}\\b`).test(sources),
@@ -70,12 +79,12 @@ describe('the published manifest contract (FR-20 §1a)', () => {
     }
   })
 
-  it('MM-3 — the leaf imports only the two dependency-free sources: no provident-ssr, no storeroom, no package.json, no node:', () => {
+  it('MM-3 — the leaf imports only the dependency-free sources: no provident-ssr, no storeroom, no package.json, no node:', () => {
     const text = read(LEAF)
     const specifiers = [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((match) => match[1])
-    expect(specifiers.length, 'MM-3 — the leaf must name its two sources explicitly.').toBeGreaterThan(0)
+    expect(specifiers.length, 'MM-3 — the leaf must name its sources explicitly.').toBeGreaterThan(0)
     for (const specifier of specifiers) {
-      expect(['./types.js', './tiles.js'], `MM-3 — ${specifier} is not part of the dependency-free closure.`).toContain(specifier)
+      expect(['./types.js', './tiles.js', './auth.js'], `MM-3 — ${specifier} is not part of the dependency-free closure.`).toContain(specifier)
     }
   })
 

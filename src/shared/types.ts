@@ -8,6 +8,7 @@
 // server and forwards tool calls over IPC (renderer DOM + IPC bridge).
 
 import type { ConstraintDeclaration, DeliveryPolicy, RequestDeclaration } from './module-broker.js'
+import type { ModuleAuthDeclaration } from './auth.js'
 import type { TileDeclaration } from './tiles.js'
 
 /** A render target in the producing graph. Two vocabularies per the Phase B
@@ -490,6 +491,9 @@ export interface ModuleCapabilities {
    *  runtime re-drives the paint, and a zone/stage/lane the tree does not name is refused by name. See
    *  `docs/guides/modules.md` §4 and `strata/records/tile-layout-refactor-plan.md`. */
   tiles?: readonly TileDeclaration[]
+  /** **THE AUTH DECLARATION** (`D-567`): the module's own roles, the providers it names, the default gate and the
+   *  per-surface overrides. Absent is public everywhere, the 0.1.x stance; `guest` is the public arm (`D-568`). */
+  auth?: ModuleAuthDeclaration
 }
 
 /** **ONE TAB TEMPLATE A MODULE DECLARES** (`S-19`, `C-5`; `docs/L3/store-tabs-record/tab-template.md` §2): FOUR members,

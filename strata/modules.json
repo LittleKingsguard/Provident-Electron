@@ -373,6 +373,16 @@
         "tests/e2e/boundary-grain/"
       ],
       "endpoints": 4
+    },
+    {
+      "name": "auth",
+      "paths": [
+        "src/shared/auth.ts",
+        "src/main/auth/",
+        "tests/unit/auth/",
+        "tests/integration/auth/"
+      ],
+      "endpoints": 9
     }
   ]
 }

@@ -43,6 +43,20 @@ export type {
   KeyDeclaration,
 } from './types.js'
 
+// The auth block is part of a manifest's `capabilities.auth` (`D-567`), so the published unit
+// carries the declaration too. `auth.ts` is pure (type-only imports), so the closure stays clean.
+export type {
+  AuthProviderDeclaration,
+  AuthProviderMode,
+  AuthSurfaceKind,
+  BuiltinRole,
+  LocalProviderKind,
+  ModuleAuthDeclaration,
+  ModuleRoleDeclaration,
+  RoleGate,
+  RoleId,
+} from './auth.js'
+
 // The tile tree is part of a manifest's `capabilities.tiles` (`D-510`), so the published unit
 // carries the declaration too. `tiles.ts` is pure (no imports), so the closure stays clean.
 export type { TileAxis, TileDeclaration, TileKind } from './tiles.js'
