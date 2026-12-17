@@ -65,13 +65,13 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 
 - **A gate is checked at the trigger crossing for BOTH halves**: a failing session neither runs the main body nor receives the client entry; `ctx.auth.has` is UX only. A user-originated trigger carries that session; a trusted main-originated trigger carries the `system` principal and passes — but a system-triggered turn still cannot deliver a gated entry to a session that fails the gate.
 - **One immutable decision per ingress/egress crossing**, stamped with the session and its role revision; a role change invalidates a pending decision rather than re-resolving it mid-act.
+- **Listeners first, auth second**: the router resolves the local hit set from **main's** subscription table before any session lookup; no backend listener, or only public gates, means no auth work at all. A gated hit resolves the sender's session once (cached by revision); public hits still run when a gated hit fails, and delivery to a client half remains the egress check.
 - **`auth.changed` is a notification, not the enforcement**: the channel re-drives tools, subscriptions and the effective view first, then notifies; modules subscribe through `ctx.auth.onChange` because the module bus refuses `provident.*`.
 
 ## 4. Identity, providers and the seeded admin
 
-- **Session:** `{id, identity?: {provider, subject, displayName?}, roles, createdAt, lastSeen}`. Guest by default;
-  logout, idle timeout and a lock overlay are the lifecycle. One session per window; the main process owns it and the
-  renderer only reads a copy.
+- **Session:** `{id, identity?: {provider, subject, displayName?}, roles, createdAt, lastSeen}`. Guest by default; logout,
+  idle timeout and a lock overlay are the lifecycle. One session per window, owned by main; the renderer only reads a copy.
 - **Local mode (no network), both arms:** OS-user trust (the local owner is `os.userInfo().username`, optionally the
   seeded admin) **and** app-local accounts (username + password; `crypto.scrypt` with per-user salt and
   `timingSafeEqual`, Argon2id via `crypto.argon2` on Node ≥24.7). Users live in a foundation family; setup creates the admin.
@@ -91,9 +91,8 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 
 ## 5. Confidential storage
 
-- **A `VaultPort`**, main-process only: refresh tokens per `(provider, subject)`, an optional client secret, and the
-  local password hashes if they are to be sealed. **Taken (D-570): `safeStorage` primary**, with `isEncryptionAvailable()` **and**
-  `getSelectedStorageBackend() !== 'basic_text'`; a `basic_text`/absent keyring is refused, never silently used.
+- **A `VaultPort`**, main-process only: refresh tokens per `(provider, subject)`, an optional client secret, and local password
+  hashes if sealed. **Taken (D-570): `safeStorage` primary**, requiring `isEncryptionAvailable()` **and** `getSelectedStorageBackend() !== 'basic_text'`; a `basic_text`/absent keyring is refused, never silently used.
 - **Fallback (taken):** an explicit passphrase vault — scrypt-derived AES-256-GCM key, random salt/IV, unlock once per run —
   for hosts without a keyring. Access tokens stay in memory; no "remember me" when neither arm is available.
 - **Not covered:** ordinary user content in the `file` store families is not encrypted, and role gates do not partition records by owner (D-568; the research record's last line).

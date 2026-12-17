@@ -11251,3 +11251,27 @@ Local password hashes use `crypto.scrypt` (Argon2id via `crypto.argon2` where th
 refusal row; no platform keyring is a test prerequisite. No dependency is added by this row.
 
 **SCOPE.** `strata/records/auth-channel-plan.md` and this row.
+
+
+## D-571 — THE AUTH CHECK IS LAZY: RESOLVE LISTENERS FIRST, AUTHORIZE ONLY A GATED HIT
+
+**Status:** DECIDED (planning; no code) · **Date:** 2026-12-17 · **Source:** the operator's clarification of the
+`D-569` "check once" rule: *"the event channel is talkative by default and may propagate events to the backend that have
+no module listening, in which case the auth check is pointless. Check for listeners first, then check auth (w/ cached
+decision) if needed."*
+
+**THE RULE.** The router resolves the **local hit set from main's own subscription table first** — never from a sender's
+claim. If no backend module listener stands, or every hit's gate is public, **no session lookup and no decision are
+performed**; the event still routes as it does today (`D-375`/`D-377` broadcast). If a gated hit stands, the sender's
+session is resolved **once**, cached by its role revision for that crossing, and each distinct gate gets one decision;
+public hits still run when a gated hit fails. Delivery to a client half remains the egress check (`D-569`), and a
+system-triggered turn still cannot deliver a gated entry to a failing session.
+
+**WHY IT IS SAFE.** The listener table is main's authority, so a sender cannot suppress a check by claiming no listener;
+"no listener" is a property of the backend, not of the event payload. The lazy order changes cost, not the decision: a
+gated hit gets the same immutable per-revision decision `D-569` requires, and a role change still invalidates it.
+
+**CONSEQUENCE.** The plan's §3 enforcement bullet carries the listeners-first order; A2/A5 test a no-listener event with
+no session lookup, a public-only hit with none, and a gated hit with one cached decision. No source is touched.
+
+**SCOPE.** `strata/records/auth-channel-plan.md` and this row.
