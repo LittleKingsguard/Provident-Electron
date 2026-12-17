@@ -19,8 +19,9 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
   session carries every role (`guest`, `user`, `admin`, and every module role) so existing apps do not boot to a blank
   surface. The first configured identity moves the app to **enforced** mode; the transition is a named state, not a guess.
 - **Default gate is public** (`guest`) for a declaration that names none; a module that wants authenticated-by-default
-  states `capabilities.auth.default: ['user']`. This is the only stance that keeps 0.1.x manifests rendering unchanged;
-  the secure default is available per module and will be recommended in the guide.
+  states `capabilities.auth.default: ['user']`. This is the only stance that keeps 0.1.x manifests rendering unchanged.
+- **Setup is per module, not global**: `capabilities.auth.setup: 'required'` withholds that module's surfaces while the
+  app is unconfigured and asks the foundation for first-run setup; modules that do not ask keep working in open mode.
 - **No package is modified.** The auth unit lives here; a `provident-storeroom`/`provident-ssr` gap is recorded upstream (D-5).
 
 ## 2. The role model
@@ -70,9 +71,9 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 - **Session:** `{id, identity?: {provider, subject, displayName?}, roles, createdAt, lastSeen}`. Guest by default;
   logout, idle timeout and a lock overlay are the lifecycle. One session per window; the main process owns it and the
   renderer only reads a copy.
-- **Local mode (no network):** app-local accounts, username + password; `crypto.scrypt` with per-user salt and
-  `timingSafeEqual` (Argon2id through `crypto.argon2` where the host has Node ≥24.7). Users live in a foundation
-  family; the first-run setup creates the admin. No provider is required.
+- **Local mode (no network), both arms:** OS-user trust (the local owner is `os.userInfo().username`, optionally the
+  seeded admin) **and** app-local accounts (username + password; `crypto.scrypt` with per-user salt and
+  `timingSafeEqual`, Argon2id via `crypto.argon2` on Node ≥24.7). Users live in a foundation family; setup creates the admin.
 - **OIDC:** Authorization Code + PKCE, system browser only, loopback redirect (`http://127.0.0.1:<ephemeral>/auth/callback/<provider>`),
   `state` + `nonce`, discovery/JWKS, and the full ID-token checks of OIDC Core §3.1.3.7. Refresh tokens are the only
   tokens persisted. **OAuth2-only** providers use a declared UserInfo endpoint and subject claim; OIDC is the default.
@@ -116,8 +117,9 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 
 - **A1 — grammar and admission.** Types, parsing, role/gate admission, dependency closure, effective projection, unit
   rows (`AR-*`, `AG-*`) and integration rows; no UI.
-- **A2 — local auth and the re-drive.** Sessions, password hashing, first-run admin, login/logout overlay, `auth.changed`,
-  and an e2e row: a guest sees only the public pane, the admin sees the gated one, logout hides it again.
+- **A2 — local auth and the re-drive.** Sessions, both local arms (OS trust and password), first-run admin,
+  `setup: 'required'`, login/logout overlay, `auth.changed`, and an e2e row: a guest sees only the public pane, the admin
+  sees the gated one, logout hides it again.
 - **A3 — providers.** OIDC engine with a **fake local provider** in the suite (discovery, PKCE, state/nonce, ID token),
   OAuth2/UserInfo arm, provider settings surface, token refresh.
 - **A4 — vault.** `VaultPort`, `safeStorage` arm with a faked port, passphrase fallback, `basic_text` refusal, restore on
@@ -125,26 +127,23 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 - **A5 — the agent and the data doors.** Per-connection MCP sessions (stdio/HTTP), `tools/list` filtering, data/storage
   gates, guide + README + `0.2.0`, release check and the operator's publish.
 
-## 8. Open questions the plan needs answered
+## 8. Decisions taken (D-568)
 
-1. **Role-less default:** public (`guest`), as proposed for 0.2.0 compatibility, or authenticated (`user`) with the
-   break? A module-level `default` is available either way.
-2. **Unconfigured app:** open mode (local owner holds all roles, as proposed) or guest-until-setup?
-3. **Local auth:** app-local passwords (proposed), OS-user trust, or both? This fixes the hash/vault work.
-4. **Per-record ownership:** is "user data" role-gated surfaces only (proposed), or must records also be partitioned by
-   owner/tenant? The latter is a store-level design, not a gate.
-5. **Agent authority:** stdio = operator/admin and HTTP = token-or-guest (proposed), or a separate `agent` role?
-6. **Provider ownership:** module-declared providers + `app.auth.json` + admin-entered secrets (proposed), or one source?
+1. **Role-less default is public/`guest`**; `auth.default` remains per module. 2. **Open mode stands**, with a per-module
+`setup: 'required'` as the exception. 3. **Local auth is both arms** — OS-user trust and app-local passwords. 4. **No
+per-record ownership**: one session per event channel, and a module that wants per-account data manages it internally.
+5. **stdio is the operator; HTTP is token-or-guest.** 6. **Providers come from module declarations + `app.auth.json` +
+admin-entered secrets.** No question blocks A1; the exact `setup` spelling and OS-identity mapping are A1 details.
 
 ## 9. What this plan does not do
 
 - No `src/**` edit, no `package.json` bump, no publish; `0.1.12` stays the published `latest` until the operator's OTP.
 - No per-record isolation, no encryption of ordinary store content, no hardware-backed key store, no change to
-  `provident-ssr`/`provident-storeroom`, no silent downgrade of a `basic_text` keyring; the open questions are the operator's and the next pass takes the answers into A1.
+  `provident-ssr`/`provident-storeroom`, no silent downgrade of a `basic_text` keyring; A1 starts from D-568's answers.
 
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[
-{"path":"strata/records/auth-channel-plan.md","d":"D-567","why":"D-567: the 0.2.0 auth plan, its role model, gates, phases and open questions"},
+{"path":"strata/records/auth-channel-plan.md","d":"D-567","why":"D-567: the 0.2.0 auth plan, its role model, gates, phases and D-568's decisions"},
 {"path":"strata/records/confidential-storage-research.md","d":"D-567","why":"D-567: the cross-platform storage research"}
 ]}
 ```

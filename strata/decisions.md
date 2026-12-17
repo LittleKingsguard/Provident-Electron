@@ -11182,7 +11182,25 @@ entered and no source is touched**; `0.2.0` is a candidate, not a version bump.
 acceptance predicate: `safeStorage` primary, `basic_text` detected and refused, a passphrase vault fallback, access tokens
 in memory, `keytar` rejected as archived, `@napi-rs/keyring` named as an option. It commits no dependency.
 
-**THE OPEN QUESTIONS** are the operator's: the role-less default, the unconfigured-app mode, local-auth shape,
-per-record ownership, agent authority, and provider-config ownership. A1 starts only after they are answered.
+**THE OPEN QUESTIONS** were answered the same day at `D-568`: the role-less default, the unconfigured-app mode,
+local-auth shape, per-record ownership, agent authority and provider-config ownership. **A1 starts from those rulings.**
 
 **SCOPE.** `strata/records/auth-channel-plan.md`, `strata/records/confidential-storage-research.md`, and this row.
+
+
+## D-568 — THE AUTH PLAN'S SIX RULINGS: PUBLIC DEFAULT, OPEN MODE WITH PER-MODULE SETUP, BOTH LOCAL ARMS, NO PER-RECORD OWNERSHIP, OPERATOR STDIO, THREE PROVIDER SOURCES
+
+**Status:** DECIDED (planning; no code) · **Date:** 2026-12-17 · **Source:** the operator's answers to the plan's six
+questions.
+
+**THE RULINGS.** **(1)** A declaration that names no roles is **public** (`guest`); `auth.default` stays per module.
+**(2)** The unconfigured app is **open**; a module may declare `capabilities.auth.setup: 'required'` to withhold its
+surfaces and ask for first-run setup while the rest of the app keeps working. **(3)** Local auth carries **both arms**:
+OS-user trust and app-local password accounts. **(4)** **No per-record ownership**: one session per event channel, and a
+module that wants per-account stored data manages it internally. **(5)** **stdio MCP is the operator; HTTP is
+token-or-guest.** **(6)** Provider config comes from **module declarations + `app.auth.json` + admin-entered secrets**.
+
+**CONSEQUENCE.** The plan re-grains its open-mode, local-mode, phase-A2 and decision sections; no source is touched. A1
+(grammar and admission) can start.
+
+**SCOPE.** `strata/records/auth-channel-plan.md` and this row.
