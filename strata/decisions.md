@@ -11342,3 +11342,28 @@ the rendered guest/admin/logout e2e row. No `0.2.0` bump until A5.
 types: 5 files, 33 names); `battery` **185/0**.
 
 **SCOPE.** The A2 record (`strata/records/auth-a2-session.md`) carries the path set; this row is the ruling and the split.
+
+
+## D-574 — A2b LANDS THE ISOLATED SIGN-IN SURFACE; THE RENDERED E2E DRIVE IS A LEG ROW, NOT AN MCP ROW
+
+**Status:** LANDED (A2b UI; tree only, no version bump) · **Date:** 2026-12-17 · **Source:** the operator's *"Continue"*
+after A2a.
+
+**WHY ISOLATED.** A credential form in the app graph would be `provident.dispatch`/`get_rendered_html`-reachable, so the
+operator's password would be exposed to an agent. The panel is authored in its own `provident-ssr` scope (the
+`secure-panels` precedent), mounted in the shell's `#auth-host`; the app runtime and the MCP endpoints cannot see or
+dispatch it. The host's `data-open` is presentation; the card, fields and buttons are the panel's provident data.
+
+**WHAT LANDED.** `src/shared/auth-panel.ts` (the pure open/mode decision), `src/renderer/auth-panels.ts` (the isolated
+graph; the two hidden value nodes; submit/setup/OS bodies over `window.provident.auth`; a refusal's message in the authored
+error node; `auth.onChanged` closes it), the `#auth-host` mount, and `AP-1`…`AP-3`. The password never enters the app graph
+or a rendered read; the two new renderer paths are named in the gesture census.
+
+**WHAT IS OWED.** The rendered guest/public-pane, admin/gated-pane and logout row. The MCP harness cannot reach an isolated
+graph **by design**, so the lawful drive is the Electron `ui`/`panes` leg (or a dedicated leg) evaluating
+`window.provident.auth` and reading the rendered boxes. The projection/re-drive half is already `A2-7`'s.
+
+**GATES.** `npm test` **3,559 passed / 2 skipped of 3,561**; `typecheck` / `typecheck:tests` / `build` clean (published
+types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** The A2b record (`strata/records/auth-a2b-signin-surface.md`) carries the path set; this row is the ruling.

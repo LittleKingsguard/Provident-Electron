@@ -1614,6 +1614,11 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/auth/service.ts',
   'src/main/auth/users.ts',
   'src/main/auth/view.ts',
+  // **ADDED 2026-12-17 (`D-574`)**: the isolated sign-in panel — a renderer-side sibling under `src/renderer/`, excluded
+  // BY NAME so the DENIED predicate still catches an unexplained renderer path.
+  'src/renderer/auth-panels.ts',
+  // **ADDED 2026-12-17 (`D-574`)**: the shell's sign-in mount and its CSS — the app-shell's own file, excluded by name.
+  'src/renderer/index.html',
   'src/main/modules/handles.ts', // `D-369` — `registrationFrame`
   'src/main/module-channel/index.ts', // `D-369` — `pushRegistration` copies the three sets
   // **ADDED 2026-11-28 (THE `F-9(b)` REPAIR, `S-26`/`D-326`)**: the `modularity` unit's module census seed — a seeded row

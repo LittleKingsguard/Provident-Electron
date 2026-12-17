@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 111
-// @body-sha256 4eb6ff349e9df6b459d028f60f2d338852e119c5ba215460bdbb91494b36f324
+// @source-count 113
+// @body-sha256 56d1b2b29e929dde9656f818c140fcb348acc325bf1d6b71e7e5b2d4ae395b45
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -71,6 +71,7 @@
 // @source 1345aa8c42e525b262560efcd45734188740d324fe8a8f7ec841f66ed12ea147 src/main/view-record/index.ts
 // @source 44be57695b465674e1dfad4d488768a215f2b1ac595e91f998cd302ebcac5eaf src/main/view-surface/index.ts
 // @source 4b8048edce2c96acd4e537aabb1633c6a5e6dbab78e9a3643dd72f8386a7e2a6 src/renderer/app-loading.ts
+// @source 641508280d9a98b9c9c5ebe9c2b84c92798f5f812662238f679180a381ce879c src/renderer/auth-panels.ts
 // @source 0bef71a9c8bdb881117784c7dfc5ba6cac8f26d786d63fe054e80997bf9ad127 src/renderer/extensions.ts
 // @source 29b9dd16986c23e4f73f373a72bed9b79e45d2a635a1b130ce65c3ececa8d2de src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
@@ -79,7 +80,7 @@
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 57f9a0d706ee4f0739155637f1d9348b617d1d86ee4f0a88caea89d6886db0e1 src/renderer/realm-view.ts
 // @source f3bf5987155cad39eb3ffa7acf35970176e5fec9fdaef3063c22f32bec6e5256 src/renderer/render-pipeline.ts
-// @source 7d17c688983f0efd4e5978d3e184080965f27c8a393a0c31b8f6cebeae7f4ef3 src/renderer/renderer.ts
+// @source eb8d1e99b31ada00982df85d9b0fb8d8c63962c268584d8c6a30e92a1854b9ac src/renderer/renderer.ts
 // @source b4aaedc68db799586e60fc2484d0c113e8f733552434df2a0666daf84efdbee8 src/renderer/runtime.ts
 // @source 3d97a085d79b66e5ead6ae25c4c562f28e0ba41bd4a65ab1957d3fc8692a470b src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
@@ -89,6 +90,7 @@
 // @source b51722564fb5a2c8833e63503162ff1eaba897ad50e0e8ee12c905c5f973ff68 src/renderer/view-client.ts
 // @source e19a26a99e528ab2e096dc95111c684f0cea053e71acb2f22042acb362cae37b src/shared/app-branding.ts
 // @source ce72632dbe77c4f0d3d58da33690acfa350f78327781b67fab62d5bd70c613a0 src/shared/app-namespace.ts
+// @source 1c5291e20c9c70ce38fb21cd6e0f0dfe86034edf424ceda1781b4ee08086a825 src/shared/auth-panel.ts
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
@@ -4690,6 +4692,40 @@ var REGISTER_READ_BODY = `function (ctx) {
   d.read({ path: path }).then(function (answer) {
     apply(ctx, 'data-register-value', JSON.stringify(answer, null, 2));
   });
+}`;
+
+// src/renderer/auth-panels.ts
+var readErrorBody = `function (ctx, answer) {
+  if (!answer || answer.status !== 'refused') return;
+  var all = ctx.tree.allNodes();
+  var err = all.find(function (n) { return n && n.props && n.props.id === 'auth-error'; });
+  if (!err) return;
+  ctx.clientAPI.apply(err.id, [{ targetProp: 'content', mode: 'replace', value: answer.message || 'the sign-in did not answer' }]);
+}`;
+var loginBody = `function (ctx) {
+  var s = window && window.provident && window.provident.auth;
+  if (!s) return;
+  var all = ctx.tree.allNodes();
+  function read(id) { var n = all.find(function (x) { return x && x.props && x.props.id === id; }); return n && typeof n.content === 'string' ? n.content : ''; }
+  var p = s.loginLocal(read('auth-user-value'), read('auth-pass-value'));
+  if (!p || typeof p.then !== 'function') return;
+  p.then(function (a) { (${readErrorBody})(ctx, a); })['catch'](function () {});
+}`;
+var setupBody = `function (ctx) {
+  var s = window && window.provident && window.provident.auth;
+  if (!s) return;
+  var all = ctx.tree.allNodes();
+  function read(id) { var n = all.find(function (x) { return x && x.props && x.props.id === id; }); return n && typeof n.content === 'string' ? n.content : ''; }
+  var p = s.setupLocal(read('auth-user-value'), read('auth-pass-value'));
+  if (!p || typeof p.then !== 'function') return;
+  p.then(function (a) { (${readErrorBody})(ctx, a); })['catch'](function () {});
+}`;
+var osBody = `function (ctx) {
+  var s = window && window.provident && window.provident.auth;
+  if (!s) return;
+  var p = s.loginOs();
+  if (!p || typeof p.then !== 'function') return;
+  p.then(function (a) { (${readErrorBody})(ctx, a); })['catch'](function () {});
 }`;
 
 // src/shared/registry/index.ts

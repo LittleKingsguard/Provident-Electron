@@ -24,6 +24,7 @@ import { createRealmTabsPlan, type RealmTabs } from './realm-tabs.js'
 import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID, TABS_LANDING_PAGE_ID, TABS_ERROR_PAGE_ID, TABS_ROWS_ID, TABS_ROW_PROTOTYPE_ID, TABS_ADD_ID, APP_ROOT_ID, appRootStyle, arrangementStyle, stageStyle, STAGE_ID, OVERLAY_STATE_ID, OVERLAY_OPEN_ID, OVERLAY_CLOSE_ID, OVERLAY_DIALOG_ID, MENUS_RECEIPT_ID, LAYOUT_MEASURED_ID } from '../shared/demo-envelope.js'
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
+import { AuthPanels } from './auth-panels.js'
 import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
@@ -2636,6 +2637,10 @@ async function main(): Promise<void> {
       // re-read by the pane's own Refresh; a later write catches up on demand, because the crossing carries no data push.
       void bridge.data.list({}).then((answer) => panels?.refreshRegister(answer)).catch(() => undefined)
     }
+    // **THE ISOLATED SIGN-IN SURFACE** (`D-574`/A2b): a separate graph in the shell's `#auth-host`, never the app graph.
+    // It opens from `auth.status`/`auth.onChanged`; a realm with no host or no bridge simply has no panel.
+    const authHost = document.getElementById('auth-host')
+    if (authHost !== null) new AuthPanels(authHost).start()
   }
 
   /** **THE MODULE SHEETS, COMPOSED BY THE HOST** (`C-20`, `D-406`): one `style` node per declaration, contributed under the

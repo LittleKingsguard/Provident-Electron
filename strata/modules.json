@@ -379,7 +379,9 @@
       "paths": [
         "src/shared/auth.ts",
         "src/shared/auth-channels.ts",
+        "src/shared/auth-panel.ts",
         "src/main/auth/",
+        "src/renderer/auth-panels.ts",
         "tests/unit/auth/",
         "tests/integration/auth/"
       ],
