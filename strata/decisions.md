@@ -11095,3 +11095,29 @@ the final build.
 **SCOPE.** `package.json` (0.1.11), `demo/pane-drag-demo/demo.mjs`, `README.md`,
 `strata/records/foundation-010-publication.md`, `strata/records/foundation-011-prepublish.md`, the
 `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-564 — `provident-electron@0.1.11` IS PUBLISHED: FR-21'S PANE SIZE/ORDER, THE ARTIFACT'S `order` MEMBER VERIFIED, `v0.1.11` PUSHED
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-17 · **Source:** the operator's *"Published."* after the downstream's
+correction.
+
+**THE REGISTRY.** `dist-tags.latest` = **`0.1.11`**; publish time `2026-12-17T05:26:43.952Z`; tarball **HTTP 200**; **20 files /
+1,631,919 packed / 7,435,462 unpacked**, shasum `033631ac08ea8269debd633aa0affe36a7ad298b` — exactly the 0.1.11 release
+check.
+
+**VERIFIED FROM THE ARTIFACT.** `dist/types/types.d.ts` line 514 carries `readonly order?: number;` in `PaneDeclaration`;
+`dist/renderer/renderer.js` carries the declaration feeds (`paneOrderOf`, 19 matches) and no `min-height: max-content`; the
+README's source-repo docs pointer is present. This is the check the downstream named, on the published bytes.
+
+**WHAT IT CARRIES.** FR-21 / CH-297 (`D-561`) only, on top of 0.1.10: the declaration's `order` as the creation `index`, the
+declared `width`/`height` at the mint, the live declaration feeds.
+
+**THE GIT STATE.** `origin/main` = **`7d68d83`**; annotated `refs/tags/v0.1.11` = `97e3898` → `7d68d83`; `0.1.10`'s tag is at
+the published `7863a53`.
+
+**THE CONSUMER.** FR-21 and D-66/D-67 now read ANSWERED in the published `0.1.11`; the size applies at a fresh creation and the
+`order` places the pane.
+
+**SCOPE.** `README.md`, `strata/records/foundation-011-publication.md`, `strata/records/foundation-011-prepublish.md`, the
+`strata/records/foundation-release.md` pointer, and this row.

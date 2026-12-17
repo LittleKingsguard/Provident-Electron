@@ -1,6 +1,6 @@
 # `provident-electron@0.1.11` — prepared: FR-21's pane size and order
 
-**Status:** READY TO PUBLISH (not published) · **Date:** 2026-12-17 · **Version:** `0.1.11` ·
+**Status:** PUBLISHED (2026-12-17T05:26:43Z; tag `v0.1.11` → `7d68d83`) · **Date:** 2026-12-17 · **Version:** `0.1.11` ·
 **Base:** the published `0.1.10` (`7863a53`, D-557/D-560) · **Source:** the downstream's correction to FR-21's status and the
 user's *"Check 0.1.10 publish status"*.
 
