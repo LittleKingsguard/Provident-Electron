@@ -22,7 +22,7 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
   states `capabilities.auth.default: ['user']`. This is the only stance that keeps 0.1.x manifests rendering unchanged.
 - **Setup is per module, not global**: `capabilities.auth.setup: 'required'` withholds that module's surfaces while the
   app is unconfigured and asks the foundation for first-run setup; modules that do not ask keep working in open mode.
-- **No package is modified.** The auth unit lives here; a `provident-storeroom`/`provident-ssr` gap is recorded upstream (D-5).
+- **No package is modified**; a `provident-storeroom`/`provident-ssr` gap is recorded upstream (D-5), never patched.
 
 ## 2. The role model
 - **Built-ins:** `guest` (unauthenticated; carried by **every** session, so `['guest']` means public), `user`
@@ -36,8 +36,7 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 - **Grant authority:** a module may grant/revoke **only its own declared roles**, on the current session, after its own
   authentication evidence (the `googleConnect` flow grants `module:google-connect.GoogleAccount`). `admin` and `user`
   are resolved only from identity/seeded config; a module cannot mint them. Every grant is recorded with `by` and `at`.
-- **Module code is trusted; roles constrain the user/agent, not the module.** A main half runs with the host's authority;
-  a gate suppresses what a *session* may see or drive, never what a module's own body may compute.
+- **Module code is trusted; roles constrain the user/agent, not the module.** A gate suppresses what a *session* may see or drive, never what a module's own body may compute; the gate is still checked before a gated main body runs.
 
 ## 3. Gates, surfaces and what is enforced
 
@@ -53,7 +52,7 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
   re-composes and re-publishes, and the existing module-update path recomposes panes/settings/tiles; a hidden pane's
   tile is skipped rather than left as an empty slot.
 - **Enforcement is at the doors, never only in the paint.** The renderer's view is a projection; a hidden control is not
-  an authorization. The table below is the plan's contract:
+  an authorization. The session is resolved from the transport/window binding, **never from event data**. The table below is the plan's contract:
 
 | Door | Check | Refusal |
 |---|---|---|
@@ -64,7 +63,9 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 | renderer IPC (`dispatch`, `data.*`, module actions) | the window's session | `auth-forbidden` |
 | UI composition (panes, settings, menus, tiles) | effective capabilities | element absent |
 
-- **Authored nodes/menus** are the module's own: it checks `ctx.auth.has(...)`; a declarative node `roles` attribute is an A5 extension. **A listener gate** suppresses the client-half delivery; a main half that must not run checks `ctx.auth` itself — making the main half's run conditional is a later, explicit decision.
+- **A gate is checked at the trigger crossing for BOTH halves**: a failing session neither runs the main body nor receives the client entry; `ctx.auth.has` is UX only. A user-originated trigger carries that session; a trusted main-originated trigger carries the `system` principal and passes — but a system-triggered turn still cannot deliver a gated entry to a session that fails the gate.
+- **One immutable decision per ingress/egress crossing**, stamped with the session and its role revision; a role change invalidates a pending decision rather than re-resolving it mid-act.
+- **`auth.changed` is a notification, not the enforcement**: the channel re-drives tools, subscriptions and the effective view first, then notifies; modules subscribe through `ctx.auth.onChange` because the module bus refuses `provident.*`.
 
 ## 4. Identity, providers and the seeded admin
 
@@ -91,12 +92,11 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 ## 5. Confidential storage
 
 - **A `VaultPort`**, main-process only: refresh tokens per `(provider, subject)`, an optional client secret, and the
-  local password hashes if they are to be sealed. Primary `safeStorage`; detect `isEncryptionAvailable()` **and**
+  local password hashes if they are to be sealed. **Taken (D-570): `safeStorage` primary**, with `isEncryptionAvailable()` **and**
   `getSelectedStorageBackend() !== 'basic_text'`; a `basic_text`/absent keyring is refused, never silently used.
-- **Fallback:** an explicit passphrase vault — scrypt-derived AES-256-GCM key, random salt/IV, unlock once per run —
+- **Fallback (taken):** an explicit passphrase vault — scrypt-derived AES-256-GCM key, random salt/IV, unlock once per run —
   for hosts without a keyring. Access tokens stay in memory; no "remember me" when neither arm is available.
-- **Not covered:** ordinary user content in the `file` store families is not encrypted by this change, and role gates do
-  not partition records by owner. Both are separate asks; see the research record's last line.
+- **Not covered:** ordinary user content in the `file` store families is not encrypted, and role gates do not partition records by owner (D-568; the research record's last line).
 
 ## 6. Where it lands
 
@@ -122,8 +122,8 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
   sees the gated one, logout hides it again.
 - **A3 — providers.** OIDC engine with a **fake local provider** in the suite (discovery, PKCE, state/nonce, ID token),
   OAuth2/UserInfo arm, provider settings surface, token refresh.
-- **A4 — vault.** `VaultPort`, `safeStorage` arm with a faked port, passphrase fallback, `basic_text` refusal, restore on
-  launch; platform-matrix rows that never depend on a real keyring.
+- **A4 — vault.** `VaultPort`, `safeStorage` arm with a faked port (taken, D-570), passphrase fallback, `basic_text` refusal,
+  restore on launch; platform-matrix rows that never depend on a real keyring.
 - **A5 — the agent and the data doors.** Per-connection MCP sessions (stdio/HTTP), `tools/list` filtering, data/storage
   gates, guide + README + `0.2.0`, release check and the operator's publish.
 

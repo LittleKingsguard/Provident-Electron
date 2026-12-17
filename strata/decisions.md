@@ -11204,3 +11204,50 @@ token-or-guest.** **(6)** Provider config comes from **module declarations + `ap
 (grammar and admission) can start.
 
 **SCOPE.** `strata/records/auth-channel-plan.md` and this row.
+
+
+## D-569 — THE AUTH BOUNDARY: MAIN-ONLY AUTHENTICATION, ONE DECISION PER CROSSING, AND A CHANGE EVENT THAT IS NOT THE ENFORCEMENT
+
+**Status:** DECIDED (planning; no code) · **Date:** 2026-12-17 · **Source:** the operator's design sanity check:
+*"authentication only happens on backend/main, frontend/client trusts main's auth; backend checks authorization on I/O
+once per crossing where a backend module component gated on a non-guest role would trigger; auth changes trigger events
+that modules can listen on."*
+
+**THE RULES.** **(1) Authentication is main's.** The renderer receives a read-only session snapshot (identity, roles,
+revision) and never a token; the client trusts that snapshot for its own paint, but **main never trusts a renderer-supplied
+role or session id** — the session is resolved from the transport/window binding. A password is submitted once and is not
+retained in the renderer. **(2) Authorization is checked at ingress and egress.** Ingress: renderer IPC, MCP `tools/call`,
+client-half `call`/`store`/`storage`/`events.emit`. Egress: turn delivery to a client half, and the effective-capability
+projection. The session is resolved once per crossing; each distinct gate gets one decision, stamped with the session's
+role revision, and the decision is immutable for that crossing — a role change **invalidates** a pending decision, never
+re-resolves it silently mid-act. **(3) A gated backend component is checked before it triggers.** A failing session neither
+runs the main body nor receives the client entry; `ctx.auth.has` is UX only. A trusted main-originated act carries the
+`system` principal and passes the trigger check, but a system-triggered turn still cannot deliver a gated entry to a
+session that fails the gate. **(4) `auth.changed` is a notification, not the enforcement.** The channel re-drives tool
+subscriptions, event routing and the effective view **first**, then notifies; modules subscribe through
+`ctx.auth.onChange` because `ctx.events.on` still refuses the foundation's `provident.*` namespace. `stdio` is the
+operator's session; HTTP is token-or-guest (`D-568`).
+
+**CONSEQUENCE.** The plan's §3 enforcement paragraph, §4 session statement and §7 phase A5 are re-grained; A2/A5 carry the
+crossing table and the `auth.changed` ordering. No source is touched.
+
+**SCOPE.** `strata/records/auth-channel-plan.md` and this row.
+
+
+## D-570 — THE VAULT TAKES THE RECOMMENDED `safeStorage` ARM, WITH THE PASSPHRASE FALLBACK AND NO PLAINTEXT DOWNGRADE
+
+**Status:** DECIDED (planning; no code) · **Date:** 2026-12-17 · **Source:** the operator's *"Also take the recommended
+safeStorage option"*, following `strata/records/confidential-storage-research.md`.
+
+**THE DECISION.** The `VaultPort` uses **Electron `safeStorage` as the primary arm** (macOS Keychain, Windows DPAPI,
+Linux Secret Service/KWallet), with the **passphrase vault as the fallback** (scrypt-derived AES-256-GCM key, random
+salt/IV, explicit unlock). `isEncryptionAvailable()` **and** `getSelectedStorageBackend() !== 'basic_text'` are both
+required; a `basic_text`/absent keyring is **refused**, never silently used. Access tokens stay in main-process memory;
+only refresh tokens and optional client secrets are sealed. `keytar` is not taken (archived, native ABI);
+`@napi-rs/keyring` is named as the direct-keychain option if `safeStorage` proves insufficient, not a dependency now.
+Local password hashes use `crypto.scrypt` (Argon2id via `crypto.argon2` where the host has Node ≥24.7).
+
+**CONSEQUENCE.** A4 implements the `VaultPort` with a faked `safeStorage` and a faked passphrase arm, plus a `basic_text`
+refusal row; no platform keyring is a test prerequisite. No dependency is added by this row.
+
+**SCOPE.** `strata/records/auth-channel-plan.md` and this row.
