@@ -11121,3 +11121,27 @@ the published `7863a53`.
 
 **SCOPE.** `README.md`, `strata/records/foundation-011-publication.md`, `strata/records/foundation-011-prepublish.md`, the
 `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-565 — D-80: A THROWN STORE REFUSAL IS RETHROWN AS A PRINTABLE Error, AND THE NO-NULL VALUE RULE IS STATED IN THE GUIDE
+
+**Status:** LANDED (tree at `0.1.12`, prepared not published) · **Date:** 2026-12-17 · **Source:** the downstream's D-80 (MED,
+package diagnostics) and the user's *"Proceed on D-80 as a patch"*.
+
+**THE DEFECT.** The storeroom's JS arm throws a plain `{status, message, log, address}`. The channel writer rethrew it
+unchanged, so `'… threw: ' + error` printed `[object Object]` — D-79's cause was filed wrong behind that string. Separately, a
+JSON record with a `null` member cannot be a store VALUE (the vocabulary is strings, booleans, finite numbers, plain objects
+and arrays), and the guide did not say so.
+
+**THE PATCH.** `src/main/module-channel/writer.ts`'s `renderableRefusal(error)` rethrows a non-`Error` object as an `Error`
+whose message names the status, the refusal's message (or its log lines) and the address; the original rides as `.refusal`
+(and `.cause`), so a catch that reads `.refusal.status` still works. Both delivery edges wrap — the synchronous throw and a
+promise rejection. `docs/guides/modules.md` §4.1 states the value vocabulary, the no-null rule and the two routes for a
+nullable record (omit/sentinel, or a JSON string leaf), plus the printable refusal.
+
+**TESTS.** `MW-1` (a plain-object refusal becomes an `Error` naming status/message/address; `.refusal` is the original),
+`MW-2` (an `Error` passes; a value is returned untouched), `MW-3` (a message-less refusal renders its log lines).
+
+**SCOPE.** `src/main/module-channel/writer.ts`, `docs/guides/modules.md`,
+`tests/unit/module-channel-writer.test.ts`, `package.json` (0.1.12), `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`,
+`strata/records/d80-refusal-renderable.md`, the `strata/records/foundation-release.md` pointer, and this row.

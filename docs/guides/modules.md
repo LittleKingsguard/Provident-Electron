@@ -468,6 +468,15 @@ function (ctx) {
 `{ ok: true, op? }`, `void`, or `{ ok: false, message }` (the attempt fails). `{ message }` is an unrepairable violation.
 Any other return is read as `{ message }`, so a bare `{ repair }` is never seen.
 
+**A store VALUE is a string, a boolean, a finite number, a plain object or an array — never `null`** (`D-565`, D-80). A
+record whose shape legitimately holds a null (an open bundle's `preImages`, a cleared field) cannot be written as a store
+value — the write is **refused**, and only a JSON **string leaf** lands. Keep a nullable member out of the stored record
+(omit it, or store a sentinel the reader maps to null), or carry the whole record as a string (`JSON.stringify` on write,
+`JSON.parse` on read); the same wall awaits any module with a nullable record shape. **A refusal is a VALUE and, since
+`0.1.12`, a thrown one is also printable**: the crossing rethrows a non-`Error` refusal as an `Error` whose message names the
+status, the refusal's message and the address, with the original object on `.refusal` — so `'… threw: ' + error` reads, and a
+catch can still test `.refusal.status`.
+
 **A guard, not a transform.** A constraint cannot rewrite a value at a write instant; it can accept it or refuse it. If a
 write must be coerced, write the shaped value yourself and let the pair guard it.
 

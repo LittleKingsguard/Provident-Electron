@@ -71,6 +71,29 @@ const turnEvent = (turn: number, data: TurnData): BrokerEvent => ({
   data,
 })
 
+/** **A STORE REFUSAL IS A VALUE, AND A LOG LINE MUST BE ABLE TO PRINT IT** (`D-565`, D-80): the storeroom's JS arm throws a
+ *  plain `{status, message, log, address}`, so `'threw: ' + error` printed `[object Object]` and a whole unit's diagnosis
+ *  was wrong. A non-Error object is rethrown as an `Error` whose message names the status, the refusal's message (or its
+ *  log lines) and the address; the original refusal rides as `.refusal` and `.cause`, so a caller that reads the object
+ *  still has it. An `Error` and a primitive pass through unchanged. */
+function renderableRefusal (error: unknown): unknown {
+  if (error instanceof Error) return error
+  if (error === null || typeof error !== 'object') return error
+  const held = error as { status?: unknown; message?: unknown; log?: unknown; address?: unknown }
+  const status = typeof held.status === 'string' && held.status !== '' ? held.status : 'refused'
+  const logged = Array.isArray(held.log)
+    ? held.log.map((entry) => (entry !== null && typeof entry === 'object' && typeof (entry as { message?: unknown }).message === 'string'
+      ? (entry as { message: string }).message
+      : String(entry))).join('; ')
+    : ''
+  const base = typeof held.message === 'string' && held.message !== '' ? held.message : logged !== '' ? logged : 'no message'
+  const address = held.address === undefined ? '' : ` at ${JSON.stringify(held.address)}`
+  const wrapped = new Error(`the store refused (${status}): ${base}${address}`)
+  ;(wrapped as { refusal?: unknown }).refusal = error
+  ;(wrapped as { cause?: unknown }).cause = error
+  return wrapped
+}
+
 export function createChannelWriter(options: ChannelWriterOptions): ChannelWriter {
   let turn = 0
   /** True from the store call until its (settled) answer: the store runs its listeners INSIDE that call, so the flag
@@ -127,7 +150,7 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
       answer = run()
     } catch (error) {
       acting = false
-      throw error
+      throw renderableRefusal(error)
     }
     // THE EDGE IS THE SETTLED ANSWER (`D-310`, `H-4`): a suspending set answers a Promise, so the turn is marked at its
     // resolution and the message composed from the SETTLED record — never from the thenable itself (`C-2`).
@@ -139,7 +162,7 @@ export function createChannelWriter(options: ChannelWriterOptions): ChannelWrite
         return settled
       }, (error: unknown) => {
         acting = false
-        throw error
+        throw renderableRefusal(error)
       })
     }
     acting = false
