@@ -11507,16 +11507,45 @@ sign-in surface and its rendered row (`D-574`/`D-575`), OIDC/OAuth2 with PKCE/lo
 authority (`D-579`). **No new dependency**: the JWS verifier is `node:crypto`; the vault uses `node:crypto` and Electron's
 `safeStorage`.
 
-**THE ARTIFACT.** Release check GREEN: `provident-electron-0.2.0.tgz` — **21 files, 1,655,803 packed / 7,535,839
+**THE ARTIFACT.** Release check GREEN: `provident-electron-0.2.0.tgz` — **21 files, 1,659,086 packed / 7,553,973
 unpacked**, **20/20** required artifacts; the 21st is `dist/types/auth.d.ts`.
 
-**THE GATES.** `npm test` **3,571 passed / 2 skipped of 3,573** on the idle-host reading; the final run under load read
-**3,570 passed / 1 failed / 2 skipped** — the known 5 s `theme-control` row, which passes alone 61/61. The suite is run on the
+**THE GATES.** `npm test` **3,576 passed / 2 skipped of 3,578** on the idle-host reading; the final run under load read
+**3,575 passed / 1 failed / 2 skipped** — the known 5 s `theme-control` row, which passes alone 61/61. The suite is run on the
 FULL build (the release check's `build:foundation` leaves `dist/modules` without the sample). `typecheck` / `typecheck:tests` /
 `build` clean; `battery` **185/0**.
 
-**THE REMAINING.** `ctx.auth`/`onChange` on the module halves, resource gating for a guest HTTP connection, the visible
-operator passphrase/provider-secret controls, and per-user agent tokens. The publish and the registry reading are the
-operator's next acts; `v0.2.0` tags the prepared commit, and `foundation-020-publication.md` records the reading.
+**THE REMAINING.** The publish and the registry reading are the operator's next acts; `v0.2.0` tags the prepared commit,
+and `foundation-020-publication.md` records the reading.
 
 **SCOPE.** `strata/records/foundation-020-prepublish.md` carries the path set; this row is the ruling.
+
+
+## D-582 — A5b LANDS THE OWED FEATURES: `ctx.auth` ON BOTH HALVES, PER-USER AGENT TOKENS, RESOURCE GATING AND THE OPERATOR AUTH SETTINGS
+
+**Status:** LANDED (A5b; tree at 0.2.0, prepared) · **Date:** 2026-12-17 · **Source:** the operator's *"Continue with the
+owed features and include in 0.2.0"*.
+
+**THE MODULE HALVES.** `ModuleAuth` (`has`/`roles`/`onChange`) is the main half's tenth key and the client half's twelfth. The
+main host binds it to the auth service and releases a withdrawn module's handlers; the renderer binds it to the snapshot and
+the bridge's change delivery. It is UX; every door still enforces.
+
+**PER-USER AGENT TOKENS.** An admin issues an opaque token captured with the session's roles; `agentRoles` verifies it
+timing-safely; revoke removes it. The HTTP transport accepts a recognized bearer as the connection's authority, otherwise
+falls back to the shared security token, then guest. Tokens are in memory and never listed by value.
+
+**RESOURCE GATING.** A guest HTTP connection gets no resources and no `provident.*` foundation tools; only module tools whose
+gates admit it. `module.list` remains readable; install/update stay admin.
+
+**THE OPERATOR SURFACE.** `src/renderer/auth-admin.ts` is an isolated graph in `#auth-admin-host`, opened from the overlay
+dialog's “Auth settings…” button: vault arm, passphrase install/migration, provider secret Save/Clear, and agent-token
+Issue/Revoke. Every write is admin-gated; the app graph and MCP cannot read the panel.
+
+**TESTS.** `I-20` (main ctx), `AC-1` (client ctx), `A5-1` (tokens), `A5-2` (passphrase vault), `V-4` (forcePassphrase), the
+four old ctx-key rows updated, and the guest foundation/resource rule.
+
+**GATES.** `npm test` **3,576 passed / 2 skipped of 3,578** on the idle-host reading; the final run under load read
+**3,575 passed / 1 failed / 2 skipped** — the known 5 s `theme-control` row, which passes alone 61/61. `typecheck` /
+`typecheck:tests` / `build` clean (published types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** `strata/records/auth-a5b-ctx-tokens-admin.md` carries the path set; this row is the ruling.

@@ -169,6 +169,45 @@ describe('auth session — open/enforced, setup, local and OS arms', () => {
     expect(visibleCapabilities(notes, auth.status())?.panes?.map((pane) => pane.paneId), 'and the admin sees both again').toEqual(['pane-public', 'pane-admin'])
   })
 
+  it('A5-1 — an admin issues a per-user agent token; a guest cannot; revoke removes it', () => {
+    const { root, userData } = roots()
+    const auth = service(root, userData, [])
+    const issued = auth.issueAgentToken('ci-agent')
+    expect(issued.status).toBe('answered')
+    if (issued.status !== 'answered') return
+    expect(issued.issued.roles).toContain('admin')
+    expect(auth.agentRoles(issued.issued.token), 'the token resolves to its captured roles').toContain('admin')
+    expect(auth.agentTokens(), 'the list carries no token value').toMatchObject([
+      { id: issued.issued.id, label: 'ci-agent', roles: issued.issued.roles, createdAt: issued.issued.createdAt },
+    ])
+    expect('token' in (auth.agentTokens()[0] as object), 'the token value is not in the list').toBe(false)
+    auth.setupLocal('admin', 'correct horse battery')
+    auth.logout()
+    expect(auth.issueAgentToken('guest-attempt'), 'a guest cannot issue').toMatchObject({ status: 'refused', reason: 'auth-forbidden' })
+    expect(auth.revokeAgentToken(issued.issued.id), 'a guest cannot revoke').toBe(false)
+    auth.loginLocal('admin', 'correct horse battery')
+    expect(auth.revokeAgentToken(issued.issued.id)).toBe(true)
+    expect(auth.agentRoles(issued.issued.token)).toBeNull()
+  })
+
+  it('A5-2 — the admin can install a passphrase vault; a guest cannot', async () => {
+    const { root, userData } = roots()
+    const auth = service(root, userData, [])
+    const memory = new Map<string, string>()
+    const next = {
+      arm: async () => 'passphrase' as const,
+      seal: async (key: string, value: string) => { memory.set(key, value); return true },
+      open: async (key: string) => memory.get(key) ?? null,
+      remove: async (key: string) => memory.delete(key),
+      keys: async () => [...memory.keys()],
+    }
+    expect(await auth.setVaultPassphrase(next)).toBe(true)
+    expect(await auth.vaultArm()).toBe('passphrase')
+    auth.setupLocal('admin', 'correct horse battery')
+    auth.logout()
+    expect(await auth.setVaultPassphrase(next), 'a guest cannot replace the vault').toBe(false)
+  })
+
   it('A2-6 — a malformed descriptor is named and the app stays open', () => {
     const { root, userData } = roots()
     writeFileSync(join(root, 'app.auth.json'), JSON.stringify({ schema: 'app-auth/1', admin: { provider: 'nope', subject: 'x' } }))

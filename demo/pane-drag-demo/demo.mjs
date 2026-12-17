@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 113
-// @body-sha256 56d1b2b29e929dde9656f818c140fcb348acc325bf1d6b71e7e5b2d4ae395b45
+// @source-count 114
+// @body-sha256 3c6dea9781f03d6abdf072ad0743e92dc57fdda5f5c3747a527ca20c1e1820aa
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -63,7 +63,7 @@
 // @source 06035289c9c2291a5b56ca8a421cc943a81682b32ee6bbc2a417294ba1270e8a src/main/data/journal.ts
 // @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
 // @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
-// @source 1af6e253b7d52e882bbd275720f981399091a08fd870ac1bf7d151a5548c927a src/main/modules/activation.ts
+// @source 18a857044dfdad419a01a63a7decf41ec6955cbfc8c7083c6450229d5e61f9cc src/main/modules/activation.ts
 // @source 3fa57b5df1bc2a10f84458c65d2f943218fd2a6765755d61b2df11bd74a7be40 src/main/modules/admission.ts
 // @source f0cb013c61efe9b971378402baf04926a023e2abff19f7ae1814283d72477453 src/main/modules/handles.ts
 // @source ed3dcae07f567a6108de3b7452abe879414de563853852ea954516ed8156e980 src/main/modules/services.ts
@@ -71,8 +71,9 @@
 // @source 1345aa8c42e525b262560efcd45734188740d324fe8a8f7ec841f66ed12ea147 src/main/view-record/index.ts
 // @source 44be57695b465674e1dfad4d488768a215f2b1ac595e91f998cd302ebcac5eaf src/main/view-surface/index.ts
 // @source 4b8048edce2c96acd4e537aabb1633c6a5e6dbab78e9a3643dd72f8386a7e2a6 src/renderer/app-loading.ts
+// @source 943224d44af41229e8c3e71026a18c41b8a34441df0932ebeaf2319ed13f9528 src/renderer/auth-admin.ts
 // @source da573079e50c59178dad22456c29d9b38bc9458a761876d33e5727b5e0bbbc8f src/renderer/auth-panels.ts
-// @source 0bef71a9c8bdb881117784c7dfc5ba6cac8f26d786d63fe054e80997bf9ad127 src/renderer/extensions.ts
+// @source 52fefe3d6caa00c786da4f4fe54bf1d297d6398e32cc18df8d9f1f55e8c417fe src/renderer/extensions.ts
 // @source 29b9dd16986c23e4f73f373a72bed9b79e45d2a635a1b130ce65c3ececa8d2de src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
 // @source 5a1b3e629ee0fac9752f9fc5a7615979293f7cb8d238ea85a6229f5bb740ee25 src/renderer/module-render.ts
@@ -80,9 +81,9 @@
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 57f9a0d706ee4f0739155637f1d9348b617d1d86ee4f0a88caea89d6886db0e1 src/renderer/realm-view.ts
 // @source f3bf5987155cad39eb3ffa7acf35970176e5fec9fdaef3063c22f32bec6e5256 src/renderer/render-pipeline.ts
-// @source eb8d1e99b31ada00982df85d9b0fb8d8c63962c268584d8c6a30e92a1854b9ac src/renderer/renderer.ts
+// @source f553aaf8a593fc6b23325e0e1de91427d09e66249915ad5f18daec1e9f481e74 src/renderer/renderer.ts
 // @source b4aaedc68db799586e60fc2484d0c113e8f733552434df2a0666daf84efdbee8 src/renderer/runtime.ts
-// @source d114f9a612c37f210d0164887aecb6633ed3852a416fb0d60798087a3aeebf8b src/renderer/secure-panels.ts
+// @source 86db71e7250de086115a5e0d32bc20558236713b26bd0500cd1a58068649795d src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source ada7e6a1381a59c525fbededd07bc362f8734afc912c43e23f2e87ca4e65e1be src/renderer/space-loading.ts
 // @source 36187d7cf2e011e13739b74d34acf313a5d5583b803982cab72eba5bed3121e8 src/renderer/tabs-client.ts
@@ -94,7 +95,7 @@
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source b69de8ce259148f42e01a7a907f5d57deb68e75704660e237d8487fe6b6dac13 src/shared/commit-carrier.ts
 // @source e5846b997d661abf8fbda7376cdf09d124b3a0fdf4e0ee99c8763ad76995baba src/shared/commit-log.ts
-// @source 0a79b9df17a741e9514c2e5008f34325bfdc37b5ec3387cdf343426ecc33f038 src/shared/demo-envelope.ts
+// @source c6ae4a52e8b55882ed4b1d69c303219b9ffb0835c8c0e34de48d44e28774f82b src/shared/demo-envelope.ts
 // @source e9d02ba7800d5abb69c895179250f12fb2b52e51a2092c138b0228a2ff642ca8 src/shared/dialogue-door.ts
 // @source db34e9bb81198c44fbc2bd14d399e9e5361923f17756c7ca7ab0391e123070f3 src/shared/family-door.ts
 // @source 5b7830e578400652386405ccc2a56da623f5ad428f999eefdd4f0a4abde29754 src/shared/gesture-session.ts
@@ -102,7 +103,7 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
 // @source 5b89eff83146539fea52566ebea862ace8edf92785fe97d99a2455f870ab0735 src/shared/module-broker.ts
-// @source 0544d80617958d20201d9af943335f4fec10bae6c82e67db453c087a9d1966e4 src/shared/module-contract.ts
+// @source 3b8119872dd3ee1f998d3a906861546ac3bd906f4544d58873bc6f8b190410fe src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 704ab11b4ea047d124fe3720476b040cf474e83939c9de775754afddc4f947f7 src/shared/registry/index.ts
@@ -4726,6 +4727,18 @@ var osBody = `function (ctx) {
   var p = s.loginOs();
   if (!p || typeof p.then !== 'function') return;
   p.then(function (a) { (${readErrorBody})(ctx, a); })['catch'](function () {});
+}`;
+
+// src/renderer/auth-admin.ts
+var refresh = `window.provident.auth.openAdmin()`;
+var usePassphrase = `function (ctx) {
+  var s = window.provident && window.provident.auth;
+  if (!s) return;
+  var el = document.getElementById('auth-admin-pass');
+  var value = el && typeof el.value === 'string' ? el.value : '';
+  if (value === '') return;
+  s.setVaultPassphrase(value).then(function () { ${refresh}; });
+  void ctx;
 }`;
 
 // src/shared/registry/index.ts

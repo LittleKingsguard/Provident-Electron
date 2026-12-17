@@ -153,7 +153,7 @@ afterAll(() => {
 
 /** §11's one construction: the host is `{store, appVersion, sendRegistration, log}`, the store is REAL, and
  *  the two sinks RECORD — which is what makes §9's seam measurable without a channel. */
-async function harness(options: { readonly reentrant?: () => boolean } = {}): Promise<Harness> {
+async function harness(options: { readonly reentrant?: () => boolean; readonly authFor?: (module: string) => { has(role: string): boolean; roles(): readonly string[]; onChange(handler: (roles: readonly string[]) => void): () => void } } = {}): Promise<Harness> {
   const surface = await surfaceAt(EXECUTOR_SURFACE, 'the executor `src/main/modules/`')
   const contract = await surfaceAt(CONTRACT_SURFACE, 'the contract `src/shared/module-contract.ts`')
   const accessor = contract['appVersion']
@@ -175,6 +175,7 @@ async function harness(options: { readonly reentrant?: () => boolean } = {}): Pr
     appBranding: (app: unknown) => { branding.push(app) },
     log: (line: unknown, detail: unknown) => { logs.push({ line: String(line), detail }) },
     ...(options.reentrant === undefined ? {} : { reentrant: options.reentrant }),
+    ...(options.authFor === undefined ? {} : { authFor: options.authFor }),
   }))
   if (executor === null) throw new Error(`PREREQUISITE — \`createModuleExecutor\` did not answer an executor object. ${ABSENT}`)
   return { executor, received, branding, logs, store, appVersion: String(appVersion) }
@@ -242,8 +243,8 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect(seen.length, 'the router hands its entry one ctx, once').toBe(1)
     // **THE ELEVENTH IS THE RUNTIME RENDER SURFACE** (`D-464`, FR-14 A-3/A-4): it joins the ten named here, and its absence
     // from a realm WITHOUT a host is the named `render-unavailable` value, not a missing key.
-    expect(seen[0], '§3 — the client ctx is EXACTLY {store, node, onDelivery, action, graph, log, call, events, tabs, storage, render} and carries no inert member')
-      .toEqual(['action', 'call', 'events', 'graph', 'log', 'node', 'onDelivery', 'render', 'storage', 'store', 'tabs'])
+    expect(seen[0], '§3 — the client ctx is EXACTLY {store, node, onDelivery, action, graph, log, call, events, auth, tabs, storage, render} and carries no inert member')
+      .toEqual(['action', 'auth', 'call', 'events', 'graph', 'log', 'node', 'onDelivery', 'render', 'storage', 'store', 'tabs'])
     for (const retired of ['captureView', 'onRender', 'emit', 'transform', 'uploadQueue', 'fetch']) {
       expect(seen[0], `§3 — the replaced \`ModuleCtx\`'s \`${retired}\` retires rather than being re-pointed (L1 §7 OWED-1 items 8/9)`).not.toContain(retired)
     }
@@ -252,8 +253,8 @@ describe('module-system — U1: the contract, the two halves, admission, the res
   it('I-3 — S-1/S-2: the MAIN half\'s ctx is exactly nine members, and activation RUNS the entry it compiled (§3, §6)', async () => {
     const { executor, logs } = await harness()
     verdictsOf('I-3 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('ctx-probe', '1.0.0', CTX_ENTRY, declares('answer')) }))
-    expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, log}, read off the entry\'s own log line')
-      .toEqual(['declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
+    expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, auth, log}, read off the entry\'s own log line')
+      .toEqual(['auth', 'declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
     expect(toolNamesOf(activationNamed(executor, 'ctx-probe')), '§6 — the tool exists because the ENTRY registered it, not because the manifest declared it')
       .toEqual(['module:ctx-probe.answer'])
   })
@@ -501,6 +502,25 @@ describe('module-system — U1: the contract, the two halves, admission, the res
       status: 'refused', reason: 'handler-threw', subject: 'module:matrix-async.fail', message: 'async-boom',
     })
     expect(callOn(executor, 'invoke', 'module:matrix-async.sync', {}), 'a sync handler is unchanged: a value, never a promise').toEqual({ from: 'sync' })
+  })
+
+  it('I-20 — D-581: the MAIN ctx carries the session auth view and its onChange fires', async () => {
+    let roles: readonly string[] = ['guest']
+    const watchers = new Set<(next: readonly string[]) => void>()
+    const h = await harness({
+      authFor: () => ({
+        roles: () => roles,
+        has: (role) => roles.includes(role),
+        onChange: (handler) => { watchers.add(handler); return () => { watchers.delete(handler) } },
+      }),
+    })
+    const entry = 'function (ctx) { ctx.log("auth", { roles: ctx.auth.roles(), admin: ctx.auth.has("admin") }); ctx.auth.onChange(function (next) { ctx.log("auth-change", next) }) }'
+    const verdicts = verdictsOf('I-20 install', () => callOn(h.executor, 'install', { kind: 'source', source: manifestOf('matrix-auth', '1.0.0', entry, declares()) }))
+    expect(statusOf(verdicts[0]), JSON.stringify(verdicts[0])).toBe('installed')
+    expect(detailFor(h.logs, 'auth')).toEqual({ roles: ['guest'], admin: false })
+    roles = ['guest', 'admin']
+    for (const watcher of watchers) watcher(roles)
+    expect(detailFor(h.logs, 'auth-change')).toEqual(['guest', 'admin'])
   })
 
   it('I-18 — D-497: **THE LAST ACTIVE APP DECLARER BRANDS THE HOST, AND DEACTIVATION REVERTS** — a malformed branding is refused`', async () => {

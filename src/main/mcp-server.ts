@@ -933,6 +933,9 @@ export interface McpServerOptions {
   /** **THE HTTP CONNECTION'S AUTHORITY** (A5): token-or-guest. The default reads the security gate's own token; a configured
    *  token has already been checked before this runs, so its holder is the operator. */
   httpRoles?: (headers: IncomingHttpHeaders) => readonly RoleId[]
+  /** **A PER-USER AGENT TOKEN** (A5b): a bearer that the auth service recognizes is the connection's authority; `null` falls
+   *  back to the security gate's own token (or guest). */
+  httpAgentRoles?: (headers: IncomingHttpHeaders) => readonly RoleId[] | null
   /** **THE FULL CAPABILITIES FOR A MODULE'S TOOL GATE** (A5): `moduleStore` may be the session-filtered census; the tool gate
    *  must read the module's WHOLE declaration, or a guest app session would hide an admin tool from the stdio operator. */
   authCapabilities?: (name: string) => ModuleCapabilities | undefined
@@ -959,7 +962,13 @@ export function roleAllowsTool(
   for (const [alias, target] of publicToolAliases(door()?.activations() ?? [])) {
     if (alias === name) { internal = target; break }
   }
-  if (!internal.startsWith('module:')) return true
+  if (!internal.startsWith('module:')) {
+    // **THE FOUNDATION'S READ TOOLS ARE THE GUEST'S PUBLIC ARM** (A5b): the three read-group tools stay visible; every
+    // other `provident.*` tool (dispatch, focus, menus, window, data) needs a session.
+    const GUEST_READ = new Set(['provident.get_rendered_html', 'provident.list_targets', 'provident.get_node_state'])
+    if (internal.startsWith('provident.')) return GUEST_READ.has(internal) || roles.includes('user') || roles.includes('admin')
+    return true
+  }
   const dot = internal.indexOf('.', 'module:'.length)
   if (dot < 0) return true
   const module = internal.slice('module:'.length, dot)
@@ -992,6 +1001,7 @@ export class ProvidentMcpServer {
   private readonly windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null
   private readonly stdioRoles: readonly RoleId[]
   private readonly httpRoles: (headers: IncomingHttpHeaders) => readonly RoleId[]
+  private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => readonly RoleId[] | null) | null
   private readonly authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
@@ -1050,6 +1060,7 @@ export class ProvidentMcpServer {
     this.windowAct = opts.windowAct ?? null
     this.stdioRoles = opts.stdioRoles ?? ADMIN_ROLES
     this.httpRoles = opts.httpRoles ?? ((): readonly RoleId[] => (this._gate.config.token === null ? GUEST_ROLES : ADMIN_ROLES))
+    this.httpAgentRoles = opts.httpAgentRoles ?? null
     this.authCapabilities = opts.authCapabilities ?? null
     // `§2.2` item 3 — THE ACCEPTOR'S EPOCH SOURCE IS BOUND TO THE **LIVE** GATE HERE (`PAR-5`
     // forbids any caller-supplied epoch; the stamp therefore comes from the gate this server
@@ -1539,7 +1550,12 @@ export class ProvidentMcpServer {
     ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
-    const allowedResources = ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
+    // **RESOURCES ARE A USER/ADMIN READ** (A5b): the rendered HTML can carry whatever the window session sees, so a guest
+    // HTTP connection gets none of them.
+    const resourcesAllowed = roles.includes('user') || roles.includes('admin')
+    const allowedResources = resourcesAllowed
+      ? ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
+      : []
     ProvidentMcpServer.registerResources(server, this.backend, allowedResources, this.resources, liveGate)
     return server
   }
@@ -2271,8 +2287,10 @@ export class ProvidentMcpServer {
         res.end('method not allowed')
         return
       }
-      // A1-W5 — the HTTP token gate: reject BEFORE any tool runs (fail-closed).
-      if (!this._gate.checkRequest(req.headers as never).ok) {
+      // A1-W5 — the HTTP token gate: reject BEFORE any tool runs (fail-closed). **A PER-USER AGENT TOKEN IS THE ONE
+      // ALTERNATIVE AUTHORITY** (A5b): a bearer the auth service recognizes bypasses the shared security token's check.
+      const agentRoles = this.httpAgentRoles?.(req.headers) ?? null
+      if (agentRoles === null && !this._gate.checkRequest(req.headers as never).ok) {
         res.writeHead(401, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Unauthorized' }, id: null }))
         return
@@ -2289,7 +2307,7 @@ export class ProvidentMcpServer {
       }
       // THE TWO CONSTRUCTIONS `D-227` residual (i) NAMED — INSIDE THE `try`, so a throw here is a 500 with its
       // own message rather than an unhandled rejection with no line and no answer.
-      const built = this.createServer(new Map(), this.httpRoles(req.headers))
+      const built = this.createServer(new Map(), agentRoles ?? this.httpRoles(req.headers))
       server = built
       this.httpServers.add(built)
       transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })

@@ -11,8 +11,8 @@ import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, I
 // constants, and this file carries exactly those three.
 import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../main/store-channels.js'
 import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
-import { IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS } from '../shared/auth-channels.js'
-import type { AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
+import { IPC_AUTH_ADMIN, IPC_AUTH_AGENT_ISSUE, IPC_AUTH_AGENT_LIST, IPC_AUTH_AGENT_REVOKE, IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PASSPHRASE, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS, IPC_AUTH_VAULT_ARM } from '../shared/auth-channels.js'
+import type { AgentTokenAnswer, AuthAgentTokenView, AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import { observeJournal } from '../shared/journal-observer.js'
 import type { KeyActAnswer, TabsRecordRow } from '../shared/types.js'
@@ -132,6 +132,13 @@ export interface ProvidentBridge {
     loginProvider(providerId: string): Promise<AuthAnswer>
     setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
     providerSecrets(): Promise<readonly AuthProviderSecretState[]>
+    issueAgentToken(label?: string): Promise<AgentTokenAnswer>
+    agentTokens(): Promise<readonly AuthAgentTokenView[]>
+    revokeAgentToken(id: string): Promise<boolean>
+    vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'>
+    setVaultPassphrase(passphrase: string): Promise<boolean>
+    openAdmin(): Promise<unknown>
+    onAdmin(handler: () => void): () => void
     setupLocal(username: string, password: string): Promise<AuthAnswer>
     logout(): Promise<AuthStatus>
     onChanged(handler: (status: AuthStatus) => void): () => void
@@ -435,6 +442,29 @@ const bridge: ProvidentBridge = {
     },
     providerSecrets(): Promise<readonly AuthProviderSecretState[]> {
       return ipcRenderer.invoke(IPC_AUTH_PROVIDER_SECRETS)
+    },
+    issueAgentToken(label?: string): Promise<AgentTokenAnswer> {
+      return ipcRenderer.invoke(IPC_AUTH_AGENT_ISSUE, { label })
+    },
+    agentTokens(): Promise<readonly AuthAgentTokenView[]> {
+      return ipcRenderer.invoke(IPC_AUTH_AGENT_LIST)
+    },
+    revokeAgentToken(id: string): Promise<boolean> {
+      return ipcRenderer.invoke(IPC_AUTH_AGENT_REVOKE, { id })
+    },
+    vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'> {
+      return ipcRenderer.invoke(IPC_AUTH_VAULT_ARM)
+    },
+    setVaultPassphrase(passphrase: string): Promise<boolean> {
+      return ipcRenderer.invoke(IPC_AUTH_PASSPHRASE, { passphrase })
+    },
+    openAdmin(): Promise<unknown> {
+      return ipcRenderer.invoke(IPC_AUTH_ADMIN)
+    },
+    onAdmin(handler: () => void): () => void {
+      const listener = (): void => handler()
+      ipcRenderer.on(IPC_AUTH_ADMIN, listener)
+      return () => { ipcRenderer.removeListener(IPC_AUTH_ADMIN, listener) }
     },
     setupLocal(username: string, password: string): Promise<AuthAnswer> {
       return ipcRenderer.invoke(IPC_AUTH_SETUP, { username, password })

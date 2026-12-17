@@ -529,6 +529,14 @@ const overlayPaneStyle: Record<string, string> = { display: 'block' }
  *  uses.** It writes the CALLER'S verb token into the authored state node and interprets nothing: no transition,
  *  no state word of its own, no attribute. The WIRING is what transitions (`overlayTransition`) and what applies
  *  (`overlayInertDeclaration`); this body records the act and nothing else. */
+/** **THE AUTH ADMIN OPENER'S BODY** (`D-582`/A5b): a dialog button that asks the preload to broadcast the open; the isolated
+ *  panel is the writer of every secret, and the service refuses a non-admin. */
+const AUTH_ADMIN_BODY = `function (ctx) {
+  var s = window && window.provident && window.provident.auth;
+  if (s && s.openAdmin) s.openAdmin();
+  void ctx;
+}`
+
 function overlayVerbBody(verb: string): string {
   return `function (ctx) {
   const all = ctx.tree.allNodes();
@@ -1126,7 +1134,8 @@ export function demoEnvelope() {
                     type: 'div',
                     css: { id: 'overlay-settings-line', classes: ['overlay-status'] },
                     props: { id: 'overlay-settings-line' },
-                    content: 'appearance and operator configuration',
+                    content: 'Auth settings…',
+                    handlers: [{ name: 'auth-admin-open', event: 'click', body: AUTH_ADMIN_BODY }],
                   },
                 ],
               },

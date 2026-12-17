@@ -126,7 +126,7 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
 
   it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY nine members (the render handle, C-17’s service, C-18’s storage and C-23’s dialogue join the core), activation RUNS the entry, and the tool NAME is published', async () => {
     const { executor, logs } = await harness(); install(executor, 'MS-2', 'ms-ctx', '1.0.0', CTX_ENTRY, declares('answer'))
-    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, log}, off the entry\'s own log line').toEqual(['declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
+    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, auth, log}, off the entry\'s own log line').toEqual(['auth', 'declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
     const handle = str(detailFor(logs, 'tool-handle'))
     expect(handle, '§11 — `tool()` answers the name the composition publishes: `module:<name>.<tool>`').toBe('module:ms-ctx.answer')
     expect(toolsOf(activationNamed(executor, 'ms-ctx')), '§6 — the tool is there because the ENTRY registered it, and that is the name `activations()` carries').toEqual([handle])
@@ -147,7 +147,7 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     }
     // **`render` IS THE ELEVENTH** (`D-464`): the runtime forest surface. Without a host it answers `render-unavailable` on
     // every verb, so the key is never present-but-inert.
-    expect(seen[0], '§3 — the client ctx is EXACTLY {store, node, onDelivery, action, graph, log, call, events, tabs, storage, render}: no member present-but-inert').toEqual(['action', 'call', 'events', 'graph', 'log', 'node', 'onDelivery', 'render', 'storage', 'store', 'tabs'])
+    expect(seen[0], '§3 — the client ctx is EXACTLY {store, node, onDelivery, action, graph, log, call, events, auth, tabs, storage, render}: no member present-but-inert').toEqual(['action', 'auth', 'call', 'events', 'graph', 'log', 'node', 'onDelivery', 'render', 'storage', 'store', 'tabs'])
     for (const retired of ['captureView', 'onRender', 'emit', 'transform', 'uploadQueue', 'fetch']) expect(seen[0] ?? [], `§3 — \`${retired}\` retires WHOLE (L1 §7 OWED-1 items 8/9)`).not.toContain(retired)
     const view = loose(router); const action = asArray(callOn(view, 'actions'))[0]
     expect(typeof handle === 'string' && handle.length > 0, `§4 — \`onDelivery\` answers a non-empty DeliveryHandle: ${String(handle)}`).toBe(true)

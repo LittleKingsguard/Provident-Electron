@@ -390,9 +390,24 @@ export interface DialogueTable {
   close(): void
 }
 
-/** **EXACTLY nine keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
+/** **ONE SESSION'S READ-ONLY AUTH VIEW, ON BOTH HALVES** (`D-581`/A5b): `roles()`/`has()` are UX; the doors enforce. */
+export interface ModuleAuth {
+  has(role: string): boolean
+  roles(): readonly string[]
+  /** Fires on every auth change with the new role set; the returned function withdraws the subscription. */
+  onChange(handler: (roles: readonly string[]) => void): () => void
+}
+
+/** The absent arm: a module on a host with no auth stands as a guest and hears nothing. */
+export const absentModuleAuth = (): ModuleAuth => ({
+  has: () => false,
+  roles: () => ['guest'],
+  onChange: () => () => undefined,
+})
+
+/** **EXACTLY ten keys** (`L2` §3, `ASM-MS-1`; the fifth is `C-17`'s service door, the sixth the module event surface
  *  `D-375`, the seventh `C-18`'s storage door, `D-403`, the eighth `C-22`'s tab door, `D-409`, the ninth `C-23`'s dialogue
- *  door, `D-413`): a member present-but-inert is unspellable. */
+ *  door, `D-413`, the tenth this auth view, `D-581`): a member present-but-inert is unspellable. */
 export interface MainHalfCtx {
   /** **THE HOST STORE** (`D-467`), scoped to the activation's declared addresses (`D-468`); its four listener verbs install a
    *  direct store listener whose body is handed `(address, name)` (`D-470`/`D-472`). A write inside a delivery answers
@@ -418,6 +433,8 @@ export interface MainHalfCtx {
   /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
    *  any module's event. The foundation's `provident.*` names are not a module surface. */
   events: ModuleEvents
+  /** **THE SESSION'S AUTH VIEW** (`D-581`): the roles, `has`, and the change subscription. UI only; the doors enforce. */
+  auth: ModuleAuth
   log(line: string, detail?: unknown): void
 }
 
@@ -477,7 +494,8 @@ export interface RenderSurface {
 
 /** **TEN KEYS PLUS THE LIVE NODE HANDLE AND THE RUNTIME RENDER SURFACE** (`L2` §3, `ASM-MS-1`; the sixth is the call
  *  `D-371`, the seventh the module event surface `D-375`, the eighth the tab door `D-409`, the ninth the storage door
- *  `D-426`, the tenth the live node handle `D-453`, and the eleventh this surface, `D-464`). */
+ *  `D-426`, the tenth the live node handle `D-453`, the eleventh this surface, `D-464`, and the twelfth the auth view,
+ *  `D-581`). */
 export interface ClientHalfCtx {
   /** A verb is an e2e REQUEST the channel executes, so its answer is a Promise and the channel owns the turn (`D-311`). */
   readonly store: ClientStoreSurface
@@ -496,6 +514,8 @@ export interface ClientHalfCtx {
   /** **THE MODULE-TO-MODULE BUS, ON THIS HALF** (`D-375`): `emit` broadcasts an event namespaced to this module; `on` hears
    *  any module's event, and the far side's listeners hear it too. */
   events: ModuleEvents
+  /** **THE SESSION'S AUTH VIEW** (`D-581`): a read-only snapshot and the change subscription; main still enforces. */
+  auth: ModuleAuth
   /** **THE TAB DOOR** (`C-22`, `D-409`): the realm's tab record, read by a module and composed only through the module's OWN
    *  declared templates — a foreign key is `tabs-foreign`, and no reorder position exists. **`focus(key)` ACTIVATES the
    *  module's own tab** (find-or-open, the record's `exactly-one-active` repair); `open` stays the background act. */
@@ -666,6 +686,8 @@ export interface ModuleHost {
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
   readonly events?: ModuleEventHost
+  /** **THE SESSION'S AUTH VIEW, BOUND PER ACTIVATION** (`D-581`): absent is the guest arm. */
+  readonly authFor?: (module: string) => ModuleAuth
   /** **THE HOST'S DIALOGUE TABLE FACTORY** (`C-23`, `D-413`): the host shows the dialog and holds the grant; absent, the
    *  activation hands the pure `unavailableDialogueTable`, which resolves the names and refuses every verb. */
   readonly dialogueFor?: (manifest: ModuleManifest) => DialogueTable

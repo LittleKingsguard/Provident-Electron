@@ -25,6 +25,7 @@ import { demoEnvelope, gutterSeamExample, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID
 import { overlayTransition, overlayInertDeclaration, type OverlayState } from '../shared/overlay.js'
 import { SecurePanels, PLACEHOLDER_IDS } from './secure-panels.js'
 import { AuthPanels } from './auth-panels.js'
+import { AuthAdminPanels } from './auth-admin.js'
 import { createRegistry, declarationsOf, droppedPaneZones, zoneIdsOf, type DeclarationCarrier } from '../shared/registry/index.js'
 import { FAMILY_TIER_FILE, FAMILY_TIER_MEM, familyConstraintOf, familyDeclarationsOf, familyPairOf } from '../shared/family-door.js'
 import { styleDeclarationsOf, styleNodeIdOf, styleNodeOf } from '../shared/style-door.js'
@@ -2641,6 +2642,8 @@ async function main(): Promise<void> {
     // It opens from `auth.status`/`auth.onChanged`; a realm with no host or no bridge simply has no panel.
     const authHost = document.getElementById('auth-host')
     if (authHost !== null) new AuthPanels(authHost).start()
+    const authAdminHost = document.getElementById('auth-admin-host')
+    if (authAdminHost !== null) new AuthAdminPanels(authAdminHost).start()
   }
 
   /** **THE MODULE SHEETS, COMPOSED BY THE HOST** (`C-20`, `D-406`): one `style` node per declaration, contributed under the
@@ -3191,7 +3194,26 @@ async function main(): Promise<void> {
       return runtime.liveNodeHandle(descriptor.nodeId)
     }
     setCurrentNodeResolver(resolveCurrentNode)
+    // **THE SESSION'S READ-ONLY AUTH VIEW** (`D-581`): the renderer holds the snapshot; modules hear changes. Main still
+    // enforces every door, so this is UX and never a permission.
+    let authRoles: readonly string[] = ['guest']
+    const authWatchers = new Set<(roles: readonly string[]) => void>()
+    const publishAuth = (status: { readonly session: { readonly roles: readonly string[] } }): void => {
+      authRoles = status.session.roles
+      for (const watcher of authWatchers) watcher(authRoles)
+    }
+    void bridge.auth?.status().then(publishAuth).catch(() => undefined)
+    bridge.auth?.onChanged(publishAuth)
+    const authForState = () => ({
+      roles: () => authRoles,
+      has: (role: string) => authRoles.includes(role),
+      onChange: (handler: (roles: readonly string[]) => void) => {
+        authWatchers.add(handler)
+        return () => { authWatchers.delete(handler) }
+      },
+    })
     moduleRouter = new CapabilityRouter({
+      authFor: () => authForState(),
       store: moduleChannel.store,
       // **EVERY REQUEST AND LOG LINE NAMES ITS MODULE** (Stage 1, `D-370`): the broker's per-module proxies sit under the
       // ambient surface, so a journal record can be filtered by the caller and a call's span joins its request.

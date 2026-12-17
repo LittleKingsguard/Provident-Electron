@@ -67,7 +67,7 @@ scroll on one axis and its menus stack (D-556); `0.1.10` added the window-resize
 overlay with the pane's own internal scroll (D-560); `0.1.11` added the pane declaration's size/order at creation (FR-21,
 D-561); `0.1.12` made a thrown store refusal printable and stated the no-null value rule (D-80, D-565). **The tree carries
 `0.2.0` (prepared)**: the auth channel — default `guest`/`user`/`admin` roles, module-declared roles and per-surface gates,
-local/OS and OIDC/OAuth2 sign-in, provider client secrets, and the `safeStorage`/passphrase vault (D-573…D-579).
+local/OS and OIDC/OAuth2 sign-in, provider client secrets, the `safeStorage`/passphrase vault, `ctx.auth` on both halves, per-user agent tokens and the isolated operator auth settings (D-573…D-582).
 
 **The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` and the
 layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.1.12/docs`.

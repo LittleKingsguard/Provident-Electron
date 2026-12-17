@@ -382,6 +382,7 @@
         "src/shared/auth-panel.ts",
         "src/main/auth/",
         "src/renderer/auth-panels.ts",
+        "src/renderer/auth-admin.ts",
         "tests/unit/auth/",
         "tests/integration/auth/",
         "tests/e2e/auth/"

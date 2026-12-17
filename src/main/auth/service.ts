@@ -5,11 +5,16 @@
 // MODES. `open` is the unconfigured app: the local owner holds every role, so 0.1.x behaviour is preserved (`D-568`). The
 // first configured admin (or the first account) moves it to `enforced`; a guest is then `[guest]` until a local/OS login.
 // A module that declares `auth.setup: 'required'` is withheld while the app is still open — the per-module setup ask.
+import { randomBytes, timingSafeEqual } from 'node:crypto'
+
 import {
   BUILTIN_ROLES,
   moduleRoleId,
   type AuthAnswer,
   type AuthIdentity,
+  type AgentTokenAnswer,
+  type AuthAgentTokenIssued,
+  type AuthAgentTokenView,
   type AuthProviderSecretState,
   type AuthProviderSummary,
   type AuthRefusal,
@@ -21,7 +26,7 @@ import type { ModuleCapabilities } from '../../shared/types.js'
 import { readAppAuthConfig, type AppAuthConfig } from './config.js'
 import { PASSWORD_PARAMS, hashPassword, readUsers, verifyPassword, writeUsers, type StoredUser } from './users.js'
 import { createOidcClient, moduleProviderId, OidcRefusal, providerConfigOf, type OidcClient, type OidcProviderConfig } from './oidc.js'
-import type { Vault } from './vault.js'
+import type { Vault, VaultArm } from './vault.js'
 
 export interface AuthModuleRow {
   readonly name: string
@@ -51,6 +56,12 @@ export interface AuthService {
   loginProvider(providerId: string): Promise<AuthAnswer>
   setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
   providerSecrets(): Promise<readonly AuthProviderSecretState[]>
+  issueAgentToken(label?: string): AgentTokenAnswer
+  agentTokens(): readonly AuthAgentTokenView[]
+  revokeAgentToken(id: string): boolean
+  agentRoles(token: string): readonly RoleId[] | null
+  vaultArm(): Promise<VaultArm>
+  setVaultPassphrase(next: Vault): Promise<boolean>
   setupLocal(username: string, password: string): AuthAnswer
   logout(): AuthStatus
   refresh(): AuthStatus
@@ -87,12 +98,14 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   let admin = mode === 'open'
   let extraRoles: readonly RoleId[] = []
   let sessionProviderId: string | null = null
+  let vault: Vault | undefined = options.vault
   let revision = 0
   const oidc: OidcClient = createOidcClient({
     ...(options.openUrl === undefined ? {} : { openUrl: options.openUrl }),
     ...(options.providerTimeoutMs === undefined ? {} : { timeoutMs: options.providerTimeoutMs }),
   })
   const handlers = new Set<(status: AuthStatus) => void>()
+  const agentTokens = new Map<string, AuthAgentTokenIssued>()
   let last = ''
   let lastStatus: AuthStatus | null = null
 
@@ -273,7 +286,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     if (provider === undefined) return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
     try {
       // **THE CLIENT SECRET IS THE VAULT'S, NOT THE MANIFEST'S** (A4b): a provider that still insists on one finds it here.
-      const sealed = options.vault === undefined ? null : await options.vault.open(`provider:${providerId}:secret`)
+      const sealed = vault === undefined ? null : await vault.open(`provider:${providerId}:secret`)
       const withSecret = sealed === null ? provider : { ...provider, clientSecret: sealed }
       const identity = await oidc.begin(withSecret)
       mode = 'enforced'
@@ -284,8 +297,8 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
         providerId,
       )
       // **THE REFRESH TOKEN IS THE ONLY TOKEN SEALED** (A4): an unavailable vault leaves the session in memory only.
-      if (options.vault !== undefined && identity.refreshToken !== undefined) {
-        await options.vault.seal(`refresh:${providerId}`, JSON.stringify({
+      if (vault !== undefined && identity.refreshToken !== undefined) {
+        await vault.seal(`refresh:${providerId}`, JSON.stringify({
           subject: identity.subject,
           ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }),
           refreshToken: identity.refreshToken,
@@ -308,23 +321,23 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     }
     const provider = providerConfigs().get(providerId)
     if (provider === undefined) return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
-    if (options.vault === undefined) return refusal('auth-not-configured', providerId, 'no vault is available on this host')
+    if (vault === undefined) return refusal('auth-not-configured', providerId, 'no vault is available on this host')
     if (typeof secret !== 'string' || secret.length > 4_096) {
       return refusal('auth-provider-refused', providerId, 'the secret is malformed or too long')
     }
     const key = `provider:${providerId}:secret`
-    const wrote = secret === '' ? await options.vault.remove(key) : await options.vault.seal(key, secret)
+    const wrote = secret === '' ? await vault.remove(key) : await vault.seal(key, secret)
     if (!wrote && secret !== '') return refusal('auth-not-configured', providerId, 'the vault refused the write')
     return { status: 'answered', auth: emit(false) }
   }
 
   const providerSecrets = async (): Promise<readonly AuthProviderSecretState[]> => {
-    if (options.vault === undefined) {
+    if (vault === undefined) {
       return [...providerConfigs().values()].map((provider) => ({ id: provider.id, ...(provider.label === undefined ? {} : { label: provider.label }), sealed: false }))
     }
     let keys: readonly string[] = []
     try {
-      keys = await options.vault.keys()
+      keys = await vault.keys()
     } catch {
       keys = []
     }
@@ -333,6 +346,68 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
       ...(provider.label === undefined ? {} : { label: provider.label }),
       sealed: keys.includes(`provider:${provider.id}:secret`),
     }))
+  }
+
+  const issueAgentToken = (label?: string): AgentTokenAnswer => {
+    const roles = sessionView().roles
+    if (!roles.includes('admin')) return refusal('auth-forbidden', 'agent-token', 'only an admin may issue an agent token')
+    const id = randomBytes(12).toString('hex')
+    const token = randomBytes(32).toString('base64url')
+    const issued: AuthAgentTokenIssued = {
+      id,
+      token,
+      ...(typeof label === 'string' && label.trim() !== '' ? { label: label.trim().slice(0, 80) } : {}),
+      roles: [...roles],
+      ...(identity === undefined ? {} : { subject: identity.subject }),
+      createdAt: now().toISOString(),
+    }
+    agentTokens.set(id, issued)
+    return { status: 'answered', issued }
+  }
+
+  const agentTokenViews = (): readonly AuthAgentTokenView[] => {
+    if (!sessionView().roles.includes('admin')) return []
+    return [...agentTokens.values()].map(({ token: _token, ...view }) => view)
+  }
+
+  const revokeAgentToken = (id: string): boolean => {
+    if (!sessionView().roles.includes('admin')) return false
+    return agentTokens.delete(id)
+  }
+
+  /** **THE PER-USER TOKEN'S VERIFICATION** (A5b): exact, timing-safe, and in memory; a restart revokes every token. */
+  const agentRoles = (token: string): readonly RoleId[] | null => {
+    if (typeof token !== 'string' || token === '') return null
+    const held = Buffer.from(token, 'utf8')
+    for (const issued of agentTokens.values()) {
+      const expected = Buffer.from(issued.token, 'utf8')
+      if (held.length !== expected.length) continue
+      if (timingSafeEqual(held, expected)) return issued.roles
+    }
+    return null
+  }
+
+  const vaultArm = async (): Promise<VaultArm> => (vault === undefined ? 'unavailable' : vault.arm())
+
+  const setVaultPassphrase = async (next: Vault): Promise<boolean> => {
+    if (!sessionView().roles.includes('admin')) return false
+    const previous = vault
+    if (previous !== undefined) {
+      let keys: readonly string[] = []
+      try {
+        keys = await previous.keys()
+      } catch {
+        return false
+      }
+      for (const key of keys) {
+        const value = await previous.open(key)
+        if (value === null) continue
+        if (!(await next.seal(key, value))) return false
+      }
+    }
+    vault = next
+    emit(false)
+    return true
   }
 
   const setupLocal = (username: string, password: string): AuthAnswer => {
@@ -374,7 +449,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     if (mode === 'open') return status()
     const provider = sessionProviderId
     setSession(undefined, false)
-    if (options.vault !== undefined && provider !== null) void options.vault.remove(`refresh:${provider}`)
+    if (vault !== undefined && provider !== null) void vault.remove(`refresh:${provider}`)
     return emit(true)
   }
 
@@ -408,10 +483,10 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   }
 
   const restore = async (): Promise<AuthStatus> => {
-    if (options.vault === undefined || mode !== 'enforced' || identity !== undefined) return status()
+    if (vault === undefined || mode !== 'enforced' || identity !== undefined) return status()
     let keys: readonly string[] = []
     try {
-      keys = await options.vault.keys()
+      keys = await vault.keys()
     } catch {
       return status()
     }
@@ -420,7 +495,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
       const providerId = key.slice('refresh:'.length)
       const provider = providerConfigs().get(providerId)
       if (provider === undefined) continue
-      const sealed = await options.vault.open(key)
+      const sealed = await vault.open(key)
       if (sealed === null) continue
       let stored: { subject?: unknown; displayName?: unknown; refreshToken?: unknown }
       try {
@@ -443,7 +518,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
         )
         return emit(true)
       } catch {
-        await options.vault.remove(key)
+        await vault.remove(key)
       }
     }
     return status()
@@ -468,6 +543,12 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     loginProvider,
     setProviderSecret,
     providerSecrets,
+    issueAgentToken,
+    agentTokens: agentTokenViews,
+    revokeAgentToken,
+    agentRoles,
+    vaultArm,
+    setVaultPassphrase,
     setupLocal,
     logout,
     refresh,

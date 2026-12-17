@@ -31,6 +31,8 @@ export interface VaultOptions {
   readonly safeStorage?: SafeStorageLike
   /** **THE EXPLICIT FALLBACK**; a host without a keyring and without this answers `unavailable`, never plaintext. */
   readonly passphrase?: string
+  /** The operator's explicit choice: use the passphrase arm even where an OS keyring is available. */
+  readonly forcePassphrase?: boolean
 }
 
 interface SafeFile {
@@ -93,7 +95,7 @@ export function createVault(options: VaultOptions): Vault {
 
   const resolveArm = async (): Promise<VaultArm> => {
     if (resolved !== null) return resolved
-    if (safeStorage !== undefined) {
+    if (safeStorage !== undefined && options.forcePassphrase !== true) {
       let available = false
       try {
         // **A `basic_text` BACKEND IS NOT PROTECTION** (`D-570`): it is a hard refusal even when Electron says encryption is

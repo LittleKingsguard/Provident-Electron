@@ -1622,6 +1622,7 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // **ADDED 2026-12-17 (`D-574`)**: the isolated sign-in panel — a renderer-side sibling under `src/renderer/`, excluded
   // BY NAME so the DENIED predicate still catches an unexplained renderer path.
   'src/renderer/auth-panels.ts',
+  'src/renderer/auth-admin.ts', // `D-582` — the isolated operator auth settings
   // **ADDED 2026-12-17 (`D-574`)**: the shell's sign-in mount and its CSS — the app-shell's own file, excluded by name.
   'src/renderer/index.html',
   'src/main/modules/handles.ts', // `D-369` — `registrationFrame`

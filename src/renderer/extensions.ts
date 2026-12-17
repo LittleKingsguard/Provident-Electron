@@ -11,7 +11,7 @@
 //
 // NO dispatch-time resolver and no source text in graph data: `action` installs a LIVE closure keyed by
 // name (`C-10`, `D-313`). The batch that calls `fire` is `module-channel`'s and never this file's.
-import { moduleHandle } from '../shared/module-contract.js'
+import { absentModuleAuth, moduleHandle } from '../shared/module-contract.js'
 import type { ChannelEntry } from '../shared/module-channels.js'
 import type { CallPolicy, ModuleEvents } from '../shared/module-broker.js'
 import type {
@@ -22,6 +22,7 @@ import type {
   DeliveryHandle,
   GraphContribution,
   LiveNodeHandle,
+  ModuleAuth,
   Refusal,
   RegistrationFrame,
   RenderNodeDescriptor,
@@ -102,6 +103,8 @@ export interface ClientHalfDeps {
    *  turn) is a render intent for an owned space; returning `true` means the pipeline took it and the static record is not
    *  written. Absent or `false` is the definition-time/static contribution path. */
   readonly graphFor?: (module: string, contribution: GraphContribution) => boolean
+  /** **THE SESSION'S AUTH VIEW** (`D-581`): read-only roles and the change subscription; absent is the guest arm. */
+  readonly authFor?: (module: string) => ModuleAuth
 }
 
 /** **THE ABSENT TAB DOOR** (`C-22`): a realm with no record still resolves the member and refuses every verb by name — a
@@ -221,6 +224,7 @@ export class CapabilityRouter {
       log: this.logFor(module),
       call: this.callFor(module),
       events: this.eventsFor(module),
+      auth: this.deps.authFor?.(module) ?? absentModuleAuth(),
       tabs: this.deps.tabsFor?.(module) ?? unavailableTabs(),
       storage: this.storageFor(module),
       // **THE RUNTIME FOREST SURFACE** (`D-464`): the host's own; absent is a named refusal on every verb.

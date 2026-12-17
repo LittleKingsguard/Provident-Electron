@@ -7,6 +7,7 @@
 // refuses EVERY verb `reentrant-call` as a VALUE (`D-311`), and `compare` runs in both directions
 // before `listen`/`register` is called once — so a refused activation leaves no store entry behind.
 import {
+  absentModuleAuth,
   moduleHandle,
   toolName,
   type ListenerBinding,
@@ -134,6 +135,7 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
       emit: (name, data) => host.events?.emit(manifest.name, name, data) ?? false,
       on: (name, fn) => host.events?.on(manifest.name, name, fn) ?? (() => undefined),
     },
+    auth: host.authFor?.(manifest.name) ?? absentModuleAuth(),
   }
 
   const entry = manifest.entry

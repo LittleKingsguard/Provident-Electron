@@ -59,7 +59,7 @@ import type { SecurityShape } from './security-client.js'
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from '../main/data/index.js'
 import type { KeyActAnswer } from '../shared/types.js'
-import type { AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
+import type { AgentTokenAnswer, AuthAgentTokenView, AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
 import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmTabsReply, RealmTabsRequest, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
 
 declare global {
@@ -144,6 +144,13 @@ declare global {
         loginProvider(providerId: string): Promise<AuthAnswer>
         setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
         providerSecrets(): Promise<readonly AuthProviderSecretState[]>
+        issueAgentToken(label?: string): Promise<AgentTokenAnswer>
+        agentTokens(): Promise<readonly AuthAgentTokenView[]>
+        revokeAgentToken(id: string): Promise<boolean>
+        vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'>
+        setVaultPassphrase(passphrase: string): Promise<boolean>
+        openAdmin(): Promise<unknown>
+        onAdmin(handler: () => void): () => void
         setupLocal(username: string, password: string): Promise<AuthAnswer>
         logout(): Promise<AuthStatus>
         onChanged(handler: (status: AuthStatus) => void): () => void

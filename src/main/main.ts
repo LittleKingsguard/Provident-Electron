@@ -47,8 +47,9 @@ import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
 import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
-import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
+import {IPC_AUTH_ADMIN, IPC_AUTH_AGENT_ISSUE, IPC_AUTH_AGENT_LIST, IPC_AUTH_AGENT_REVOKE, IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PASSPHRASE, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS, IPC_AUTH_VAULT_ARM} from '../shared/auth-channels.js'
 import {authAllows, type AuthStatus} from '../shared/auth.js'
+import type {ModuleAuth} from '../shared/module-contract.js'
 import {createAuthService, type AuthService} from './auth/service.js'
 import {createVault} from './auth/vault.js'
 import {electronSafeStorage} from './auth/safe-storage.js'
@@ -780,8 +781,27 @@ async function main(): Promise<void> {
       }
     } catch { /* an image the platform refuses leaves the previous one; the bar's data-URL mark still paints */ }
   }
+  /** **THE MODULE AUTH SUBSCRIPTIONS, RELEASED WITH THE MODULE** (`D-581`): a withdrawn module's `onChange` handlers do not
+   *  outlive its activation. */
+  const moduleAuthReleases = new Map<string, Set<() => void>>()
+  const authForModule = (module: string): ModuleAuth => ({
+    roles: () => authService.roles(),
+    has: (role) => authService.roles().includes(role),
+    onChange: (handler) => {
+      const off = authService.subscribe((state) => { handler(state.session.roles) })
+      const held = moduleAuthReleases.get(module) ?? new Set<() => void>()
+      held.add(off)
+      moduleAuthReleases.set(module, held)
+      return () => {
+        if (!held.delete(off)) return
+        off()
+        if (held.size === 0) moduleAuthReleases.delete(module)
+      }
+    },
+  })
   const moduleHost: ModuleHost = {
     store: appStore,
+    authFor: authForModule,
     appVersion,
     // **THE MAIN HALF'S STORE ASKS THE WRITER WHETHER A TURN IS IN FLIGHT** (`D-467`): a listener body's write is
     // `reentrant-call`; a tool handler's and an activation's are the ordinary journaled turns.
@@ -831,7 +851,13 @@ async function main(): Promise<void> {
       // `module:<n>.<t>`, and no stale one.
       moduleChannel.syncTools(effectiveToolNames())
       // **AND THE EVENT SUBSCRIPTIONS FOLLOW IT TOO** (`D-375`): a module no longer active loses its `on` handlers.
-      moduleChannel.syncModules((modulePortRef?.activations() ?? []).map((activation) => activation.name))
+      const activeNames = new Set((modulePortRef?.activations() ?? []).map((activation) => activation.name))
+      moduleChannel.syncModules([...activeNames])
+      for (const [name, releases] of moduleAuthReleases) {
+        if (activeNames.has(name)) continue
+        for (const release of releases) release()
+        moduleAuthReleases.delete(name)
+      }
       publishDynamic?.()
     },
     // **THE SIXTH KEY'S SEAM** (`D-375`): the main ctx's `events` is the channel's bus, bound per module.
@@ -1085,6 +1111,14 @@ async function main(): Promise<void> {
     // **THE TOOL GATE READS THE MODULE'S WHOLE DECLARATION** (`D-579`): the census store above is the app session's view,
     // while an MCP connection's authority is its own (stdio operator; HTTP token-or-guest).
     authCapabilities: (name) => moduleSurface.get(name)?.capabilities,
+    // **A PER-USER AGENT TOKEN IS THE HTTP CONNECTION'S AUTHORITY** (A5b): the auth service verifies it; no match falls back
+    // to the security gate's own token, then guest.
+    httpAgentRoles: (headers) => {
+      const bearer = typeof headers.authorization === 'string' && headers.authorization.startsWith('Bearer ')
+        ? headers.authorization.slice('Bearer '.length)
+        : ''
+      return bearer === '' ? null : authService.agentRoles(bearer)
+    },
     // **THE AGENT'S READ OF THE BROKER** (`D-374`): the channel's one journal, read at the request's turn.
     brokerJournal: (query) => moduleChannel.journal(query),
     // **THE AGENT'S WINDOW ACTS** (`D-431`): the menus route's ONE switch, with the action named by the tool. `trusted: true`
@@ -1301,6 +1335,28 @@ async function main(): Promise<void> {
       typeof payload?.secret === 'string' ? payload.secret : '',
     ))
   ipcMain.handle(IPC_AUTH_PROVIDER_SECRETS, () => authService.providerSecrets())
+  ipcMain.handle(IPC_AUTH_AGENT_ISSUE, (_event, payload: { label?: unknown } | undefined) =>
+    authService.issueAgentToken(typeof payload?.label === 'string' ? payload.label : undefined))
+  ipcMain.handle(IPC_AUTH_AGENT_LIST, () => authService.agentTokens())
+  ipcMain.handle(IPC_AUTH_AGENT_REVOKE, (_event, payload: { id?: unknown } | undefined) =>
+    authService.revokeAgentToken(typeof payload?.id === 'string' ? payload.id : ''))
+  ipcMain.handle(IPC_AUTH_VAULT_ARM, () => authService.vaultArm())
+  ipcMain.handle(IPC_AUTH_PASSPHRASE, (_event, payload: { passphrase?: unknown } | undefined) => {
+    const passphrase = typeof payload?.passphrase === 'string' ? payload.passphrase : ''
+    if (passphrase === '') return false
+    return authService.setVaultPassphrase(createVault({
+      userDataDir: app.getPath('userData'),
+      safeStorage: electronSafeStorage,
+      passphrase,
+      forcePassphrase: true,
+    }))
+  })
+  ipcMain.handle(IPC_AUTH_ADMIN, () => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(IPC_AUTH_ADMIN)
+    }
+    return true
+  })
   ipcMain.handle(IPC_AUTH_SETUP, (_event, payload: { username?: unknown; password?: unknown } | undefined) =>
     authService.setupLocal(
       typeof payload?.username === 'string' ? payload.username : '',

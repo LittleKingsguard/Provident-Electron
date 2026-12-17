@@ -72,6 +72,14 @@ describe('auth vault — safeStorage primary, passphrase fallback, basic_text re
     expect(await wrong.open('refresh:test'), 'the GCM key is the passphrase, so a wrong one opens nothing').toBeNull()
   })
 
+  it('V-4 — forcePassphrase chooses the passphrase arm even where the OS store is available', async () => {
+    const dir = root()
+    const vault = createVault({ userDataDir: dir, safeStorage: safeDouble(), passphrase: 'correct horse battery', forcePassphrase: true })
+    expect(await vault.arm()).toBe('passphrase')
+    expect(await vault.seal('refresh:test', 'value')).toBe(true)
+    expect(await vault.open('refresh:test')).toBe('value')
+  })
+
   it('V-3 — a tampered entry is refused, not returned as garbage', async () => {
     const dir = root()
     const vault = createVault({ userDataDir: dir, safeStorage: safeDouble('basic_text'), passphrase: 'correct horse battery' })
