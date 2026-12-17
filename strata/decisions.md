@@ -11060,18 +11060,38 @@ row.
 **THE REGISTRY.** `dist-tags.latest` = **`0.1.10`**; publish time `2026-12-15T21:25:28.035Z`; tarball **HTTP 200**; **20 files /
 7,431,559 bytes unpacked**, shasum `cb702ea50bf8d74da05f36e9e9b1196d8635955a`.
 
-**VERIFIED FROM THE ARTIFACT.** The shipped `dist/renderer/renderer.js` carries `addEventListener("resize")` (1), the collapse
-overlay `overlayLaneStyleOf` (3), and FR-21's `paneSizeOf` (3) / `paneOrderOf` (4); `min-height: max-content` is absent. So
-the published tree is `1f4ba19` — D-557, D-560 and D-561. The tag is at `1f4ba19`.
+**VERIFIED FROM THE ARTIFACT — CORRECTED.** The published `dist/types/types.d.ts`'s `PaneDeclaration` has **no `order`**, and
+no declaration-size feed is in the renderer. The `paneSizeOf`/`paneOrderOf` names in `renderer.js` are the **pre-existing**
+view-client and drag lookups (the stored record's size and the pane order), not the declaration feeds; the first verification
+read those names and drew the wrong conclusion. The artifact is the **`7863a53`** tree: D-557 (resize turn) and D-560
+(collapse overlay; the pane keeps its own internal scroll). **It does not carry FR-21 / CH-297** — that commit is
+`2026-12-16T02:45:43Z`, five hours AFTER the publish (`2026-12-15T21:25:28Z`).
 
-**WHAT IT CARRIES.** The resize turn; the collapse control as an absolute 14×14 overlay (the collapse lane reclaimed); the pane
-keeps its own body scroll when manually shrunk; and a pane declaration's `order`/`width`/`height` are honoured at creation,
-with the stored record the operator's after that.
+**THE GIT STATE.** `origin/main` = **`1f4ba19`** (the tree is one commit ahead of the artifact); `refs/tags/v0.1.10` → the
+published `7863a53` (the tag was first placed at `1f4ba19` and moved; no version was republished).
 
-**THE GIT STATE.** `origin/main` = **`1f4ba19`**; `refs/tags/v0.1.10` → `1f4ba19`. `0.1.9` and earlier stay installable.
-
-**THE CONSUMER.** FR-21 now reads ANSWERED in the published 0.1.10; D-66/D-67 carry the matching statuses. The size applies
-at a fresh creation; an existing profile's record is not rewritten.
+**THE CONSUMER.** FR-21 is **fixed in the tree (`1f4ba19`), not in the published package**; D-66/D-67 close when `0.1.11`
+publishes and is adopted. (The consumer's own check caught this; this row's original reading was wrong.)
 
 **SCOPE.** `README.md`, `strata/records/foundation-010-publication.md`, the superseded note in
 `strata/records/foundation-release.md`, and this row.
+
+
+## D-563 — `0.1.11` IS PREPARED FOR FR-21: THE PANE DECLARATION'S SIZE AND ORDER ARE THE ONLY CHANGE SINCE THE PUBLISHED 0.1.10
+
+**Status:** READY TO PUBLISH (not published) · **Date:** 2026-12-17 · **Source:** the downstream's correction to FR-21's
+status and the user's *"Check 0.1.10 publish status"*.
+
+**THE RELEASE.** The published `0.1.10` is `7863a53` (D-557/D-560); CH-297/FR-21 (`1f4ba19`) is one commit ahead. `0.1.11`
+carries only that commit: `PaneDeclaration.order`, the declared `width`/`height` applied at the mint, the live declaration
+feeds through the realm view plan and the additive pass. No other code change.
+
+**THE TAG CORRECTION.** `v0.1.10` is at `7863a53`; the first tag at `1f4ba19` was wrong and was moved. No version was
+republished.
+
+**THE GATES.** The record `strata/records/foundation-011-prepublish.md` carries the release check and the leg readings after
+the final build.
+
+**SCOPE.** `package.json` (0.1.11), `demo/pane-drag-demo/demo.mjs`, `README.md`,
+`strata/records/foundation-010-publication.md`, `strata/records/foundation-011-prepublish.md`, the
+`strata/records/foundation-release.md` pointer, and this row.
