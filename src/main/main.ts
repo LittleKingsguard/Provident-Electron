@@ -6,6 +6,7 @@ import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
+import {userInfo} from 'node:os'
 import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
 import type {KeyActAnswer, ModuleAppDeclaration} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
@@ -46,6 +47,10 @@ import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
 import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
+import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
+import {authAllows, type AuthStatus} from '../shared/auth.js'
+import {createAuthService, type AuthService} from './auth/service.js'
+import {visibleCapabilities} from './auth/view.js'
 import {SecurityGate, composedGroupRule, foundationGroupRule, moduleToolAllowed, type GroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
@@ -635,6 +640,54 @@ async function main(): Promise<void> {
       settingsSurface.commit(modulePayloadWith(`file.modules.${name}`, next))
     },
   }
+  // ═══ THE AUTH SERVICE (`D-567`/A2): MAIN-ONLY AUTHENTICATION AND THE ONE SESSION (`D-569`) ═══
+  // It reads the app-owned descriptor and the account file, resolves the role set for the current session, and answers the
+  // bridge's acts. The renderer receives a snapshot and never a token; the module projection below reads `roles()`.
+  const authService: AuthService = createAuthService({
+    appRoot: appRootOf(import.meta.url),
+    userDataDir: app.getPath('userData'),
+    osUser: userInfo().username,
+    modules: () => moduleSurface.list().map((row) => ({ name: row.name, capabilities: row.capabilities })),
+    log: (line, detail) => console.error(`[provident-main] auth: ${line}`, detail),
+  })
+  /** **THE EFFECTIVE TOOL SET** (`D-567`/`D-569`): a tool whose module gate the session fails is not subscribed. The
+   *  channel's `syncTools` is the ONE subscription surface, so the filtering belongs here, not in a second table. The port
+   *  is late-bound: the auth subscription stands before `createModuleExecutor`, and an activation during its construction
+   *  must not read a binding still in its temporal dead zone. */
+  let modulePortRef: ReturnType<typeof createModuleExecutor> | null = null
+  const bareModuleTool = (name: string): string => (name.startsWith('module:') ? name.slice(name.indexOf('.') + 1) : name)
+  const effectiveToolNames = (): readonly string[] => {
+    const roles = authService.roles()
+    return (modulePortRef?.activations() ?? []).flatMap((activation) => {
+      const capabilities = moduleSurface.get(activation.name)?.capabilities ?? {}
+      return activation.tools.filter((tool) => authAllows(capabilities, 'tools', bareModuleTool(tool), roles))
+    })
+  }
+  /** **THE MODULE VIEW A SESSION MAY SEE** (`D-567`): the stored census keeps the full declaration; the bridge and the
+   *  agent's `module.list` read this projection. A `setup: 'required'` module is withheld entirely while the app is open. */
+  const visibleModuleRecord = (record: ModuleRecord): ModuleRecord => {
+    if (record.capabilities === undefined) return record
+    return { ...record, capabilities: visibleCapabilities(record.capabilities, authService.status()) }
+  }
+  /** **THE AGENT'S MODULE READ IS THE SESSION'S VIEW** (`D-567`): the writes (`put`/`remove`/`setDisabled`) stay the full
+   *  surface; only `get`/`list` are projected, so `module.install` is unchanged and `module.list` cannot overstate a session. */
+  const publishedModuleSurface: ModuleStore = {
+    ...moduleSurface,
+    get: (name) => {
+      const record = moduleSurface.get(name)
+      return record === undefined ? undefined : visibleModuleRecord(record)
+    },
+    list: () => moduleSurface.list().map(visibleModuleRecord),
+  }
+  // The auth change is the re-drive: the renderer's census is re-read, the tool subscriptions follow the new role set, and
+  // the snapshot is pushed to every window. The push is a signal + the snapshot, never a token.
+  authService.subscribe((state: AuthStatus) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(IPC_AUTH_CHANGED, state)
+    }
+    moduleChanged.push()
+    moduleChannel.syncTools(effectiveToolNames())
+  })
   // ═══ THE EXECUTOR'S HOST, ITS ONE PORT, AND NOTHING BESIDE THEM ═══
   // **THE LINE THAT STOOD HERE WAS `const moduleRouter = new CapabilityRouter()` + `syncModuleRouter(moduleRouter,
   // moduleSurface)`, AND WHAT REPLACES IT IS NOT A ROUTER BUT THE EXECUTOR**: `module-system`'s
@@ -750,10 +803,13 @@ async function main(): Promise<void> {
     // re-publishes the live surface from the set, so a `disabled` row and a provision move take effect at their OWN
     // instant instead of at an unrelated composition's.
     onActivationChanged: () => {
-      // **THE TOOL SUBSCRIPTIONS FOLLOW THE SET** (`D-371`): one per published `module:<n>.<t>`, and no stale one.
-      moduleChannel.syncTools(modulePort.activations().flatMap((activation) => activation.tools))
+      // **THE ROLE SET FOLLOWS THE MODULE SET** (`D-567`): a newly active module may declare a role or ask for setup.
+      authService.refresh()
+      // **THE TOOL SUBSCRIPTIONS FOLLOW THE SET** (`D-371`) **AND THE SESSION'S GATES** (`D-569`): one per effective
+      // `module:<n>.<t>`, and no stale one.
+      moduleChannel.syncTools(effectiveToolNames())
       // **AND THE EVENT SUBSCRIPTIONS FOLLOW IT TOO** (`D-375`): a module no longer active loses its `on` handlers.
-      moduleChannel.syncModules(modulePort.activations().map((activation) => activation.name))
+      moduleChannel.syncModules((modulePortRef?.activations() ?? []).map((activation) => activation.name))
       publishDynamic?.()
     },
     // **THE SIXTH KEY'S SEAM** (`D-375`): the main ctx's `events` is the channel's bus, bound per module.
@@ -785,6 +841,7 @@ async function main(): Promise<void> {
    *  and `invoke` the door a composed name's call returns through. One object, two answers, so the published set and the
    *  callable set can never describe two registries (`docs/L3/mcp-surface/design.md` §3, §5; `ASM-1`). */
   const modulePort = createModuleExecutor(moduleHost)
+  modulePortRef = modulePort
   // **THE WRITER'S BINDING READER IS THE EXECUTOR'S PUBLIC `activations()`**, attached now that both objects stand: the
   // facade's handler records a firing by HANDLE, and the writer reads the activation that publishes it to learn the module
   // and whether the declaration names a `main` half (`docs/L3/module-channel/design.md` §3).
@@ -1002,7 +1059,7 @@ async function main(): Promise<void> {
   // **AND `modulePort` REPLACES `router` ON THE SAME LINE** (`design.md` §2's two option rows): the transport's dynamic
   // half is the PORT and no router is passed, so no second source stands behind the composition (`ASM-1`).
   const mcp = new ProvidentMcpServer({
-    backend, transport, port, gate, moduleStore: moduleSurface, modulePort, dataSurface,
+    backend, transport, port, gate, moduleStore: publishedModuleSurface, modulePort, dataSurface,
     // **THE AGENT'S READ OF THE BROKER** (`D-374`): the channel's one journal, read at the request's turn.
     brokerJournal: (query) => moduleChannel.journal(query),
     // **THE AGENT'S WINDOW ACTS** (`D-431`): the menus route's ONE switch, with the action named by the tool. `trusted: true`
@@ -1188,16 +1245,35 @@ async function main(): Promise<void> {
       // **THE INACTIVE PAIR** (`D-337`): the executor's admitted-but-unsatisfied set, so the roster can paint
       // "waiting on a provider" instead of a module with no tools and no explanation (`AN-42`).
       inactive: modulePort.inactive(),
-      modules: moduleSurface.list().map((r) => ({
-        name: r.name,
-        version: r.version,
-        capabilities: r.capabilities,
-        disabled: r.disabled,
-        quarantined: r.quarantined,
-      })),
+      modules: moduleSurface.list().map((raw) => {
+        const r = visibleModuleRecord(raw)
+        return {
+          name: r.name,
+          version: r.version,
+          capabilities: r.capabilities,
+          disabled: r.disabled,
+          quarantined: r.quarantined,
+        }
+      }),
     }
   }
   ipcMain.handle(IPC_MODULE_GET, () => moduleBridgeResult())
+  // ═══ THE AUTH BRIDGE'S FIVE ROUTES (`D-567`/A2): authentication is main's, the renderer sends a credential once and
+  // receives a snapshot; no token and no hash crosses. A malformed payload answers the service's own invalid-credentials
+  // refusal rather than throwing at the IPC boundary (`D-105`).
+  ipcMain.handle(IPC_AUTH_STATUS, () => authService.status())
+  ipcMain.handle(IPC_AUTH_LOGIN, (_event, payload: { username?: unknown; password?: unknown } | undefined) =>
+    authService.loginLocal(
+      typeof payload?.username === 'string' ? payload.username : '',
+      typeof payload?.password === 'string' ? payload.password : '',
+    ))
+  ipcMain.handle(IPC_AUTH_LOGIN_OS, () => authService.loginOs())
+  ipcMain.handle(IPC_AUTH_SETUP, (_event, payload: { username?: unknown; password?: unknown } | undefined) =>
+    authService.setupLocal(
+      typeof payload?.username === 'string' ? payload.username : '',
+      typeof payload?.password === 'string' ? payload.password : '',
+    ))
+  ipcMain.handle(IPC_AUTH_LOGOUT, () => authService.logout())
   ipcMain.handle(IPC_MODULE_SET_DISABLED, (_event, payload: { name?: string; disabled?: boolean }) => {
     if (typeof payload?.name === 'string' && payload.name !== '') {
       // WRITER CLASS 1 (§2.8 item 2) — the operator's `disabled` TOGGLE re-pointed to the

@@ -11,6 +11,8 @@ import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, I
 // constants, and this file carries exactly those three.
 import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../main/store-channels.js'
 import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
+import { IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS } from '../shared/auth-channels.js'
+import type { AuthAnswer, AuthStatus } from '../shared/auth.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import { observeJournal } from '../shared/journal-observer.js'
 import type { KeyActAnswer, TabsRecordRow } from '../shared/types.js'
@@ -119,6 +121,17 @@ export interface ProvidentBridge {
      *  function withdraws the registration. `src/renderer/secure-panels.ts`'s `declare global` half declares the same
      *  member in lockstep (the rule the `security`, `tabs` and `view` members already follow). */
     onChanged(handler: () => void): () => void
+  }
+  /** **THE AUTH BRIDGE** (`D-567`/A2): five invoke routes and one snapshot delivery. Authentication is main's; the
+   *  renderer sends a credential once and receives `AuthStatus` — never a token, never a hash. `onChanged` carries the
+   *  post-act snapshot (a value, unlike the other three push members) because the sign-in surface paints the roles. */
+  auth: {
+    status(): Promise<AuthStatus>
+    loginLocal(username: string, password: string): Promise<AuthAnswer>
+    loginOs(): Promise<AuthAnswer>
+    setupLocal(username: string, password: string): Promise<AuthAnswer>
+    logout(): Promise<AuthStatus>
+    onChanged(handler: (status: AuthStatus) => void): () => void
   }
   // THE TAB RECORD'S CROSSING (D-63, `docs/L2/store-tabs-record/interface.md` §2): ONE member, FOUR routes.
   // `read` takes no argument because the record is one document; `commit` names its tab and never a path, so the
@@ -401,6 +414,30 @@ const bridge: ProvidentBridge = {
   },
   // U8 — the module management bridge (module-feature-list.md §4). Manual-UI
   // only: the module store is operator-owned; an agent never reaches it over MCP.
+  auth: {
+    status(): Promise<AuthStatus> {
+      return ipcRenderer.invoke(IPC_AUTH_STATUS)
+    },
+    loginLocal(username: string, password: string): Promise<AuthAnswer> {
+      return ipcRenderer.invoke(IPC_AUTH_LOGIN, { username, password })
+    },
+    loginOs(): Promise<AuthAnswer> {
+      return ipcRenderer.invoke(IPC_AUTH_LOGIN_OS)
+    },
+    setupLocal(username: string, password: string): Promise<AuthAnswer> {
+      return ipcRenderer.invoke(IPC_AUTH_SETUP, { username, password })
+    },
+    logout(): Promise<AuthStatus> {
+      return ipcRenderer.invoke(IPC_AUTH_LOGOUT)
+    },
+    onChanged(handler: (status: AuthStatus) => void): () => void {
+      const listener = (_event: unknown, status: AuthStatus): void => handler(status)
+      ipcRenderer.on(IPC_AUTH_CHANGED, listener)
+      return () => {
+        ipcRenderer.removeListener(IPC_AUTH_CHANGED, listener)
+      }
+    },
+  },
   module: {
     get(): Promise<ModuleBridgeResult> {
       return ipcRenderer.invoke(IPC_MODULE_GET)

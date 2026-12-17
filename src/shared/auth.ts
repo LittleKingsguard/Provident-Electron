@@ -224,3 +224,55 @@ export function effectiveCapabilities(capabilities: ModuleCapabilities, roles: I
       : { styles: capabilities.styles.filter((style) => allows('styles', style.id)) }),
   }
 }
+
+/** **ONE SESSION'S IDENTITY** (`D-569`): main-resolved, never a renderer claim. A2's providers are local/os; A3 adds oidc. */
+export interface AuthIdentity {
+  readonly provider: 'local' | 'os' | 'oidc'
+  readonly subject: string
+  readonly displayName?: string
+}
+
+/** **THE SNAPSHOT THE RENDERER MAY HOLD** (`D-569`): identity (or absent), the effective role set and the revision a
+ *  cached decision is stamped with. **NO TOKEN, NO PASSWORD HASH, NO SECRET** ever rides this shape. */
+export interface AuthSessionView {
+  readonly authenticated: boolean
+  readonly identity?: AuthIdentity
+  readonly roles: readonly RoleId[]
+  readonly revision: number
+}
+
+/** One provider row the sign-in surface may paint; the secret is the operator's and never appears here. */
+export interface AuthProviderSummary {
+  readonly id: string
+  readonly label?: string
+  readonly mode: AuthProviderMode
+  readonly localKind?: LocalProviderKind
+}
+
+/** **THE AUTH SERVICE'S STATUS** (`D-572`/A2): the mode, whether a module asked for first-run setup, the session and the
+ *  providers. `setupRequired` is the per-module ask (`D-568`), never a global guest-until-setup. */
+export interface AuthStatus {
+  readonly mode: 'open' | 'enforced'
+  readonly setupRequired: boolean
+  readonly session: AuthSessionView
+  readonly providers: readonly AuthProviderSummary[]
+}
+
+/** The local sign-in's closed refusal set; the service answers these as values, never as throws (`D-105`). */
+export type AuthRefusalReason =
+  | 'auth-invalid-credentials'
+  | 'auth-user-exists'
+  | 'auth-password-refused'
+  | 'auth-os-refused'
+  | 'auth-not-configured'
+  | 'auth-setup-required'
+
+export interface AuthRefusal {
+  readonly status: 'refused'
+  readonly reason: AuthRefusalReason
+  readonly subject: string
+  readonly message: string
+}
+
+/** One auth act's answer: the post-act status or a named refusal. */
+export type AuthAnswer = { readonly status: 'answered'; readonly auth: AuthStatus } | AuthRefusal

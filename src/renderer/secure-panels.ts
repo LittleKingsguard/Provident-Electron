@@ -59,6 +59,7 @@ import type { SecurityShape } from './security-client.js'
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from '../main/data/index.js'
 import type { KeyActAnswer } from '../shared/types.js'
+import type { AuthAnswer, AuthStatus } from '../shared/auth.js'
 import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmTabsReply, RealmTabsRequest, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
 
 declare global {
@@ -134,6 +135,16 @@ declare global {
         clearDrag(): Promise<{ status: 'committed' | 'refused'; reason?: string; message?: string; address?: readonly (string | number)[] | null }>
         onChanged(handler: () => void): () => void
       },
+      /** **THE AUTH BRIDGE** (`D-567`/A2): declared here in LOCKSTEP with `src/main/preload.ts` — five invoke routes and
+       *  the snapshot delivery. The renderer never receives a token or a hash; a malformed act answers a refusal value. */
+      auth?: {
+        status(): Promise<AuthStatus>
+        loginLocal(username: string, password: string): Promise<AuthAnswer>
+        loginOs(): Promise<AuthAnswer>
+        setupLocal(username: string, password: string): Promise<AuthAnswer>
+        logout(): Promise<AuthStatus>
+        onChanged(handler: (status: AuthStatus) => void): () => void
+      }
       module?: {
         get(): Promise<{ corrupt: boolean; quarantined: string[]; loaded: string[]; modules: Array<{ name: string; version: string; capabilities?: unknown; disabled?: boolean; quarantined?: boolean }> }>
         setDisabled(name: string, disabled: boolean): Promise<{ corrupt: boolean; quarantined: string[]; loaded: string[]; modules: Array<{ name: string; version: string; capabilities?: unknown; disabled?: boolean; quarantined?: boolean }> }>

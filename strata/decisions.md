@@ -11311,3 +11311,34 @@ row under host load; the file passes alone 61/61 and the idle-host run is the re
 `tests/integration/auth/admission.test.ts`, `tests/unit/module-manifest.test.ts`, `tests/gesture-session.test.ts`,
 `tests/overlay.test.ts`, `demo/pane-drag-demo/demo.mjs`, `strata/modules.json`,
 `strata/records/auth-a1-grammar-admission.md`, and this row.
+
+
+## D-573 — A2a LANDS: THE SESSION SERVICE, THE LOCAL/OS ARMS, FIRST-RUN SETUP AND THE RE-DRIVE; A2b IS THE ISOLATED LOGIN SURFACE
+
+**Status:** LANDED (A2a; tree only, no version bump, no release) · **Date:** 2026-12-17 · **Source:** the operator's
+*"Continue"* after A1.
+
+**THE SPLIT.** A2's UI half is separated on the security boundary: a login form must be provident data in the **isolated**
+secure graph, not the agent-reachable app graph, so that pass is A2b. **A2a** is the main-process half and the bridge:
+
+- **`src/main/auth/service.ts`** — the one session. `open` mode is the unconfigured app (local owner holds every built-in
+  and module role); the first account/seed moves it to `enforced` (guest `[guest]`, local/OS login `[guest,user]` plus
+  `admin`/module roles). `setupRequired` is the module `auth.setup: 'required'` ask plus a seeded local admin with no
+  account. `refresh` re-reads the module set/accounts and bumps the revision when roles move. **`config.ts`** reads
+  `app.auth.json` (no secrets); **`users.ts`** is a 0600 scrypt account file; **`view.ts`** is the session's manifest view.
+- **The bridge** (`src/shared/auth-channels.ts`, `preload.ts`, the `secure-panels.ts` lockstep declaration) exposes
+  `status`/`loginLocal`/`loginOs`/`setupLocal`/`logout`/`onChanged`; the renderer receives `AuthStatus`, never a token/hash.
+- **The re-drive** in `main.ts`: `authService.subscribe` pushes `IPC_AUTH_CHANGED`, `moduleChanged.push()` and
+  `syncTools(effectiveToolNames())`; the census bridge and `module.list` read `visibleModuleRecord`/
+  `publishedModuleSurface`, while `module.install` and the executor keep the full record. A setup-required module's surfaces
+  are withheld while the ask stands.
+- **The tests:** `A2-1`…`A2-7` in `tests/integration/auth/session.test.ts`; the three bridge-census rows name the eleventh
+  member; the gesture census names the four new main files; the demo bundle is rebuilt.
+
+**NOT LANDED.** The isolated login/lock surface, its automatic prompt, `ctx.auth.onChange` for module-authored behavior, and
+the rendered guest/admin/logout e2e row. No `0.2.0` bump until A5.
+
+**GATES.** `npm test` **3,556 passed / 2 skipped of 3,558**; `typecheck` / `typecheck:tests` / `build` clean (published
+types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** The A2 record (`strata/records/auth-a2-session.md`) carries the path set; this row is the ruling and the split.

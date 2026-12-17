@@ -1608,6 +1608,12 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // **ADDED 2026-12-17 (`D-567`/`D-572`)**: the `auth` unit's admission seat under `src/main/auth/` — a later unit's
   // declared artifact, excluded BY NAME as the siblings above; the `src/renderer/**` positive control is untouched.
   'src/main/auth/', // `D-572` — the auth grammar's admission
+  // **ADDED 2026-12-17 (`D-573`)**: the session service's four new main-side files (the path above is a directory entry and
+  // the tree reading names the files, so each is excluded BY NAME; the DENIED predicate is untouched).
+  'src/main/auth/config.ts',
+  'src/main/auth/service.ts',
+  'src/main/auth/users.ts',
+  'src/main/auth/view.ts',
   'src/main/modules/handles.ts', // `D-369` — `registrationFrame`
   'src/main/module-channel/index.ts', // `D-369` — `pushRegistration` copies the three sets
   // **ADDED 2026-11-28 (THE `F-9(b)` REPAIR, `S-26`/`D-326`)**: the `modularity` unit's module census seed — a seeded row

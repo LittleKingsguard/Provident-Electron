@@ -1,0 +1,306 @@
+// src/main/auth/service.ts — **THE SESSION SERVICE** (`D-567`/A2): main-only authentication, main-owned role resolution and
+// the one change signal the renderer and the channel re-drive from. The renderer never authenticates and never holds a
+// token; it receives an `AuthStatus` snapshot (identity, roles, revision) and nothing else (`D-569`).
+//
+// MODES. `open` is the unconfigured app: the local owner holds every role, so 0.1.x behaviour is preserved (`D-568`). The
+// first configured admin (or the first account) moves it to `enforced`; a guest is then `[guest]` until a local/OS login.
+// A module that declares `auth.setup: 'required'` is withheld while the app is still open — the per-module setup ask.
+import {
+  BUILTIN_ROLES,
+  moduleRoleId,
+  type AuthAnswer,
+  type AuthIdentity,
+  type AuthProviderSummary,
+  type AuthRefusal,
+  type AuthSessionView,
+  type AuthStatus,
+  type RoleId,
+} from '../../shared/auth.js'
+import type { ModuleCapabilities } from '../../shared/types.js'
+import { readAppAuthConfig, type AppAuthConfig } from './config.js'
+import { PASSWORD_PARAMS, hashPassword, readUsers, verifyPassword, writeUsers, type StoredUser } from './users.js'
+
+export interface AuthModuleRow {
+  readonly name: string
+  readonly capabilities?: ModuleCapabilities
+}
+
+export interface AuthServiceOptions {
+  readonly appRoot: string
+  readonly userDataDir: string
+  readonly osUser: string
+  readonly modules: () => readonly AuthModuleRow[]
+  readonly log?: (line: string, detail?: unknown) => void
+  readonly now?: () => Date
+}
+
+export interface AuthService {
+  status(): AuthStatus
+  roles(): readonly RoleId[]
+  loginLocal(username: string, password: string): AuthAnswer
+  loginOs(): AuthAnswer
+  setupLocal(username: string, password: string): AuthAnswer
+  logout(): AuthStatus
+  refresh(): AuthStatus
+  subscribe(handler: (status: AuthStatus) => void): () => void
+}
+
+const USERNAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/u
+const MIN_PASSWORD = 8
+
+const refusal = (reason: AuthRefusal['reason'], subject: string, message: string): AuthRefusal => ({
+  status: 'refused',
+  reason,
+  subject,
+  message,
+})
+
+const knownRole = (role: string): boolean =>
+  (BUILTIN_ROLES as readonly string[]).includes(role) || /^module:[^.:]+\.[A-Za-z][A-Za-z0-9_-]*$/u.test(role)
+
+export function createAuthService(options: AuthServiceOptions): AuthService {
+  const log = options.log ?? ((): void => {})
+  const now = options.now ?? ((): Date => new Date())
+  const reading = readAppAuthConfig(options.appRoot)
+  for (const item of reading.refusals) log('auth-config-refused', item)
+  const config: AppAuthConfig = reading.config
+  const ownerIdentity: AuthIdentity = { provider: 'os', subject: options.osUser, displayName: options.osUser }
+  const accountReading = readUsers(options.userDataDir)
+  if (accountReading.refusal !== undefined) log('auth-users-refused', accountReading.refusal)
+  let users: StoredUser[] = [...accountReading.users]
+  let mode: 'open' | 'enforced' = config.admin !== undefined || users.length > 0 ? 'enforced' : 'open'
+  let identity: AuthIdentity | undefined = mode === 'open' ? ownerIdentity : undefined
+  let admin = mode === 'open'
+  let revision = 0
+  const handlers = new Set<(status: AuthStatus) => void>()
+  let last = ''
+  let lastStatus: AuthStatus | null = null
+
+  const modules = (): readonly AuthModuleRow[] => {
+    try {
+      return options.modules()
+    } catch (error) {
+      log('auth-modules-threw', error instanceof Error ? error.message : String(error))
+      return []
+    }
+  }
+
+  const moduleRoles = (): readonly RoleId[] => declaredModuleRoles(modules())
+
+  const setupRequired = (): boolean => {
+    const seededLocal = config.admin?.provider === 'local' ? config.admin.subject : null
+    const seededMissing = seededLocal !== null && userOf(seededLocal) === undefined
+    return seededMissing || (mode === 'open' && modules().some((row) => row.capabilities?.auth?.setup === 'required'))
+  }
+
+  const userOf = (subject: string): StoredUser | undefined => users.find((user) => user.username === subject)
+
+  const isSeededAdmin = (provider: 'local' | 'os', subject: string): boolean =>
+    config.admin?.provider === provider && config.admin.subject === subject
+
+  const userRoles = (user: StoredUser | undefined, isAdmin: boolean): readonly RoleId[] => {
+    const roles = new Set<RoleId>(['guest', 'user'])
+    if (isAdmin) roles.add('admin')
+    for (const role of user?.roles ?? []) if (knownRole(role)) roles.add(role)
+    return [...roles]
+  }
+
+  const openRoles = (): readonly RoleId[] => ['guest', 'user', 'admin', ...moduleRoles()]
+
+  const sessionView = (): AuthSessionView => {
+    if (mode === 'open') {
+      return { authenticated: true, identity: ownerIdentity, roles: openRoles(), revision }
+    }
+    if (identity === undefined) return { authenticated: false, roles: ['guest'], revision }
+    return {
+      authenticated: true,
+      identity,
+      roles: userRoles(userOf(identity.subject), admin || isSeededAdmin(identity.provider === 'os' ? 'os' : 'local', identity.subject)),
+      revision,
+    }
+  }
+
+  const providers = (): readonly AuthProviderSummary[] => {
+    const rows: AuthProviderSummary[] = [{ id: 'local', label: 'Local account', mode: 'local', localKind: 'password' }]
+    if (config.local?.os === true || config.admin?.provider === 'os') {
+      rows.push({ id: 'os', label: 'Operating system', mode: 'local', localKind: 'os' })
+    }
+    return rows
+  }
+
+  const status = (): AuthStatus => ({ mode, setupRequired: setupRequired(), session: sessionView(), providers: providers() })
+
+  const emit = (force = false): AuthStatus => {
+    const next = status()
+    const signature = JSON.stringify({
+      mode: next.mode,
+      setupRequired: next.setupRequired,
+      authenticated: next.session.authenticated,
+      identity: next.session.identity ?? null,
+      roles: next.session.roles,
+      revision: next.session.revision,
+    })
+    if (force || signature !== last) {
+      last = signature
+      lastStatus = next
+      for (const handler of handlers) {
+        try {
+          handler(next)
+        } catch (error) {
+          log('auth-listener-threw', error instanceof Error ? error.message : String(error))
+        }
+      }
+    }
+    return next
+  }
+
+  const setSession = (next: AuthIdentity | undefined, isAdmin: boolean): void => {
+    identity = next
+    admin = isAdmin
+    revision += 1
+  }
+
+  const loginLocal = (username: string, password: string): AuthAnswer => {
+    if (typeof username !== 'string' || typeof password !== 'string') {
+      return refusal('auth-invalid-credentials', String(username), 'a local login states a username and a password')
+    }
+    const user = userOf(username)
+    if (user === undefined || user.os === true || !verifyPassword(password, user)) {
+      return refusal('auth-invalid-credentials', username, 'the username or password did not match')
+    }
+    mode = 'enforced'
+    setSession({ provider: 'local', subject: user.username, displayName: user.displayName ?? user.username }, user.admin)
+    return { status: 'answered', auth: emit(true) }
+  }
+
+  const loginOs = (): AuthAnswer => {
+    if (config.local?.os !== true && config.admin?.provider !== 'os') {
+      return refusal('auth-os-refused', options.osUser, 'the app has not enabled the operating-system arm')
+    }
+    let user = userOf(options.osUser)
+    if (user === undefined) {
+      const created: StoredUser = {
+        username: options.osUser,
+        displayName: options.osUser,
+        salt: '',
+        hash: '',
+        params: PASSWORD_PARAMS,
+        os: true,
+        roles: ['user'],
+        admin: isSeededAdmin('os', options.osUser),
+        createdAt: now().toISOString(),
+      }
+      const wrote = writeUsers(options.userDataDir, [...users, created])
+      if (!wrote.ok) return refusal('auth-not-configured', options.osUser, wrote.reason)
+      users = [...users, created]
+      user = created
+    }
+    mode = 'enforced'
+    setSession({ provider: 'os', subject: user.username, displayName: user.displayName ?? user.username }, user.admin)
+    return { status: 'answered', auth: emit(true) }
+  }
+
+  const setupLocal = (username: string, password: string): AuthAnswer => {
+    const seededLocal = config.admin?.provider === 'local' ? config.admin.subject : null
+    const seededMissing = seededLocal !== null && userOf(seededLocal) === undefined
+    if (!seededMissing && (mode !== 'open' || users.length > 0)) {
+      return refusal('auth-user-exists', username, 'first-run setup is only for an app with no account')
+    }
+    const requested = typeof username === 'string' ? username.trim() : ''
+    const name = seededLocal ?? requested
+    if (seededLocal !== null && requested !== '' && requested !== seededLocal) {
+      return refusal('auth-user-exists', requested, `the seeded admin is '${seededLocal}'`)
+    }
+    if (!USERNAME.test(name)) return refusal('auth-password-refused', name, 'the username is malformed')
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD) {
+      return refusal('auth-password-refused', name, `the password must be at least ${String(MIN_PASSWORD)} characters`)
+    }
+    const hashed = hashPassword(password)
+    const created: StoredUser = {
+      username: name,
+      displayName: name,
+      salt: hashed.salt,
+      hash: hashed.hash,
+      params: hashed.params,
+      roles: ['user'],
+      admin: true,
+      createdAt: now().toISOString(),
+    }
+    const nextUsers = seededMissing ? [...users, created] : [created]
+    const wrote = writeUsers(options.userDataDir, nextUsers)
+    if (!wrote.ok) return refusal('auth-not-configured', name, wrote.reason)
+    users = nextUsers
+    mode = 'enforced'
+    setSession({ provider: 'local', subject: name, displayName: name }, true)
+    return { status: 'answered', auth: emit(true) }
+  }
+
+  const logout = (): AuthStatus => {
+    if (mode === 'open') return status()
+    setSession(undefined, false)
+    return emit(true)
+  }
+
+  const refresh = (): AuthStatus => {
+    // **THE LAST EMITTED SNAPSHOT IS THE BASELINE**, not a fresh `sessionView()`: the caller may already have mutated the
+    // module set it hands `modules()`, and a baseline read after that mutation would miss the revision bump it is due.
+    const beforeRoles = (lastStatus ?? status()).session.roles.join('|')
+    const account = readUsers(options.userDataDir)
+    if (account.refusal !== undefined) log('auth-users-refused', account.refusal)
+    users = [...account.users]
+    const nextMode: 'open' | 'enforced' = config.admin !== undefined || users.length > 0 ? 'enforced' : 'open'
+    if (nextMode !== mode) {
+      mode = nextMode
+      if (mode === 'open') {
+        identity = ownerIdentity
+        admin = true
+      } else if (identity?.provider === 'os' && identity.subject === options.osUser && config.admin?.provider !== 'os') {
+        // The open-mode owner is not a login; enforced mode starts as guest unless the seed names the OS user.
+        identity = undefined
+        admin = false
+      }
+      revision += 1
+    }
+    if (mode === 'enforced' && identity !== undefined && userOf(identity.subject) === undefined) {
+      identity = undefined
+      admin = false
+      revision += 1
+    }
+    if (sessionView().roles.join('|') !== beforeRoles) revision += 1
+    return emit(false)
+  }
+
+  const subscribe = (handler: (status: AuthStatus) => void): (() => void) => {
+    handlers.add(handler)
+    return () => {
+      handlers.delete(handler)
+    }
+  }
+
+  // The boot snapshot is emitted once so a subscriber that stands after construction still gets the current state.
+  last = ''
+  emit(false)
+
+  return {
+    status,
+    roles: () => sessionView().roles,
+    loginLocal,
+    loginOs,
+    setupLocal,
+    logout,
+    refresh,
+    subscribe,
+  }
+}
+
+/** The role ids a module declares, in the order it declares them; the open-mode owner holds all of them. */
+export function declaredModuleRoles(rows: readonly AuthModuleRow[]): readonly RoleId[] {
+  const roles: RoleId[] = []
+  for (const row of rows) {
+    for (const role of row.capabilities?.auth?.roles ?? []) {
+      const id = moduleRoleId(row.name, role.id)
+      if (!roles.includes(id)) roles.push(id)
+    }
+  }
+  return roles
+}
