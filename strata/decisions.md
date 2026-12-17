@@ -11125,7 +11125,7 @@ the published `7863a53`.
 
 ## D-565 — D-80: A THROWN STORE REFUSAL IS RETHROWN AS A PRINTABLE Error, AND THE NO-NULL VALUE RULE IS STATED IN THE GUIDE
 
-**Status:** LANDED (tree at `0.1.12`, prepared not published) · **Date:** 2026-12-17 · **Source:** the downstream's D-80 (MED,
+**Status:** **PUBLISHED in `0.1.12`** (`2026-12-17T15:47:59Z`) · **Date:** 2026-12-17 · **Source:** the downstream's D-80 (MED,
 package diagnostics) and the user's *"Proceed on D-80 as a patch"*.
 
 **THE DEFECT.** The storeroom's JS arm throws a plain `{status, message, log, address}`. The channel writer rethrew it
@@ -11145,3 +11145,44 @@ nullable record (omit/sentinel, or a JSON string leaf), plus the printable refus
 **SCOPE.** `src/main/module-channel/writer.ts`, `docs/guides/modules.md`,
 `tests/unit/module-channel-writer.test.ts`, `package.json` (0.1.12), `demo/pane-drag-demo/demo.mjs`, `strata/marks.json`,
 `strata/records/d80-refusal-renderable.md`, the `strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-566 — `0.1.12` IS PUBLISHED: THE REGISTRY READING, THE TARBALL CHECK AND THE CONSUMER'S D-80 CLOSE
+
+**Status:** PUBLISHED AND PUSHED · **Date:** 2026-12-17 · **Source:** the operator's *"Published."*
+
+**THE READING.** `dist-tags.latest` = **`0.1.12`**, published `2026-12-17T15:47:59.070Z`; tarball **HTTP 200**; **20 files /
+1,632,167 packed / 7,436,452 unpacked**; shasum `93e1dc2132abd62fd062e57ea81ecdf98ded7c9c`; `gitHead`
+`7c32104da10ebd2567025ccffec1ce7a24f35dcc`.
+
+**THE ARTIFACT.** `dist/main/main.mjs` carries `the store refused (${status}): ${base}${address}` and the `.refusal`
+attachment, so D-80's printable-refusal half is in the published bytes; the 20-file set matches the release check. The
+tag is annotated `v0.1.12` = `9eee435` → `7c32104`; `origin/main` = `7c32104` at the record's preparation, `9b672fc`
+after it.
+
+**THE CONSUMER.** `DEFECTS.md` D-80 now reads FIXED and PUBLISHED in `0.1.12`; the guide paragraph is at
+`docs/guides/modules.md` in the `v0.1.12` tag. `0.1.11` stays installable.
+
+**SCOPE.** `README.md`, `strata/records/foundation-012-publication.md`, `strata/records/d80-refusal-renderable.md`, the
+`strata/records/foundation-release.md` pointer, and this row.
+
+
+## D-567 — THE AUTH CHANNEL IS OPENED AS A `0.2.0` PLAN: ROLES, GATES, PROVIDERS, LOCAL MODE AND THE STORAGE RESEARCH
+
+**Status:** PLANNING (no code, no package change) · **Date:** 2026-12-17 · **Source:** the operator's *"Begin planning a
+semver feature change to incorporate user data authentication/authorization into the managed channel"*.
+
+**THE PLAN.** `strata/records/auth-channel-plan.md` states the session model (`guest`/`user`/`admin` plus namespaced
+module roles and the dependency closure), the per-surface gate grammar (`capabilities.auth`), the door-level enforcement
+table, the local and OIDC/OAuth2 identity routes with module-declared providers, `app.auth.json` as the seeded admin
+config, the `VaultPort` storage shape, the file/unit map, five phases (A1–A5) and six open questions. **No layer is
+entered and no source is touched**; `0.2.0` is a candidate, not a version bump.
+
+**THE RESEARCH.** `strata/records/confidential-storage-research.md` records the cross-platform options against an
+acceptance predicate: `safeStorage` primary, `basic_text` detected and refused, a passphrase vault fallback, access tokens
+in memory, `keytar` rejected as archived, `@napi-rs/keyring` named as an option. It commits no dependency.
+
+**THE OPEN QUESTIONS** are the operator's: the role-less default, the unconfigured-app mode, local-auth shape,
+per-record ownership, agent authority, and provider-config ownership. A1 starts only after they are answered.
+
+**SCOPE.** `strata/records/auth-channel-plan.md`, `strata/records/confidential-storage-research.md`, and this row.
