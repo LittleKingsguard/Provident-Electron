@@ -6,6 +6,8 @@ export interface AuthPanelState {
   readonly open: boolean
   readonly mode: 'setup' | 'login'
   readonly canOs: boolean
+  /** The OIDC/OAuth2 providers the sign-in surface may offer, in declaration order. */
+  readonly providers: readonly { readonly id: string; readonly label: string }[]
   readonly title: string
   readonly hint: string
 }
@@ -18,6 +20,9 @@ export function authPanelState(status: AuthStatus): AuthPanelState {
     open,
     mode: setup ? 'setup' : 'login',
     canOs: status.providers.some((provider) => provider.localKind === 'os'),
+    providers: status.providers
+      .filter((provider) => provider.mode !== 'local')
+      .map((provider) => ({ id: provider.id, label: provider.label ?? provider.id })),
     title: setup ? 'Set up the local admin' : 'Sign in',
     hint: setup
       ? 'This app needs its first local admin before the requested surfaces can stand.'

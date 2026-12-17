@@ -44,6 +44,9 @@ export interface AuthProviderDeclaration {
   readonly redirectPort?: number
   /** `local` only: which arm the provider is (`D-568`). */
   readonly localKind?: LocalProviderKind
+  /** **THE MODULE ROLES A SUCCESSFUL FLOW GRANTS** (`D-576`): bare ids in the declaring module's own namespace, e.g.
+   *  `GoogleAccount`; the channel composes `module:<module>.<id>`. Admission refuses an id the module did not declare. */
+  readonly grants?: readonly string[]
 }
 
 /** **THE GATEABLE SURFACES** (`D-567`): the ids are the manifest's own declarations; `events` gates a module event name. */
@@ -266,6 +269,10 @@ export type AuthRefusalReason =
   | 'auth-os-refused'
   | 'auth-not-configured'
   | 'auth-setup-required'
+  | 'auth-provider-unknown'
+  | 'auth-provider-failed'
+  | 'auth-provider-timeout'
+  | 'auth-provider-refused'
 
 export interface AuthRefusal {
   readonly status: 'refused'

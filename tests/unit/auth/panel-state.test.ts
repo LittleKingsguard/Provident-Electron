@@ -30,6 +30,8 @@ describe('auth panel state', () => {
     expect(setup.canOs).toBe(false)
     const os = authPanelState(status({ providers: [{ id: 'os', mode: 'local', localKind: 'os' }, { id: 'local', mode: 'local', localKind: 'password' }] }))
     expect(os.canOs).toBe(true)
+    const providers = authPanelState(status({ providers: [{ id: 'module:google-connect.google', label: 'Google', mode: 'oidc' }] }))
+    expect(providers.providers).toEqual([{ id: 'module:google-connect.google', label: 'Google' }])
   })
 
   it('AP-3 — an authenticated enforced session closes the panel', () => {

@@ -19,6 +19,7 @@ import {
 import type { ModuleCapabilities } from '../../shared/types.js'
 import { readAppAuthConfig, type AppAuthConfig } from './config.js'
 import { PASSWORD_PARAMS, hashPassword, readUsers, verifyPassword, writeUsers, type StoredUser } from './users.js'
+import { createOidcClient, moduleProviderId, OidcRefusal, providerConfigOf, type OidcClient, type OidcProviderConfig } from './oidc.js'
 
 export interface AuthModuleRow {
   readonly name: string
@@ -32,6 +33,10 @@ export interface AuthServiceOptions {
   readonly modules: () => readonly AuthModuleRow[]
   readonly log?: (line: string, detail?: unknown) => void
   readonly now?: () => Date
+  /** The system-browser opener; absent is the node fixture's no-browser arm (the provider flow answers a refusal). */
+  readonly openUrl?: (url: string) => void | Promise<void>
+  /** The provider flow's bound; absent is five minutes, the human login's own budget. */
+  readonly providerTimeoutMs?: number
 }
 
 export interface AuthService {
@@ -39,6 +44,7 @@ export interface AuthService {
   roles(): readonly RoleId[]
   loginLocal(username: string, password: string): AuthAnswer
   loginOs(): AuthAnswer
+  loginProvider(providerId: string): Promise<AuthAnswer>
   setupLocal(username: string, password: string): AuthAnswer
   logout(): AuthStatus
   refresh(): AuthStatus
@@ -71,7 +77,12 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   let mode: 'open' | 'enforced' = config.admin !== undefined || users.length > 0 ? 'enforced' : 'open'
   let identity: AuthIdentity | undefined = mode === 'open' ? ownerIdentity : undefined
   let admin = mode === 'open'
+  let extraRoles: readonly RoleId[] = []
   let revision = 0
+  const oidc: OidcClient = createOidcClient({
+    ...(options.openUrl === undefined ? {} : { openUrl: options.openUrl }),
+    ...(options.providerTimeoutMs === undefined ? {} : { timeoutMs: options.providerTimeoutMs }),
+  })
   const handlers = new Set<(status: AuthStatus) => void>()
   let last = ''
   let lastStatus: AuthStatus | null = null
@@ -95,13 +106,14 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
 
   const userOf = (subject: string): StoredUser | undefined => users.find((user) => user.username === subject)
 
-  const isSeededAdmin = (provider: 'local' | 'os', subject: string): boolean =>
+  const isSeededAdmin = (provider: 'local' | 'os' | 'oidc', subject: string): boolean =>
     config.admin?.provider === provider && config.admin.subject === subject
 
-  const userRoles = (user: StoredUser | undefined, isAdmin: boolean): readonly RoleId[] => {
+  const userRoles = (user: StoredUser | undefined, isAdmin: boolean, extra: readonly RoleId[] = []): readonly RoleId[] => {
     const roles = new Set<RoleId>(['guest', 'user'])
     if (isAdmin) roles.add('admin')
     for (const role of user?.roles ?? []) if (knownRole(role)) roles.add(role)
+    for (const role of extra) if (knownRole(role)) roles.add(role)
     return [...roles]
   }
 
@@ -115,9 +127,40 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     return {
       authenticated: true,
       identity,
-      roles: userRoles(userOf(identity.subject), admin || isSeededAdmin(identity.provider === 'os' ? 'os' : 'local', identity.subject)),
+      roles: userRoles(
+        userOf(identity.subject),
+        admin || isSeededAdmin(identity.provider, identity.subject),
+        extraRoles,
+      ),
       revision,
     }
+  }
+
+  /** **THE OIDC/OAUTH2 CONFIGS** (`D-576`): a module declares them; `app.auth.json` may add or override one by id. The
+   *  declaration is the allow-list, so a provider id the app never declared is not a route. */
+  const providerConfigs = (): ReadonlyMap<string, OidcProviderConfig> => {
+    const rows = new Map<string, OidcProviderConfig>()
+    for (const module of modules()) {
+      for (const declaration of module.capabilities?.auth?.providers ?? []) {
+        const config = providerConfigOf(module.name, declaration)
+        if (config !== null) rows.set(config.id, config)
+      }
+    }
+    for (const declaration of config.providers ?? []) {
+      if (declaration.mode !== 'oidc' && declaration.mode !== 'oauth2') continue
+      rows.set(declaration.id, {
+        id: declaration.id,
+        ...(declaration.label === undefined ? {} : { label: declaration.label }),
+        mode: declaration.mode,
+        issuer: declaration.issuer,
+        clientId: declaration.clientId,
+        ...(declaration.scopes === undefined ? {} : { scopes: declaration.scopes }),
+        ...(declaration.userinfoEndpoint === undefined ? {} : { userinfoEndpoint: declaration.userinfoEndpoint }),
+        ...(declaration.subjectClaim === undefined ? {} : { subjectClaim: declaration.subjectClaim }),
+        ...(declaration.redirectPort === undefined ? {} : { redirectPort: declaration.redirectPort }),
+      })
+    }
+    return rows
   }
 
   const providers = (): readonly AuthProviderSummary[] => {
@@ -125,7 +168,21 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     if (config.local?.os === true || config.admin?.provider === 'os') {
       rows.push({ id: 'os', label: 'Operating system', mode: 'local', localKind: 'os' })
     }
+    for (const provider of providerConfigs().values()) {
+      rows.push({ id: provider.id, ...(provider.label === undefined ? {} : { label: provider.label }), mode: provider.mode })
+    }
     return rows
+  }
+
+  /** The roles a successful provider flow grants: the declaring module's own ids, composed into its namespace. */
+  const grantsFor = (providerId: string): readonly RoleId[] => {
+    for (const module of modules()) {
+      for (const declaration of module.capabilities?.auth?.providers ?? []) {
+        if (moduleProviderId(module.name, declaration.id) !== providerId) continue
+        return (declaration.grants ?? []).map((grant) => moduleRoleId(module.name, grant))
+      }
+    }
+    return []
   }
 
   const status = (): AuthStatus => ({ mode, setupRequired: setupRequired(), session: sessionView(), providers: providers() })
@@ -154,9 +211,10 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     return next
   }
 
-  const setSession = (next: AuthIdentity | undefined, isAdmin: boolean): void => {
+  const setSession = (next: AuthIdentity | undefined, isAdmin: boolean, extra: readonly RoleId[] = []): void => {
     identity = next
     admin = isAdmin
+    extraRoles = [...extra]
     revision += 1
   }
 
@@ -198,6 +256,28 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     mode = 'enforced'
     setSession({ provider: 'os', subject: user.username, displayName: user.displayName ?? user.username }, user.admin)
     return { status: 'answered', auth: emit(true) }
+  }
+
+  const loginProvider = async (providerId: string): Promise<AuthAnswer> => {
+    const provider = providerConfigs().get(providerId)
+    if (provider === undefined) return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
+    try {
+      const identity = await oidc.begin(provider)
+      mode = 'enforced'
+      setSession(
+        { provider: 'oidc', subject: identity.subject, ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }) },
+        isSeededAdmin('oidc', identity.subject),
+        grantsFor(providerId),
+      )
+      return { status: 'answered', auth: emit(true) }
+    } catch (error) {
+      if (error instanceof OidcRefusal) {
+        log('auth-provider-refused', { provider: providerId, reason: error.reason, message: error.message })
+        return refusal(error.reason, providerId, error.message)
+      }
+      log('auth-provider-threw', error instanceof Error ? error.message : String(error))
+      return refusal('auth-provider-failed', providerId, error instanceof Error ? error.message : String(error))
+    }
   }
 
   const setupLocal = (username: string, password: string): AuthAnswer => {
@@ -286,6 +366,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     roles: () => sessionView().roles,
     loginLocal,
     loginOs,
+    loginProvider,
     setupLocal,
     logout,
     refresh,

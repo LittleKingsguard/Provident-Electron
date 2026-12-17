@@ -133,7 +133,7 @@ function urlRefusal(value: unknown, subject: string): Admission | null {
   return failed('auth-provider-malformed', subject)
 }
 
-function providerRefusal(value: unknown, index: number, seen: Set<string>): Admission | null {
+function providerRefusal(value: unknown, index: number, seen: Set<string>, own: ReadonlySet<string>): Admission | null {
   if (!isRecord(value)) return failed('auth-provider-malformed', `providers[${index}]`)
   const id = typeof value.id === 'string' ? value.id : ''
   if (id === '') return failed('auth-provider-malformed', `providers[${index}].id`)
@@ -183,6 +183,16 @@ function providerRefusal(value: unknown, index: number, seen: Set<string>): Admi
       return failed('auth-provider-malformed', `${id}:redirectPort`)
     }
   }
+  // **A GRANT IS A BARE ID IN THE DECLARING MODULE'S OWN ROLE NAMESPACE** (`D-576`): a provider cannot hand out a default
+  // role or a role its module never declared.
+  if (value.grants !== undefined) {
+    if (!Array.isArray(value.grants) || value.grants.some((grant) => typeof grant !== 'string' || grant === '')) {
+      return failed('auth-provider-malformed', `${id}:grants`)
+    }
+    for (const grant of value.grants as string[]) {
+      if (!own.has(grant)) return failed('auth-role-unknown', `${id}:${grant}`)
+    }
+  }
   return null
 }
 
@@ -226,7 +236,7 @@ export function admitAuth(module: LoadedModule, context: AuthAdmissionContext = 
     if (!Array.isArray(held.providers)) return failed('auth-malformed', 'providers')
     const seen = new Set<string>()
     for (const [index, provider] of held.providers.entries()) {
-      const answer = providerRefusal(provider, index, seen)
+      const answer = providerRefusal(provider, index, seen, own)
       if (answer !== null) return answer
     }
   }

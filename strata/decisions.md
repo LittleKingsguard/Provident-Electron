@@ -11390,3 +11390,34 @@ now carries both by shape (`D-443`'s rule); `AL-1` is the falsifier.
 types: 5 files, 33 names); `battery` **185/0**.
 
 **SCOPE.** The rendered-row record (`strata/records/auth-a2b-rendered-e2e.md`) carries the path set; this row is the ruling.
+
+
+## D-576 — A3a LANDS THE OIDC/OAUTH2 ENGINE: DISCOVERY, PKCE, LOOPBACK, JWKS VERIFICATION AND PROVIDER GRANTS
+
+**Status:** LANDED (A3a; tree only, no version bump) · **Date:** 2026-12-17 · **Source:** the operator's *"Continue"*.
+
+**THE ENGINE.** `src/main/auth/oidc.ts` runs discovery, Authorization Code + PKCE
+(`S256`), a loopback listener (RFC 8252 §7.3), `state`/`nonce` correlation, token exchange, ID-token verification against
+the provider JWKS (issuer/audience/exp/signature), the OAuth2 UserInfo arm with a declared subject claim, and refresh; the
+verifier is `src/main/auth/jwt.ts` on `node:crypto` (RS/PS/ES/EdDSA by an explicit allow-list), so **no dependency is
+added**. No token is written by the engine; the service keeps them in memory (A4 owns the vault).
+
+**THE SERVICE AND BRIDGE.** `loginProvider(providerId)` resolves a module-declared or `app.auth.json` provider, opens the
+system browser (`shell.openExternal`), and on success moves the session to `enforced` with the module's declared grants
+(`grants: ['GoogleAccount']` composes `module:<module>.GoogleAccount`). The bridge gains `loginProvider`; the isolated
+panel paints one “Continue with …” button per provider. `app.auth.json` may carry provider config but **no secret**; the
+public-client PKCE arm is A3a's, the secret arm is A4's.
+
+**ADMISSION.** A provider's `grants` must name the declaring module's own declared roles; an undeclared one is
+`auth-role-unknown`.
+
+**TESTS.** `A3-1` (a real loopback flow through a fake provider, JWKS-signed ID token, refresh), `A3-2` (wrong nonce
+refused; listener closes), `A3-3` (module provider login, the granted role, unknown-provider refusal), plus the grants
+admission row and the panel provider list. No network leaves the loopback.
+
+**GATES.** `npm test` **3,563 passed / 2 skipped of 3,565** on the idle-host reading; the final run under load read
+**3,562 passed / 1 failed / 2 skipped** — the known 5 s `theme-control` row, which passes alone 61/61. `typecheck` /
+`typecheck:tests` / `build` clean (published types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** `strata/records/auth-a3-providers.md` carries the path set; this row is the ruling. A3b (admin provider
+settings/client secrets) and A4 (vault) remain.

@@ -2,7 +2,7 @@
 // (the renderer owns the provident-ssr graph + DOM), starts the MCP server
 // (stdio or Streamable HTTP), and bridges MCP tool calls to the renderer via
 // IPC.
-import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage} from 'electron'
+import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
@@ -47,7 +47,7 @@ import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
 import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
-import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
+import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
 import {authAllows, type AuthStatus} from '../shared/auth.js'
 import {createAuthService, type AuthService} from './auth/service.js'
 import {visibleCapabilities} from './auth/view.js'
@@ -649,6 +649,8 @@ async function main(): Promise<void> {
     osUser: userInfo().username,
     modules: () => moduleSurface.list().map((row) => ({ name: row.name, capabilities: row.capabilities })),
     log: (line, detail) => console.error(`[provident-main] auth: ${line}`, detail),
+    // The provider flow's external user-agent is the system browser (RFC 8252); the main process owns the opener.
+    openUrl: (url) => shell.openExternal(url),
   })
   /** **THE EFFECTIVE TOOL SET** (`D-567`/`D-569`): a tool whose module gate the session fails is not subscribed. The
    *  channel's `syncTools` is the ONE subscription surface, so the filtering belongs here, not in a second table. The port
@@ -1268,6 +1270,8 @@ async function main(): Promise<void> {
       typeof payload?.password === 'string' ? payload.password : '',
     ))
   ipcMain.handle(IPC_AUTH_LOGIN_OS, () => authService.loginOs())
+  ipcMain.handle(IPC_AUTH_LOGIN_PROVIDER, (_event, payload: { providerId?: unknown } | undefined) =>
+    authService.loginProvider(typeof payload?.providerId === 'string' ? payload.providerId : ''))
   ipcMain.handle(IPC_AUTH_SETUP, (_event, payload: { username?: unknown; password?: unknown } | undefined) =>
     authService.setupLocal(
       typeof payload?.username === 'string' ? payload.username : '',

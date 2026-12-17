@@ -3,6 +3,7 @@
 export const IPC_AUTH_STATUS = 'provident:auth:status'
 export const IPC_AUTH_LOGIN = 'provident:auth:login'
 export const IPC_AUTH_LOGIN_OS = 'provident:auth:login-os'
+export const IPC_AUTH_LOGIN_PROVIDER = 'provident:auth:login-provider'
 export const IPC_AUTH_LOGOUT = 'provident:auth:logout'
 export const IPC_AUTH_SETUP = 'provident:auth:setup'
 export const IPC_AUTH_CHANGED = 'provident:auth:changed'

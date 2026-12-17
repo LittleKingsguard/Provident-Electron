@@ -136,6 +136,9 @@ describe('auth admission — the manifest, the closure and the gate keys', () =>
     expect(reasonOf(withProvider({ id: 'google', mode: 'oidc', issuer: 'https://example.com', clientId: 'c', redirectPort: 0 }))).toBe('auth-provider-malformed')
     expect(reasonOf(withProvider({ id: 'Bad', mode: 'oidc', issuer: 'https://example.com', clientId: 'c' }))).toBe('auth-provider-malformed')
     expect(reasonOf(base('a', { providers: [{ id: 'google', mode: 'oidc', issuer: 'https://example.com', clientId: 'c' }, { id: 'google', mode: 'oidc', issuer: 'https://example.com', clientId: 'c' }] }))).toBe('auth-provider-duplicate')
+    const withRole = base('a', { roles: [{ id: 'Customer' }], providers: [{ id: 'google', mode: 'oidc', issuer: 'https://example.com', clientId: 'c', grants: ['Customer'] }] })
+    expect(reasonOf(withRole), 'a grant names the module own role').toBeNull()
+    expect(reasonOf(base('a', { providers: [{ id: 'google', mode: 'oidc', issuer: 'https://example.com', clientId: 'c', grants: ['Customer'] }] })), 'a grant cannot name an undeclared role').toBe('auth-role-unknown')
   })
 
   it('AG-6 — setup is the closed two-arm set', () => {

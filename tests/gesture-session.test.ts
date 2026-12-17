@@ -1610,10 +1610,13 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/auth/', // `D-572` — the auth grammar's admission
   // **ADDED 2026-12-17 (`D-573`)**: the session service's four new main-side files (the path above is a directory entry and
   // the tree reading names the files, so each is excluded BY NAME; the DENIED predicate is untouched).
+  'src/main/auth/admission.ts',
   'src/main/auth/config.ts',
+  'src/main/auth/jwt.ts', // `D-576` — the node:crypto JWS verifier
   'src/main/auth/service.ts',
   'src/main/auth/users.ts',
   'src/main/auth/view.ts',
+  'src/main/auth/oidc.ts', // `D-576` — the OIDC/OAuth2 engine
   // **ADDED 2026-12-17 (`D-574`)**: the isolated sign-in panel — a renderer-side sibling under `src/renderer/`, excluded
   // BY NAME so the DENIED predicate still catches an unexplained renderer path.
   'src/renderer/auth-panels.ts',

@@ -141,6 +141,7 @@ declare global {
         status(): Promise<AuthStatus>
         loginLocal(username: string, password: string): Promise<AuthAnswer>
         loginOs(): Promise<AuthAnswer>
+        loginProvider(providerId: string): Promise<AuthAnswer>
         setupLocal(username: string, password: string): Promise<AuthAnswer>
         logout(): Promise<AuthStatus>
         onChanged(handler: (status: AuthStatus) => void): () => void

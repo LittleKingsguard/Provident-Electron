@@ -20,6 +20,7 @@ interface AuthBridge {
   status(): Promise<AuthStatus>
   loginLocal(username: string, password: string): Promise<unknown>
   loginOs(): Promise<unknown>
+  loginProvider(providerId: string): Promise<unknown>
   setupLocal(username: string, password: string): Promise<unknown>
   onChanged(handler: (status: AuthStatus) => void): () => void
 }
@@ -57,6 +58,12 @@ const setupBody = `function (ctx) {
   var p = s.setupLocal(read('auth-user-value'), read('auth-pass-value'));
   if (!p || typeof p.then !== 'function') return;
   p.then(function (a) { (${readErrorBody})(ctx, a); })['catch'](function () {});
+}`
+
+const providerBody = (id: string): string => `function (ctx) {
+  var s = window.provident && window.provident.auth;
+  if (s) s.loginProvider(${JSON.stringify(id)});
+  void ctx;
 }`
 
 const osBody = `function (ctx) {
@@ -151,6 +158,15 @@ export class AuthPanels {
                 content: 'Use operating system',
                 handlers: [{ name: 'auth-os', event: 'click', body: osBody }],
               }]
+            : []),
+          ...(state.mode === 'login'
+            ? state.providers.map((provider, index) => ({
+                type: 'button',
+                props: { id: `auth-provider-${String(index)}` },
+                css: { classes: ['btn'] },
+                content: `Continue with ${provider.label}`,
+                handlers: [{ name: `auth-provider-${String(index)}`, event: 'click', body: providerBody(provider.id) }],
+              }))
             : []),
         ],
       },
