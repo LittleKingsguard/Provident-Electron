@@ -494,6 +494,12 @@ async function main(): Promise<void> {
     // **THE BROKER JOURNAL FOLLOWS THE ONE `maxJournalLength` BUDGET** (`D-376`): the same setting the renderer's
     // secure-panels journal reads; a later set re-sizes it at the setter below.
     journalLimit: settingsSurface.read().maxJournalLength,
+    // **THE CLIENT ACTS' SESSION GATE** (`D-579`/A5): the store/storage acts and module event delivery read the current
+    // roles and the module's whole declaration. Both are late-bound; no act runs between this construction and the boot.
+    auth: {
+      roles: () => authService.roles(),
+      capabilitiesFor: (name) => moduleSurface.get(name)?.capabilities,
+    },
   })
   ipcMain.handle(IPC_CHANNEL_JOURNAL, (_event, query: JournalQuery | undefined) => moduleChannel.journal(query))
   const appStore = moduleChannel.surface
@@ -1076,6 +1082,9 @@ async function main(): Promise<void> {
   // half is the PORT and no router is passed, so no second source stands behind the composition (`ASM-1`).
   const mcp = new ProvidentMcpServer({
     backend, transport, port, gate, moduleStore: publishedModuleSurface, modulePort, dataSurface,
+    // **THE TOOL GATE READS THE MODULE'S WHOLE DECLARATION** (`D-579`): the census store above is the app session's view,
+    // while an MCP connection's authority is its own (stdio operator; HTTP token-or-guest).
+    authCapabilities: (name) => moduleSurface.get(name)?.capabilities,
     // **THE AGENT'S READ OF THE BROKER** (`D-374`): the channel's one journal, read at the request's turn.
     brokerJournal: (query) => moduleChannel.journal(query),
     // **THE AGENT'S WINDOW ACTS** (`D-431`): the menus route's ONE switch, with the action named by the tool. `trusted: true`

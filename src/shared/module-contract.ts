@@ -237,6 +237,8 @@ export type RefusalName =
   | 'auth-provider-malformed'
   | 'auth-provider-duplicate'
   | 'auth-setup-malformed'
+  /** **A CONNECTION OR CLIENT ACT THE SESSION'S ROLES DO NOT ADMIT** (`D-579`/A5). */
+  | 'auth-forbidden'
 
 /** THE DOOR's TWO answers, each a VALUE naming its subject (`L2` §11, `ASM-MS-4`): `tool-unknown` for a
  *  name that does not stand — its `subject` the requested `module:<name>.<tool>` — and `handler-threw`

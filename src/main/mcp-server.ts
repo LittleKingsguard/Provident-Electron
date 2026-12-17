@@ -11,7 +11,7 @@ import type {RegisteredTool, RegisteredResource, RegisteredResourceTemplate} fro
 import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import {z} from 'zod'
-import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
+import {createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse} from 'node:http'
 import type {RpcRequest, RpcReply, DispatchRequest, ModuleAppDeclaration, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
 import {SERVICE_METHODS, type KeyDeclaration} from '../shared/types.js'
 import {isBarePrintable, normalizeChord, RESERVED_CHORDS} from '../shared/key-door.js'
@@ -42,6 +42,7 @@ import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
 import type {DataAnswerSource} from './data/index.js'
 import { appAnimationRefusal } from '../shared/app-branding.js'
+import { authAllows, type RoleId } from '../shared/auth.js'
 
 const TOOL_PREFIX = 'provident.'
 
@@ -927,6 +928,45 @@ export interface McpServerOptions {
    *  SAME handler the menus route uses. Absent leaves the tool unregistered (a node fixture has no window). **NO KEY AND NO
    *  GRAPH NODE CROSSES**: the agent names the act and the host performs it. */
   windowAct?: (action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown
+  /** **THE STDIO CONNECTION'S AUTHORITY** (`D-568`, A5): the process owner, defaulting to admin. */
+  stdioRoles?: readonly RoleId[]
+  /** **THE HTTP CONNECTION'S AUTHORITY** (A5): token-or-guest. The default reads the security gate's own token; a configured
+   *  token has already been checked before this runs, so its holder is the operator. */
+  httpRoles?: (headers: IncomingHttpHeaders) => readonly RoleId[]
+  /** **THE FULL CAPABILITIES FOR A MODULE'S TOOL GATE** (A5): `moduleStore` may be the session-filtered census; the tool gate
+   *  must read the module's WHOLE declaration, or a guest app session would hide an admin tool from the stdio operator. */
+  authCapabilities?: (name: string) => ModuleCapabilities | undefined
+}
+
+/** The stdio owner's and the HTTP token holder's role set; the guest's is the public arm. */
+const ADMIN_ROLES: readonly RoleId[] = ['guest', 'user', 'admin']
+const GUEST_ROLES: readonly RoleId[] = ['guest']
+
+/** **THE CONNECTION'S TOOL GATE** (A5): admin for `module.install`/`update`; authenticated for the data tools and the
+ *  broker journal; the module's own `auth.gates.tools` for a module tool or public alias. A tool with no gate is public. */
+export function roleAllowsTool(
+  name: string,
+  roles: readonly RoleId[],
+  moduleStore: ModuleStore | null,
+  door: () => ModulePort | null,
+  authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null,
+): boolean {
+  if (name === 'module.install' || name === 'module.update') return roles.includes('admin')
+  if (name.startsWith('provident.data.') || name === 'provident.broker.journal') {
+    return roles.includes('user') || roles.includes('admin')
+  }
+  let internal = name
+  for (const [alias, target] of publicToolAliases(door()?.activations() ?? [])) {
+    if (alias === name) { internal = target; break }
+  }
+  if (!internal.startsWith('module:')) return true
+  const dot = internal.indexOf('.', 'module:'.length)
+  if (dot < 0) return true
+  const module = internal.slice('module:'.length, dot)
+  const tool = internal.slice(dot + 1)
+  const capabilities = authCapabilities?.(module) ?? moduleStore?.get(module)?.capabilities
+  if (capabilities === undefined) return true
+  return authAllows(capabilities, 'tools', tool, roles)
 }
 
 export interface SecuritySnapshot { token: string | null; enabled: ToolGroup[] }
@@ -950,6 +990,9 @@ export class ProvidentMcpServer {
   private readonly dataSurface: DataAnswerSource | null
   private readonly brokerJournal: ((query: JournalQuery) => JournalPage) | null
   private readonly windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null
+  private readonly stdioRoles: readonly RoleId[]
+  private readonly httpRoles: (headers: IncomingHttpHeaders) => readonly RoleId[]
+  private readonly authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
   private _gate: SecurityGate
@@ -1005,6 +1048,9 @@ export class ProvidentMcpServer {
     this.dataSurface = opts.dataSurface ?? null
     this.brokerJournal = opts.brokerJournal ?? null
     this.windowAct = opts.windowAct ?? null
+    this.stdioRoles = opts.stdioRoles ?? ADMIN_ROLES
+    this.httpRoles = opts.httpRoles ?? ((): readonly RoleId[] => (this._gate.config.token === null ? GUEST_ROLES : ADMIN_ROLES))
+    this.authCapabilities = opts.authCapabilities ?? null
     // `§2.2` item 3 — THE ACCEPTOR'S EPOCH SOURCE IS BOUND TO THE **LIVE** GATE HERE (`PAR-5`
     // forbids any caller-supplied epoch; the stamp therefore comes from the gate this server
     // holds, read through `this`, never from an argument). The backend holds the READER, not a
@@ -1261,7 +1307,7 @@ export class ProvidentMcpServer {
       const liveGate = (): SecurityGate => this._gate
       const rePublish = (): void => { this.syncPublishedTools() }
       const liveDoor = (): ModulePort | null => this._modulePort
-      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor)
+      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, this.stdioRoles)
     }
     const added = [...this.registered.keys()].filter((name) => !before.has(name))
     return {added, withdrawn}
@@ -1460,7 +1506,7 @@ export class ProvidentMcpServer {
    *  **THE PER-POST HTTP SERVER TAKES A FRESH CAPTURE MAP** (`UR-03b`, `D-444`): the stdio server is long-lived and its
    *  map is the re-gate instrument; the stateless HTTP server is discarded after one POST, so the process-wide map's
    *  `registered.has(tool)` skip made POST 2/3 publish a set without the module tools the first POST had registered. */
-  private createServer(registered: Map<string, RegisteredTool> = this.registered): McpServer {
+  private createServer(registered: Map<string, RegisteredTool> = this.registered, roles: readonly RoleId[] = this.stdioRoles): McpServer {
     const server = new McpServer(
       // **THE ONE SITE THE NUMBER IS PUBLISHED, AND IT SPELLS NO NUMBER** (`docs/L2/mcp-surface/interface.md`
       // §11; `docs/L3/mcp-surface/design.md` §6; L1 §4 `C-11`): `serverInfo.version` reports the ONE
@@ -1490,7 +1536,7 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     const allowedResources = ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
@@ -1501,7 +1547,7 @@ export class ProvidentMcpServer {
   private static registerTools(
     server: McpServer,
     backend: McpBackend,
-    allowed: string[],
+    allowedRaw: string[],
     registered: Map<string, RegisteredTool>,
     moduleStore: ModuleStore | null,
     dataSurface: DataAnswerSource | null,
@@ -1515,7 +1561,10 @@ export class ProvidentMcpServer {
     /** **THE DOOR READER** the dynamic arm reaches the executor through at the TURN (`design.md` §5; `G-6`):
      *  `() => ModulePort | null`, the landed `liveGate` shape. ONE spelling, and no second route. */
     liveDoor: () => ModulePort | null,
+    authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null,
+    roles: readonly RoleId[],
   ): void {
+    const allowed = allowedRaw.filter((name) => roleAllowsTool(name, roles, moduleStore, liveDoor, authCapabilities))
     // `§2.2` item 2(a) — THE INVOCATION TURN, applied at the ONE REGISTRATION BOUNDARY so it is
     // UNFORGETTABLE for EVERY tool (including one added later): each declared handler below is
     // wrapped so that, while the tier is open, the call answers the declared refusal VALUE before
@@ -2240,7 +2289,7 @@ export class ProvidentMcpServer {
       }
       // THE TWO CONSTRUCTIONS `D-227` residual (i) NAMED — INSIDE THE `try`, so a throw here is a 500 with its
       // own message rather than an unhandled rejection with no line and no answer.
-      const built = this.createServer(new Map())
+      const built = this.createServer(new Map(), this.httpRoles(req.headers))
       server = built
       this.httpServers.add(built)
       transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })

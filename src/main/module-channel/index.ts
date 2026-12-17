@@ -3,6 +3,8 @@
 // the registration is an event, the client's store act is `provident.store` with `replyTo`, and the router decides what
 // stays local and what crosses by the peer's advertised subscriptions (`D-368`).
 import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StorageTable, StoreSurface } from '../../shared/module-contract.js'
+import { addressKey, authAllows, type RoleId } from '../../shared/auth.js'
+import type { ModuleCapabilities } from '../../shared/types.js'
 import type { BrokerEvent, BrokerOutcome, JournalPage, JournalQuery, ModuleEvents } from '../../shared/module-broker.js'
 import { BROKER_EVENTS, emittedEventName, handleOwner, isPortable, subscribedEventName } from '../../shared/module-broker.js'
 import { createBrokerRouter, type RouterRecord } from '../../shared/broker-router.js'
@@ -31,6 +33,12 @@ export interface ModuleChannelOptions {
   /** **THE FOREST MIRROR** (`D-483`): the foundation's final render forest is handed to the same lazy SSR twin. Absent
    *  means no twin is active; a module cannot reach this route. */
   readonly renderForestFor?: (nodeId: string, forest: unknown) => unknown
+  /** **THE SESSION'S GATE FOR CLIENT ACTS** (`D-579`/A5): the current roles and a module's whole declaration. Absent is a
+   *  node fixture's public arm. The store/storage acts and the module event delivery read it; module main halves are trusted. */
+  readonly auth?: {
+    readonly roles: () => readonly RoleId[]
+    readonly capabilitiesFor: (module: string) => ModuleCapabilities | undefined
+  }
 }
 export interface ModuleChannel {
   /** The fifteen-member surface every consumer of the app's store is handed (`design.md` §3). */
@@ -59,6 +67,21 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
   const bindings = options.bindings ?? ((): readonly Activation[] => [])
   const journal = createBrokerJournal(options.journalLimit)
   let registrationSeq = 0
+  const authRoles = (): readonly RoleId[] => options.auth?.roles() ?? []
+  const capabilitiesOf = (module: string): ModuleCapabilities | undefined => options.auth?.capabilitiesFor(module)
+  const authRefusal = (subject: string): Refusal => ({ status: 'refused', reason: 'auth-forbidden', subject, message: `auth-forbidden: ${subject}` })
+  /** The store act's address gate: the module's `families`/`addresses` declaration, never the caller's claim. */
+  const storeAllowed = (module: string, verb: string, args: readonly unknown[]): boolean => {
+    const capabilities = capabilitiesOf(module)
+    if (capabilities === undefined) return true
+    if (!['read', 'readLiteral', 'readTiered', 'write', 'delete', 'rollback', 'constraints', 'constraintOn', 'constraintOff', 'addConstraint', 'removeConstraint'].includes(verb)) return true
+    const address = args[0]
+    if (!Array.isArray(address) || address.length === 0) return true
+    const segments = address.filter((segment): segment is string | number => typeof segment === 'string' || typeof segment === 'number')
+    const root = segments[0]
+    const roles = authRoles()
+    return authAllows(capabilities, 'families', String(root), roles) && authAllows(capabilities, 'addresses', addressKey(segments), roles)
+  }
 
   const router = createBrokerRouter({
     side: 'main',
@@ -94,11 +117,15 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
   router.subscribe(BROKER_EVENTS.store, (event) => {
     const request = event.data as StoreRequest | undefined
     if (request === undefined || typeof request !== 'object') return
+    const replyName = event.replyTo ?? `${BROKER_EVENTS.store}:reply`
+    if (typeof request.module === 'string' && !storeAllowed(request.module, request.verb, request.args)) {
+      router.dispatch({ name: replyName, span: event.span, from: 'main', data: { answer: authRefusal(request.module) } satisfies StoreAnswer })
+      return
+    }
     const member = (surface as unknown as Record<string, unknown>)[request.verb]
     const value = typeof member === 'function'
       ? (member as (...passed: readonly unknown[]) => unknown)(...request.args)
       : undefined
-    const replyName = event.replyTo ?? `${BROKER_EVENTS.store}:reply`
     void Promise.resolve(value).then((settled) => {
       const answer: StoreAnswer = { answer: settled }
       router.dispatch({ name: replyName, span: event.span, from: 'main', data: answer })
@@ -122,6 +149,11 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
       return
     }
     const module = typeof request.module === 'string' ? request.module : ''
+    const capabilities = module === '' ? undefined : capabilitiesOf(module)
+    if (capabilities !== undefined && !authAllows(capabilities, 'storage', request.root, authRoles())) {
+      answer(authRefusal(request.root))
+      return
+    }
     const table = module === '' ? undefined : options.storageFor?.(module)
     if (table === undefined) {
       answer(refusal('storage-unavailable', request.root, `no storage table stands for '${module}', so '${request.root}' places nothing`))
@@ -249,7 +281,14 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
         on: (name, fn) => {
           const full = subscribedEventName(module, name)
           if (full === null) return () => undefined
-          const off = router.subscribe(full, fn, `module:${module}`)
+          const capabilities = capabilitiesOf(module)
+          const gated = capabilities === undefined
+            ? fn
+            : (event: BrokerEvent): void => {
+                if (!authAllows(capabilities, 'events', name, authRoles())) return
+                fn(event)
+              }
+          const off = router.subscribe(full, gated, `module:${module}`)
           const heldOffs = eventSubscriptions.get(module) ?? new Set<() => void>()
           heldOffs.add(off)
           eventSubscriptions.set(module, heldOffs)

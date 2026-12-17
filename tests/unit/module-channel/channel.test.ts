@@ -63,6 +63,7 @@ interface Transport {
   readonly main: ChannelTransport
   readonly messages: BrokerEvent[]
   ask(request: StoreRequest): Promise<StoreAnswer>
+  askEvent(name: string, data: unknown): Promise<StoreAnswer>
 }
 
 /** **THE EVENT TRANSPORT, RECORDED** (`D-370`): every event main sends is kept; the answer to an `ask` resolves on the
@@ -94,6 +95,13 @@ function recordingTransport(): Transport {
       waiting.set(replyTo, resolve)
       if (incoming === null) throw new Error('no event handler stood')
       incoming({ name: BROKER_EVENTS.store, span, from: 'realm', data: request, replyTo })
+    }),
+    askEvent: (name, data) => new Promise((resolve) => {
+      const span = `ask-${(seq += 1)}`
+      const replyTo = `${span}:reply`
+      waiting.set(replyTo, resolve)
+      if (incoming === null) throw new Error('no event handler stood')
+      incoming({ name, span, from: 'realm', data, replyTo })
     }),
   }
 }
@@ -217,5 +225,53 @@ describe('module-channel — unit grain: the facade, the writer and the five arm
       outcome: 'return',
       data: 'gone',
     })
+  })
+})
+
+
+describe('module-channel — the session gate on client acts (D-579/A5)', () => {
+  const notes = {
+    families: [{ root: 'private' }],
+    auth: { gates: { families: { private: ['user'] }, storage: { private: ['user'] } } },
+  }
+  const table = {
+    names: ['private'],
+    handle: () => ({
+      read: async () => ({ status: 'answered' as const, text: 'x' }),
+      write: async () => ({ status: 'answered' as const, bytes: 1 }),
+      list: async () => ({ status: 'answered' as const, names: [] as string[] }),
+      remove: async () => ({ status: 'answered' as const, removed: false }),
+    }),
+    close: () => {},
+  }
+  it('SA-1 — a guest store write at a user-gated family is refused; the authenticated session reaches the store', async () => {
+    const d = storeDouble()
+    const t = recordingTransport()
+    let roles: readonly string[] = ['guest']
+    const channel = createModuleChannel({
+      store: d.surface,
+      transport: t.main,
+      auth: { roles: () => roles, capabilitiesFor: () => notes },
+    })
+    const denied = await t.ask({ module: 'notes', verb: 'write', args: [['private'], 'mem', 1] })
+    expect(denied.answer).toMatchObject({ status: 'refused', reason: 'auth-forbidden' })
+    roles = ['guest', 'user']
+    const allowed = await t.ask({ module: 'notes', verb: 'write', args: [['private'], 'mem', 1] })
+    expect(allowed.answer, 'the same act reaches the store once the session satisfies the family gate').not.toMatchObject({ status: 'refused' })
+    void channel
+  })
+
+  it('SA-2 — a guest storage read at a user-gated root is refused before the table', async () => {
+    const d = storeDouble()
+    const t = recordingTransport()
+    const channel = createModuleChannel({
+      store: d.surface,
+      transport: t.main,
+      storageFor: () => table,
+      auth: { roles: () => ['guest'], capabilitiesFor: () => notes },
+    })
+    const denied = await t.askEvent(BROKER_EVENTS.storage, { module: 'notes', root: 'private', verb: 'read', args: ['x'] })
+    expect(denied.answer).toMatchObject({ status: 'refused', reason: 'auth-forbidden' })
+    void channel
   })
 })

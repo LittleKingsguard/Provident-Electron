@@ -11469,3 +11469,28 @@ out the known 5 s `theme-control` row. `typecheck` / `typecheck:tests` / `build`
 
 **SCOPE.** `strata/records/auth-a4b-provider-secrets.md` carries the path set; this row is the ruling. The visible
 operator control for entering a secret is still owed; A5 remains.
+
+
+## D-579 — A5a LANDS THE AGENT AND DATA DOORS: STDIO = OPERATOR, HTTP = TOKEN-OR-GUEST, AND THE CLIENT ACTS' SESSION GATE
+
+**Status:** LANDED (A5a; tree only, no version bump) · **Date:** 2026-12-17 · **Source:** the operator's *"Continue"* and
+`D-568`'s agent ruling.
+
+**THE CONNECTION GATE.** Stdio is the operator (`admin`). HTTP is **token-or-guest**: a request that passed the security
+gate's token check is `admin`; with no token configured it is `guest`. The tool registration filters by the connection's
+roles before the SDK sees the names, so a guest's `tools/list` does not carry `module.install`/`update`, the data tools or
+the broker journal, and a module tool or public alias reads the module's own `auth.gates.tools`. The gate reads the module's
+**whole** declaration through `authCapabilities`, not the app session's filtered census.
+
+**THE CLIENT ACTS.** The channel's `provident.store` and `provident.storage` routes check the caller module's
+`families`/`addresses`/`storage` gates against the window session before the act; a fail is `auth-forbidden`. A module
+event's `on` handler is gated at delivery by its `events` gate.
+
+**TESTS.** `MA-1`/`MA-2` (the connection gate and the module's own tool gate) and `SA-1`/`SA-2` (a guest's store and storage
+acts refused; the user reaches the store).
+
+**GATES.** `npm test` **3,571 passed / 2 skipped of 3,573**; `typecheck` / `typecheck:tests` / `build` clean (published
+types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** `strata/records/auth-a5-agent-data-doors.md` carries the path set; this row is the ruling. The module-half
+`ctx.auth`/`onChange`, resource gating for guest HTTP, and the 0.2.0 prepublish remain.
