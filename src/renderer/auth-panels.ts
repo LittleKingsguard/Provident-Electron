@@ -97,10 +97,10 @@ export class AuthPanels {
     this.state = state
     this.host.dataset.open = state.open ? 'true' : 'false'
     if (!state.open) return
-    if (this.mode !== state.mode || this.nodes === undefined) {
-      this.mode = state.mode
-      this.standDocument()
-    }
+    // **A FRESH DOCUMENT ON EVERY OPEN/CHANGE**: the form carries no credential across a hide/show, and a role refresh
+    // cannot leave a previous attempt's values in the authored state nodes.
+    this.mode = state.mode
+    this.standDocument()
     this.render()
   }
 

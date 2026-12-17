@@ -383,7 +383,8 @@
         "src/main/auth/",
         "src/renderer/auth-panels.ts",
         "tests/unit/auth/",
-        "tests/integration/auth/"
+        "tests/integration/auth/",
+        "tests/e2e/auth/"
       ],
       "endpoints": 9
     }

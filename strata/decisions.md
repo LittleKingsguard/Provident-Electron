@@ -11367,3 +11367,26 @@ graph **by design**, so the lawful drive is the Electron `ui`/`panes` leg (or a 
 types: 5 files, 33 names); `battery` **185/0**.
 
 **SCOPE.** The A2b record (`strata/records/auth-a2b-signin-surface.md`) carries the path set; this row is the ruling.
+
+
+## D-575 — THE RENDERED AUTH ROW LANDS, AND IT EXPOSES THE CENSUS PARSER'S MISSING AUTH/ADDRESSES
+
+**Status:** LANDED (A2b rendered row; tree only, no version bump) · **Date:** 2026-12-17 · **Source:** the operator's
+*"Continue"* after the isolated sign-in surface.
+
+**THE ROW.** `tests/e2e/auth/auth-live.test.ts` `AL-1` boots the built bundle and drives the isolated host through the
+panes leg's channel — a driver-authored provident handler body loaded by `provident.load`, clicked by `provident.dispatch`,
+with the form's real `input`/`click` events reaching the panel's DomAdapter and the bridge. It reads the session census
+through the live `module.list` tool and the host's rendered card/button. The sequence is open owner → setup → enforced admin
+→ logout guest (only the public pane; host open; “Sign in”) → the rendered form logs back in (both panes; host closed) →
+logout again. No new MCP tool, no CDP, no renderer-eval call.
+
+**THE DEFECT IT FOUND.** `module.install`'s `parseCapabilities` dropped `capabilities.auth` and `capabilities.addresses`
+from the stored census row even though the manifest had passed admission. `module.list`, the renderer roster and
+`visibleModuleRecord` read that row, so a guest kept the admin pane and a module's declared store scope vanished. The parser
+now carries both by shape (`D-443`'s rule); `AL-1` is the falsifier.
+
+**GATES.** `npm test` **3,560 passed / 2 skipped of 3,562**; `typecheck` / `typecheck:tests` / `build` clean (published
+types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** The rendered-row record (`strata/records/auth-a2b-rendered-e2e.md`) carries the path set; this row is the ruling.

@@ -394,7 +394,7 @@ export function handleModuleTool(
   // **THEY ARE NOT A NAME SOURCE ANY MORE**: the published dynamic half is the PORT's `activations()` and
   // nothing in this file composes from these rows (`docs/L3/mcp-surface/design.md` §3, §5; L2 §10).
   const parseCapabilities = (src: string, argCaps?: unknown): ModuleCapabilities => {
-    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; app?: unknown; tiles?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown }
+    type Raw = { tools?: unknown; publicTools?: unknown; groups?: unknown; listeners?: unknown; panes?: unknown; templates?: unknown; services?: unknown; placeholders?: unknown; constraints?: unknown; app?: unknown; tiles?: unknown; keys?: unknown; storage?: unknown; families?: unknown; styles?: unknown; settings?: unknown; dialogues?: unknown; zones?: unknown; requests?: unknown; addresses?: unknown; auth?: unknown }
     let parsed: { capabilities?: Raw } | null = null
     const trimmed = src.trim()
     if (trimmed.startsWith('{')) {
@@ -636,6 +636,17 @@ export function handleModuleTool(
         return roots.length === 0 ? undefined : roots as unknown as ModuleCapabilities['tiles']
       }
       const heldTiles = tilesOf(c.tiles)
+      /** **THE AUTH BLOCK AND THE DECLARED ADDRESSES REACH THE CENSUS ROW** (`D-567`/`D-468`): the manifest already passed
+       *  admission; this is a BY-SHAPE projection, not a second judge. Without it an installed module's gates and store
+       *  scope would vanish from `module.list` and from the renderer's effective view. */
+      const authOf = (v: unknown): ModuleCapabilities['auth'] | undefined =>
+        v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as ModuleCapabilities['auth']) : undefined
+      const heldAuth = authOf(c.auth)
+      const addressesOf = (v: unknown): ModuleCapabilities['addresses'] | undefined =>
+        Array.isArray(v)
+          ? (v.filter((entry) => Array.isArray(entry) && entry.length > 0) as unknown as ModuleCapabilities['addresses'])
+          : undefined
+      const heldAddresses = addressesOf(c.addresses)
       if (heldConstraints.refused > 0) console.error(`[provident-mcp] ${heldConstraints.refused} constraint row(s) refused - constraint-malformed`)
       if (heldRequests.refused > 0) console.error(`[provident-mcp] ${heldRequests.refused} request row(s) refused - request-malformed`)
       return {
@@ -658,6 +669,8 @@ export function handleModuleTool(
         ...(heldRequests.rows.length > 0 ? { requests: heldRequests.rows } : {}),
         ...(heldApp === undefined ? {} : { app: heldApp }),
         ...(heldTiles === undefined ? {} : { tiles: heldTiles }),
+        ...(heldAuth === undefined ? {} : { auth: heldAuth }),
+        ...(heldAddresses === undefined || heldAddresses.length === 0 ? {} : { addresses: heldAddresses }),
       }
     }
     return {}
