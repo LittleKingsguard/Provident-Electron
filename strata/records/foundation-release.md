@@ -1,8 +1,8 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-17:** `0.1.11` is `latest` (published `2026-12-17T05:26:43Z`): the pane declaration's size/order at
-> creation (FR-21, `D-561`), on top of 0.1.10's resize re-drive and collapse overlay. The tree carries **`0.1.12`**
-> (prepared): a printable store refusal and the no-null value rule (D-80, `D-565`). See
+> **Superseded 2026-12-17:** **`0.1.12` is `latest`** (published `2026-12-17T15:47:59Z`): a printable store refusal and the
+> no-null value rule (D-80, `D-565`), on top of 0.1.11's pane declaration size/order (FR-21, `D-561`) and 0.1.10's resize
+> re-drive and collapse overlay. See `strata/records/foundation-012-publication.md`,
 > `strata/records/foundation-011-publication.md` and `strata/records/d80-refusal-renderable.md`. All releases stay
 > installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.

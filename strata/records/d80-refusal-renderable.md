@@ -1,6 +1,7 @@
 # D-80 — a thrown store refusal is printable, and the no-null value rule is stated
 
-**Status:** LANDED (tree at `0.1.12`, prepared not published) · **Date:** 2026-12-17 ·
+**Status:** **PUBLISHED in `0.1.12`** (`2026-12-17T15:47:59Z`; tarball 20 files / 7,436,452 unpacked / shasum
+`93e1dc21…`, `gitHead` `7c32104`) · **Date:** 2026-12-17 ·
 **Source:** the downstream's D-80 (MED, package diagnostics): the store crossing threw a plain object, so a log line printed
 `[object Object]` — a whole unit's diagnosis was wrong behind that string — and a JSON record with a `null` member could not be
 written as a value.
@@ -37,7 +38,9 @@ as a JSON **string leaf**, and a write carrying it as a value is refused. The gu
 `npm test` **3,537 passed / 2 skipped of 3,539**; `typecheck` / `typecheck:tests` / `build` clean; release check GREEN on
 `0.1.12` — **20 files, 1,632,167 packed / 7,436,452 unpacked**; `battery` 185/0. (An earlier suite run under a concurrent
 Rust build timed out on the 5 s `theme-control` rows; that file passes alone, and the final idle-host run is the reading
-above.)
+above.) The published artifact carries the wrapper's sentence (`the store refused (${status})…`) in
+`dist/main/main.mjs`, and the tarball's 20-file set matches the release check; see
+`strata/records/foundation-012-publication.md`.
 
 ## Scope
 
