@@ -10,6 +10,7 @@ import {
   moduleRoleId,
   type AuthAnswer,
   type AuthIdentity,
+  type AuthProviderSecretState,
   type AuthProviderSummary,
   type AuthRefusal,
   type AuthSessionView,
@@ -48,6 +49,8 @@ export interface AuthService {
   loginLocal(username: string, password: string): AuthAnswer
   loginOs(): AuthAnswer
   loginProvider(providerId: string): Promise<AuthAnswer>
+  setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
+  providerSecrets(): Promise<readonly AuthProviderSecretState[]>
   setupLocal(username: string, password: string): AuthAnswer
   logout(): AuthStatus
   refresh(): AuthStatus
@@ -269,7 +272,10 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     const provider = providerConfigs().get(providerId)
     if (provider === undefined) return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
     try {
-      const identity = await oidc.begin(provider)
+      // **THE CLIENT SECRET IS THE VAULT'S, NOT THE MANIFEST'S** (A4b): a provider that still insists on one finds it here.
+      const sealed = options.vault === undefined ? null : await options.vault.open(`provider:${providerId}:secret`)
+      const withSecret = sealed === null ? provider : { ...provider, clientSecret: sealed }
+      const identity = await oidc.begin(withSecret)
       mode = 'enforced'
       setSession(
         { provider: 'oidc', subject: identity.subject, ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }) },
@@ -294,6 +300,39 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
       log('auth-provider-threw', error instanceof Error ? error.message : String(error))
       return refusal('auth-provider-failed', providerId, error instanceof Error ? error.message : String(error))
     }
+  }
+
+  const setProviderSecret = async (providerId: string, secret: string): Promise<AuthAnswer> => {
+    if (!sessionView().roles.includes('admin')) {
+      return refusal('auth-forbidden', providerId, 'only an admin may set a provider secret')
+    }
+    const provider = providerConfigs().get(providerId)
+    if (provider === undefined) return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
+    if (options.vault === undefined) return refusal('auth-not-configured', providerId, 'no vault is available on this host')
+    if (typeof secret !== 'string' || secret.length > 4_096) {
+      return refusal('auth-provider-refused', providerId, 'the secret is malformed or too long')
+    }
+    const key = `provider:${providerId}:secret`
+    const wrote = secret === '' ? await options.vault.remove(key) : await options.vault.seal(key, secret)
+    if (!wrote && secret !== '') return refusal('auth-not-configured', providerId, 'the vault refused the write')
+    return { status: 'answered', auth: emit(false) }
+  }
+
+  const providerSecrets = async (): Promise<readonly AuthProviderSecretState[]> => {
+    if (options.vault === undefined) {
+      return [...providerConfigs().values()].map((provider) => ({ id: provider.id, ...(provider.label === undefined ? {} : { label: provider.label }), sealed: false }))
+    }
+    let keys: readonly string[] = []
+    try {
+      keys = await options.vault.keys()
+    } catch {
+      keys = []
+    }
+    return [...providerConfigs().values()].map((provider) => ({
+      id: provider.id,
+      ...(provider.label === undefined ? {} : { label: provider.label }),
+      sealed: keys.includes(`provider:${provider.id}:secret`),
+    }))
   }
 
   const setupLocal = (username: string, password: string): AuthAnswer => {
@@ -427,6 +466,8 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     loginLocal,
     loginOs,
     loginProvider,
+    setProviderSecret,
+    providerSecrets,
     setupLocal,
     logout,
     refresh,

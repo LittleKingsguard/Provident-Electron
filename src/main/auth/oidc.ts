@@ -19,6 +19,8 @@ export interface OidcProviderConfig {
   readonly userinfoEndpoint?: string
   readonly subjectClaim?: string
   readonly redirectPort?: number
+  /** Optional for a public client; the operator may seal one for a provider that still requires it (A4b). */
+  readonly clientSecret?: string
 }
 
 export interface OidcIdentity {
@@ -299,6 +301,7 @@ export function createOidcClient(options: OidcClientOptions = {}): OidcClient {
         redirect_uri: redirectUri,
         client_id: config.clientId,
         code_verifier: verifier.verifier,
+        ...(config.clientSecret === undefined ? {} : { client_secret: config.clientSecret }),
       }))
       return await identityFrom(config, tokens, nonce)
     } finally {
@@ -312,6 +315,7 @@ export function createOidcClient(options: OidcClientOptions = {}): OidcClient {
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
       client_id: config.clientId,
+      ...(config.clientSecret === undefined ? {} : { client_secret: config.clientSecret }),
     }))
     if (typeof tokens.id_token === 'string') await verifyIdToken(config, tokens.id_token, null)
     return {

@@ -59,7 +59,7 @@ import type { SecurityShape } from './security-client.js'
 // second spelling of it (D-53). Erased at build, so no value of the main process reaches this bundle through these names.
 import type { DataDeleteAnswer, DataJournalAnswer, DataListAnswer, DataReadAnswer, DataRollbackAnswer, DataWriteAnswer } from '../main/data/index.js'
 import type { KeyActAnswer } from '../shared/types.js'
-import type { AuthAnswer, AuthStatus } from '../shared/auth.js'
+import type { AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
 import type { RealmDataReply, RealmDataRequest, RealmImageAnswer, RealmOverlayPair, RealmTabsReply, RealmTabsRequest, RealmViewReply, RealmViewRequest } from '../shared/data-channels.js'
 
 declare global {
@@ -142,6 +142,8 @@ declare global {
         loginLocal(username: string, password: string): Promise<AuthAnswer>
         loginOs(): Promise<AuthAnswer>
         loginProvider(providerId: string): Promise<AuthAnswer>
+        setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
+        providerSecrets(): Promise<readonly AuthProviderSecretState[]>
         setupLocal(username: string, password: string): Promise<AuthAnswer>
         logout(): Promise<AuthStatus>
         onChanged(handler: (status: AuthStatus) => void): () => void

@@ -11448,3 +11448,24 @@ opens nothing), `V-3` (tampered ciphertext refused by GCM).
 
 **SCOPE.** `strata/records/auth-a4-vault.md` carries the path set; this row is the ruling. A4b (operator passphrase/settings
 UI and provider client secrets) remains.
+
+
+## D-578 — A4b LANDS PROVIDER CLIENT SECRETS: ADMIN-ONLY, VAULT-SEALED, NEVER RETURNED
+
+**Status:** LANDED (A4b API; tree only, no version bump) · **Date:** 2026-12-17 · **Source:** the operator's *"Continue"*.
+
+**THE ROUTE.** `setProviderSecret(providerId, secret)` is admin-only (`auth-forbidden` otherwise), refuses an unknown
+provider, seals under `provider:<providerId>:secret` in the A4a vault, and removes it on an empty string. The secret never
+crosses back: `providerSecrets()` answers `{id, label, sealed}` only. The provider flow reads the sealed value and sends it
+as `client_secret` on the token and refresh exchanges; the public-client PKCE arm remains the default. The bridge gains both
+members in lockstep.
+
+**THE TEST.** `A3-4` proves a provider that requires a secret refuses the flow without one and completes with it; the module
+provider flow also seals it as an admin, refuses a guest's write, and logs in with the sealed value.
+
+**GATES.** `npm test` **3,567 passed / 2 skipped of 3,569** on the idle-host reading; a full run under load may still time
+out the known 5 s `theme-control` row. `typecheck` / `typecheck:tests` / `build` clean (published types: 5 files, 33 names);
+`battery` **185/0**.
+
+**SCOPE.** `strata/records/auth-a4b-provider-secrets.md` carries the path set; this row is the ruling. The visible
+operator control for entering a secret is still owed; A5 remains.

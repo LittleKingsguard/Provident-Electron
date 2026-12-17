@@ -11,8 +11,8 @@ import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, I
 // constants, and this file carries exactly those three.
 import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../main/store-channels.js'
 import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
-import { IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS } from '../shared/auth-channels.js'
-import type { AuthAnswer, AuthStatus } from '../shared/auth.js'
+import { IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS } from '../shared/auth-channels.js'
+import type { AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import { observeJournal } from '../shared/journal-observer.js'
 import type { KeyActAnswer, TabsRecordRow } from '../shared/types.js'
@@ -130,6 +130,8 @@ export interface ProvidentBridge {
     loginLocal(username: string, password: string): Promise<AuthAnswer>
     loginOs(): Promise<AuthAnswer>
     loginProvider(providerId: string): Promise<AuthAnswer>
+    setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
+    providerSecrets(): Promise<readonly AuthProviderSecretState[]>
     setupLocal(username: string, password: string): Promise<AuthAnswer>
     logout(): Promise<AuthStatus>
     onChanged(handler: (status: AuthStatus) => void): () => void
@@ -427,6 +429,12 @@ const bridge: ProvidentBridge = {
     },
     loginProvider(providerId: string): Promise<AuthAnswer> {
       return ipcRenderer.invoke(IPC_AUTH_LOGIN_PROVIDER, { providerId })
+    },
+    setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer> {
+      return ipcRenderer.invoke(IPC_AUTH_PROVIDER_SECRET, { providerId, secret })
+    },
+    providerSecrets(): Promise<readonly AuthProviderSecretState[]> {
+      return ipcRenderer.invoke(IPC_AUTH_PROVIDER_SECRETS)
     },
     setupLocal(username: string, password: string): Promise<AuthAnswer> {
       return ipcRenderer.invoke(IPC_AUTH_SETUP, { username, password })

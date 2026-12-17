@@ -47,7 +47,7 @@ import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
 import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
-import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
+import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
 import {authAllows, type AuthStatus} from '../shared/auth.js'
 import {createAuthService, type AuthService} from './auth/service.js'
 import {createVault} from './auth/vault.js'
@@ -1286,6 +1286,12 @@ async function main(): Promise<void> {
   ipcMain.handle(IPC_AUTH_LOGIN_OS, () => authService.loginOs())
   ipcMain.handle(IPC_AUTH_LOGIN_PROVIDER, (_event, payload: { providerId?: unknown } | undefined) =>
     authService.loginProvider(typeof payload?.providerId === 'string' ? payload.providerId : ''))
+  ipcMain.handle(IPC_AUTH_PROVIDER_SECRET, (_event, payload: { providerId?: unknown; secret?: unknown } | undefined) =>
+    authService.setProviderSecret(
+      typeof payload?.providerId === 'string' ? payload.providerId : '',
+      typeof payload?.secret === 'string' ? payload.secret : '',
+    ))
+  ipcMain.handle(IPC_AUTH_PROVIDER_SECRETS, () => authService.providerSecrets())
   ipcMain.handle(IPC_AUTH_SETUP, (_event, payload: { username?: unknown; password?: unknown } | undefined) =>
     authService.setupLocal(
       typeof payload?.username === 'string' ? payload.username : '',

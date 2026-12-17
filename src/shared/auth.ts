@@ -273,12 +273,20 @@ export type AuthRefusalReason =
   | 'auth-provider-failed'
   | 'auth-provider-timeout'
   | 'auth-provider-refused'
+  | 'auth-forbidden'
 
 export interface AuthRefusal {
   readonly status: 'refused'
   readonly reason: AuthRefusalReason
   readonly subject: string
   readonly message: string
+}
+
+/** One provider's sealed-secret state; the secret itself never crosses. */
+export interface AuthProviderSecretState {
+  readonly id: string
+  readonly label?: string
+  readonly sealed: boolean
 }
 
 /** One auth act's answer: the post-act status or a named refusal. */

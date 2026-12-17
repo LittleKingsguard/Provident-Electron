@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { createAuthService, type AuthModuleRow } from '../../../src/main/auth/service.js'
+import type { Vault } from '../../../src/main/auth/vault.js'
 import { createOidcClient, OidcRefusal } from '../../../src/main/auth/oidc.js'
 import type { AuthStatus } from '../../../src/shared/auth.js'
 
@@ -32,6 +33,7 @@ interface ProviderState {
   readonly publicJwk: Record<string, unknown>
   pending: { nonce: string; challenge: string; redirect: string } | null
   wrongNonce: boolean
+  requireSecret?: string
 }
 
 const startProvider = async (): Promise<ProviderState> => {
@@ -75,6 +77,10 @@ const startProvider = async (): Promise<ProviderState> => {
       const pending = state.pending
       if (form.get('grant_type') === 'refresh_token') {
         json(200, { access_token: 'refreshed-access', token_type: 'Bearer', expires_in: 3600 })
+        return
+      }
+      if (state.requireSecret !== undefined && form.get('client_secret') !== state.requireSecret) {
+        json(401, { error: 'invalid_client', error_description: 'the client secret did not match' })
         return
       }
       const verifier = form.get('code_verifier') ?? ''
@@ -153,6 +159,21 @@ describe('auth provider — discovery, PKCE, loopback, ID-token verification and
     }
   })
 
+  it('A3-4 — a provider that requires a client secret gets it from the caller; without it the flow is refused', async () => {
+    const provider = await startProvider()
+    provider.requireSecret = 'shh'
+    try {
+      const client = createOidcClient({ openUrl: async (url) => { await (await fetch(url)).text() }, timeoutMs: 5_000 })
+      await expect(client.begin({ id: 'test', mode: 'oidc', issuer: provider.issuer, clientId: 'test-client' })).rejects.toMatchObject({
+        reason: 'auth-provider-refused',
+      })
+      const identity = await client.begin({ id: 'test', mode: 'oidc', issuer: provider.issuer, clientId: 'test-client', clientSecret: 'shh' })
+      expect(identity.subject).toBe('alice')
+    } finally {
+      await stopProvider(provider)
+    }
+  })
+
   it('A3-3 — a module provider logs in the session and grants its declared role; an unknown provider is a value refusal', async () => {
     const provider = await startProvider()
     try {
@@ -194,6 +215,54 @@ describe('auth provider — discovery, PKCE, loopback, ID-token verification and
       expect(status.session.identity).toMatchObject({ provider: 'oidc', subject: 'alice' })
       expect(status.session.roles).toContain('module:google-connect.GoogleAccount')
       expect(await auth.loginProvider('module:google-connect.missing')).toMatchObject({ status: 'refused', reason: 'auth-provider-unknown' })
+
+      // **A4b — THE OPERATOR'S SECRET** (the vault is the store): an admin seals it, a guest cannot change it, and the
+      // provider flow reads it back. The secret itself never appears in the status.
+      const memory = new Map<string, string>()
+      const vault: Vault = {
+        arm: async () => 'passphrase',
+        seal: async (key, value) => { memory.set(key, value); return true },
+        open: async (key) => memory.get(key) ?? null,
+        remove: async (key) => memory.delete(key),
+        keys: async () => [...memory.keys()],
+      }
+      const secretRoot = mkdtempSync(join(tmpdir(), 'auth-secret-service-'))
+      scratch.push(secretRoot)
+      const required = await startProvider()
+      required.requireSecret = 'shh'
+      try {
+        const secretAuth = createAuthService({
+          appRoot: secretRoot,
+          userDataDir: join(secretRoot, 'user-data'),
+          osUser: 'tester',
+          modules: () => [{
+            name: 'google-connect',
+            capabilities: {
+              auth: {
+                roles: [{ id: 'GoogleAccount' }],
+                providers: [{ id: 'google', mode: 'oidc', issuer: required.issuer, clientId: 'test-client', grants: ['GoogleAccount'] }],
+              },
+            },
+          }],
+          vault,
+          openUrl: async (url) => { await (await fetch(url)).text() },
+          providerTimeoutMs: 5_000,
+          log: () => {},
+        })
+        expect(await secretAuth.setProviderSecret('module:google-connect.google', 'shh')).toMatchObject({ status: 'answered' })
+        expect(await secretAuth.providerSecrets()).toEqual([{ id: 'module:google-connect.google', sealed: true }])
+        secretAuth.setupLocal('admin', 'correct horse battery')
+        secretAuth.logout()
+        expect(await secretAuth.setProviderSecret('module:google-connect.google', 'other'), 'a guest cannot set a secret').toMatchObject({
+          status: 'refused',
+          reason: 'auth-forbidden',
+        })
+        const login = await secretAuth.loginProvider('module:google-connect.google')
+        expect(login.status).toBe('answered')
+        if (login.status === 'answered') expect(login.auth.session.roles).toContain('module:google-connect.GoogleAccount')
+      } finally {
+        await stopProvider(required)
+      }
     } finally {
       await stopProvider(provider)
     }
