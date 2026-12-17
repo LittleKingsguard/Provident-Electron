@@ -50,6 +50,8 @@ import type {BrokerEvent, JournalQuery} from '../shared/module-broker.js'
 import {IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_SETUP, IPC_AUTH_STATUS} from '../shared/auth-channels.js'
 import {authAllows, type AuthStatus} from '../shared/auth.js'
 import {createAuthService, type AuthService} from './auth/service.js'
+import {createVault} from './auth/vault.js'
+import {electronSafeStorage} from './auth/safe-storage.js'
 import {visibleCapabilities} from './auth/view.js'
 import {SecurityGate, composedGroupRule, foundationGroupRule, moduleToolAllowed, type GroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
@@ -643,6 +645,13 @@ async function main(): Promise<void> {
   // ═══ THE AUTH SERVICE (`D-567`/A2): MAIN-ONLY AUTHENTICATION AND THE ONE SESSION (`D-569`) ═══
   // It reads the app-owned descriptor and the account file, resolves the role set for the current session, and answers the
   // bridge's acts. The renderer receives a snapshot and never a token; the module projection below reads `roles()`.
+  // **THE VAULT IS THE OS STORE OR THE EXPLICIT PASSPHRASE** (`D-570`/A4): a `basic_text`/absent keyring is refused by the
+  // port, never silently used. The passphrase is the operator's opt-in for a host without a keyring.
+  const vault = createVault({
+    userDataDir: app.getPath('userData'),
+    safeStorage: electronSafeStorage,
+    passphrase: process.env['PROVIDENT_VAULT_PASSPHRASE'],
+  })
   const authService: AuthService = createAuthService({
     appRoot: appRootOf(import.meta.url),
     userDataDir: app.getPath('userData'),
@@ -651,6 +660,7 @@ async function main(): Promise<void> {
     log: (line, detail) => console.error(`[provident-main] auth: ${line}`, detail),
     // The provider flow's external user-agent is the system browser (RFC 8252); the main process owns the opener.
     openUrl: (url) => shell.openExternal(url),
+    vault,
   })
   /** **THE EFFECTIVE TOOL SET** (`D-567`/`D-569`): a tool whose module gate the session fails is not subscribed. The
    *  channel's `syncTools` is the ONE subscription surface, so the filtering belongs here, not in a second table. The port
@@ -689,6 +699,10 @@ async function main(): Promise<void> {
     }
     moduleChanged.push()
     moduleChannel.syncTools(effectiveToolNames())
+  })
+  // **A SEALED REFRESH TOKEN IS THE ONE RESTORE ROUTE** (A4): a failed refresh removes the entry and leaves the guest state.
+  void authService.restore().catch((error) => {
+    console.error('[provident-main] auth: restore failed', error instanceof Error ? error.message : String(error))
   })
   // ═══ THE EXECUTOR'S HOST, ITS ONE PORT, AND NOTHING BESIDE THEM ═══
   // **THE LINE THAT STOOD HERE WAS `const moduleRouter = new CapabilityRouter()` + `syncModuleRouter(moduleRouter,

@@ -11421,3 +11421,30 @@ admission row and the panel provider list. No network leaves the loopback.
 
 **SCOPE.** `strata/records/auth-a3-providers.md` carries the path set; this row is the ruling. A3b (admin provider
 settings/client secrets) and A4 (vault) remain.
+
+
+## D-577 — A4a LANDS THE VAULT: safeStorage PRIMARY, PASSPHRASE FALLBACK, basic_text REFUSED, REFRESH RESTORE
+
+**Status:** LANDED (A4a; tree only, no version bump) · **Date:** 2026-12-17 · **Source:** the operator's *"Continue"* and
+`D-570`'s recommendation.
+
+**THE PORT.** `src/main/auth/vault.ts` offers `arm`/`seal`/`open`/`remove`/`keys`. `safeStorage` is the primary arm;
+`getSelectedStorageBackend() === 'basic_text'` is a **hard refusal**, never a silent plaintext downgrade. The fallback is an
+explicit passphrase (scrypt → AES-256-GCM, random IV/tag per entry, 0600 file, ciphertext only); no keyring and no
+passphrase answers `unavailable`. `src/main/auth/safe-storage.ts` is the one Electron adapter, so the core and its tests do
+not import `electron`.
+
+**THE SERVICE.** A provider login seals its refresh token under `refresh:<providerId>`; `logout` removes it; `restore()`
+reads the sealed entries at boot, refreshes through the OIDC engine, and re-establishes the session. A failed refresh removes
+the entry and leaves the guest state. Access tokens stay in memory. The vault is constructed once in `main.ts` with the real
+adapter; `PROVIDENT_VAULT_PASSPHRASE` is the operator's opt-in for a host without a keyring.
+
+**TESTS.** `V-1` (OS arm round-trip, 0600, no plaintext), `V-2` (`basic_text` refused; passphrase fallback; wrong passphrase
+opens nothing), `V-3` (tampered ciphertext refused by GCM).
+
+**GATES.** `npm test` **3,566 passed / 2 skipped of 3,568** on the idle-host reading; the final run under load read
+**3,565 passed / 1 failed / 2 skipped** — the known 5 s `theme-control` row, which passes alone 61/61. `typecheck` /
+`typecheck:tests` / `build` clean (published types: 5 files, 33 names); `battery` **185/0**.
+
+**SCOPE.** `strata/records/auth-a4-vault.md` carries the path set; this row is the ruling. A4b (operator passphrase/settings
+UI and provider client secrets) remains.

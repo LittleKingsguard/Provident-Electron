@@ -1613,6 +1613,8 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/auth/admission.ts',
   'src/main/auth/config.ts',
   'src/main/auth/jwt.ts', // `D-576` — the node:crypto JWS verifier
+  'src/main/auth/vault.ts', // `D-577` — the confidential-data port
+  'src/main/auth/safe-storage.ts', // `D-577` — the Electron safeStorage adapter
   'src/main/auth/service.ts',
   'src/main/auth/users.ts',
   'src/main/auth/view.ts',

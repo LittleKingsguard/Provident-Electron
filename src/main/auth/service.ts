@@ -20,6 +20,7 @@ import type { ModuleCapabilities } from '../../shared/types.js'
 import { readAppAuthConfig, type AppAuthConfig } from './config.js'
 import { PASSWORD_PARAMS, hashPassword, readUsers, verifyPassword, writeUsers, type StoredUser } from './users.js'
 import { createOidcClient, moduleProviderId, OidcRefusal, providerConfigOf, type OidcClient, type OidcProviderConfig } from './oidc.js'
+import type { Vault } from './vault.js'
 
 export interface AuthModuleRow {
   readonly name: string
@@ -37,6 +38,8 @@ export interface AuthServiceOptions {
   readonly openUrl?: (url: string) => void | Promise<void>
   /** The provider flow's bound; absent is five minutes, the human login's own budget. */
   readonly providerTimeoutMs?: number
+  /** The confidential store; absent keeps refresh tokens in memory only (a node fixture). */
+  readonly vault?: Vault
 }
 
 export interface AuthService {
@@ -48,6 +51,8 @@ export interface AuthService {
   setupLocal(username: string, password: string): AuthAnswer
   logout(): AuthStatus
   refresh(): AuthStatus
+  /** Re-establish an OIDC session from a sealed refresh token (A4); no stored token is a no-op. */
+  restore(): Promise<AuthStatus>
   subscribe(handler: (status: AuthStatus) => void): () => void
 }
 
@@ -78,6 +83,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   let identity: AuthIdentity | undefined = mode === 'open' ? ownerIdentity : undefined
   let admin = mode === 'open'
   let extraRoles: readonly RoleId[] = []
+  let sessionProviderId: string | null = null
   let revision = 0
   const oidc: OidcClient = createOidcClient({
     ...(options.openUrl === undefined ? {} : { openUrl: options.openUrl }),
@@ -211,10 +217,11 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     return next
   }
 
-  const setSession = (next: AuthIdentity | undefined, isAdmin: boolean, extra: readonly RoleId[] = []): void => {
+  const setSession = (next: AuthIdentity | undefined, isAdmin: boolean, extra: readonly RoleId[] = [], providerId: string | null = null): void => {
     identity = next
     admin = isAdmin
     extraRoles = [...extra]
+    sessionProviderId = providerId
     revision += 1
   }
 
@@ -268,7 +275,16 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
         { provider: 'oidc', subject: identity.subject, ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }) },
         isSeededAdmin('oidc', identity.subject),
         grantsFor(providerId),
+        providerId,
       )
+      // **THE REFRESH TOKEN IS THE ONLY TOKEN SEALED** (A4): an unavailable vault leaves the session in memory only.
+      if (options.vault !== undefined && identity.refreshToken !== undefined) {
+        await options.vault.seal(`refresh:${providerId}`, JSON.stringify({
+          subject: identity.subject,
+          ...(identity.displayName === undefined ? {} : { displayName: identity.displayName }),
+          refreshToken: identity.refreshToken,
+        }))
+      }
       return { status: 'answered', auth: emit(true) }
     } catch (error) {
       if (error instanceof OidcRefusal) {
@@ -317,7 +333,9 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
 
   const logout = (): AuthStatus => {
     if (mode === 'open') return status()
+    const provider = sessionProviderId
     setSession(undefined, false)
+    if (options.vault !== undefined && provider !== null) void options.vault.remove(`refresh:${provider}`)
     return emit(true)
   }
 
@@ -350,6 +368,48 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     return emit(false)
   }
 
+  const restore = async (): Promise<AuthStatus> => {
+    if (options.vault === undefined || mode !== 'enforced' || identity !== undefined) return status()
+    let keys: readonly string[] = []
+    try {
+      keys = await options.vault.keys()
+    } catch {
+      return status()
+    }
+    for (const key of keys) {
+      if (!key.startsWith('refresh:')) continue
+      const providerId = key.slice('refresh:'.length)
+      const provider = providerConfigs().get(providerId)
+      if (provider === undefined) continue
+      const sealed = await options.vault.open(key)
+      if (sealed === null) continue
+      let stored: { subject?: unknown; displayName?: unknown; refreshToken?: unknown }
+      try {
+        stored = JSON.parse(sealed) as typeof stored
+      } catch {
+        continue
+      }
+      if (typeof stored.subject !== 'string' || typeof stored.refreshToken !== 'string') continue
+      try {
+        await oidc.refresh(provider, stored.refreshToken)
+        setSession(
+          {
+            provider: 'oidc',
+            subject: stored.subject,
+            ...(typeof stored.displayName === 'string' ? { displayName: stored.displayName } : {}),
+          },
+          isSeededAdmin('oidc', stored.subject),
+          grantsFor(providerId),
+          providerId,
+        )
+        return emit(true)
+      } catch {
+        await options.vault.remove(key)
+      }
+    }
+    return status()
+  }
+
   const subscribe = (handler: (status: AuthStatus) => void): (() => void) => {
     handlers.add(handler)
     return () => {
@@ -370,6 +430,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     setupLocal,
     logout,
     refresh,
+    restore,
     subscribe,
   }
 }
