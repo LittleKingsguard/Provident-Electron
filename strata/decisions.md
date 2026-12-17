@@ -11549,3 +11549,23 @@ four old ctx-key rows updated, and the guest foundation/resource rule.
 `typecheck:tests` / `build` clean (published types: 5 files, 33 names); `battery` **185/0**.
 
 **SCOPE.** `strata/records/auth-a5b-ctx-tokens-admin.md` carries the path set; this row is the ruling.
+
+
+## D-583 — `0.2.0` IS PUBLISHED: THE REGISTRY READING, THE TARBALL CHECK, AND THE AUTH CHANNEL ON TOP OF `0.1.12`
+
+**Status:** PUBLISHED · **Date:** 2026-12-17 · **Source:** the operator's *"Published."*
+
+**THE READING.** `dist-tags.latest` = **`0.2.0`**, published `2026-12-17T23:09:08.118Z`; tarball **HTTP 200**; **21 files /
+1,659,086 packed / 7,553,973 unpacked**; shasum `6ac0f89ec99ffa09cd91755e01ad8626db226663`; `gitHead`
+`6af5c5a95da61dcd968c3cd7ecd26610c5433d0f`. The reading matches the prepared release check exactly.
+
+**THE ARTIFACT.** The extracted tarball carries `dist/types/auth.d.ts` (the 21st file), `auth-forbidden` in
+`dist/main/main.mjs`, and `0.2.0` in `package.json`; the sample and the source/test/doc trees are absent. The tarball's README
+is the prepublish text (0.1.12 current, 0.2.0 prepared) — the usual one-file delta, recorded in the publication record.
+
+**THE TAG.** `v0.2.0` is annotated at the published commit `6af5c5a9`; the record commit follows it on `main`.
+
+**THE CONSUMER LINE.** `0.2.0` is the version `Provident-Demo` adopts under Unit 0/Unit a; the three HTTP battery reds, the
+bearer header and the `verify:paths` range move are consumer acts. Units b/c/d remain deferred on their stated conditions.
+
+**SCOPE.** `README.md`, `strata/records/foundation-020-publication.md`, `strata/records/foundation-release.md`, and this row.

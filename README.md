@@ -58,19 +58,27 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.1.12`** (published `2026-12-17T15:47:59Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.2.0`** (published `2026-12-17T23:09:08Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
 outside-root reset; `0.1.7` fixed the boot's stdin pipe; `0.1.8` added the readiness markers; `0.1.9` made the right sidebar
 scroll on one axis and its menus stack (D-556); `0.1.10` added the window-resize re-drive (D-557) and the collapse-control
 overlay with the pane's own internal scroll (D-560); `0.1.11` added the pane declaration's size/order at creation (FR-21,
-D-561); `0.1.12` made a thrown store refusal printable and stated the no-null value rule (D-80, D-565). **The tree carries
-`0.2.0` (prepared)**: the auth channel — default `guest`/`user`/`admin` roles, module-declared roles and per-surface gates,
-local/OS and OIDC/OAuth2 sign-in, provider client secrets, the `safeStorage`/passphrase vault, `ctx.auth` on both halves, per-user agent tokens and the isolated operator auth settings (D-573…D-582).
+D-561); `0.1.12` made a thrown store refusal printable and stated the no-null value rule (D-80, D-565); `0.2.0` added the auth
+channel — default `guest`/`user`/`admin` roles, module-declared roles and per-surface gates, local/OS and OIDC/OAuth2 sign-in,
+provider client secrets, the `safeStorage`/passphrase vault, `ctx.auth` on both halves, per-user agent tokens and the isolated
+operator auth settings (D-573…D-582).
+
+**The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
+window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
+is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and
+resource tools are absent from its `tools/list`. To retain the 0.1.11 HTTP authority, seed a token in `provident-security.json`
+at profile creation (the file is imported once) and send `Authorization: Bearer <token>`; the stdio connection is the operator
+(`admin`) unchanged.
 
 **The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` and the
-layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.1.12/docs`.
+layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.2.0/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 
