@@ -86,8 +86,10 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 - **Seeded config:** `app.auth.json` at the app root, sibling of `app.modules.json` (`UR-06`, `D-448`), schema
   `app-auth/1`: `{"admin":{"provider":"...","subject":"..."},"providers":[...],"session":{"idleMinutes":...}}`. It carries
   **no secrets**; a local admin's password is set on first run; a malformed file is named and the app stays in open mode (`D-448`).
-- **Agent/MCP authority** is a first-class question, not an afterthought: stdio inherits the operator's local session;
-  HTTP must carry an issued bearer token or is guest-only (A5; the MCP SDK connection is the context, not the process).
+- **Agent/MCP authority** is a first-class question, not an afterthought: stdio is the **operator's process** (`admin`) and
+  is not a session lookup — a local process that can spawn the app on this profile already has the profile's authority, so
+  the guest gate is a **network-origin** boundary, not a local-process one (`D-584`); HTTP must carry the shared token or a
+  recognized agent bearer, or is guest-only (A5; the MCP SDK connection is the context, not the process).
 
 ## 5. Confidential storage
 
@@ -131,8 +133,8 @@ behaviours to any of them — with identity arriving locally or from an OIDC/OAu
 1. **Role-less default is public/`guest`**; `auth.default` remains per module. 2. **Open mode stands**, with a per-module
 `setup: 'required'` as the exception. 3. **Local auth is both arms** — OS-user trust and app-local passwords. 4. **No
 per-record ownership**: one session per event channel, and a module that wants per-account data manages it internally.
-5. **stdio is the operator; HTTP is token-or-guest.** 6. **Providers come from module declarations + `app.auth.json` +
-admin-entered secrets.** No question blocks A1; the exact `setup` spelling and OS-identity mapping are A1 details.
+5. **stdio is the operator (`admin`) by boundary, not by session lookup; HTTP is token-or-guest** (`D-584` states the
+local-process boundary). 6. **Providers come from module declarations + `app.auth.json` + admin-entered secrets.** No question blocks A1; the exact `setup` spelling and OS-identity mapping are A1 details.
 
 ## 9. What this plan does not do
 
@@ -142,7 +144,6 @@ admin-entered secrets.** No question blocks A1; the exact `setup` spelling and O
 
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[
-{"path":"strata/records/auth-channel-plan.md","d":"D-567","why":"D-567: the 0.2.0 auth plan, its role model, gates, phases and D-568's decisions"},
-{"path":"strata/records/confidential-storage-research.md","d":"D-567","why":"D-567: the cross-platform storage research"}
+{"path":"strata/records/auth-channel-plan.md","d":"D-568","why":"D-568: the stdio boundary the plan restates plainly"}
 ]}
 ```

@@ -600,12 +600,19 @@ export const MODULARITY_OWNED_SECURITY_EXPORTS: string[] = [
   'composedGroupRule',
   'GroupRefusal',
 ]
+/** **DECLARED 2026-12-17 (`D-584`, FR-24 `P10`)**: the credential readers `bearerToken` (the `Bearer` scheme, read
+ *  case-insensitively) and `presentedToken` (any presented credential, so "none" and "unknown" are distinguishable). They
+ *  are the auth unit's declared additions to `security.ts`; an undeclared name above still FAILS the fence. */
+export const AUTH_OWNED_SECURITY_EXPORTS: string[] = [
+  'bearerToken',
+  'presentedToken',
+]
 /** **THE EXPORT-NAME READ (`§5.5.2` item 4b's fence), RE-SCOPED TO THE CLAIM:** every `export` name in
  *  `security.ts` that is NOT declared — neither in the frozen baseline nor by an owning unit below. Driven
  *  by `P-FT-RT-5` drive `(2)` for the live file and by that row's own controls over synthetic text, so the
  *  instrument is exercised in both directions. */
 export function addedSecurityExports(security: string): string[] {
-  const declared = new Set([...SECURITY_EXPORTS_AT_FILING, ...S1_OWNED_SECURITY_EXPORTS, ...MODULARITY_OWNED_SECURITY_EXPORTS])
+  const declared = new Set([...SECURITY_EXPORTS_AT_FILING, ...S1_OWNED_SECURITY_EXPORTS, ...MODULARITY_OWNED_SECURITY_EXPORTS, ...AUTH_OWNED_SECURITY_EXPORTS])
   return [...security.matchAll(/export\s+(?:function|class|const|let|interface|type)\s+([A-Za-z0-9_$]+)/g)]
     .map((m) => m[1])
     .filter((n) => !declared.has(n))
@@ -1760,7 +1767,7 @@ export const REGISTER: readonly RegisterRow[] = [
         // `S1` names — the measured cause of this amendment, reproduced rather than asserted.
         const asFiled = [...live.matchAll(/export\s+(?:function|class|const|let|interface|type)\s+([A-Za-z0-9_$]+)/g)]
           .map((m) => m[1]).filter((n) => !SECURITY_EXPORTS_AT_FILING.includes(n))
-        expect(asFiled.sort(), "RT-5 control (iv) — the PRE-AMENDMENT form reports EVERY declared sibling addition over the live file (`S1`'s two and `modularity`'s `registrationAllowed`), so the narrowing was owed, not convenient.").toEqual([...S1_OWNED_SECURITY_EXPORTS, ...MODULARITY_OWNED_SECURITY_EXPORTS].sort())
+        expect(asFiled.sort(), "RT-5 control (iv) — the PRE-AMENDMENT form reports EVERY declared sibling addition over the live file (`S1`'s two, `modularity`'s `registrationAllowed` and the auth unit's two credential readers), so the narrowing was owed, not convenient.").toEqual([...S1_OWNED_SECURITY_EXPORTS, ...MODULARITY_OWNED_SECURITY_EXPORTS, ...AUTH_OWNED_SECURITY_EXPORTS].sort())
         expect(addedSecurityExports(live), 'RT-5 control (iv) — the AMENDED form reports NOTHING undeclared: the fence holds with the sibling\'s declared additions in view.').toEqual([])
       } },
     ],

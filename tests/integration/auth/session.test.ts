@@ -31,7 +31,7 @@ const roots = (): { readonly root: string; readonly userData: string } => {
 
 const capabilities = (auth: ModuleCapabilities['auth']): ModuleCapabilities => ({ ...(auth === undefined ? {} : { auth }) })
 
-const service = (root: string, userData: string, modules: readonly AuthModuleRow[], logs: string[] = []) =>
+const service = (root: string, userData: string, modules: readonly AuthModuleRow[], logs: string[] = [], env: Record<string, string | undefined> = {}) =>
   createAuthService({
     appRoot: root,
     userDataDir: userData,
@@ -39,6 +39,7 @@ const service = (root: string, userData: string, modules: readonly AuthModuleRow
     modules: () => modules,
     log: (line) => { logs.push(line) },
     now: () => new Date('2026-12-17T00:00:00.000Z'),
+    env,
   })
 
 describe('auth session — open/enforced, setup, local and OS arms', () => {
@@ -188,6 +189,86 @@ describe('auth session — open/enforced, setup, local and OS arms', () => {
     auth.loginLocal('admin', 'correct horse battery')
     expect(auth.revokeAgentToken(issued.issued.id)).toBe(true)
     expect(auth.agentRoles(issued.issued.token)).toBeNull()
+  })
+
+  it('A5-3 — an issued token survives a restart by its hash; the file holds no plaintext; revoke persists', () => {
+    const { root, userData } = roots()
+    const first = service(root, userData, [])
+    const issued = first.issueAgentToken('ci', { groups: ['read', 'dispatch'], expiresInDays: 30 })
+    expect(issued.status).toBe('answered')
+    if (issued.status !== 'answered') return
+    const path = join(userData, 'auth', 'agents.json')
+    const text = readFileSync(path, 'utf8')
+    expect(text.includes(issued.issued.token), 'the plaintext is never written').toBe(false)
+    expect(/"hash": "[0-9a-f]{64}"/.test(text), 'the file holds a sha256 digest').toBe(true)
+    expect(statSync(path).mode & 0o777, 'the credential file is private').toBe(0o600)
+    expect(issued.issued.expiresAt, 'the lifetime is stamped from the service clock').toBe('2027-01-16T00:00:00.000Z')
+
+    const second = service(root, userData, [])
+    expect(second.agentRoles(issued.issued.token), 'a restart still recognizes the token').toContain('admin')
+    expect(second.agentAuthority(issued.issued.token)?.groups, 'and its scope rides with it').toEqual(['read', 'dispatch'])
+    expect(second.revokeAgentToken(issued.issued.id)).toBe(true)
+    const third = service(root, userData, [])
+    expect(third.agentRoles(issued.issued.token), 'the revocation is durable too').toBeNull()
+  })
+
+  it('A5-4 — an unattended credential is seeded from the env with explicit roles, and unsetting it revokes it', () => {
+    const { root, userData } = roots()
+    const env = {
+      PROVIDENT_AGENT_TOKEN: 'env-only-secret',
+      PROVIDENT_AGENT_ROLES: 'user,module:notes.reader',
+      PROVIDENT_AGENT_GROUPS: 'read',
+      PROVIDENT_AGENT_LABEL: 'automation',
+    }
+    const first = service(root, userData, [], [], env)
+    expect(first.agentAuthority('env-only-secret')).toEqual({ roles: ['user', 'module:notes.reader'], groups: ['read'] })
+    expect(first.agentTokens()).toMatchObject([{ label: 'automation', origin: 'env', groups: ['read'] }])
+    const restart = service(root, userData, [], [], env)
+    expect(restart.agentRoles('env-only-secret'), 'the same env token re-seeds the same record').toContain('module:notes.reader')
+    const unset = service(root, userData, [], [], {})
+    expect(unset.agentRoles('env-only-secret'), 'unsetting the variable prunes the env credential').toBeNull()
+
+    const logs: string[] = []
+    const refused = service(root, userData, [], logs, { PROVIDENT_AGENT_TOKEN: 'no-roles' })
+    expect(refused.agentRoles('no-roles'), 'an env token without declared roles is never admitted').toBeNull()
+    expect(logs, 'and the refusal is named').toContain('auth-agent-seed-refused')
+  })
+
+  it('A5-5 — a token scope and lifetime are validated, never silently narrowed', () => {
+    const { root, userData } = roots()
+    const auth = service(root, userData, [])
+    expect(auth.issueAgentToken('bad-group', { groups: ['bogus'] })).toMatchObject({ status: 'refused', reason: 'auth-scope-refused' })
+    expect(auth.issueAgentToken('bad-days', { expiresInDays: 0 })).toMatchObject({ status: 'refused', reason: 'auth-scope-refused' })
+    const scoped = auth.issueAgentToken('read-only', { groups: ['read'], expiresInDays: 1 })
+    expect(scoped.status).toBe('answered')
+    if (scoped.status !== 'answered') return
+    expect(auth.agentAuthority(scoped.issued.token)).toEqual({ roles: scoped.issued.roles, groups: ['read'] })
+    expect(scoped.issued.expiresAt).toBe('2026-12-18T00:00:00.000Z')
+    const later = createAuthService({
+      appRoot: root,
+      userDataDir: userData,
+      osUser: 'tester',
+      modules: () => [],
+      log: () => {},
+      now: () => new Date('2026-12-19T00:00:00.000Z'),
+      env: {},
+    })
+    expect(later.agentRoles(scoped.issued.token), 'an expired token answers nothing').toBeNull()
+  })
+
+  it('A5-6 — issue and revoke leave audit rows carrying the acting session, the id and the outcome', () => {
+    const { root, userData } = roots()
+    const auth = service(root, userData, [])
+    const issued = auth.issueAgentToken('audited')
+    expect(issued.status).toBe('answered')
+    if (issued.status !== 'answered') return
+    expect(auth.revokeAgentToken(issued.issued.id)).toBe(true)
+    const path = join(userData, 'auth', 'audit.jsonl')
+    const rows = readFileSync(path, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as Record<string, unknown>)
+    expect(rows.map((row) => row.act)).toEqual(['agent.issue', 'agent.revoke'])
+    expect(rows[0]).toMatchObject({ by: { kind: 'session', provider: 'os', subject: 'tester' }, id: issued.issued.id, label: 'audited', outcome: 'ok' })
+    expect(rows[1]).toMatchObject({ id: issued.issued.id, outcome: 'ok' })
+    expect(statSync(path).mode & 0o777, 'the audit file is private').toBe(0o600)
   })
 
   it('A5-2 — the admin can install a passphrase vault; a guest cannot', async () => {

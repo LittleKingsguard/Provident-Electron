@@ -54,7 +54,7 @@ import {createAuthService, type AuthService} from './auth/service.js'
 import {createVault} from './auth/vault.js'
 import {electronSafeStorage} from './auth/safe-storage.js'
 import {visibleCapabilities} from './auth/view.js'
-import {SecurityGate, composedGroupRule, foundationGroupRule, moduleToolAllowed, type GroupRule} from './security.js'
+import {SecurityGate, bearerToken, composedGroupRule, foundationGroupRule, moduleToolAllowed, type GroupRule} from './security.js'
 // central-data (`docs/L1/central-data-census-exception.md` §2 E-3) — the module's surface enters the
 // composition here, and nothing else of this file moves: it constructs no store and touches no file
 // until a `data.*` tool is called (D-11, D-13).
@@ -1111,13 +1111,12 @@ async function main(): Promise<void> {
     // **THE TOOL GATE READS THE MODULE'S WHOLE DECLARATION** (`D-579`): the census store above is the app session's view,
     // while an MCP connection's authority is its own (stdio operator; HTTP token-or-guest).
     authCapabilities: (name) => moduleSurface.get(name)?.capabilities,
-    // **A PER-USER AGENT TOKEN IS THE HTTP CONNECTION'S AUTHORITY** (A5b): the auth service verifies it; no match falls back
-    // to the security gate's own token, then guest.
+    // **A PER-USER AGENT TOKEN IS THE HTTP CONNECTION'S AUTHORITY** (A5b; scoped in 0.2.1): the auth service verifies the
+    // bearer and answers its roles plus tool-group scope; no match (or no bearer at all) falls back to the security gate's
+    // own token, then guest. The scheme is read case-insensitively (FR-24 `P10`), so `bearer`/`BEARER` are the same credential.
     httpAgentRoles: (headers) => {
-      const bearer = typeof headers.authorization === 'string' && headers.authorization.startsWith('Bearer ')
-        ? headers.authorization.slice('Bearer '.length)
-        : ''
-      return bearer === '' ? null : authService.agentRoles(bearer)
+      const bearer = bearerToken(headers as never)
+      return bearer === undefined ? null : authService.agentAuthority(bearer)
     },
     // **THE AGENT'S READ OF THE BROKER** (`D-374`): the channel's one journal, read at the request's turn.
     brokerJournal: (query) => moduleChannel.journal(query),
@@ -1335,8 +1334,14 @@ async function main(): Promise<void> {
       typeof payload?.secret === 'string' ? payload.secret : '',
     ))
   ipcMain.handle(IPC_AUTH_PROVIDER_SECRETS, () => authService.providerSecrets())
-  ipcMain.handle(IPC_AUTH_AGENT_ISSUE, (_event, payload: { label?: unknown } | undefined) =>
-    authService.issueAgentToken(typeof payload?.label === 'string' ? payload.label : undefined))
+  ipcMain.handle(IPC_AUTH_AGENT_ISSUE, (_event, payload: { label?: unknown; groups?: unknown; expiresInDays?: unknown } | undefined) =>
+    authService.issueAgentToken(
+      typeof payload?.label === 'string' ? payload.label : undefined,
+      {
+        ...(payload?.groups === undefined ? {} : { groups: payload.groups as readonly string[] }),
+        ...(typeof payload?.expiresInDays === 'number' ? { expiresInDays: payload.expiresInDays } : {}),
+      },
+    ))
   ipcMain.handle(IPC_AUTH_AGENT_LIST, () => authService.agentTokens())
   ipcMain.handle(IPC_AUTH_AGENT_REVOKE, (_event, payload: { id?: unknown } | undefined) =>
     authService.revokeAgentToken(typeof payload?.id === 'string' ? payload.id : ''))

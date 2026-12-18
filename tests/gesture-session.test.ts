@@ -1617,6 +1617,7 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/auth/safe-storage.ts', // `D-577` — the Electron safeStorage adapter
   'src/main/auth/service.ts',
   'src/main/auth/users.ts',
+  'src/main/auth/agents.ts', // `D-584` — the durable agent-credential file and the auth audit trail
   'src/main/auth/view.ts',
   'src/main/auth/oidc.ts', // `D-576` — the OIDC/OAuth2 engine
   // **ADDED 2026-12-17 (`D-574`)**: the isolated sign-in panel — a renderer-side sibling under `src/renderer/`, excluded

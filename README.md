@@ -70,6 +70,11 @@ channel — default `guest`/`user`/`admin` roles, module-declared roles and per-
 provider client secrets, the `safeStorage`/passphrase vault, `ctx.auth` on both halves, per-user agent tokens and the isolated
 operator auth settings (D-573…D-582).
 
+**The tree carries `0.2.1` (prepared, unpublished)**: FR-24's patch — agent tokens persisted as hashes with an optional
+tool-group scope and lifetime, an environment-seeded unattended credential, an append-only audit trail, a bearer copied
+once and never painted into the page, named 401s for a presented-but-unknown credential, and the stdio boundary stated
+plainly (`D-584`; the operator's page is `docs/guides/auth.md`). **No new dependency.**
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and
@@ -77,7 +82,8 @@ resource tools are absent from its `tools/list`. To retain the 0.1.11 HTTP autho
 at profile creation (the file is imported once) and send `Authorization: Bearer <token>`; the stdio connection is the operator
 (`admin`) unchanged.
 
-**The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` and the
+**The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` (the
+auth channel's operator page is `docs/guides/auth.md`) and the
 layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.2.0/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.

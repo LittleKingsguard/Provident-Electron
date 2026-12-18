@@ -17,7 +17,7 @@ import {SERVICE_METHODS, type KeyDeclaration} from '../shared/types.js'
 import {isBarePrintable, normalizeChord, RESERVED_CHORDS} from '../shared/key-door.js'
 import {readConstraintDeclaration, readDeliveryPolicy, readRequestDeclaration} from '../shared/module-broker.js'
 import type {ConstraintDeclaration, DeliveryPolicy, RequestDeclaration} from '../shared/module-broker.js'
-import {SecurityGate, exclusionAllowsWork, registrationAllowed, type ToolGroup, moduleToolAllowed, type GroupRule } from './security.js'
+import {SecurityGate, exclusionAllowsWork, registrationAllowed, presentedToken, type ToolGroup, moduleToolAllowed, type GroupRule } from './security.js'
 // **THE MODULE REGISTRY'S INTERFACE LIVES HERE NOW (D-81, 2026-11-02).** It stood in `module-store.ts`
 // — the raw-`fs` registry module, deleted with the Q-5 arm that was its only reader (`D-78`'s second
 // clause, the user's ruling). What survives of that module is the three INTERFACES below and nothing
@@ -42,7 +42,7 @@ import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
 import type {DataAnswerSource} from './data/index.js'
 import { appAnimationRefusal } from '../shared/app-branding.js'
-import { authAllows, type RoleId } from '../shared/auth.js'
+import { authAllows, type AgentAuthority, type RoleId } from '../shared/auth.js'
 
 const TOOL_PREFIX = 'provident.'
 
@@ -933,9 +933,9 @@ export interface McpServerOptions {
   /** **THE HTTP CONNECTION'S AUTHORITY** (A5): token-or-guest. The default reads the security gate's own token; a configured
    *  token has already been checked before this runs, so its holder is the operator. */
   httpRoles?: (headers: IncomingHttpHeaders) => readonly RoleId[]
-  /** **A PER-USER AGENT TOKEN** (A5b): a bearer that the auth service recognizes is the connection's authority; `null` falls
-   *  back to the security gate's own token (or guest). */
-  httpAgentRoles?: (headers: IncomingHttpHeaders) => readonly RoleId[] | null
+  /** **A PER-USER AGENT TOKEN** (A5b; scoped in FR-24 `P1`): a bearer that the auth service recognizes is the connection's
+   *  authority (its roles plus its tool-group scope); `null` falls back to the security gate's own token (or guest). */
+  httpAgentRoles?: (headers: IncomingHttpHeaders) => AgentAuthority | null
   /** **THE FULL CAPABILITIES FOR A MODULE'S TOOL GATE** (A5): `moduleStore` may be the session-filtered census; the tool gate
    *  must read the module's WHOLE declaration, or a guest app session would hide an admin tool from the stdio operator. */
   authCapabilities?: (name: string) => ModuleCapabilities | undefined
@@ -944,6 +944,19 @@ export interface McpServerOptions {
 /** The stdio owner's and the HTTP token holder's role set; the guest's is the public arm. */
 const ADMIN_ROLES: readonly RoleId[] = ['guest', 'user', 'admin']
 const GUEST_ROLES: readonly RoleId[] = ['guest']
+
+/** **THE CREDENTIAL'S TOOL-GROUP SCOPE** (FR-24 `P1`): `null` is unscoped (the app's enabled set, 0.2.0's token), while a set
+ *  admits exactly its groups. A name whose group does not resolve is outside every scope — fail-closed, like the group rule
+ *  itself. Pure: the caller supplies the same `groupOf` the gate uses, so the two predicates cannot disagree. */
+export function scopeAllowsTool(
+  name: string,
+  scope: ReadonlySet<string> | null,
+  groupOf: (name: string) => string | null,
+): boolean {
+  if (scope === null) return true
+  const group = groupOf(name)
+  return group !== null && scope.has(group)
+}
 
 /** **THE CONNECTION'S TOOL GATE** (A5): admin for `module.install`/`update`; authenticated for the data tools and the
  *  broker journal; the module's own `auth.gates.tools` for a module tool or public alias. A tool with no gate is public. */
@@ -1001,7 +1014,7 @@ export class ProvidentMcpServer {
   private readonly windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null
   private readonly stdioRoles: readonly RoleId[]
   private readonly httpRoles: (headers: IncomingHttpHeaders) => readonly RoleId[]
-  private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => readonly RoleId[] | null) | null
+  private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => AgentAuthority | null) | null
   private readonly authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
@@ -1248,14 +1261,17 @@ export class ProvidentMcpServer {
    *  §10 cites this site, so a rename would strand that citation. It is composed AT TWO INSTANTS — the
    *  construction and every activation or withdrawal — and never recomputed per request, because a listing
    *  recomputed per request would answer names no captured handle stands for (L2 §8 `ASM-11`; D-305). */
-  allowedToolNames(): string[] {
+  allowedToolNames(scope: ReadonlySet<string> | null = null): string[] {
+    const inScope = (name: string): boolean => scopeAllowsTool(name, scope, this._gate.groupRule.groupOf)
     return composePublishedSet(
-      registeredToolNames(this._gate, ProvidentMcpServer.ALL_TOOLS),
+      registeredToolNames(this._gate, ProvidentMcpServer.ALL_TOOLS).filter(inScope),
       // THE DOOR'S HALF: the port's activation order, read at THIS instant and never cached.
       this._modulePort === null ? [] : this._modulePort.activations(),
       // THE GROUP PREDICATE, asked ONCE: `groupForTool` is the ONE reader of the group rule, so a name its
-      // group does not admit is ABSENT from the set — never composed and then refused (L2 §10).
-      (name: string) => this._gate.toolAllowed(name),
+      // group does not admit is ABSENT from the set — never composed and then refused (L2 §10). **AND THE TOKEN'S SCOPE IS
+      // THE SECOND PREDICATE ON THE SAME INSTANT** (FR-24 `P1`): a name outside the credential's groups is absent, never
+      // composed and then refused at the door.
+      (name: string) => this._gate.toolAllowed(name) && inScope(name),
     )
   }
 
@@ -1517,7 +1533,11 @@ export class ProvidentMcpServer {
    *  **THE PER-POST HTTP SERVER TAKES A FRESH CAPTURE MAP** (`UR-03b`, `D-444`): the stdio server is long-lived and its
    *  map is the re-gate instrument; the stateless HTTP server is discarded after one POST, so the process-wide map's
    *  `registered.has(tool)` skip made POST 2/3 publish a set without the module tools the first POST had registered. */
-  private createServer(registered: Map<string, RegisteredTool> = this.registered, roles: readonly RoleId[] = this.stdioRoles): McpServer {
+  private createServer(
+    registered: Map<string, RegisteredTool> = this.registered,
+    roles: readonly RoleId[] = this.stdioRoles,
+    scope: ReadonlySet<string> | null = null,
+  ): McpServer {
     const server = new McpServer(
       // **THE ONE SITE THE NUMBER IS PUBLISHED, AND IT SPELLS NO NUMBER** (`docs/L2/mcp-surface/interface.md`
       // §11; `docs/L3/mcp-surface/design.md` §6; L1 §4 `C-11`): `serverInfo.version` reports the ONE
@@ -1547,12 +1567,13 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(scope), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles, scope)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     // **RESOURCES ARE A USER/ADMIN READ** (A5b): the rendered HTML can carry whatever the window session sees, so a guest
-    // HTTP connection gets none of them.
-    const resourcesAllowed = roles.includes('user') || roles.includes('admin')
+    // HTTP connection gets none of them. **AND A SCOPED TOKEN WITHOUT `read` GETS NONE EITHER** (FR-24 `P1`).
+    const resourcesAllowed = (roles.includes('user') || roles.includes('admin'))
+      && (scope === null || scope.has('read'))
     const allowedResources = resourcesAllowed
       ? ProvidentMcpServer.ALL_RESOURCES.filter((r) => this._gate.toolAllowed(`resource:${r.uri ?? r.uriTemplate!}`))
       : []
@@ -1579,8 +1600,17 @@ export class ProvidentMcpServer {
     liveDoor: () => ModulePort | null,
     authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null,
     roles: readonly RoleId[],
+    scope: ReadonlySet<string> | null = null,
   ): void {
-    const allowed = allowedRaw.filter((name) => roleAllowsTool(name, roles, moduleStore, liveDoor, authCapabilities))
+    const inScope = (name: string): boolean => {
+      if (scope === null) return true
+      let internal = name
+      for (const [alias, target] of publicToolAliases(liveDoor()?.activations() ?? [])) {
+        if (alias === name) { internal = target; break }
+      }
+      return scopeAllowsTool(internal, scope, liveGate().groupRule.groupOf)
+    }
+    const allowed = allowedRaw.filter((name) => roleAllowsTool(name, roles, moduleStore, liveDoor, authCapabilities) && inScope(name))
     // `§2.2` item 2(a) — THE INVOCATION TURN, applied at the ONE REGISTRATION BOUNDARY so it is
     // UNFORGETTABLE for EVERY tool (including one added later): each declared handler below is
     // wrapped so that, while the tier is open, the call answers the declared refusal VALUE before
@@ -2288,12 +2318,26 @@ export class ProvidentMcpServer {
         return
       }
       // A1-W5 — the HTTP token gate: reject BEFORE any tool runs (fail-closed). **A PER-USER AGENT TOKEN IS THE ONE
-      // ALTERNATIVE AUTHORITY** (A5b): a bearer the auth service recognizes bypasses the shared security token's check.
-      const agentRoles = this.httpAgentRoles?.(req.headers) ?? null
-      if (agentRoles === null && !this._gate.checkRequest(req.headers as never).ok) {
-        res.writeHead(401, { 'content-type': 'application/json' })
-        res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'Unauthorized' }, id: null }))
-        return
+      // ALTERNATIVE AUTHORITY** (A5b), and since 0.2.1 it carries its own tool-group scope (`FR-24 P1`). **A CREDENTIAL
+      // THAT WAS PRESENTED AND NOT RECOGNIZED IS A NAMED 401, NEVER A QUIET GUEST** (`FR-24 P10`): a typo'd bearer must look
+      // like a broken credential, not a broken app. A request with NO credential on a token-free profile is the guest arm.
+      const agentAuthority = this.httpAgentRoles?.(req.headers) ?? null
+      if (agentAuthority === null) {
+        const gateAnswer = this._gate.checkRequest(req.headers as never)
+        const presented = presentedToken(req.headers as never)
+        if (!gateAnswer.ok) {
+          const message = presented === undefined
+            ? 'missing bearer: this profile carries a security token and the request presented none'
+            : 'unknown bearer: the presented credential matches no agent token and not the security token'
+          res.writeHead(401, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message }, id: null }))
+          return
+        }
+        if (this._gate.config.token === null && presented !== undefined) {
+          res.writeHead(401, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'unknown bearer: this profile has no shared token and the agent table does not recognize the credential' }, id: null }))
+          return
+        }
       }
       // `§2.3` item 2 — THE EXCLUSION ARM, placed WHERE THE LANDED TOKEN GATE IS and ORDERED after
       // it: the authorization gate runs FIRST, the exclusion arm SECOND (reversing the order would
@@ -2307,7 +2351,11 @@ export class ProvidentMcpServer {
       }
       // THE TWO CONSTRUCTIONS `D-227` residual (i) NAMED — INSIDE THE `try`, so a throw here is a 500 with its
       // own message rather than an unhandled rejection with no line and no answer.
-      const built = this.createServer(new Map(), agentRoles ?? this.httpRoles(req.headers))
+      const built = this.createServer(
+        new Map(),
+        agentAuthority?.roles ?? this.httpRoles(req.headers),
+        agentAuthority?.groups === undefined ? null : new Set(agentAuthority.groups),
+      )
       server = built
       this.httpServers.add(built)
       transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })

@@ -4170,11 +4170,15 @@ describe('S1 §3.1 THE VALID/HAPPY STATES (M-EX-1..M-EX-9)', () => {
   })
 
   it('M-EX-6 (§2.3 items 2/3, P-EX-IM-2(g), P-EX-TP-1): the HTTP POST is refused at arrival while the tier is open — 503, the declared body, and NO per-POST server built', async () => {
-    const gate = gateFrom(freshGate() as unknown as SecurityGate).withExclusion(STATE_MCP_DISABLED) as ExclusionGateLike
+    // **THE GATE CARRIES A TOKEN SINCE `0.2.1`** (FR-24 `P10`, `D-584`): a presented-but-unknown bearer is now a 401 even on a
+    // token-free profile, so the exclusion arm is reached only by a request the authorization arm admits. A valid bearer over a
+    // gated profile is that request, and the claim below (the 503 answers at arrival, before the body and before any per-POST
+    // server) is unchanged.
+    const gate = gateFrom(gatedGate('m-ex-6-token') as unknown as SecurityGate).withExclusion(STATE_MCP_DISABLED) as ExclusionGateLike
     const server = freshServer(gate, recordingBackend(), 'http')
     const before = httpServerCount(server)
     const res = makeFakeResponse()
-    await driveHttp(server, makeFakeRequest({ method: 'POST', url: '/mcp', headers: { authorization: 'Bearer anything' } }), res)
+    await driveHttp(server, makeFakeRequest({ method: 'POST', url: '/mcp', headers: { authorization: 'Bearer m-ex-6-token' } }), res)
     expect(res.status, 'M-EX-6 — HTTP `503` with a VALID bearer token while the state is `\'mcp-disabled\'`').toBe(503)
     /* **⟶ RE-GRAINED 2026-10-08 (THE `GAP-3` RULING; `RCA-8(d)` ANNOTATE-BESIDE — the
      * as-filed exact-body equality is kept as the control below).**  The as-filed form
@@ -4460,19 +4464,28 @@ describe('S1 §3.2 THE DOCUMENTED FAIL-STATES (FS-EX-1..FS-EX-15)', () => {
     expect(unauthByState.map((x) => x.code), 'FS-EX-9 — and with the same `-32001` code').toEqual([-32001, -32001])
 
     // **CONTROLS (each can FAIL — proven, not asserted by inspection).**
-    // (1) The UNGATED fixture (the as-filed shape, `token: null`) does NOT answer
-    //     401 in either state: the 401 is a consequence of the token requirement.
+    // (1) The UNGATED fixture (the as-filed shape, `token: null`): a request with NO credential is admitted as guest (so no 401),
+    //     while a PRESENTED unknown bearer is a 401 under the 0.2.1 rule (`FR-24 P10`, `D-584`). The first half shows the gated
+    //     row's 401 is the token requirement; the second half shows the new "loud typo" arm is not a function of the fixture.
     const ungatedStatuses: Array<number | null> = []
     for (const state of [STATE_MCP_ENABLED, STATE_MCP_DISABLED] as const) {
       const ungated = state === STATE_MCP_ENABLED
         ? freshGate()
         : (gateFrom(freshGate() as unknown as SecurityGate).withExclusion(STATE_MCP_DISABLED) as ExclusionGateLike)
       const res = makeFakeResponse()
-      await driveHttp(freshServer(ungated, recordingBackend(), 'http'), makeFakeRequest({ method: 'POST', url: '/mcp', headers: { authorization: 'Bearer wrong' } }), res)
+      await driveHttp(freshServer(ungated, recordingBackend(), 'http'), makeFakeRequest({ method: 'POST', url: '/mcp' }), res)
       ungatedStatuses.push(res.status)
     }
-    expect(ungatedStatuses, 'CONTROL — the AS-FILED `freshGate()` fixture (a `null` token ⇒ the landed `authorized()` admits every request) reaches NO 401 arm in either state, which is exactly why this row could not measure its claim before the repair: it was answered by the per-POST transport instead').not.toEqual([401, 401])
-    expect(ungatedStatuses.every((s) => s !== 401), 'CONTROL — and NEITHER ungated drive is a 401 (the arms are reachable only under the token requirement)').toBe(true)
+    expect(ungatedStatuses, 'CONTROL — the AS-FILED `freshGate()` fixture (a `null` token) admits a credential-less request in both states: no 401 arm, so the gated row measures the token requirement').not.toEqual([401, 401])
+    expect(ungatedStatuses.every((s) => s !== 401), 'CONTROL — and NEITHER ungated drive is a 401 (`D-584`: absence of a credential is guest)').toBe(true)
+    for (const state of [STATE_MCP_ENABLED, STATE_MCP_DISABLED] as const) {
+      const ungated = state === STATE_MCP_ENABLED
+        ? freshGate()
+        : (gateFrom(freshGate() as unknown as SecurityGate).withExclusion(STATE_MCP_DISABLED) as ExclusionGateLike)
+      const res = makeFakeResponse()
+      await driveHttp(freshServer(ungated, recordingBackend(), 'http'), makeFakeRequest({ method: 'POST', url: '/mcp', headers: { authorization: 'Bearer wrong' } }), res)
+      expect(res.status, `CONTROL — a PRESENTED unknown bearer is 401 even on the token-free fixture (FR-24 P10, state: ${state})`).toBe(401)
+    }
     // (2) The gate IS satisfiable: the SAME gate with the CORRECT credentials gets
     //     PAST the 401 arm, so the 401 above is not a blanket refusal.
     const validRes = makeFakeResponse()

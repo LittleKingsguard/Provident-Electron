@@ -7,14 +7,14 @@ import {
   type RenderOptions, type LegacyInitialData,
 } from 'provident-ssr'
 import { createIsolatedScope, type GraphScope } from 'provident-ssr/core/registry.js'
-import type { AuthAgentTokenView, AuthProviderSecretState } from '../shared/auth.js'
+import type { AuthAgentScope, AuthAgentTokenView, AuthProviderSecretState } from '../shared/auth.js'
 
 interface AuthAdminBridge {
   vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'>
   providerSecrets(): Promise<readonly AuthProviderSecretState[]>
   setProviderSecret(providerId: string, secret: string): Promise<unknown>
   agentTokens(): Promise<readonly AuthAgentTokenView[]>
-  issueAgentToken(label?: string): Promise<unknown>
+  issueAgentToken(label?: string, scope?: AuthAgentScope): Promise<unknown>
   revokeAgentToken(id: string): Promise<boolean>
   setVaultPassphrase(passphrase: string): Promise<boolean>
   openAdmin(): Promise<unknown>
@@ -50,15 +50,45 @@ const usePassphrase = `function (ctx) {
   s.setVaultPassphrase(value).then(function () { ${refresh}; });
   void ctx;
 }`
+// **THE ISSUED BEARER IS NEVER PAINTED INTO THE PAGE** (FR-24 `P4`). The admin panel is graph-isolated, not DOM-isolated: any
+// handler body in the page (and an agent holding `code` can author one) can read a rendered node. So the token goes to the
+// clipboard once and the page only ever shows the OUTCOME. A failed copy says so and tells the operator to revoke and
+// reissue; it never falls back to rendering the secret.
 const issue = `function (ctx) {
   var s = window.provident && window.provident.auth;
   if (!s) return;
-  var el = document.getElementById('auth-admin-token-label');
-  var label = el && typeof el.value === 'string' ? el.value : '';
-  s.issueAgentToken(label).then(function (answer) {
-    if (!answer || answer.status !== 'answered') return;
-    var out = document.getElementById('auth-admin-token-out');
-    if (out) out.textContent = answer.issued.token;
+  var labelEl = document.getElementById('auth-admin-token-label');
+  var groupsEl = document.getElementById('auth-admin-token-groups');
+  var daysEl = document.getElementById('auth-admin-token-days');
+  var out = document.getElementById('auth-admin-token-out');
+  var label = labelEl && typeof labelEl.value === 'string' ? labelEl.value : '';
+  var groups = groupsEl && typeof groupsEl.value === 'string' && groupsEl.value.trim() !== ''
+    ? groupsEl.value.split(',').map(function (part) { return part.trim(); }).filter(function (part) { return part !== ''; })
+    : undefined;
+  var days = daysEl && typeof daysEl.value === 'string' && daysEl.value.trim() !== '' ? Number(daysEl.value) : undefined;
+  var scope = {};
+  if (groups !== undefined) scope.groups = groups;
+  if (days !== undefined && isFinite(days)) scope.expiresInDays = days;
+  s.issueAgentToken(label, scope).then(function (answer) {
+    if (!answer || answer.status !== 'answered') {
+      if (out) out.textContent = answer && answer.message ? answer.message : 'Issue refused';
+      return;
+    }
+    var token = answer.issued && answer.issued.token;
+    if (!token) return;
+    var copied;
+    try {
+      copied = window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText
+        ? window.navigator.clipboard.writeText(token)
+        : Promise.reject(new Error('no clipboard'));
+    } catch (error) {
+      copied = Promise.reject(error);
+    }
+    copied.then(function () {
+      if (out) out.textContent = 'Token copied to the clipboard. It is not shown again — paste it where the agent runs.';
+    }, function () {
+      if (out) out.textContent = 'Token issued but NOT copied. It cannot be shown again: Revoke it and issue another.';
+    });
   });
   void ctx;
 }`
@@ -142,11 +172,14 @@ export class AuthAdminPanels {
         },
       ]),
       { type: 'h2', content: 'Agent tokens' },
+      { type: 'p', css: { classes: ['hint'] }, content: 'Optional scope: tool groups (read, dispatch, graph, data, module, code) and a lifetime in days. Empty means the app\'s enabled groups and no expiry.' },
       {
         type: 'div',
         css: { classes: ['auth-row'] },
         children: [
           { type: 'input', props: { id: 'auth-admin-token-label', placeholder: 'label (optional)' } },
+          { type: 'input', props: { id: 'auth-admin-token-groups', placeholder: 'groups (optional: read,dispatch)' } },
+          { type: 'input', props: { id: 'auth-admin-token-days', placeholder: 'days (optional)' } },
           { type: 'button', props: { id: 'auth-admin-token-issue' }, css: { classes: ['btn'] }, content: 'Issue', handlers: [{ name: 'auth-admin-token-issue', event: 'click', body: issue }] },
         ],
       },
@@ -156,7 +189,7 @@ export class AuthAdminPanels {
           type: 'div',
           css: { classes: ['auth-row'] },
           children: [
-            { type: 'span', content: `${view.label ?? view.id} — ${view.roles.join(', ')}` },
+            { type: 'span', content: `${view.label ?? view.id} — ${view.roles.join(', ')}${view.groups === undefined ? '' : ` · groups: ${view.groups.join(',')}`}${view.expiresAt === undefined ? '' : ` · expires ${view.expiresAt}`}${view.origin === 'env' ? ' · env' : ''}` },
             { type: 'button', props: { id: `auth-admin-revoke-${view.id}` }, css: { classes: ['btn'] }, content: 'Revoke', handlers: [{ name: `auth-admin-revoke-${view.id}`, event: 'click', body: revoke(view.id) }] },
           ],
         },

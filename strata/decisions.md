@@ -11569,3 +11569,40 @@ is the prepublish text (0.1.12 current, 0.2.0 prepared) — the usual one-file d
 bearer header and the `verify:paths` range move are consumer acts. Units b/c/d remain deferred on their stated conditions.
 
 **SCOPE.** `README.md`, `strata/records/foundation-020-publication.md`, `strata/records/foundation-release.md`, and this row.
+
+
+## D-584 — FR-24'S IN-REPO ASKS LAND AS `0.2.1`: SCOPED PERSISTING TOKENS, AN AUDIT TRAIL, NO PAINTED BEARER, AND THE STDIO BOUNDARY STATED
+
+**Status:** PREPARED (tree at `0.2.1`; publish awaits the operator's OTP) · **Date:** 2026-12-17 · **Source:** the
+operator's *"Prepare the in-repo patch requests as a 0.2.1 patch"*, after FR-24 was filed from the downstream 0.2.0 review.
+
+**THE CREDENTIALS.** `issueAgentToken(label, {groups, expiresInDays})` validates the six-id group subset and a `1..3650`-day
+lifetime (`auth-scope-refused` otherwise), captures the session's roles, and persists `sha256(id + NUL + token)` with the
+metadata to `auth/agents.json` (0600, atomic) — a restart no longer revokes an issued token and a revoke stays revoked. The
+plaintext crosses once. `PROVIDENT_AGENT_TOKEN` + `PROVIDENT_AGENT_ROLES` (optional `..._GROUPS`/`..._LABEL`) seed an unattended
+credential; the env is the source of truth for `origin:'env'` rows (unset prunes, changed replaces, a malformed declaration is
+a named refusal).
+
+**THE SCOPE.** A token's `groups` are enforced at registration (`allowedToolNames(scope)`, `registerTools(..., scope)`, and no
+MCP resources without `read`), so an out-of-scope name is absent from `tools/list`, never present-and-refusing. Roles and
+scope are two axes; the scope can only narrow what the roles admit.
+
+**THE AUDIT.** `auth/audit.jsonl` (0600, append-only) records `agent.issue`/`agent.revoke`/`agent.seed`/`agent.prune` and
+`provider.secret.set`/`clear`, with the acting session (or the env seed), ids/labels/roles/groups or provider id, timestamp and
+outcome — refusals included. A failed audit write is a logged value (`auth-audit-refused`), never a failed act.
+
+**THE PAGE AND THE TRANSPORT.** The admin panel copies an issued bearer to the clipboard **once** and paints only the outcome
+(`P4`); no node receives the value. A presented-but-unrecognized credential is a named 401 (`unknown bearer` / `missing
+bearer`) and `Bearer` is matched case-insensitively (`P10`); a credential-less request on a token-free profile stays guest.
+**stdio is the operator (`admin`), a network-origin boundary and not a local-process one** — a process that can spawn the app
+on a profile already has that profile's authority — now stated plainly in the plan and `docs/guides/auth.md` (`P5`).
+
+**TESTS.** `A5-3`..`A5-6` (persistence, plaintext absent and 0600, env seed/prune, scope/expiry, audit); `MA-3` (the pure scope
+predicate); the live HTTP rows (unknown/missing 401, case-insensitive scheme, a `read`-scoped `tools/list` without
+dispatch/data/code); the `P4` no-paint source row; `M-EX-6`/`FS-EX-9` re-driven at their own claims under the new 401 arm.
+
+**GATES.** `npm test` **3,585 passed / 2 skipped of 3,587**; `typecheck`/`typecheck:tests`/`build` clean (published types: 5
+files, 33 names); `battery` **185/0**; release check GREEN: `provident-electron-0.2.1.tgz` — **21 files, 1,664,141 packed /
+7,576,247 unpacked**, 20/20. **No new dependency.**
+
+**SCOPE.** `strata/records/auth-021-patch.md` carries the path set; this row is the ruling.

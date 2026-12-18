@@ -273,6 +273,7 @@ export type AuthRefusalReason =
   | 'auth-provider-failed'
   | 'auth-provider-timeout'
   | 'auth-provider-refused'
+  | 'auth-scope-refused'
   | 'auth-forbidden'
 
 export interface AuthRefusal {
@@ -289,19 +290,39 @@ export interface AuthProviderSecretState {
   readonly sealed: boolean
 }
 
-/** One per-user agent token, as the admin surface lists it (no token value). */
+/** One per-user agent token, as the admin surface lists it (no token value). `groups` is the token's tool-group scope:
+ *  absent means the app's enabled set (0.2.0's behaviour), `[]` means no group at all. `origin:'env'` marks a credential
+ *  re-seeded from `PROVIDENT_AGENT_TOKEN` on each boot; an issued token outlives restarts by its hash. */
 export interface AuthAgentTokenView {
   readonly id: string
   readonly label?: string
   readonly roles: readonly RoleId[]
+  readonly groups?: readonly string[]
   readonly subject?: string
   readonly createdAt: string
+  readonly expiresAt?: string
+  readonly origin?: 'issued' | 'env'
+}
+
+/** The issue request's optional scope (`P1`): a tool-group subset and a bounded lifetime. Both are the operator's ask and
+ *  are validated by the service; an absent scope is the historical all-groups, no-expiry credential. */
+export interface AuthAgentScope {
+  readonly groups?: readonly string[]
+  /** A positive whole number of days; the service refuses anything else (`auth-scope-refused`). */
+  readonly expiresInDays?: number
 }
 
 /** The issue answer is the only time the token value crosses, and only to the admin. */
 export type AuthAgentTokenIssued = AuthAgentTokenView & { readonly token: string }
 
 export type AgentTokenAnswer = { readonly status: 'answered'; readonly issued: AuthAgentTokenIssued } | AuthRefusal
+
+/** **A RECOGNIZED AGENT CREDENTIAL'S AUTHORITY** (FR-24 `P1`): the roles it captured and the tool-group scope it was
+ *  issued with. `groups` absent is the app's enabled set; an array is a subset (an empty array admits no group). */
+export interface AgentAuthority {
+  readonly roles: readonly RoleId[]
+  readonly groups?: readonly string[]
+}
 
 /** One auth act's answer: the post-act status or a named refusal. */
 export type AuthAnswer = { readonly status: 'answered'; readonly auth: AuthStatus } | AuthRefusal

@@ -5,16 +5,16 @@
 // MODES. `open` is the unconfigured app: the local owner holds every role, so 0.1.x behaviour is preserved (`D-568`). The
 // first configured admin (or the first account) moves it to `enforced`; a guest is then `[guest]` until a local/OS login.
 // A module that declares `auth.setup: 'required'` is withheld while the app is still open — the per-module setup ask.
-import { randomBytes, timingSafeEqual } from 'node:crypto'
-
 import {
   BUILTIN_ROLES,
   moduleRoleId,
-  type AuthAnswer,
-  type AuthIdentity,
+  type AgentAuthority,
   type AgentTokenAnswer,
+  type AuthAgentScope,
   type AuthAgentTokenIssued,
   type AuthAgentTokenView,
+  type AuthAnswer,
+  type AuthIdentity,
   type AuthProviderSecretState,
   type AuthProviderSummary,
   type AuthRefusal,
@@ -23,7 +23,19 @@ import {
   type RoleId,
 } from '../../shared/auth.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
+import { TOOL_GROUP_IDS } from '../../shared/types.js'
 import { readAppAuthConfig, type AppAuthConfig } from './config.js'
+import {
+  appendAuthAudit,
+  envAgentTokenId,
+  hashAgentToken,
+  mintAgentToken,
+  readAgentTokens,
+  verifyAgentToken,
+  writeAgentTokens,
+  type AuthAuditRow,
+  type StoredAgentToken,
+} from './agents.js'
 import { PASSWORD_PARAMS, hashPassword, readUsers, verifyPassword, writeUsers, type StoredUser } from './users.js'
 import { createOidcClient, moduleProviderId, OidcRefusal, providerConfigOf, type OidcClient, type OidcProviderConfig } from './oidc.js'
 import type { Vault, VaultArm } from './vault.js'
@@ -46,6 +58,10 @@ export interface AuthServiceOptions {
   readonly providerTimeoutMs?: number
   /** The confidential store; absent keeps refresh tokens in memory only (a node fixture). */
   readonly vault?: Vault
+  /** **THE PROCESS ENVIRONMENT, INJECTED** (`FR-24 P2`): `PROVIDENT_AGENT_TOKEN` + `PROVIDENT_AGENT_ROLES` (and the optional
+   *  `PROVIDENT_AGENT_LABEL`/`PROVIDENT_AGENT_GROUPS`) seed an unattended credential at boot. Tests pass their own table so
+   *  a seed never depends on the host's variables. */
+  readonly env?: Readonly<Record<string, string | undefined>>
 }
 
 export interface AuthService {
@@ -56,10 +72,12 @@ export interface AuthService {
   loginProvider(providerId: string): Promise<AuthAnswer>
   setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
   providerSecrets(): Promise<readonly AuthProviderSecretState[]>
-  issueAgentToken(label?: string): AgentTokenAnswer
+  issueAgentToken(label?: string, scope?: AuthAgentScope): AgentTokenAnswer
   agentTokens(): readonly AuthAgentTokenView[]
   revokeAgentToken(id: string): boolean
   agentRoles(token: string): readonly RoleId[] | null
+  /** **THE RECOGNIZED TOKEN'S FULL AUTHORITY** (FR-24 `P1`): roles plus the tool-group scope it was issued with. */
+  agentAuthority(token: string): AgentAuthority | null
   vaultArm(): Promise<VaultArm>
   setVaultPassphrase(next: Vault): Promise<boolean>
   setupLocal(username: string, password: string): AuthAnswer
@@ -105,7 +123,12 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     ...(options.providerTimeoutMs === undefined ? {} : { timeoutMs: options.providerTimeoutMs }),
   })
   const handlers = new Set<(status: AuthStatus) => void>()
-  const agentTokens = new Map<string, AuthAgentTokenIssued>()
+  // **THE CREDENTIALS ARE READ FROM DISK, NOT A PROCESS MAP** (FR-24 `P2`). A record holds a hash and metadata only; the
+  // plaintext is returned at issue. A malformed file is named and treated as empty, never fatal.
+  const agentReading = readAgentTokens(options.userDataDir)
+  if (agentReading.refusal !== undefined) log('auth-agents-refused', agentReading.refusal)
+  let agentTokens: StoredAgentToken[] = [...agentReading.tokens]
+  const env = options.env ?? process.env
   let last = ''
   let lastStatus: AuthStatus | null = null
 
@@ -208,6 +231,105 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   }
 
   const status = (): AuthStatus => ({ mode, setupRequired: setupRequired(), session: sessionView(), providers: providers() })
+
+  // ═══ AGENT CREDENTIALS: HASH-AT-REST, SCOPE, EXPIRY AND THE AUDIT TRAIL (FR-24 P2/P1/P3) ═══
+  /** One audit row, appended and never allowed to break the act it records. */
+  const audit = (row: Omit<AuthAuditRow, 'at'>): void => {
+    if (!appendAuthAudit(options.userDataDir, { at: now().toISOString(), ...row })) {
+      log('auth-audit-refused', row.act)
+    }
+  }
+  /** The acting session as an audit row names it; the renderer never supplies it. */
+  const actor = (): AuthAuditRow['by'] => identity === undefined
+    ? { kind: 'session', roles: sessionView().roles }
+    : {
+      kind: 'session',
+      provider: identity.provider,
+      subject: identity.subject,
+      roles: sessionView().roles,
+    }
+  const persistAgents = (): { readonly ok: true } | { readonly ok: false; readonly reason: string } => {
+    const wrote = writeAgentTokens(options.userDataDir, agentTokens)
+    if (!wrote.ok) log('auth-agents-refused', wrote.reason)
+    return wrote
+  }
+  const expired = (record: StoredAgentToken): boolean =>
+    record.expiresAt !== undefined && Date.parse(record.expiresAt) <= now().getTime()
+  const commaList = (value: unknown): string[] =>
+    typeof value === 'string' ? value.split(',').map((part) => part.trim()).filter((part) => part !== '') : []
+  const declared = (roles: readonly string[]): roles is readonly RoleId[] =>
+    roles.every((role) => knownRole(role))
+  const scoped = (groups: readonly string[]): boolean => groups.every((group) => TOOL_GROUP_IDS.includes(group))
+
+  /** **PRUNE THE EXPIRED AND RE-SEED THE ENV CREDENTIAL** — both at the boot that reads the file, before the first status is
+   *  emitted. The env is the source of truth for `origin:'env'` rows: a changed token replaces the old one, an unset one
+   *  removes it, and an invalid declaration removes it rather than leaving a stale authority behind. */
+  const seedAgents = (): void => {
+    const before = JSON.stringify(agentTokens)
+    // 1. The expired leave whole, whichever origin minted them.
+    const live = agentTokens.filter((record) => !expired(record))
+    if (live.length !== agentTokens.length) {
+      agentTokens = live
+      audit({ act: 'agent.prune', by: { kind: 'env' }, outcome: 'ok', reason: 'expired' })
+    }
+    // 2. The env token is re-declared on every boot (there is no secret on disk for it — only its hash).
+    const token = env['PROVIDENT_AGENT_TOKEN'] ?? ''
+    const withoutEnv = agentTokens.filter((record) => record.origin !== 'env')
+    if (token === '') {
+      if (withoutEnv.length !== agentTokens.length) {
+        agentTokens = withoutEnv
+        audit({ act: 'agent.prune', by: { kind: 'env' }, outcome: 'ok', reason: 'PROVIDENT_AGENT_TOKEN is unset' })
+      }
+    } else {
+      const roles = commaList(env['PROVIDENT_AGENT_ROLES'])
+      const groupsRaw = env['PROVIDENT_AGENT_GROUPS']
+      const groups = groupsRaw === undefined ? undefined : commaList(groupsRaw)
+      const refusalReason = roles.length === 0
+        ? 'PROVIDENT_AGENT_ROLES is required and names no role'
+        : !declared(roles)
+          ? 'PROVIDENT_AGENT_ROLES names a malformed role'
+          : groups !== undefined && !scoped(groups)
+            ? 'PROVIDENT_AGENT_GROUPS names an unknown group'
+            : null
+      if (refusalReason !== null) {
+        agentTokens = withoutEnv
+        log('auth-agent-seed-refused', refusalReason)
+        audit({ act: 'agent.seed', by: { kind: 'env' }, outcome: 'refused', reason: refusalReason })
+      } else {
+        const id = envAgentTokenId(token)
+        const existing = agentTokens.find((record) => record.id === id)
+        const label = env['PROVIDENT_AGENT_LABEL']
+        const record: StoredAgentToken = {
+          id,
+          hash: hashAgentToken(id, token),
+          roles: [...roles],
+          ...(groups === undefined ? {} : { groups }),
+          ...(label === undefined || label.trim() === '' ? {} : { label: label.trim().slice(0, 80) }),
+          createdAt: existing?.createdAt ?? now().toISOString(),
+          origin: 'env',
+        }
+        const kept = agentTokens.filter((held) => held.origin !== 'env' || held.id === id)
+        const at = kept.findIndex((held) => held.id === id)
+        agentTokens = at >= 0 ? kept.map((held, index) => (index === at ? record : held)) : [...kept, record]
+        if (JSON.stringify(existing) !== JSON.stringify(record)) {
+          audit({
+            act: 'agent.seed',
+            by: { kind: 'env' },
+            id,
+            ...(record.label === undefined ? {} : { label: record.label }),
+            roles: record.roles,
+            ...(record.groups === undefined ? {} : { groups: record.groups }),
+            outcome: 'ok',
+          })
+        }
+      }
+    }
+    // 3. One write only when something moved; a refused write is the log's value and the in-memory state still serves.
+    if (JSON.stringify(agentTokens) !== before) {
+      const wrote = persistAgents()
+      if (!wrote.ok) log('auth-agent-seed-refused', wrote.reason)
+    }
+  }
 
   const emit = (force = false): AuthStatus => {
     const next = status()
@@ -316,18 +438,34 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   }
 
   const setProviderSecret = async (providerId: string, secret: string): Promise<AuthAnswer> => {
+    const act = secret === '' ? 'provider.secret.clear' : 'provider.secret.set'
+    const denied = (reason: string, message: string): AuthAnswer => {
+      audit({ act, by: actor(), providerId, outcome: 'refused', reason })
+      return refusal('auth-forbidden', providerId, message)
+    }
     if (!sessionView().roles.includes('admin')) {
-      return refusal('auth-forbidden', providerId, 'only an admin may set a provider secret')
+      return denied('auth-forbidden', 'only an admin may set a provider secret')
     }
     const provider = providerConfigs().get(providerId)
-    if (provider === undefined) return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
-    if (vault === undefined) return refusal('auth-not-configured', providerId, 'no vault is available on this host')
+    if (provider === undefined) {
+      audit({ act, by: actor(), providerId, outcome: 'refused', reason: 'auth-provider-unknown' })
+      return refusal('auth-provider-unknown', providerId, 'the app has no such provider')
+    }
+    if (vault === undefined) {
+      audit({ act, by: actor(), providerId, outcome: 'refused', reason: 'auth-not-configured' })
+      return refusal('auth-not-configured', providerId, 'no vault is available on this host')
+    }
     if (typeof secret !== 'string' || secret.length > 4_096) {
+      audit({ act, by: actor(), providerId, outcome: 'refused', reason: 'auth-provider-refused' })
       return refusal('auth-provider-refused', providerId, 'the secret is malformed or too long')
     }
     const key = `provider:${providerId}:secret`
     const wrote = secret === '' ? await vault.remove(key) : await vault.seal(key, secret)
-    if (!wrote && secret !== '') return refusal('auth-not-configured', providerId, 'the vault refused the write')
+    if (!wrote && secret !== '') {
+      audit({ act, by: actor(), providerId, outcome: 'refused', reason: 'auth-not-configured' })
+      return refusal('auth-not-configured', providerId, 'the vault refused the write')
+    }
+    audit({ act, by: actor(), providerId, outcome: 'ok' })
     return { status: 'answered', auth: emit(false) }
   }
 
@@ -348,44 +486,122 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     }))
   }
 
-  const issueAgentToken = (label?: string): AgentTokenAnswer => {
+  /** **THE SCOPE THE ISSUER ASKED FOR, VALIDATED** (`P1`): every group is a registered tool group, every lifetime a whole
+   *  number of days in `1..3650`. An invalid ask is a named refusal, never a silently narrowed credential. */
+  const issueScope = (scope: AuthAgentScope | undefined): { readonly groups?: readonly string[]; readonly expiresAt?: string } | AuthRefusal => {
+    if (scope === undefined) return {}
+    let groups: string[] | undefined
+    if (scope.groups !== undefined) {
+      if (!Array.isArray(scope.groups)) {
+        return refusal('auth-scope-refused', 'agent-token', 'the token scope\'s groups must be an array of tool-group ids')
+      }
+      groups = [...new Set(scope.groups)]
+      if (!scoped(groups)) {
+        return refusal('auth-scope-refused', 'agent-token', `the token scope names a group outside ${TOOL_GROUP_IDS.join(', ')}`)
+      }
+    }
+    let expiresAt: string | undefined
+    if (scope.expiresInDays !== undefined) {
+      if (typeof scope.expiresInDays !== 'number' || !Number.isInteger(scope.expiresInDays) || scope.expiresInDays < 1 || scope.expiresInDays > 3_650) {
+        return refusal('auth-scope-refused', 'agent-token', 'the token lifetime must be a whole number of days in 1..3650')
+      }
+      expiresAt = new Date(now().getTime() + scope.expiresInDays * 86_400_000).toISOString()
+    }
+    return { ...(groups === undefined ? {} : { groups }), ...(expiresAt === undefined ? {} : { expiresAt }) }
+  }
+
+  const issueAgentToken = (label?: string, scope?: AuthAgentScope): AgentTokenAnswer => {
     const roles = sessionView().roles
-    if (!roles.includes('admin')) return refusal('auth-forbidden', 'agent-token', 'only an admin may issue an agent token')
-    const id = randomBytes(12).toString('hex')
-    const token = randomBytes(32).toString('base64url')
-    const issued: AuthAgentTokenIssued = {
-      id,
-      token,
+    if (!roles.includes('admin')) {
+      audit({ act: 'agent.issue', by: actor(), outcome: 'refused', reason: 'auth-forbidden' })
+      return refusal('auth-forbidden', 'agent-token', 'only an admin may issue an agent token')
+    }
+    const scopeAnswer = issueScope(scope)
+    if ('status' in scopeAnswer) {
+      audit({ act: 'agent.issue', by: actor(), outcome: 'refused', reason: scopeAnswer.reason })
+      return scopeAnswer
+    }
+    const minted = mintAgentToken()
+    const createdAt = now().toISOString()
+    const record: StoredAgentToken = {
+      id: minted.id,
+      hash: hashAgentToken(minted.id, minted.token),
       ...(typeof label === 'string' && label.trim() !== '' ? { label: label.trim().slice(0, 80) } : {}),
       roles: [...roles],
+      ...(scopeAnswer.groups === undefined ? {} : { groups: scopeAnswer.groups }),
       ...(identity === undefined ? {} : { subject: identity.subject }),
-      createdAt: now().toISOString(),
+      createdAt,
+      ...(scopeAnswer.expiresAt === undefined ? {} : { expiresAt: scopeAnswer.expiresAt }),
+      origin: 'issued',
     }
-    agentTokens.set(id, issued)
+    const previous = agentTokens
+    agentTokens = [...agentTokens, record]
+    const wrote = persistAgents()
+    if (!wrote.ok) {
+      agentTokens = previous
+      audit({ act: 'agent.issue', by: actor(), outcome: 'refused', reason: 'auth-not-configured' })
+      return refusal('auth-not-configured', 'agent-token', wrote.reason)
+    }
+    audit({
+      act: 'agent.issue',
+      by: actor(),
+      id: record.id,
+      ...(record.label === undefined ? {} : { label: record.label }),
+      roles: record.roles,
+      ...(record.groups === undefined ? {} : { groups: record.groups }),
+      outcome: 'ok',
+    })
+    const { hash: _hash, ...view } = record
+    const issued: AuthAgentTokenIssued = { ...view, token: minted.token }
     return { status: 'answered', issued }
   }
 
   const agentTokenViews = (): readonly AuthAgentTokenView[] => {
     if (!sessionView().roles.includes('admin')) return []
-    return [...agentTokens.values()].map(({ token: _token, ...view }) => view)
+    return agentTokens.map(({ hash: _hash, ...view }) => view)
   }
 
   const revokeAgentToken = (id: string): boolean => {
-    if (!sessionView().roles.includes('admin')) return false
-    return agentTokens.delete(id)
+    if (!sessionView().roles.includes('admin')) {
+      audit({ act: 'agent.revoke', by: actor(), id, outcome: 'refused', reason: 'auth-forbidden' })
+      return false
+    }
+    const held = agentTokens.find((record) => record.id === id)
+    if (held === undefined) {
+      audit({ act: 'agent.revoke', by: actor(), id, outcome: 'refused', reason: 'agent-token-unknown' })
+      return false
+    }
+    const previous = agentTokens
+    agentTokens = agentTokens.filter((record) => record.id !== id)
+    const wrote = persistAgents()
+    if (!wrote.ok) {
+      agentTokens = previous
+      audit({ act: 'agent.revoke', by: actor(), id, outcome: 'refused', reason: 'auth-not-configured' })
+      return false
+    }
+    audit({
+      act: 'agent.revoke',
+      by: actor(),
+      id,
+      ...(held.label === undefined ? {} : { label: held.label }),
+      outcome: 'ok',
+    })
+    return true
   }
 
-  /** **THE PER-USER TOKEN'S VERIFICATION** (A5b): exact, timing-safe, and in memory; a restart revokes every token. */
-  const agentRoles = (token: string): readonly RoleId[] | null => {
+  /** **THE PER-USER TOKEN'S VERIFICATION** (A5b): the presented secret is hashed with the record's id and compared
+   *  timing-safely against the file's digest; the plaintext is never held. An expired record answers nothing. */
+  const agentAuthority = (token: string): AgentAuthority | null => {
     if (typeof token !== 'string' || token === '') return null
-    const held = Buffer.from(token, 'utf8')
-    for (const issued of agentTokens.values()) {
-      const expected = Buffer.from(issued.token, 'utf8')
-      if (held.length !== expected.length) continue
-      if (timingSafeEqual(held, expected)) return issued.roles
+    for (const record of agentTokens) {
+      if (expired(record)) continue
+      if (!verifyAgentToken(record, token)) continue
+      return { roles: record.roles, ...(record.groups === undefined ? {} : { groups: record.groups }) }
     }
     return null
   }
+
+  const agentRoles = (token: string): readonly RoleId[] | null => agentAuthority(token)?.roles ?? null
 
   const vaultArm = async (): Promise<VaultArm> => (vault === undefined ? 'unavailable' : vault.arm())
 
@@ -531,6 +747,9 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     }
   }
 
+  // **THE CREDENTIAL TABLE IS SETTLED BEFORE ANY SNAPSHOT IS PUBLISHED** (`FR-24 P2`): expiry is pruned and the env seed is
+  // re-declared (or pruned) on every boot, so the first status already reflects the credential set the connection will meet.
+  seedAgents()
   // The boot snapshot is emitted once so a subscriber that stands after construction still gets the current state.
   last = ''
   emit(false)
@@ -547,6 +766,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     agentTokens: agentTokenViews,
     revokeAgentToken,
     agentRoles,
+    agentAuthority,
     vaultArm,
     setVaultPassphrase,
     setupLocal,

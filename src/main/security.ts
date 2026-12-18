@@ -275,6 +275,27 @@ function header(headers: Record<string, unknown> | null | undefined, name: strin
   return undefined
 }
 
+/** **THE CREDENTIAL A REQUEST PRESENTED, READ ONCE** (FR-24 `P10`): the `Bearer` scheme is case-insensitive (RFC 9110
+ *  §11.1), so `bearer x`/`BEARER x`/`Bearer x` are the same credential. A non-string or empty value is absent, never
+ *  an empty token (`authorized`'s F6 rule). The legacy `mcp-token` header is read beside it for the shared gate, but a
+ *  bearer is the agent-token route's own spelling. */
+export function bearerToken(headers: Record<string, unknown> | null | undefined): string | undefined {
+  const auth = header(headers, 'authorization')
+  if (auth === undefined || auth === '') return undefined
+  if (auth.slice(0, 7).toLowerCase() !== 'bearer ') return undefined
+  const supplied = auth.slice(7)
+  return supplied === '' ? undefined : supplied
+}
+
+/** Any credential header this request presented (`authorization` bearer or the legacy `mcp-token`), so a caller can tell
+ *  "no credential" from "a credential that did not match" — the distinction `P10` asks the 401 to speak. */
+export function presentedToken(headers: Record<string, unknown> | null | undefined): string | undefined {
+  const bearer = bearerToken(headers)
+  if (bearer !== undefined) return bearer
+  const legacy = header(headers, 'mcp-token')
+  return legacy === undefined || legacy === '' ? undefined : legacy
+}
+
 export function authorized(
   headers: Record<string, unknown> | null | undefined,
   token: string | null,
@@ -287,14 +308,8 @@ export function authorized(
   if (token === null || token === '') return token === null
   // F-key — case-insensitive header lookup (a caller may pass
   // `Authorization`/`MCP-Token`; the transport seam uses Node-lowercased keys).
-  const auth = header(headers, 'authorization')
-  if (auth !== undefined && auth !== '') {
-    const scheme = auth.slice(0, 7).toLowerCase()
-    if (scheme === 'bearer ') {
-      const supplied = auth.slice(7)
-      if (safeEqual(supplied, token)) return true
-    }
-  }
+  const supplied = bearerToken(headers)
+  if (supplied !== undefined && safeEqual(supplied, token)) return true
   const mcpToken = header(headers, 'mcp-token')
   if (mcpToken !== undefined && safeEqual(mcpToken, token)) return true
   return false

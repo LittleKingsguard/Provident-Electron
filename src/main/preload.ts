@@ -12,7 +12,7 @@ import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, I
 import { IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE } from '../main/store-channels.js'
 import { IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL } from '../shared/module-channels.js'
 import { IPC_AUTH_ADMIN, IPC_AUTH_AGENT_ISSUE, IPC_AUTH_AGENT_LIST, IPC_AUTH_AGENT_REVOKE, IPC_AUTH_CHANGED, IPC_AUTH_LOGIN, IPC_AUTH_LOGIN_OS, IPC_AUTH_LOGIN_PROVIDER, IPC_AUTH_LOGOUT, IPC_AUTH_PASSPHRASE, IPC_AUTH_PROVIDER_SECRET, IPC_AUTH_PROVIDER_SECRETS, IPC_AUTH_SETUP, IPC_AUTH_STATUS, IPC_AUTH_VAULT_ARM } from '../shared/auth-channels.js'
-import type { AgentTokenAnswer, AuthAgentTokenView, AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
+import type { AgentTokenAnswer, AuthAgentScope, AuthAgentTokenView, AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import { observeJournal } from '../shared/journal-observer.js'
 import type { KeyActAnswer, TabsRecordRow } from '../shared/types.js'
@@ -132,7 +132,7 @@ export interface ProvidentBridge {
     loginProvider(providerId: string): Promise<AuthAnswer>
     setProviderSecret(providerId: string, secret: string): Promise<AuthAnswer>
     providerSecrets(): Promise<readonly AuthProviderSecretState[]>
-    issueAgentToken(label?: string): Promise<AgentTokenAnswer>
+    issueAgentToken(label?: string, scope?: AuthAgentScope): Promise<AgentTokenAnswer>
     agentTokens(): Promise<readonly AuthAgentTokenView[]>
     revokeAgentToken(id: string): Promise<boolean>
     vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'>
@@ -443,8 +443,8 @@ const bridge: ProvidentBridge = {
     providerSecrets(): Promise<readonly AuthProviderSecretState[]> {
       return ipcRenderer.invoke(IPC_AUTH_PROVIDER_SECRETS)
     },
-    issueAgentToken(label?: string): Promise<AgentTokenAnswer> {
-      return ipcRenderer.invoke(IPC_AUTH_AGENT_ISSUE, { label })
+    issueAgentToken(label?: string, scope?: AuthAgentScope): Promise<AgentTokenAnswer> {
+      return ipcRenderer.invoke(IPC_AUTH_AGENT_ISSUE, { label, ...(scope?.groups === undefined ? {} : { groups: scope.groups }), ...(scope?.expiresInDays === undefined ? {} : { expiresInDays: scope.expiresInDays }) })
     },
     agentTokens(): Promise<readonly AuthAgentTokenView[]> {
       return ipcRenderer.invoke(IPC_AUTH_AGENT_LIST)
