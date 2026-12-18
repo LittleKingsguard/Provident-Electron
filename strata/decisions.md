@@ -11795,3 +11795,31 @@ planned; the acceptance for §1 is the consumer's W1/W2 with the 150 ms timer de
 the final tree. **No new dependency.**
 
 **SCOPE.** `strata/records/operator-boundary-030-patch.md` carries the path set; this row is the ruling.
+
+
+## D-592 — D-81 AND FR-23 §1 LAND IN `0.3.0`: THE PAGE IS DRIVEN BY ITS ROWS' ACTIVES, AND THE DESCRIPTOR IS OWNED AND REVISIONED
+
+**Status:** PREPARED (in the `0.3.0` tree; publish awaits the operator's OTP) · **Date:** 2026-12-18 · **Source:** the
+Astrographer T1 measurement report (`/tmp/opencode/T1-measurement-report.md`), after the operator's *"Include D-81 and
+FR-23"*.
+
+**THE MEASURED TURNS, WHICH CORRECTED BOTH EARLIER FRAMINGS.** **D-81** is not a landing settle and not a repair: the tabs
+record stays correct (`stage-doc` active, landing inactive) and `driveStageDisplay` shows the page, then
+`driveLayoutRegions`' per-ROW loop writes `display` once per row — four rows share `stage-doc` and the last inactive row
+hides it, on every layout paint. **FR-23 §1** is not "handles resolved too early": the stage's ids are live and correct at
+settle, and the paint's own deferred layer-apply replaces them one microtask later; the descriptor that should announce the
+replacement carried no revision (0 of 301) and resolved its template from the first key naming the page
+(`doc-current` → another owner → none at boot; `stage-runtime` → the author's filter drops it).
+
+**D-81'S FIX.** `pageActivesOf(rows)` groups by `target` (`true` iff ANY targeting row is active); the layout drive writes one
+`display` per page. `PA-1` pins the grouping. The consumer removes `settlePageFocus` in the commit that carries its green.
+
+**FR-23 §1'S FIX.** `RenderNodeDescriptor.revision` is set from the pipeline's `rendered(space, owner, targetId, revision)`
+(`RP-6`); the sink passes the pipeline's **authoring `owner`** and `descriptorFor` narrows the page's template keys to that
+owner, preferring the declared key over a runtime-row key (`RD-3`). The event's `nodeId` is the page id, so the stage settles
+on `nodeId === pageId && revision === answer.revision`; the consumer deletes the 150 ms timer in the same commit as its W1/W2
+green rows.
+
+**GATES.** See `strata/records/foundation-030-prepublish.md`; the readings are on the final tree. No new dependency.
+
+**SCOPE.** `strata/records/operator-boundary-030-patch.md` carries the path set; this row is the ruling.

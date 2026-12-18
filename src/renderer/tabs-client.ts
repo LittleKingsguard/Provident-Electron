@@ -68,6 +68,20 @@ import type { TabsRecordRow } from '../shared/types.js'
  *  disagreeing by one character turns every fresh tab into a `display: none` stage again, and no row would say so. */
 export const NEW_TAB_TARGET_PREFIX = 'untitled-'
 
+/** **A PAGE IS SHOWN WHEN ANY ROW TARGETING IT IS ACTIVE** (D-81, `D-592`). The tabs record may hold several rows whose
+ *  `target` is the same page (a declared page, a runtime row and a template can all point at one page), so a per-ROW display
+ *  drive lets the last inactive row hide a page another row is showing. This grouping is the ONE statement of the rule; the
+ *  layout drive applies it per target and never per row. Pure: the caller's rows, a fresh map, no order dependence. */
+export function pageActivesOf(rows: readonly TabsRecordRow[]): ReadonlyMap<string, boolean> {
+  const out = new Map<string, boolean>()
+  for (const row of rows) {
+    const target = typeof row.target === 'string' ? row.target : ''
+    if (target === '') continue
+    out.set(target, (out.get(target) ?? false) || row.active === true)
+  }
+  return out
+}
+
 /** THE READ ANSWER'S COMMITTED ARM — L2 §2's three members, verbatim: `order` (the record's one stored seat),
  *  `landing` (the DERIVATION of which tab is shown, never a stored pointer — D-76) and `rows` (one per tab, the state
  *  itself). A client reads all three and spells none of them. */

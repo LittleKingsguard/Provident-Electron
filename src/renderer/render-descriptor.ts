@@ -15,6 +15,9 @@ export interface StageOwnership {
   /** The composed table: template key -> page node id. */
   readonly heldStages: ReadonlyMap<string, string>
   readonly templateOwner: (key: string) => { readonly owner: string } | null
+  /** Whether a template key is a runtime ROW's key. A declared template key is preferred when several keys of the same owner
+   *  map to one page (`D-592`): a module's own declared key is the spelling it filters on. */
+  readonly isRuntimeKey?: (key: string) => boolean
 }
 
 export type DescriptorKind = RenderNodeDescriptor['kind']
@@ -34,10 +37,15 @@ export function descriptorFor(
       const runtime = lookup.runtimeRow(targetId)
       if (runtime !== null && runtime.module === owner) return { kind: 'stage', template: runtime.id }
     }
-    const entry = [...lookup.heldStages.entries()].find(([, page]) => page === targetId)
-    if (entry === undefined) return null
-    const holder = lookup.templateOwner(entry[0])
-    return holder !== null && holder.owner === owner ? { kind: 'stage', template: entry[0] } : null
+    // **THE PAGE'S OWNER'S KEYS, NOT THE FIRST KEY THAT HAPPENS TO NAME IT** (`D-592`, FR-23 §1's A): several templates can
+    // share one page (`doc-current`, `stage-doc`, `stage-runtime`), and the first in insertion order may belong to ANOTHER
+    // module — which answered null and emitted nothing — or be a sibling key the authoring module's own filter drops. The
+    // candidates are narrowed to the authoring owner, a declared (non-runtime) key first, then the runtime key.
+    const candidates = [...lookup.heldStages.entries()]
+      .filter(([key, page]) => page === targetId && lookup.templateOwner(key)?.owner === owner)
+      .map(([key]) => key)
+    const chosen = candidates.find((key) => lookup.isRuntimeKey?.(key) !== true) ?? candidates[0]
+    return chosen === undefined ? null : { kind: 'stage', template: chosen }
   }
   return null
 }

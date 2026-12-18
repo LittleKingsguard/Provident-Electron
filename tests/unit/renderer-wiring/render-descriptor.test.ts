@@ -17,6 +17,17 @@ describe('renderer-wiring · the applied space resolves to its template (FR-23)'
     expect(descriptorFor('stage', 'alpha', 'stage-page-a', lookup()), 'and the no-argument spelling still names the same template').toEqual({ kind: 'stage', template: 'tab-a' })
   })
 
+  it('RD-3 — a page several templates share resolves to the AUTHORING owner’s declared key, never the first key in the table', () => {
+    const shared = {
+      runtimeRow: () => null,
+      heldStages: new Map([['doc-current', 'stage-doc'], ['stage-runtime', 'stage-doc'], ['stage-doc', 'stage-doc']]),
+      templateOwner: (key: string) => key === 'doc-current' ? { owner: 'astrographer-shell' } : { owner: 'provident-stage' },
+      isRuntimeKey: (key: string) => key === 'stage-runtime',
+    }
+    expect(descriptorFor('stage:stage-doc', 'provident-stage', 'stage-doc', shared), 'the first key is another module’s; the author’s DECLARED key wins over its runtime sibling').toEqual({ kind: 'stage', template: 'stage-doc' })
+    expect(descriptorFor('stage:stage-doc', 'astrographer-shell', 'stage-doc', shared), 'the other owner still resolves its own key').toEqual({ kind: 'stage', template: 'doc-current' })
+  })
+
   it('RD-2 — a RUNTIME row wins its own template, a FOREIGN owner gets nothing, and a pane names its pane', () => {
     expect(descriptorFor('stage:runtime-page', 'alpha', 'runtime-page', lookup({ runtime: { id: 'row-9', module: 'alpha' } })), 'the runtime row is the template key').toEqual({ kind: 'stage', template: 'row-9' })
     expect(descriptorFor('stage:runtime-page', 'alpha', 'runtime-page', lookup({ runtime: { id: 'row-9', module: 'beta' } })), 'a runtime row of another module does not answer').toBe(null)

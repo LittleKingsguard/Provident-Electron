@@ -83,8 +83,10 @@ nullable-record rule stated, a `realm-timeout` made a `retryable` transient rath
 
 **The tree carries `0.3.0` (prepared, unpublished):** the operator-boundary minor — the security record's
 **`allowGuest`** tier, so a token-configured profile can serve an unauthenticated local reader as `guest` while a presented
-unknown credential stays 401 and the shared token stays the operator (`D-86`, `D-591`), and the **operator guides now ship
-in the tarball** (`docs/guides/`, with the design scopes staying in the source tree; `D-65`).
+unknown credential stays 401 and the shared token stays the operator (`D-86`, `D-591`); the **operator guides now ship in
+the tarball** (`docs/guides/`, with the design scopes staying in the source tree; `D-65`); **a page is shown when any row
+targeting it is active** (D-81) and the stage descriptor is **owned by the authoring module and carries its revision**
+(FR-23 §1, `D-592`).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0

@@ -634,6 +634,10 @@ export interface RenderNodeDescriptor {
   /** **THE RUNTIME PAGE SCOPE** (`D-504`): the page node id a stage lookup is confined to. Omitted is the page's own
    *  descriptor (the declared/event shape); present makes `nodeId` an authored child id resolved only under this page. */
   readonly pageId?: string
+  /** **THE APPLIED REVISION** (`D-592`, FR-23 §1): the `answer.revision` of the intent this descriptor reports, so a module
+   *  can settle on the descriptor for ITS OWN paint rather than on whichever arrived last. Absent on a composition event,
+   *  which is not an apply. */
+  readonly revision?: number
 }
 
 /** **THE LIVE RENDER HANDLE** (`D-453`): the same `tree`/`clientAPI` surfaces a handler body holds, plus the resolved live

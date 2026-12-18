@@ -43,7 +43,7 @@ import { reEmitsRenderEvents } from '../shared/render-event.js'
 import { createTabsDoor } from './tabs-door.js'
 import { clampToBounds } from '../shared/gutter.js'
 import { titleBarOverlayFor } from '../shared/title-bar.js'
-import { createTabsClient, NEW_TAB_TARGET_PREFIX, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
+import { createTabsClient, NEW_TAB_TARGET_PREFIX, pageActivesOf, type TabsClient, type TabsClientBridge, type TabsClientReading, type TabsCommittedAnswer, type TabsNodeResolver, type TabsSubscription } from './tabs-client.js'
 import { createViewClient, type ViewClient, type ViewClientBridge, type ViewClientReading, type ViewCommittedReading, type ViewSubscription, type ViewWriteOutcome } from './view-client.js'
 import { createModuleClient, type ModuleClient, type ModuleClientReading, type ModuleShape, type ModuleSubscription } from './module-client.js'
 import { createSecurityClient, type SecurityClient, type SecurityClientReading, type SecuritySubscription } from './security-client.js'
@@ -483,7 +483,7 @@ function drivePageDisplay(runtime: TabsPageRuntime | null, nodeId: string, shown
 /** **THE HOST'S RENDER-EVENT SINK** (`D-453`): the one seam that turns a rendered pane/stage into a module-targeted event.
  *  It carries the descriptor only; the live handle is resolved later by `ctx.node`. Absent in a node fixture, where no
  *  composition ever emits and no test needs a channel. */
-export type RenderEventSink = (kind: 'pane' | 'stage', template: string, nodeId: string) => void
+export type RenderEventSink = (kind: 'pane' | 'stage', template: string, nodeId: string, revision?: number, owner?: string) => void
 let renderEventSink: RenderEventSink | null = null
 export function setRenderEventSink(sink: RenderEventSink | null): void {
   renderEventSink = sink
@@ -3149,19 +3149,24 @@ async function main(): Promise<void> {
     // **THE RENDER EVENT SINK IS THE CHANNEL'S OWN** (`D-453`): the composition names a pane/template and a node, and the
     // owner resolution stays here where the declarations and the template owners stand. The event is module-targeted: only
     // the owner's `module:<name>.pane-rendered` / `.stage-rendered` subscription hears it.
-    emitRenderEvent = (kind, template, nodeId) => {
+    emitRenderEvent = (kind, template, nodeId, revision, ownerOverride) => {
       if (kind === 'pane') {
         const declaration = paneDeclarations.find((entry) => entry.pane.paneId === template)
         if (declaration === undefined) return
         moduleChannel.eventsFor(declaration.module).emit(RENDER_EVENT_NAMES.pane, {
           kind: 'pane', module: declaration.module, template, nodeId,
+          ...(revision === undefined ? {} : { revision }),
         } satisfies RenderNodeDescriptor)
         return
       }
-      const owner = templateOwnerOf(template)
+      // **THE AUTHORING MODULE OWNS THE DESCRIPTOR** (`D-592`, FR-23 §1's A): the template's reverse lookup can name a sibling
+      // key (or another module's), which is how a page more than one template targets lost its event. The pipeline names the
+      // author; the template is only the spelling the consumer filters on, so the author receives it.
+      const owner = ownerOverride ?? templateOwnerOf(template)?.owner ?? null
       if (owner === null) return
-      moduleChannel.eventsFor(owner.owner).emit(RENDER_EVENT_NAMES.stage, {
-        kind: 'stage', module: owner.owner, template, nodeId,
+      moduleChannel.eventsFor(owner).emit(RENDER_EVENT_NAMES.stage, {
+        kind: 'stage', module: owner, template, nodeId,
+        ...(revision === undefined ? {} : { revision }),
       } satisfies RenderNodeDescriptor)
     }
     setRenderEventSink(emitRenderEvent)
@@ -3383,7 +3388,7 @@ async function main(): Promise<void> {
       requires: (module) => (moduleChannel.declarationsFor(module)?.requires?.modules ?? []).map((dep) => dep.name),
       subscribe: (name, handler) => moduleChannel.subscribeFoundation(name, (event) => handler(event as { readonly data?: unknown })),
       emit: (module, name, data) => moduleChannel.eventsFor(module).emit(name, data),
-      rendered: (space, owner, targetId) => {
+      rendered: (space, owner, targetId, revision) => {
         const descriptor = descriptorFor(space, owner, targetId, {
           runtimeRow: (pageId) => {
             const runtime = runtimeStageRow(pageId)
@@ -3391,8 +3396,9 @@ async function main(): Promise<void> {
           },
           heldStages,
           templateOwner: templateOwnerOf,
+          isRuntimeKey: (key) => runtimeStageRow(key) !== null,
         })
-        if (descriptor !== null) emitRenderEvent(descriptor.kind, descriptor.template, targetId)
+        if (descriptor !== null) emitRenderEvent(descriptor.kind, descriptor.template, targetId, revision, owner)
       },
       // **THE AFTER-APPLY TURN DOES ONLY WHAT THE APPLY MADE NECESSARY** (`D-487`; the downstream's D-32 measured a click's
       // after-apply at 1.3 s: `installModuleActions` re-walking every node — one `state-slice`/render each — plus a
@@ -8517,20 +8523,22 @@ function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPage
   // (c)'s writes and still measures. WHAT (c) WRITES, IN WHAT ORDER, ON WHICH DELIVERIES IS BYTE-UNCHANGED.
   const tabs = tabsClientReading
   if (tabs !== null && tabs.status === 'committed') {
-    for (const row of tabs.rows) {
-      if (row.target === '') continue
+    // **THE PAGE IS DRIVEN, NEVER THE ROW** (D-81, `D-592`): several rows may share one `target`, and a per-row loop let the
+    // last INACTIVE row hide a page an active row was showing — the defect the downstream measured on every layout paint,
+    // not a late settle. One display write per page, `block` iff ANY row targeting it is active.
+    for (const [target, active] of pageActivesOf(tabs.rows)) {
       // RESOLVED FIRST: an authored node is what a page's `display` can be written to at all, and a target naming none is
       // written NOTHING rather than refused — `driveTabsLandingPage`'s own resolution arm, one level down (`D-127`).
       let resolved: unknown = null
       try {
-        resolved = runtime.elementForNodeId(row.target)
+        resolved = runtime.elementForNodeId(target)
       } catch {
         resolved = null
       }
       if (resolved === null || resolved === undefined) continue
-      const status = drivePageDisplay(runtime, row.target, row.active === true)
+      const status = drivePageDisplay(runtime, target, active)
       if (status !== 'applied') {
-        console.error(`[provident-renderer] layout paint: the page ${row.target} answered ${String(status)}`)
+        console.error(`[provident-renderer] layout paint: the page ${target} answered ${String(status)}`)
       }
     }
   }

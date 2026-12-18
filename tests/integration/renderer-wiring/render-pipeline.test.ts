@@ -22,6 +22,7 @@ const setup = (
   hooks: {
     readonly afterMutation?: (info: unknown) => void
     readonly afterApply?: (info: unknown) => void
+    readonly rendered?: (space: string, owner: string, targetId: string, revision: number) => void
     readonly spaceActivity?: { begin(space: string, targetId: string): void; end(space: string, targetId: string): void }
   } = {},
 ) => {
@@ -58,6 +59,7 @@ const setup = (
     emit,
     ...(hooks.afterMutation === undefined ? {} : { afterMutation: hooks.afterMutation }),
     ...(hooks.afterApply === undefined ? {} : { afterApply: hooks.afterApply }),
+    ...(hooks.rendered === undefined ? {} : { rendered: hooks.rendered }),
     ...(hooks.spaceActivity === undefined ? {} : { spaceActivity: hooks.spaceActivity }),
     log: () => undefined,
   })
@@ -78,6 +80,17 @@ describe('renderer-wiring · the foundation render pipeline (`D-483`)', () => {
     await settled()
     expect(ids(), 'the foundation applied the authored rows').toEqual(expect.arrayContaining(['row-1', 'row-2']))
     expect(runtime.renderedHtmlResult().renderedHtml, 'and the rendered surface carries them').toContain('two')
+  })
+
+  it('RP-6 · the applied REVISION reaches the descriptor hook with the page (FR-23 §1’s D): the module can settle on its own paint', async () => {
+    const seen: Array<{ space: string; owner: string; targetId: string; revision: number }> = []
+    const { pipeline } = setup({}, { rendered: (space, owner, targetId, revision) => seen.push({ space, owner, targetId, revision }) })
+    const answer = pipeline.forModule('alpha').stage('doc-page').author([{ type: 'div', css: { id: 'doc-row' }, content: 'x' }])
+    expect(answer.status).toBe('accepted')
+    await settled()
+    expect(seen, 'one descriptor for the apply, carrying the answer’s own revision').toEqual([
+      { space: 'stage:doc-page', owner: 'alpha', targetId: 'doc-page', revision: answer.revision },
+    ])
   })
 
   it('RP-2 · a dependent that `requires` the owner may intercept and modify the graph; the foundation applies the final forest', async () => {
