@@ -1,11 +1,10 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-18:** **`0.2.1` is `latest`** (published `2026-12-18T01:14:24Z`): FR-24's auth patch — persisted
-> scoped agent tokens, the audit trail, no painted bearer, named 401s and the stdio boundary (`D-584`) — with FR-22's
-> temp+fsync+rename storage write and stated refusal, and FR-23's declared-page descriptor, pane-body descendant mount and
-> dispatch-retry statement (`D-585`). See `strata/records/foundation-021-publication.md` and
-> `strata/records/downstream-021-verification.md`; the earlier readings are
-> `strata/records/foundation-020-publication.md` and `strata/records/foundation-012-publication.md`. All releases stay
+> **Superseded 2026-12-18:** **`0.2.2` is `latest`** (published `2026-12-18T05:16:35Z`): the diagnostics patch — a printable
+> crossing refusal at both seams, the nullable-record rule stated, `realm-timeout` made `retryable`, and the client-log
+> destination stated (`D-589`), on top of 0.2.1's auth patch and FR-22/23's storage/render seams (`D-584`/`D-585`). See
+> `strata/records/foundation-022-publication.md`; the earlier readings are
+> `strata/records/foundation-021-publication.md` and `strata/records/downstream-021-verification.md`. All releases stay
 > installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 

@@ -35,9 +35,14 @@ const REQUIRED = [
   'dist/bin/preflight.mjs',
   'dist/bin/reset.mjs',
   'dist/bin/battery-harness.mjs',
+  'docs/guides/modules.md',
+  'docs/guides/auth.md',
+  'docs/guides/forking.md',
 ]
 const EXCLUDED = ['dist/modules/demo.json']
-const EXCLUDED_PREFIXES = ['src/', 'tests/', 'scripts/', 'strata/', 'docs/', 'archive/', 'demo/', 'gemma4 scenario tests/', 'node_modules/']
+// **THE OPERATOR GUIDES ARE PACKED; THE DESIGN SCOPES ARE NOT** (`D-65`, `D-590`): `docs/guides` is the contract a
+// consumer is told to read, so it ships; `docs/L1`–`docs/L3` are the layers' design scopes and stay in the source tree.
+const EXCLUDED_PREFIXES = ['src/', 'tests/', 'scripts/', 'strata/', 'docs/L1/', 'docs/L2/', 'docs/L3/', 'archive/', 'demo/', 'gemma4 scenario tests/', 'node_modules/']
 
 const fail = (lines) => {
   for (const line of lines) console.error(`  ✗ ${line}`)
@@ -86,7 +91,7 @@ if (packProblems.length > 0) fail(packProblems)
 const bytes = Number(packed.size ?? 0)
 console.log(`  ✓ tarball: ${packed.filename} — ${paths.length} file(s), ${String(bytes)} bytes packed / ${String(packed.unpackedSize ?? 0)} unpacked`)
 console.log(`  ✓ required artifacts: ${REQUIRED.length}/${REQUIRED.length} present`)
-console.log(`  ✓ the sample is absent; no source, test, script, corpus, doc or archive path is packed`)
+console.log(`  ✓ the sample is absent; no source, test, script, corpus, design-scope or archive path is packed; the operator guides are`)
 console.log(`  ✓ files whitelist: ${JSON.stringify(pkg.files)}`)
 console.log(`  ✓ prepack: ${pkg.scripts.prepack}`)
 console.log('\nFOUNDATION RELEASE CHECK: GREEN')

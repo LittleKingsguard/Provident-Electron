@@ -26,7 +26,7 @@ const backend: McpBackend = { invoke: async () => ({} ) }
 describe('ProvidentMcpServer gate (spec §2/§4)', () => {
   it('default (no gate) → getGateConfig() is {token:null, enabled:["read","dispatch"]}', () => {
     const server = new ProvidentMcpServer({ backend, transport: 'stdio' })
-    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
 
   it('getGateConfig() returns a COPY — mutating the returned enabled does not affect the server', () => {
@@ -34,7 +34,7 @@ describe('ProvidentMcpServer gate (spec §2/§4)', () => {
     const cfg = server.getGateConfig()
     cfg.enabled.push('code' as ToolGroup)
     cfg.token = 't'
-    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
 
   it('a `gate` option carrying graph → getGateConfig().enabled includes graph', () => {
@@ -55,8 +55,8 @@ describe('ProvidentMcpServer gate (spec §2/§4)', () => {
   it('applyGatePatch with a bogus group leaves config unchanged', () => {
     const server = new ProvidentMcpServer({ backend, transport: 'stdio' })
     const cfg = server.applyGatePatch({ groups: ['bogus' as ToolGroup] })
-    expect(cfg).toEqual({ token: null, enabled: ['read', 'dispatch'] })
-    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(cfg).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
+    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
 
   it('the server gate gates the tool: provident.code.load denied under default, allowed after patch', () => {

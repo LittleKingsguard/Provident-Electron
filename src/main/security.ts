@@ -235,8 +235,10 @@ export function registrationAllowed(
   return true
 }
 
-export function defaultSecurityConfig(): { token: string | null; enabled: ToolGroup[] } {
-  return { token: null, enabled: ['read', 'dispatch'] }
+export function defaultSecurityConfig(): { token: string | null; enabled: ToolGroup[]; allowGuest: boolean } {
+  // **A GUEST TIER IS NOT THE DEFAULT** (`D-86`, `D-591`): a profile that configures the shared token refuses a credential-less
+  // request unless it opts in here. Absent/false keeps 0.2.x's per-profile pair.
+  return { token: null, enabled: ['read', 'dispatch'], allowGuest: false }
 }
 
 /** THE EXCLUSION STATE'S CLOSED TOKEN PAIR (`docs/specs/secure-exclusion.md` `§0A` item 1 /
@@ -299,13 +301,17 @@ export function presentedToken(headers: Record<string, unknown> | null | undefin
 export function authorized(
   headers: Record<string, unknown> | null | undefined,
   token: string | null,
+  allowGuest = false,
 ): boolean {
   // F-gate — a null/undefined headers object is a hostile/wiring input; treat
   // as NO headers (fails closed), never throw.
-  if (headers === null || headers === undefined) return token === null
+  if (headers === null || headers === undefined) return token === null || allowGuest
   // F6 — a non-null token must be non-empty (an empty-string token would admit
   // `Bearer ` / an empty `mcp-token`); an empty token authenticates nothing.
   if (token === null || token === '') return token === null
+  // **THE GUEST TIER ADMITS AN ABSENCE, NEVER A CREDENTIAL** (D-86): a token-configured profile with `allowGuest` answers a
+  // request that presents NOTHING as guest; a presented-but-unknown credential still falls through to the failure below (P10).
+  if (allowGuest && presentedToken(headers) === undefined) return true
   // F-key — case-insensitive header lookup (a caller may pass
   // `Authorization`/`MCP-Token`; the transport seam uses Node-lowercased keys).
   const supplied = bearerToken(headers)
@@ -323,26 +329,34 @@ function isToolGroup(v: unknown, rule: GroupRule): v is ToolGroup {
 }
 
 export function applyPatch(
-  config: { token: string | null; enabled: ToolGroup[] },
+  config: { token: string | null; enabled: ToolGroup[]; allowGuest?: boolean },
   patch: {
     token?: string | null
     groups?: ToolGroup[]
     disable?: ToolGroup[]
+    allowGuest?: boolean
   },
   rule: GroupRule = foundationGroupRule,
-): { token: string | null; enabled: ToolGroup[] } {
+): { token: string | null; enabled: ToolGroup[]; allowGuest: boolean } {
   const { groups, disable } = patch
+  /** The unchanged answer always carries the resolved tier, so a caller typed to the return shape never sees `undefined`. */
+  const unchanged = { token: config.token, enabled: [...config.enabled], allowGuest: config.allowGuest === true }
+  // **THE GUEST TIER'S PATCH IS A BOOLEAN OR THE WHOLE PATCH IS REJECTED** (D-86): a string, a number or null is not an
+  // admission, and a malformed member must not silently leave the previous tier standing.
+  if (patch.allowGuest !== undefined && typeof patch.allowGuest !== 'boolean') {
+    return unchanged
+  }
   // F3 — token must be string|null (non-empty if set).
   if (patch.token !== undefined && (typeof patch.token !== 'string' || patch.token === '')) {
-    return config
+    return unchanged
   }
   // F4 — groups/disable must be arrays of valid ToolGroup (non-iterable/mixed
   // inputs reject the whole patch, never throw).
   if (groups !== undefined && (!Array.isArray(groups) || !groups.every((name: unknown) => isToolGroup(name, rule)))) {
-    return config
+    return unchanged
   }
   if (disable !== undefined && (!Array.isArray(disable) || !disable.every((name: unknown) => isToolGroup(name, rule)))) {
-    return config
+    return unchanged
   }
   const add = groups ?? []
   const del = disable ?? []
@@ -356,13 +370,17 @@ export function applyPatch(
   return {
     token: patch.token !== undefined ? patch.token : config.token,
     enabled,
+    allowGuest: patch.allowGuest !== undefined ? patch.allowGuest : config.allowGuest === true,
   }
 }
 
-export interface SecurityConfig { token: string | null; enabled: ToolGroup[] }
+/** **THE SECURITY RECORD** (`D-86`): the shared token, the enabled groups, and the GUEST TIER's opt-in. `allowGuest:true`
+ *  lets a credential-LESS request on a token-configured profile read as `guest`; a presented unknown credential is still 401
+ *  (P10), and a valid shared token is still the operator. */
+export interface SecurityConfig { token: string | null; enabled: ToolGroup[]; allowGuest?: boolean }
 
 export class SecurityGate {
-  private readonly _config: { token: string | null; enabled: ToolGroup[] }
+  private readonly _config: { token: string | null; enabled: ToolGroup[]; allowGuest: boolean }
   /** `§2.1` items 2/3 — THE ONE EXCLUSION RECORD (the second axis, `CURRENT STATE` item 4).
    *  PROCESS-GLOBAL and SINGLE-VALUED: it rides the ONE gate `main` constructs at boot and the
    *  server holds; there is no per-window copy, no per-realm copy and no second holder. */
@@ -391,6 +409,7 @@ export class SecurityGate {
         enabled: initial.enabled === undefined || initial.enabled === null
           ? defaultSecurityConfig().enabled
           : [...initial.enabled],
+        allowGuest: initial.allowGuest === true,
       }
       : defaultSecurityConfig()
     // THE BOOT TERMINAL (`§2.1` item 4): the record is INITIALIZED HERE to `'mcp-enabled'` — from
@@ -399,7 +418,7 @@ export class SecurityGate {
   }
 
   get config(): SecurityConfig {
-    return { token: this._config.token, enabled: [...this._config.enabled] }
+    return { token: this._config.token, enabled: [...this._config.enabled], allowGuest: this._config.allowGuest }
   }
 
   get enabled(): ReadonlySet<ToolGroup> {
@@ -464,7 +483,7 @@ export class SecurityGate {
   }
 
   checkRequest(headers: Record<string, unknown> | null | undefined): { ok: true } | { ok: false; reason: string } {
-    return authorized(headers, this._config.token)
+    return authorized(headers, this._config.token, this._config.allowGuest)
       ? { ok: true }
       : { ok: false, reason: 'unauthorized' }
   }

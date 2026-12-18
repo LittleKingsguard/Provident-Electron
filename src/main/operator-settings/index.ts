@@ -92,6 +92,9 @@ export type OperatorSettingsAddress = readonly (string | number)[]
 export interface OperatorSettingsRecord {
   token: string | null
   enabled: string[]
+  /** **THE GUEST TIER'S OPT-IN** (`D-86`, `D-591`): a token-configured profile that admits a credential-less request as
+   *  `guest` (the three read tools), while a presented unknown credential stays 401. False/absent is the 0.2.x pair. */
+  allowGuest: boolean
   maxJournalLength?: number
   entries?: Readonly<Record<string, unknown>>
   exclusion: 'mcp-enabled' | 'mcp-disabled'
@@ -105,6 +108,7 @@ export interface OperatorSettingsRecord {
 export interface OperatorSettingsPatch {
   token?: string | null
   enabled?: string[]
+  allowGuest?: boolean
   maxJournalLength?: number | null
   entries?: Readonly<Record<string, unknown>>
   exclusion?: 'mcp-enabled' | 'mcp-disabled'
@@ -195,7 +199,7 @@ const NO_IMPORT: AppStateImport = { rows: [], legacy: 'absent', unrepresentable:
 /** The answer over no file and over every import-failure arm: `read`+`dispatch` on, token null
  *  (behaviour §1, §3). It is handed out only as a FRESH copy — never itself, never its array — and
  *  since `D-85` it is also the PLACEHOLDER the record address's repair writes through `toStored`. */
-const FIRST_RUN: Row = { token: null, enabled: ['read', 'dispatch'] }
+const FIRST_RUN: Row = { token: null, enabled: ['read', 'dispatch'], allowGuest: false }
 /** What a boot, a crash, a torn record and a corrupt file all resolve to, because the pair is
  *  `mem` and is never persisted (interface §1 `ASM-L2-2`; behaviour §7). */
 const SAFE_PAIR: { exclusion: 'mcp-enabled' | 'mcp-disabled'; tier4: boolean } = { exclusion: 'mcp-enabled', tier4: false }
@@ -317,6 +321,7 @@ function admitGroups(list: readonly unknown[], groups: ReadonlySet<string>): str
 function toStored(row: Row): Record<string, unknown> {
   const value: Record<string, unknown> = { enabled: [...row.enabled] }
   if (typeof row.token === 'string' && row.token !== '') value.token = row.token
+  if (row.allowGuest === true) value.allowGuest = true
   if (row.maxJournalLength !== undefined) value.maxJournalLength = row.maxJournalLength
   if (row.entries !== undefined) value.entries = detach(row.entries)
   return value
@@ -328,6 +333,7 @@ function fromStored(value: Record<string, unknown>): Row {
   const row: Row = {
     token: typeof value.token === 'string' && value.token !== '' ? value.token : FIRST_RUN.token,
     enabled: Array.isArray(value.enabled) ? storedGroups(value.enabled) : [...FIRST_RUN.enabled],
+    allowGuest: value.allowGuest === true,
   }
   const cap = value.maxJournalLength
   if (typeof cap === 'number' && Number.isFinite(cap) && cap > 0) row.maxJournalLength = Math.floor(cap)
@@ -351,6 +357,7 @@ function importOnce(userDataDir: string): Row | undefined {
   const declared = (name: string): boolean => name === 'token' || name === 'enabled' || name === 'maxJournalLength' || name === 'entries'
   const row: Row = {
     token: typeof source.token === 'string' && source.token !== '' ? source.token : FIRST_RUN.token,
+    allowGuest: source.allowGuest === true,
     // **THE RETIRED CARRIER'S IMPORT KEEPS ITS OWN DOMAIN CHECK** (`D-19`'s landed row): this file predates the module
     // skeleton, so a name it cannot hold is JUNK and not a module's grant — `TOOL_GROUP_IDS` is the shared literal, never
     // a copy here. The LIVE record's read (`fromStored`) carries its shape and asks no domain at all (`AN-30` fix (a)).
@@ -816,7 +823,7 @@ function nodeOf(context: unknown, root: OperatorSettingsAddress): readonly strin
 
 /** The record's four durable members — the closed set `toStored` composes and `fromStored` reads, so a fifth name is a
  *  member the read never reads and the value is not the record that stands. */
-const RECORD_MEMBERS: ReadonlySet<string> = new Set(['token', 'enabled', 'maxJournalLength', 'entries'])
+const RECORD_MEMBERS: ReadonlySet<string> = new Set(['token', 'enabled', 'allowGuest', 'maxJournalLength', 'entries'])
 /** The row list's three members (`toAppStateRecord` composes them, `fromAppState`/`legacyOf`/`unrepresentableOf` read
  *  them) and the four words the diagnosis may stand as (`AppStateLegacy`). */
 const APP_STATE_MEMBERS: ReadonlySet<string> = new Set(['rows', 'legacy', 'unrepresentable'])
@@ -841,6 +848,7 @@ function groupsAdmit(list: readonly unknown[]): boolean {
 function recordMemberAdmits(member: string, value: unknown): boolean {
   if (member === 'token') return typeof value === 'string' && value !== ''
   if (member === 'enabled') return Array.isArray(value) && groupsAdmit(value)
+  if (member === 'allowGuest') return typeof value === 'boolean'
   if (member === 'maxJournalLength') return typeof value === 'number' && Number.isFinite(value) && value > 0 && Number.isInteger(value)
   return plain(value)
 }
@@ -1358,7 +1366,7 @@ export function createOperatorSettings(options: OperatorSettingsOptions): Operat
     // arm and the same reason as `FIRST_RUN`'s (`CLOSED_PANE` is the constant the creation repair writes, so the
     // substitution and the repair cannot disagree).
     const paneWord = plain(pane) && typeof pane['open'] === 'boolean' ? { open: pane['open'] } : { open: CLOSED_PANE.open }
-    const answer: OperatorSettingsRecord = { token: row.token, enabled: [...row.enabled], exclusion, tier4: exclusion === 'mcp-disabled', pane: paneWord }
+    const answer: OperatorSettingsRecord = { token: row.token, enabled: [...row.enabled], allowGuest: row.allowGuest, exclusion, tier4: exclusion === 'mcp-disabled', pane: paneWord }
     if (row.maxJournalLength !== undefined) answer.maxJournalLength = row.maxJournalLength
     if (row.entries !== undefined) answer.entries = detach(row.entries) as Readonly<Record<string, unknown>>
     return answer
@@ -1382,6 +1390,8 @@ export function createOperatorSettings(options: OperatorSettingsOptions): Operat
     let max: unknown
     let hasEntries = false
     let entries: unknown
+    let hasGuest = false
+    let guest: unknown
     let hasExclusion = false
     let exclusion: unknown
     try {
@@ -1392,11 +1402,12 @@ export function createOperatorSettings(options: OperatorSettingsOptions): Operat
       if (own('enabled')) { hasEnabled = true; enabled = source.enabled }
       if (own('maxJournalLength')) { hasCap = true; max = source.maxJournalLength }
       if (own('entries')) { hasEntries = true; entries = source.entries }
+      if (own('allowGuest')) { hasGuest = true; guest = source.allowGuest }
       if (own('exclusion')) { hasExclusion = true; exclusion = source.exclusion }
     } catch (caught) {
       return refusalOf(caught, null)
     }
-    const durable = hasToken || hasEnabled || hasCap || hasEntries
+    const durable = hasToken || hasEnabled || hasGuest || hasCap || hasEntries
     // A patch NAMES ONE TIER: both is two writes, which is two receipts or a landed-then-refused
     // tear, so it is refused as a value with no store call (interface §1 `ASM-L2-5`; design §10 ASM-2).
     if (hasExclusion && durable) return refuse('the patch names both tiers, and a patch names one')
@@ -1425,6 +1436,11 @@ export function createOperatorSettings(options: OperatorSettingsOptions): Operat
         if (!Array.isArray(enabled)) return refuse('enabled is an array of group names')
         nextEnabled = admitGroups(enabled, domain())
       }
+      let nextAllowGuest: boolean = current.allowGuest
+      if (hasGuest) {
+        if (typeof guest !== 'boolean') return refuse('allowGuest is a boolean')
+        nextAllowGuest = guest
+      }
       let nextCap: number | undefined = current.maxJournalLength
       if (hasCap) {
         if (max === null) nextCap = undefined
@@ -1443,7 +1459,7 @@ export function createOperatorSettings(options: OperatorSettingsOptions): Operat
         for (const name of Object.keys(entries)) map[name] = entries[name]
         nextEntries = map
       }
-      const row: Row = { token: nextToken, enabled: nextEnabled }
+      const row: Row = { token: nextToken, enabled: nextEnabled, allowGuest: nextAllowGuest }
       if (nextCap !== undefined) row.maxJournalLength = nextCap
       if (nextEntries !== undefined) row.entries = nextEntries
       // ONE write at the one address the patch names, and the fourth position never supplied.

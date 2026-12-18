@@ -37,9 +37,9 @@ export interface SettingsGateSink {
   readonly gate: { exclusionState(): ExclusionState }
 }
 
-export type SettingsSetAnswer = { token: string | null; enabled: string[]; maxJournalLength?: number
+export type SettingsSetAnswer = { token: string | null; enabled: string[]; allowGuest: boolean; maxJournalLength?: number
   write: SecurityWriteReceipt; exclusion: ExclusionState }
-export type SettingsReadAnswer = { token: string | null; enabled: string[]; maxJournalLength?: number
+export type SettingsReadAnswer = { token: string | null; enabled: string[]; allowGuest: boolean; maxJournalLength?: number
   read: Tier4ClosedRefusal | null; exclusion: ExclusionState
   /** **THE PANE'S OPEN STATE, ON THE READ THE REALM ALREADY TAKES** (`D-125`; `D-82` clause 2). The renderer renders the
    *  operator surface from a DELIVERY, and a delivery is a re-read — so the datum it renders from has to be on this answer.
@@ -78,7 +78,7 @@ export type SettingsPaneAnswer =
 export interface SettingsSurface {
   read(): SettingsReadAnswer
   set(patch: { token?: string | null; groups?: string[]; disable?: string[]
-    maxJournalLength?: number | null }): SettingsSetAnswer
+    allowGuest?: boolean; maxJournalLength?: number | null }): SettingsSetAnswer
   transition(state: unknown): SettingsTransitionAnswer
   attach(sink: SettingsGateSink): void
   state(): SettingsAppStateAnswer
@@ -98,11 +98,11 @@ const TIER4_CLOSED_REFUSAL: Tier4ClosedRefusal = { status: 'refused', reason: TI
  *  WHOLE patch — `groups` included — for any other value, so a `token:null` would leave the boot
  *  patch and every later group patch silently unapplied on exactly the first-run profile
  *  (src/main/security.ts:176-179; design §5 ASM-7; exception §2 E-2, E-3). */
-function patchOf(record: OperatorSettingsRecord): { token?: string; groups: string[] } {
+function patchOf(record: OperatorSettingsRecord): { token?: string; groups: string[]; allowGuest: boolean } {
   const token = record.token
   const groups = [...record.enabled]
-  if (typeof token === 'string' && token !== '') return { token, groups }
-  return { groups }
+  if (typeof token === 'string' && token !== '') return { token, groups, allowGuest: record.allowGuest }
+  return { groups, allowGuest: record.allowGuest }
 }
 
 export function createSettingsSurface(options: { userDataDir: string; journalLength?: number
@@ -205,6 +205,7 @@ export function createSettingsSurface(options: { userDataDir: string; journalLen
     const answer: SettingsReadAnswer = {
       token: record.token,
       enabled: [...record.enabled],
+      allowGuest: record.allowGuest,
       read: open ? TIER4_CLOSED_REFUSAL : null,
       exclusion: record.exclusion,
       // ONE reading of the instance's row feeds all three additive members, so they cannot carry three states.
@@ -215,7 +216,7 @@ export function createSettingsSurface(options: { userDataDir: string; journalLen
   }
 
   const set = (patch: { token?: string | null; groups?: string[]; disable?: string[]
-    maxJournalLength?: number | null }): SettingsSetAnswer => {
+    allowGuest?: boolean; maxJournalLength?: number | null }): SettingsSetAnswer => {
     // Each declared position is read ONCE, guarded so no value throws: `groups`/`disable` only when
     // they are arrays, `token` only when the property is present, and `maxJournalLength` whenever it
     // is — `null`, `NaN` and `Infinity` included, because the INSTANCE judges those.
@@ -225,6 +226,8 @@ export function createSettingsSurface(options: { userDataDir: string; journalLen
     let disable: readonly unknown[] = []
     let hasCap = false
     let max: unknown
+    let hasGuest = false
+    let guest: unknown
     try {
       const source = patch as unknown as Record<string, unknown> | null
       if (source !== null && typeof source === 'object') {
@@ -232,12 +235,14 @@ export function createSettingsSurface(options: { userDataDir: string; journalLen
         if (own('token')) { hasToken = true; token = source.token }
         if (Array.isArray(source.groups)) groups = source.groups
         if (Array.isArray(source.disable)) disable = source.disable
+        if (own('allowGuest')) { hasGuest = true; guest = source.allowGuest }
         if (own('maxJournalLength')) { hasCap = true; max = source.maxJournalLength }
       }
     } catch {
       // An outside patch position names nothing: the merge then runs over the record as it stands.
       hasToken = false
       hasCap = false
+      hasGuest = false
       groups = []
       disable = []
     }
@@ -259,12 +264,13 @@ export function createSettingsSurface(options: { userDataDir: string; journalLen
     const receipt: OperatorSettingsReceipt = settings.write({
       ...(hasToken ? { token: token as string | null } : {}),
       enabled,
+      ...(hasGuest ? { allowGuest: guest as boolean } : {}),
       ...(hasCap ? { maxJournalLength: max as number | null } : {}),
     })
     // The answer is minted AFTER the store has delivered, so the gate already holds the granted
     // groups when the operator reads it (design §3; behaviour §10).
     const post = settings.read()
-    const answer: SettingsSetAnswer = { token: post.token, enabled: [...post.enabled], write: receipt, exclusion: post.exclusion }
+    const answer: SettingsSetAnswer = { token: post.token, enabled: [...post.enabled], allowGuest: post.allowGuest, write: receipt, exclusion: post.exclusion }
     if (post.maxJournalLength !== undefined) answer.maxJournalLength = post.maxJournalLength
     return answer
   }

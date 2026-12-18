@@ -114,7 +114,7 @@ describe('G2 — Permission gate (spec §2/§3)', () => {
 
 describe('G3 — Defaults (spec §3)', () => {
   it('15. defaultSecurityConfig() → { token: null, enabled: ["read","dispatch"] }', () => {
-    expect(defaultSecurityConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(defaultSecurityConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
   it('16. Two calls return independent objects', () => {
     const a = defaultSecurityConfig()
@@ -432,14 +432,14 @@ describe('W3 — the HTTP 401 contract (checkRequest(headers).ok)', () => {
 describe('G4 — ProvidentMcpServer gate plumbing (spec mcp-server-gate.md §2/§4)', () => {
   it('new ProvidentMcpServer({backend}).getGateConfig() → {token:null, enabled:["read","dispatch"]}', () => {
     const server = new ProvidentMcpServer({ backend, transport: 'stdio' })
-    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
   it('getGateConfig() returns a COPY — mutating it does not change the server gate', () => {
     const server = new ProvidentMcpServer({ backend, transport: 'stdio' })
     const cfg = server.getGateConfig()
     cfg.enabled.push('code' as ToolGroup)
     cfg.token = 't'
-    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
   it('a gate carrying graph → getGateConfig().enabled includes graph', () => {
     const server = new ProvidentMcpServer({
@@ -458,7 +458,7 @@ describe('G4 — ProvidentMcpServer gate plumbing (spec mcp-server-gate.md §2/�
   it('applyGatePatch({groups:["bogus"]}) → config unchanged (rejected, never throw)', () => {
     const server = new ProvidentMcpServer({ backend, transport: 'stdio' })
     expect(() => server.applyGatePatch({ groups: ['bogus' as ToolGroup] })).not.toThrow()
-    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect(server.getGateConfig()).toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
   })
   it('Gated registration — allowedToolNames() includes the read+dispatch 6 and excludes graph/code', () => {
     const server = new ProvidentMcpServer({ backend, transport: 'stdio' })

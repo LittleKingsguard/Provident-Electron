@@ -256,7 +256,7 @@ describe('settings-carrier-retirement · the second import-once arm, its six arm
     const both = profile()
     seed(both, '{"schemaVersion":"1","file.tabs.order":["a","b"]}')
     const securityAt = join(both, RETIRED_SECURITY_FILE)
-    writeFileSync(securityAt, JSON.stringify({ token: 'seeded-token', enabled: ['read', 'graph'], maxJournalLength: 41 }))
+    writeFileSync(securityAt, JSON.stringify({ token: 'seeded-token', enabled: ['read', 'graph'], maxJournalLength: 41, allowGuest: true }))
     const securityBefore = sha256(securityAt)
 
     const settings = instance(both)
@@ -264,7 +264,7 @@ describe('settings-carrier-retirement · the second import-once arm, its six arm
     expect(answer.legacy, 'the app-state arm ran over its own seed: a valid retired carrier is an import, not a corruption (behaviour.md §7)').toBe('imported')
     expect(answer.rows, 'and it imported that file’s rows, verbatim and in its own order').toEqual([{ name: 'file.tabs.order', value: ['a', 'b'] }])
     const record = settings.read()
-    expect({ token: record.token, enabled: record.enabled, maxJournalLength: record.maxJournalLength }, 'and the SECURITY arm ran in the SAME construction: both retired records landed from one boot, each through its own arm (persistence.md §4)').toEqual({ token: 'seeded-token', enabled: ['read', 'graph'], maxJournalLength: 41 })
+    expect({ token: record.token, enabled: record.enabled, maxJournalLength: record.maxJournalLength, allowGuest: record.allowGuest }, 'and the SECURITY arm ran in the SAME construction: both retired records landed from one boot, each through its own arm (persistence.md §4), the guest tier included (`D-86`)').toEqual({ token: 'seeded-token', enabled: ['read', 'graph'], maxJournalLength: 41, allowGuest: true })
     expect(sha256(securityAt), 'neither arm wrote a byte: the security seed’s digest is its own').toBe(securityBefore)
 
     // NEITHER SEED, THE SAME ONE CONSTRUCTION SITE.
@@ -272,7 +272,7 @@ describe('settings-carrier-retirement · the second import-once arm, its six arm
     const cold = instance(neither)
     expect(cold.readAppState(), 'a profile seeded with no retired file imports neither: the app-state arm answers `absent` over a standing store (behaviour.md §7; L1 §8 S-4)').toEqual({ rows: [], legacy: 'absent', unrepresentable: [], storage: 'standing' })
     const firstRun = cold.read()
-    expect({ token: firstRun.token, enabled: firstRun.enabled }, 'and the security arm answers its first-run row, so neither arm was satisfied by the other’s file (sibling §1)').toEqual({ token: null, enabled: ['read', 'dispatch'] })
+    expect({ token: firstRun.token, enabled: firstRun.enabled, allowGuest: firstRun.allowGuest }, 'and the security arm answers its first-run row, so neither arm was satisfied by the other’s file (sibling §1)').toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
     expect(readdirSync(neither), 'and no retired name was created by either arm').toEqual([OPERATOR_FILE])
   })
 })

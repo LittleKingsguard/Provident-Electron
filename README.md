@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.2.1`** (published `2026-12-18T01:14:24Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.2.2`** (published `2026-12-18T05:16:35Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -77,9 +77,14 @@ named 401s for a presented-but-unknown credential, and the stdio boundary stated
 FR-23's render seams: a declared stage page's descriptor in both stage spellings, an owned pane-body descendant as a mount
 parent, and the dispatch retry obligation stated (`D-585`). **No new dependency.**
 
-**The tree carries `0.2.2` (prepared, unpublished)**: the diagnostics patch — a thrown store refusal is rethrown as a
-printable `Error` at both seams and the nullable-record rule is stated, a `realm-timeout` is a `retryable` transient rather
-than an authority refusal, and a client `ctx.log`'s destination is stated (`D-589`). **No API break, no new dependency.**
+`0.2.2` added the diagnostics patch — a thrown store refusal rethrown as a printable `Error` at both seams, the
+nullable-record rule stated, a `realm-timeout` made a `retryable` transient rather than an authority refusal, and a client
+`ctx.log`'s destination stated (`D-589`). **No API break, no new dependency.**
+
+**The tree carries `0.3.0` (prepared, unpublished):** the operator-boundary minor — the security record's
+**`allowGuest`** tier, so a token-configured profile can serve an unauthenticated local reader as `guest` while a presented
+unknown credential stays 401 and the shared token stays the operator (`D-86`, `D-591`), and the **operator guides now ship
+in the tarball** (`docs/guides/`, with the design scopes staying in the source tree; `D-65`).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -88,11 +93,12 @@ resource tools are absent from its `tools/list`. To retain the 0.1.11 HTTP autho
 at profile creation (the file is imported once) and send `Authorization: Bearer <token>`; the stdio connection is the operator
 (`admin`) unchanged.
 
-**The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` (the
-auth channel's operator page is `docs/guides/auth.md`) and the
-layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.2.1/docs`.
-The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
-`LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
+**The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
+`auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.3.0/docs`.
+The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
+`README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
+scopes.
 
 **FR-20 §1a — the package is consumable as a library, not only as an app.** `types` and `exports` publish the manifest
 contract at **`provident-electron/types`** (`dist/types/module-manifest.d.ts`, a dependency-free closure over `types.ts`,

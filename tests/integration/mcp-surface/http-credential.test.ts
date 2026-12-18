@@ -84,6 +84,24 @@ describe('mcp-surface · the HTTP credential is loud and scoped (FR-24 P10/P1)',
     }
   })
 
+  it('D-86 — a token-configured profile with `allowGuest` admits a credential-LESS request as guest, and an unknown bearer is still 401', async () => {
+    const port = await freePort()
+    const server = serverFor(port, { gate: new SecurityGate({ token: 'shared-secret', enabled: ['read', 'dispatch'], allowGuest: true }) })
+    await server.start()
+    const guest = new Client({ name: 'allow-guest', version: '0' })
+    try {
+      await guest.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)))
+      const names = (await guest.listTools()).tools.map((tool) => tool.name)
+      expect(names, 'the guest tier lists the read tools').toContain('provident.get_rendered_html')
+      expect(names, 'and not the operator’s dispatch').not.toContain('provident.dispatch')
+      const refused = await post(port, { authorization: 'Bearer still-a-typo' })
+      expect(refused.status, 'a presented unknown credential is still loud').toBe(401)
+    } finally {
+      await guest.close()
+      await server.close()
+    }
+  })
+
   it('P1 — a recognized agent token with groups [read] lists the read tools and not dispatch, data or code', async () => {
     const port = await freePort()
     const server = serverFor(port, {

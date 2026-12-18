@@ -79,7 +79,7 @@ declare global {
         // G3 §2.3 item 2 — the pane's declared `security.set` follows the same
         // superset as the preload's (the receipt's additive `write` member), with the holder's
         // type following the store's own declared answer superset (`Tier4WriteAnswer`).
-        set(patch: { token?: string | null; groups?: string[]; disable?: string[]; maxJournalLength?: number | null }): Promise<SecuritySettings & { write: Tier4WriteAnswer }>
+        set(patch: { token?: string | null; groups?: string[]; disable?: string[]; allowGuest?: boolean; maxJournalLength?: number | null }): Promise<SecuritySettings & { write: Tier4WriteAnswer }>
         // §2.4 item 4 / PAR-10 — the exclusion transition's OWN member. The control's
         // body calls it and NEVER throws; a malformed request answers `applied: false`.
         setExclusion(state: EXCLUSION_STATE): Promise<{ applied: boolean; state: EXCLUSION_STATE; reason?: 'malformed-state' }>
@@ -776,7 +776,7 @@ export class SecurePanels {
     enabled: readonly string[] | null
     exclusion?: EXCLUSION_STATE | null
     read: Tier4ClosedRefusal | null | undefined
-  } = { token: null, enabled: null, read: null }
+  } = { token: null, enabled: null, allowGuest: false, read: null }
   private debugValue = 'booting…'
 
   /** **THE CHANGE WINDOW'S LAST READING** (`D-427`): a list the renderer fills at boot and every call re-reads; the view paints
@@ -1271,7 +1271,7 @@ export class SecurePanels {
   applySecurity(shape: SecurityShape): void {
     if (shape.filled) {
       const next: Omit<SecuritySettings, 'enabled'> & { enabled: readonly string[] | null; exclusion?: EXCLUSION_STATE | null; read: Tier4ClosedRefusal | null | undefined } =
-        { token: shape.token, enabled: [...shape.enabled], exclusion: shape.exclusion, read: shape.read }
+        { token: shape.token, enabled: [...shape.enabled], allowGuest: shape.allowGuest === true, exclusion: shape.exclusion, read: shape.read }
       if (shape.maxJournalLength !== undefined) next.maxJournalLength = shape.maxJournalLength
       this.cfg = next
     }

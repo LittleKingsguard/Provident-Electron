@@ -991,7 +991,7 @@ export function roleAllowsTool(
   return authAllows(capabilities, 'tools', tool, roles)
 }
 
-export interface SecuritySnapshot { token: string | null; enabled: ToolGroup[] }
+export interface SecuritySnapshot { token: string | null; enabled: ToolGroup[]; allowGuest: boolean }
 
 export class ProvidentMcpServer {
   private server: McpServer | null = null
@@ -1200,7 +1200,8 @@ export class ProvidentMcpServer {
   }
 
   getGateConfig(): SecuritySnapshot {
-    return this._gate.config
+    const config = this._gate.config
+    return { token: config.token, enabled: [...config.enabled], allowGuest: config.allowGuest === true }
   }
 
   /** `§2.2` item 2 / `PAR-4` — the DECLARED reader: the refusal receipt while the gate says
@@ -1394,7 +1395,7 @@ export class ProvidentMcpServer {
   }
 
   applyGatePatch(
-    patch: { token?: string | null; groups?: ToolGroup[]; disable?: ToolGroup[] },
+    patch: { token?: string | null; groups?: ToolGroup[]; disable?: ToolGroup[]; allowGuest?: boolean },
   ): SecuritySnapshot {
     this._gate = this._gate.apply(patch)
     // `docs/specs/secure-exclusion.md` `§2.1` item 3 `T-5` / §2.2 item 2(b) — the re-gate is
@@ -1403,7 +1404,8 @@ export class ProvidentMcpServer {
     // the SAME mechanism, not a second one). `applyExclusion` routes through the SAME helper, so
     // the two paths are literally one mechanism and neither can omit an arm the other has.
     this.regateLiveServer()
-    return this._gate.config
+    const config = this._gate.config
+    return { token: config.token, enabled: [...config.enabled], allowGuest: config.allowGuest === true }
   }
 
   /** M1/M2 accessors (test-visible): register the stdio server (or any server)
@@ -2322,9 +2324,12 @@ export class ProvidentMcpServer {
       // THAT WAS PRESENTED AND NOT RECOGNIZED IS A NAMED 401, NEVER A QUIET GUEST** (`FR-24 P10`): a typo'd bearer must look
       // like a broken credential, not a broken app. A request with NO credential on a token-free profile is the guest arm.
       const agentAuthority = this.httpAgentRoles?.(req.headers) ?? null
+      const presented = presentedToken(req.headers as never)
+      // **THE GUEST TIER'S CONNECTION ROLES** (D-86): a credential-less request on an `allowGuest` profile is `guest`, while a
+      // present shared token keeps the operator's roles. `presented` is read once here so the 401 arm and this decision agree.
+      let connectionRoles: readonly RoleId[] = GUEST_ROLES
       if (agentAuthority === null) {
         const gateAnswer = this._gate.checkRequest(req.headers as never)
-        const presented = presentedToken(req.headers as never)
         if (!gateAnswer.ok) {
           const message = presented === undefined
             ? 'missing bearer: this profile carries a security token and the request presented none'
@@ -2338,6 +2343,8 @@ export class ProvidentMcpServer {
           res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'unknown bearer: this profile has no shared token and the agent table does not recognize the credential' }, id: null }))
           return
         }
+        // An admitted request is the operator only when it PRESENTED the shared token; an absence is the guest tier.
+        if (presented !== undefined) connectionRoles = this.httpRoles(req.headers)
       }
       // `§2.3` item 2 — THE EXCLUSION ARM, placed WHERE THE LANDED TOKEN GATE IS and ORDERED after
       // it: the authorization gate runs FIRST, the exclusion arm SECOND (reversing the order would
@@ -2353,7 +2360,7 @@ export class ProvidentMcpServer {
       // own message rather than an unhandled rejection with no line and no answer.
       const built = this.createServer(
         new Map(),
-        agentAuthority?.roles ?? this.httpRoles(req.headers),
+        agentAuthority?.roles ?? connectionRoles,
         agentAuthority?.groups === undefined ? null : new Set(agentAuthority.groups),
       )
       server = built

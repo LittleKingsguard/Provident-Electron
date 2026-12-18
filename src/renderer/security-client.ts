@@ -45,6 +45,8 @@ export interface SecurityCommittedReading {
   readonly status: 'committed'
   readonly token: string | null
   readonly enabled: readonly string[]
+  /** **THE GUEST TIER** (`D-86`): present on a 0.3.0 answer; an older bridge's absence reads `false`, never invented. */
+  readonly allowGuest?: boolean
   readonly maxJournalLength?: number
   readonly exclusion: ExclusionState
   readonly read: Tier4ClosedRefusal | null
@@ -75,6 +77,7 @@ export interface SecurityShape {
   readonly filled: boolean
   readonly token: string | null
   readonly enabled: readonly string[]
+  readonly allowGuest: boolean
   readonly maxJournalLength?: number
   readonly exclusion: ExclusionState | null
   readonly read: Tier4ClosedRefusal | null
@@ -120,7 +123,7 @@ export interface SecurityClient {
 /** The shape before anything has answered: the empty pair, `filled: false`, and the two additive members at the `null` the
  *  pane's `D-vi` reading gives them. **IT IS NOT A SUBSTITUTION AT THE READ**: a consumer that has heard nothing paints
  *  nothing about the record, which is exactly what the pane did with `refresh()`'s never-answered arm. */
-const emptyShape = (): SecurityShape => ({ filled: false, token: null, enabled: [], exclusion: null, read: null, pane: null })
+const emptyShape = (): SecurityShape => ({ filled: false, token: null, enabled: [], allowGuest: false, exclusion: null, read: null, pane: null })
 
 /** THE AMBIENT MEMBER, READ AT CALL TIME — never at construction, so a bridge installed after the client was built is still
  *  found, and a realm with no `window` at all is the absent case rather than a `ReferenceError`. TOTAL: every step is a
@@ -180,6 +183,8 @@ function committedOrDivergence(raw: unknown): { readonly reading: SecurityCommit
   if (token !== null && typeof token !== 'string') return { detail: 'token is neither a string nor null' }
   const enabled = stringsIn(raw['enabled'])
   if (enabled === null) return { detail: 'enabled is not a string array' }
+  const heldGuest = raw['allowGuest']
+  if (heldGuest !== undefined && typeof heldGuest !== 'boolean') return { detail: 'allowGuest is not a boolean' }
   const heldCap = raw['maxJournalLength']
   if (heldCap !== undefined && !(typeof heldCap === 'number' && Number.isFinite(heldCap))) return { detail: 'maxJournalLength is neither a finite number nor absent' }
   const exclusion = exclusionIn(raw['exclusion'])
@@ -192,7 +197,8 @@ function committedOrDivergence(raw: unknown): { readonly reading: SecurityCommit
   const heldPane = raw['pane']
   const pane = heldPane === undefined ? undefined : paneIn(heldPane)
   if (pane === null) return { detail: 'pane is not the crossing’s `{open: boolean}`' }
-  const reading: { status: 'committed'; token: string | null; enabled: readonly string[]; maxJournalLength?: number; exclusion: ExclusionState; read: Tier4ClosedRefusal | null; pane?: { open: boolean } } = { status: 'committed', token, enabled, exclusion, read: refusal.refusal }
+  const reading: { status: 'committed'; token: string | null; enabled: readonly string[]; allowGuest?: boolean; maxJournalLength?: number; exclusion: ExclusionState; read: Tier4ClosedRefusal | null; pane?: { open: boolean } } = { status: 'committed', token, enabled, exclusion, read: refusal.refusal }
+  if (heldGuest === true) reading.allowGuest = true
   if (pane !== undefined) reading.pane = pane
   if (heldCap !== undefined) reading.maxJournalLength = heldCap
   return { reading }
@@ -218,10 +224,11 @@ export function createSecurityClient(options: SecurityClientOptions = {}): Secur
   function adopt(reading: SecurityClientReading): void {
     lastReading = reading
     if (reading.status !== 'committed') return
-    const next: { filled: boolean; token: string | null; enabled: readonly string[]; maxJournalLength?: number; exclusion: ExclusionState | null; read: Tier4ClosedRefusal | null; pane: { open: boolean } | null } = {
+    const next: { filled: boolean; token: string | null; enabled: readonly string[]; allowGuest: boolean; maxJournalLength?: number; exclusion: ExclusionState | null; read: Tier4ClosedRefusal | null; pane: { open: boolean } | null } = {
       filled: true,
       token: reading.token,
       enabled: reading.enabled,
+      allowGuest: reading.allowGuest === true,
       exclusion: reading.exclusion,
       read: reading.read,
       pane: reading.pane === undefined ? null : { open: reading.pane.open },
@@ -266,7 +273,7 @@ export function createSecurityClient(options: SecurityClientOptions = {}): Secur
   return {
     shape(): SecurityShape {
       // A COPY OF THE ONE LIST, so no caller can move the shape the next delivery replaces.
-      const held: SecurityShape = { filled: shape.filled, token: shape.token, enabled: [...shape.enabled], exclusion: shape.exclusion, read: shape.read, pane: shape.pane === null ? null : { open: shape.pane.open } }
+      const held: SecurityShape = { filled: shape.filled, token: shape.token, enabled: [...shape.enabled], allowGuest: shape.allowGuest, exclusion: shape.exclusion, read: shape.read, pane: shape.pane === null ? null : { open: shape.pane.open } }
       return shape.maxJournalLength === undefined ? held : { ...held, maxJournalLength: shape.maxJournalLength }
     },
 

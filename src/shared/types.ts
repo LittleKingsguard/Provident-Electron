@@ -735,6 +735,9 @@ export interface NotifyPayload {
  *  be able to grant itself capabilities). */
 export interface SecuritySettings {
   token: string | null
+  /** **THE GUEST TIER'S OPT-IN** (`D-86`): a token-configured profile that admits a credential-less request as `guest` (the
+   *  three read tools) while a presented unknown credential stays 401. False/absent keeps 0.2.x's per-profile pair. */
+  allowGuest: boolean
   /** The enabled tool groups — the gate's own `ToolGroup` union, six wide; this member spells none of them
    *  (D-3: a second list would drift, and it did — four names stood here while six existed). */
   enabled: string[]

@@ -1573,7 +1573,7 @@ const registerSpecs: RegisterRow[] = [
           const closed = freshGate()
           const moved = gateFrom(closed as unknown as SecurityGate).withExclusion(STATE_MCP_DISABLED) as ExclusionGateLike
           expect((moved as unknown as { config: { token: unknown; enabled: string[] } }).config,
-            'CURRENT STATE item 4 — opening the tier does NOT disable a group and does NOT mint a sixth group (the `ci-ui-leg.md` §0 prohibition 3/5 breach this closes)').toEqual({ token: null, enabled: ['read', 'dispatch'] })
+            'CURRENT STATE item 4 — opening the tier does NOT disable a group and does NOT mint a sixth group (the `ci-ui-leg.md` §0 prohibition 3/5 breach this closes)').toEqual({ token: null, enabled: ['read', 'dispatch'], allowGuest: false })
         },
       },
       {

@@ -1035,7 +1035,7 @@ async function main(): Promise<void> {
   // **THE EXCLUSION RECORD IS INITIALIZED TO `'mcp-enabled'` AT THIS CONSTRUCTION SITE** (`D-19`, `§2.1` item 4): the
   // gate's constructor sets the boot terminal, no file is read for the state, and this object's construction is where
   // that happens — the gate itself moved here (`S-8`) and the initialization moved with it.
-  const gate = new SecurityGate({ token: persisted.token, enabled: persisted.enabled, groups: composed.rule })
+  const gate = new SecurityGate({ token: persisted.token, enabled: persisted.enabled, allowGuest: persisted.allowGuest, groups: composed.rule })
   // **THE SECOND INSTANT OF THE VIEW REPAIR** (`AN-31`'s fix (a)): the creation's pass wrote the foundation's records inside
   // `createProfileStore`; this pass mints the records the composed set names and the families still lack — the module panes
   // and zones the census declared — and it adds nothing where nothing is missing. A value is logged, never thrown (`D-105`).
@@ -1251,7 +1251,7 @@ async function main(): Promise<void> {
     if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.setTitleBarOverlay({ color, symbolColor })
   })
   ipcMain.handle(IPC_SECURITY_GET, () => settingsSurface.read())
-  ipcMain.handle(IPC_SECURITY_SET, (_event, patch: { token?: string | null; groups?: string[]; disable?: string[]; maxJournalLength?: number | null }) => {
+  ipcMain.handle(IPC_SECURITY_SET, (_event, patch: { token?: string | null; groups?: string[]; disable?: string[]; allowGuest?: boolean; maxJournalLength?: number | null }) => {
     // THE RECEIPT'S ADDITIVE DELIVERY (§2.3 items 2/4 — the C-11 NON-BREAKING reading, G3
     // 2026-10-03): the ANSWER is the post-state settings extended by the declared member `write` —
     // `{ ...settings, write }`, a SUPERSET of the old resolution (a reader typed to the old shape

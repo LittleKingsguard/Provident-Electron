@@ -1,6 +1,6 @@
 # `provident-electron@0.2.2` — the diagnostics patch (prepared, not published)
 
-**Status:** PREPARED (tree at `0.2.2`; publish awaits the operator's OTP) · **Date:** 2026-12-18 · **Source:** the
+**Status:** PUBLISHED (`2026-12-18T05:16:35Z`; tag `v0.2.2` → `5fff3e64`) · **Date:** 2026-12-18 · **Source:** the
 operator's *"Proceed on 0.2.2"*.
 
 ## What 0.2.2 carries
@@ -36,7 +36,6 @@ Measured on the finished tree: `npm test` **3,591 passed / 2 skipped of 3,593** 
 
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[
-{"path":"strata/records/foundation-022-prepublish.md","d":"D-589","why":"D-589: this release record"},
-{"path":"strata/decisions.md","d":"D-589","why":"D-589: the patch's ruling"}
+{"path":"strata/records/foundation-022-prepublish.md","d":"D-589","why":"D-589: this record's published status"}
 ]}
 ```

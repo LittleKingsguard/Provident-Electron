@@ -69,6 +69,12 @@ and only **Revoke** removes it.
   `Bearer` scheme is matched case-insensitively. A typo'd credential looks like a broken credential, never a quiet guest.
   `D-584`, `FR-24` `P10`.
 
+**The guest tier** (`D-86`, `D-591`): a token-configured profile can still serve an unauthenticated local reader. Set
+`allowGuest: true` in the security record (`provident-security.json` at profile creation, or a `security.set` patch). A
+request that presents **no** credential is then `guest` — the three read tools, no dispatch, no data — while a presented
+and unrecognized credential remains the named 401 above, and the shared token remains the operator. Absent/false keeps the
+0.2.x pair: with a token configured, every request must carry it.
+
 **The stdio connection is the operator (`admin`) and is not a session lookup.** This is deliberate, and it is a boundary
 statement rather than an oversight: a local process that can spawn the app on this profile already has the profile's
 files and can read the same records, so the guest gate is a **network-origin** boundary (remote/browser callers), not a

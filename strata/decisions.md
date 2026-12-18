@@ -11752,3 +11752,46 @@ never "no events".
 release is a diagnostics patch on `0.2.1`; its artifact and four legs are in `strata/records/foundation-022-prepublish.md`.
 
 **SCOPE.** `strata/records/diagnostics-022-patch.md` carries the path set; this row is the ruling.
+
+
+## D-590 — `0.2.2` IS PUBLISHED: THE DIAGNOSTICS PATCH, VALIDATED FROM THE REGISTRY TARBALL
+
+**Status:** PUBLISHED · **Date:** 2026-12-18 · **Source:** the operator's *"Published awaiting validation"*.
+
+**THE READING.** `dist-tags.latest` = **`0.2.2`**, published `2026-12-18T05:16:35.123Z`; tarball **HTTP 200**, **21 files /
+1,665,853 packed / 7,583,367 unpacked**; shasum `402800cb8fc9cc301bbfc4452fac78b5ba84b85d`; `gitHead`
+`5fff3e64098649bbd2ef4f20d481deb992877eff` (`CH-323`). The publish's log recorded `PUT 202`; the registry answered absent at
+`05:15Z` and present at `05:16:35Z` — the validation window, not a failure.
+
+**THE ARTIFACT.** `the store refused` (3) and `retryable` (6) in `dist/main/main.mjs`; the printable-refusal code (4) in the
+renderer bundle; the sample and source/test/doc trees absent. Its README is the prepublish text.
+
+**THE TAG.** `v0.2.2` is annotated at `5fff3e64`; this record's commit follows it. `0.2.1` and `0.1.x` stay installable. No
+downstream pass had run against it at this writing.
+
+**SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-022-publication.md`,
+`strata/records/foundation-022-prepublish.md` (its own block), and this row.
+
+
+## D-591 — `0.3.0` IS PREPARED: THE GUEST TIER AND THE GUIDES IN THE TARBALL; THE SETTLE AND THE AFTER-TURN DEFERRED
+
+**Status:** PREPARED (tree at `0.3.0`; publish awaits the operator's OTP) · **Date:** 2026-12-18 · **Source:** the operator's
+*"Proceed on 0.3.0"*, from `D-588`'s review.
+
+**D-86 — THE GUEST TIER.** The security record gains **`allowGuest`** (imported once from `provident-security.json`, carried
+by the operator-settings row, written by `security.set`, read by the security client, exposed on the gate snapshot). The gate's
+`authorized(headers, token, allowGuest)` admits a **credential-less** request on a token-configured profile, still refuses a
+**presented unknown** credential (P10 intact), and the HTTP connection's roles are decided once: shared token → operator,
+absence → `guest` (three read tools). Tests `SG-1`, the live D-86 row, and `IMP-10`'s import.
+
+**D-65 — THE GUIDES SHIP.** `files` carries `docs/guides`; the release check requires `modules.md`/`auth.md`/`forking.md` and
+forbids only `docs/L1`–`docs/L3`; the tarball is 24 files. No API break; the new member defaults to `false`.
+
+**DEFERRED, WITH THE REASON.** **D-81** (the landing settle) and the **FR-23 §1 after-turn** are not in this release: both
+need the owning turn measured before code, and a guessed re-order is a new race. They remain the follow-up unit `D-588`
+planned; the acceptance for §1 is the consumer's W1/W2 with the 150 ms timer deleted.
+
+**GATES.** `strata/records/foundation-030-prepublish.md` carries the artifact and the four legs; the readings are taken on
+the final tree. **No new dependency.**
+
+**SCOPE.** `strata/records/operator-boundary-030-patch.md` carries the path set; this row is the ruling.

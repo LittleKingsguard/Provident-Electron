@@ -97,7 +97,7 @@ export interface ProvidentBridge {
     // ONE receipt form: the post-state receipt of this write, and NEVER a refusal for a closed
     // tier — `tier4-closed` is a READ outcome only, minted by `read()` and declared at the `get()`
     // site above (D-16), so a `set` consults no tier state and commits whatever the tier state is.
-    set(patch: { token?: string | null; groups?: string[]; disable?: string[]; maxJournalLength?: number | null }): Promise<SecuritySettings & { write: Tier4WriteAnswer }>
+    set(patch: { token?: string | null; groups?: string[]; disable?: string[]; allowGuest?: boolean; maxJournalLength?: number | null }): Promise<SecuritySettings & { write: Tier4WriteAnswer }>
     setExclusion(state: EXCLUSION_STATE): Promise<{ applied: boolean; state: EXCLUSION_STATE; reason?: 'malformed-state' }>
     /** **THE SECURITY RECORD'S DELIVERY** (`D-106`): the secure crossing's record and its `mem` pair moved, so the realm
      *  re-reads. It carries NOTHING — no address, no value — exactly as `tabs.onChanged`, `view.onChanged` and
@@ -395,7 +395,7 @@ const bridge: ProvidentBridge = {
     get(): Promise<SecuritySettings & { exclusion: EXCLUSION_STATE; read: Tier4ClosedRefusal | null; pane: { open: boolean } }> {
       return ipcRenderer.invoke(IPC_SECURITY_GET)
     },
-    set(patch: { token?: string | null; groups?: string[]; disable?: string[]; maxJournalLength?: number | null }): Promise<SecuritySettings & { write: Tier4WriteAnswer }> {
+    set(patch: { token?: string | null; groups?: string[]; disable?: string[]; allowGuest?: boolean; maxJournalLength?: number | null }): Promise<SecuritySettings & { write: Tier4WriteAnswer }> {
       return ipcRenderer.invoke(IPC_SECURITY_SET, patch)
     },
     // §2.4 item 4 — the ONE new channel MEMBER (the `security` member set moves `2 → 3`): the
