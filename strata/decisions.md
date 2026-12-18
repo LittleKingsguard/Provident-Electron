@@ -11641,3 +11641,33 @@ page in both spellings, the runtime row, the foreign owner, the pane).
 battery readings are taken on the finished tree and recorded there. **No new dependency.**
 
 **SCOPE.** `strata/records/fr22-23-021-patch.md` carries the path set; this row is the ruling.
+
+
+## D-586 — THE DOWNSTREAM'S `0.2.1` VERIFICATION: FR-24 AND FR-22 HELD, FR-23 §2/§3 HELD, FR-23 §1 PARTIAL, THREE FINDINGS CATALOGUED
+
+**Status:** RECORDED (no code change) · **Date:** 2026-12-17 · **Source:** the downstream's P21 report (`b2606d2`) on the
+prepared tree `a6243415`.
+
+**THE VERDICTS.** FR-24 **P1** (a data scope denies `code`; dispatch/journal absent; the six data tools stand), **P2**
+(env mint with no renderer; issued tokens survive restart with scope; revoked stays 401; sha256 at 0600, no plaintext;
+`expiresInDays`), **P3** (`agent.issue`/`agent.revoke` rows re-read after restart), **P4** (no token in the panel,
+`outerHTML` or the out node; the clipboard outcome is painted), **P10** (`unknown bearer`/`missing bearer`). FR-22: the
+write is a rename (new inode; a pre-opened reader fd sees the old whole record; **15,903 concurrent reads / 0 partials**),
+and the >1 MiB refusal is a named value with the live file byte-identical. FR-23 **§2** held by the documented retry
+(6/6); **§3** held with the status row inside the pane-body group, proven by DOM ancestry.
+
+**THE PARTIAL.** FR-23 **§1**: the declared page's `stage-rendered` descriptor now fires (**2 events, 0 before**), but it
+covers the composition re-mint, **not the surface toggle's own after-turn**; deleting the consumer's 150 ms re-settle reds
+W1/W2 with a blank `editor-md-surface`. **D-63 is PARTIALLY FIXED**, the timer stays, and the row that proved the removal
+unsafe is the correct outcome. **D-69** is fixed and its workaround removed.
+
+**CATALOGUED, NOT PATCHED.** **D-88** (`astrographer-template`'s client half calls `app.call`, so its buttons are dead;
+the route is `ctx.call` + a declared `requests` list — consumer source), **D-89** (a module client's `ctx.log` reaches only
+the renderer console; a diagnosability gap for a later patch), **D-90** (three readiness flakes, all green on re-run, one
+present in the pre-change baseline; no foundation cause).
+
+**THE LIVE ASKS.** **D-65** (the docs are still not in the tarball) and **D-80/D-81/D-86** (re-measured unchanged) stay
+open; this patch touches none of them. `0.2.1` stays **prepared**; publishing awaits the operator's OTP, then the registry
+reading and `v0.2.1` at the published commit.
+
+**SCOPE.** `strata/records/downstream-021-verification.md` carries this reading; this row is the ruling.
