@@ -1624,6 +1624,8 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // BY NAME so the DENIED predicate still catches an unexplained renderer path.
   'src/renderer/auth-panels.ts',
   'src/renderer/auth-admin.ts', // `D-582` — the isolated operator auth settings
+  'src/renderer/render-descriptor.ts', // `D-585` — the applied-space descriptor mapping (FR-23 §1)
+  'src/main/modules/storage.ts', // `D-585` — the storage door's temp+fsync+rename (FR-22)
   // **ADDED 2026-12-17 (`D-574`)**: the shell's sign-in mount and its CSS — the app-shell's own file, excluded by name.
   'src/renderer/index.html',
   'src/main/modules/handles.ts', // `D-369` — `registrationFrame`

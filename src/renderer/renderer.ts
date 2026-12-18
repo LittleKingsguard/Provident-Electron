@@ -38,6 +38,7 @@ import { createGutterAffordance, domEventSource } from '../shared/gutter-afforda
 import type { ModuleAppDeclaration, ModuleFamilyDeclaration, ModuleListEntry, ModuleStyleDeclaration, PaneDeclaration, RpcRequest, RpcReply, TabTemplateDeclaration, TabsRecordRow } from '../shared/types.js'
 import type { TabsDoor } from '../shared/module-contract.js'
 import { RENDER_EVENT_NAMES, type LiveNodeHandle, type RenderNodeDescriptor } from '../shared/module-contract.js'
+import { descriptorFor } from './render-descriptor.js'
 import { reEmitsRenderEvents } from '../shared/render-event.js'
 import { createTabsDoor } from './tabs-door.js'
 import { clampToBounds } from '../shared/gutter.js'
@@ -3335,9 +3336,15 @@ async function main(): Promise<void> {
           }
         },
         ownsNode: (module, nodeId) => {
-          if (paneDeclarations.some((entry) => entry.module === module && entry.pane.body === nodeId)) return true
-          const runtime = runtimeStageRow(nodeId)
-          if (runtime !== null && runtime.module === module) return true
+          // **AN AUTHORED DESCENDANT OF THE MODULE'S OWN PANE BODY IS ITS TO MOUNT UNDER** (FR-23 §3, `D-585`): the body
+          // stays the anchor, and a sub-group beside the pane's static controls is no longer refused. The stage page and a
+          // runtime row keep their own exact-id arms below.
+          for (const entry of paneDeclarations) {
+            if (entry.module !== module) continue
+            if (entry.pane.body === nodeId || runtime.containsNode(entry.pane.body, nodeId)) return true
+          }
+          const runtimeRow = runtimeStageRow(nodeId)
+          if (runtimeRow !== null && runtimeRow.module === module) return true
           for (const [key, page] of heldStages) {
             const owner = templateOwnerOf(key)
             if (owner !== null && owner.owner === module && page === nodeId) return true
@@ -3377,17 +3384,15 @@ async function main(): Promise<void> {
       subscribe: (name, handler) => moduleChannel.subscribeFoundation(name, (event) => handler(event as { readonly data?: unknown })),
       emit: (module, name, data) => moduleChannel.eventsFor(module).emit(name, data),
       rendered: (space, owner, targetId) => {
-        if (space.startsWith('pane:')) {
-          emitRenderEvent('pane', space.slice('pane:'.length), targetId)
-        } else if (space.startsWith('stage:')) {
-          // **THE RUNTIME PAGE'S DESCRIPTOR NAMES ITS ROW** (`D-503`): the template key is the row id, so `ctx.node`
-          // resolves the same descriptor the declared pages carry; only the row the page belongs to may receive it.
-          const runtime = runtimeStageRow(targetId)
-          if (runtime !== null && runtime.module === owner) emitRenderEvent('stage', runtime.row.id, targetId)
-        } else if (space === 'stage') {
-          const entry = [...heldStages.entries()].find(([, page]) => page === targetId)
-          if (entry !== undefined) emitRenderEvent('stage', entry[0], targetId)
-        }
+        const descriptor = descriptorFor(space, owner, targetId, {
+          runtimeRow: (pageId) => {
+            const runtime = runtimeStageRow(pageId)
+            return runtime === null ? null : { id: runtime.row.id, module: runtime.module }
+          },
+          heldStages,
+          templateOwner: templateOwnerOf,
+        })
+        if (descriptor !== null) emitRenderEvent(descriptor.kind, descriptor.template, targetId)
       },
       // **THE AFTER-APPLY TURN DOES ONLY WHAT THE APPLY MADE NECESSARY** (`D-487`; the downstream's D-32 measured a click's
       // after-apply at 1.3 s: `installModuleActions` re-walking every node — one `state-slice`/render each — plus a

@@ -11606,3 +11606,38 @@ files, 33 names); `battery` **185/0**; release check GREEN: `provident-electron-
 7,576,247 unpacked**, 20/20. **No new dependency.**
 
 **SCOPE.** `strata/records/auth-021-patch.md` carries the path set; this row is the ruling.
+
+
+## D-585 — FR-22 AND FR-23 JOIN `0.2.1`: THE STORAGE WRITE IS ATOMIC AND ITS REFUSAL IS STATED, AND THE THREE RENDER SEAMS ARE CLOSED OR STATED
+
+**Status:** PREPARED (in the `0.2.1` tree with `D-584`; publish awaits the operator's OTP) · **Date:** 2026-12-17 ·
+**Source:** the operator's *"Verify FR-24 is addressed and then incorporate FR-22/23 into 0.2.1"*.
+
+**FR-22'S STORAGE DOOR.** A `write` is **temp + fsync + rename** inside the jail (a random sibling temp, fsynced, renamed
+over the target, the directory fsynced best-effort), so a crash mid-write leaves the old file or the new one, never a
+truncated live record. The guide now states that a refusal is a **resolved value** — `{status:'refused',
+reason:'storage-body-refused', …}` at the **1 MiB** body bound — that every caller must await and check; and that there is
+**no main-half family write**: a durable main-half record belongs in `ctx.storage` or is written from the client half's
+`ctx.store`, and a family root at another tier is refused `declared-tier` with both tiers named.
+
+**FR-23 §1 — THE DECLARED PAGE'S DESCRIPTOR.** A declared stage page authored with its id arrives as `stage:<pageId>`, and
+the sink only asked the runtime-row table there, so no `stage-rendered` fired (downstream D-63). `src/renderer/
+render-descriptor.ts`'s pure `descriptorFor` resolves a runtime row **or** the held declared page in **both** spellings
+(`stage` and `stage:<page>`), and only the template's own owner receives it.
+
+**FR-23 §2 — THE DISPATCH RACE.** `provident.dispatch` resolves at its own turn, but a page composition can replace the
+node between `list_targets` and the call; the guide states the consumer's **retry** obligation (poll by `cssId`, as a
+write's receipt is awaited), one of the three shapes the ask names.
+
+**FR-23 §3 — THE MOUNT PARENT.** `Runtime.containsNode(ancestor, target)` answers the live ancestor relation, and the
+renderer's `ownsNode` accepts an authored descendant of the module's own pane body, so a sub-group beside the pane's static
+controls mounts its forest; a foreign parent stays `render-foreign`.
+
+**TESTS.** `ST-8` (atomic replacement, no surviving temp, a refusal as a value leaving the live file), `RS-17`
+(`containsNode` directionality, the descendant mount accepted, the foreign parent refused), `RD-1`/`RD-2` (the declared
+page in both spellings, the runtime row, the foreign owner, the pane).
+
+**GATES.** See `strata/records/foundation-021-prepublish.md` for the release artifact and the four legs; the suite and
+battery readings are taken on the finished tree and recorded there. **No new dependency.**
+
+**SCOPE.** `strata/records/fr22-23-021-patch.md` carries the path set; this row is the ruling.

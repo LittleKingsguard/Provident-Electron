@@ -10,8 +10,8 @@
 // **EVERY USE HAS AN INVERSE** (`S-23`'s rule at this door): the table is per activation, `close()` is idempotent, and a
 // handle answers `storage-withdrawn` after it — a deactivated module cannot write one byte more. **THE FILES PERSIST**:
 // durability is the capability, so the inverse ends the ACCESS and never the data.
-import { createHash } from 'node:crypto'
-import { lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { createHash, randomBytes } from 'node:crypto'
+import { lstat, mkdir, open, readFile, readdir, realpath, rename, rm } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { containedIn, jail, JAIL_DEPTH_LIMIT, JAIL_LIST_LIMIT, JAIL_SEGMENT_LIMIT } from '../path-jail.js'
 
@@ -142,7 +142,32 @@ export function storageTable(
           if (!(await containedIn(at.real, at.abs))) {
             return refuse('storage-path-refused', `${name}:${String(path)}`, 'the resolved path leaves the declared root')
           }
-          await writeFile(at.abs, text, 'utf8')
+          // **THE WRITE IS TEMP + FSYNC + RENAME** (`FR-22`, `D-585`): a crash mid-write leaves the OLD file or the NEW one,
+          // never a truncated live record. The temp is a sibling inside the jail (same filesystem, so the rename is atomic),
+          // the body is fsynced before the rename, and the directory is fsynced best-effort (a POSIX durability step a
+          // platform may refuse; the rename is the atomicity guarantee and is not optional).
+          const temp = `${at.abs}.${String(process.pid)}.${randomBytes(4).toString('hex')}.tmp`
+          let handle: Awaited<ReturnType<typeof open>> | null = null
+          try {
+            handle = await open(temp, 'w')
+            await handle.writeFile(text, 'utf8')
+            await handle.sync()
+          } catch (error) {
+            try { await handle?.close() } catch { /* already closed */ }
+            try { await rm(temp, { force: true }) } catch { /* nothing to clean */ }
+            return refuse('storage-failed', `${name}:write:${digest(at.abs)}`, `the host could not write the file (${String((error as { code?: string }).code ?? 'error')})`)
+          }
+          try {
+            await handle.close()
+            await rename(temp, at.abs)
+          } catch (error) {
+            try { await rm(temp, { force: true }) } catch { /* nothing to clean */ }
+            return refuse('storage-failed', `${name}:write:${digest(at.abs)}`, `the host could not replace the file (${String((error as { code?: string }).code ?? 'error')})`)
+          }
+          try {
+            const directory = await open(dirname(at.abs), 'r')
+            try { await directory.sync() } finally { await directory.close() }
+          } catch { /* a platform that refuses a directory fsync still has the rename */ }
           return { status: 'answered', bytes }
         } catch (error) {
           return refuse('storage-failed', `${name}:write:${digest(at.abs)}`, `the host could not write the file (${String((error as { code?: string }).code ?? 'error')})`)

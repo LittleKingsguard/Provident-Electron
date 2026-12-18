@@ -73,7 +73,9 @@ operator auth settings (D-573…D-582).
 **The tree carries `0.2.1` (prepared, unpublished)**: FR-24's patch — agent tokens persisted as hashes with an optional
 tool-group scope and lifetime, an environment-seeded unattended credential, an append-only audit trail, a bearer copied
 once and never painted into the page, named 401s for a presented-but-unknown credential, and the stdio boundary stated
-plainly (`D-584`; the operator's page is `docs/guides/auth.md`). **No new dependency.**
+plainly (`D-584`; the operator's page is `docs/guides/auth.md`) — plus FR-22's storage write made temp+fsync+rename with
+its resolved-refusal rule stated, and FR-23's render seams: a declared stage page's descriptor in both stage spellings, an
+owned pane-body descendant as a mount parent, and the dispatch retry obligation stated (`D-585`). **No new dependency.**
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0

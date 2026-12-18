@@ -127,6 +127,20 @@ describe('module-system · the declared storage door (`C-18`, `D-403`)', () => {
     expect(readFileSync(join(root, 'modules', 'st-mod', 'data', 'keep.txt'), 'utf8'), 'and durability is the capability: the file is untouched by the inverse').toBe('durable')
   })
 
+  it('ST-8 · A WRITE IS TEMP + RENAME AND A REFUSAL IS A RESOLVED VALUE (FR-22): the live file is replaced whole, no temp survives, and a refused body leaves the old file standing', async () => {
+    const door = tableOf(one()).handle('data')
+    expect(await door.write('corpus.json', '{"v":1}')).toEqual({ status: 'answered', bytes: 7 })
+    expect(await door.write('corpus.json', '{"v":2}')).toEqual({ status: 'answered', bytes: 7 })
+    expect(await door.read('corpus.json'), 'the replacement is the whole new body').toEqual({ status: 'answered', text: '{"v":2}' })
+    const listing = await door.list()
+    expect(listing.status).toBe('answered')
+    expect((listing.status === 'answered' ? listing.names : []).filter((name) => name.endsWith('.tmp')), 'no temp file outlives the write').toEqual([])
+    const refused = await door.write('corpus.json', 'x'.repeat(STORAGE_FILE_LIMIT + 1))
+    expect(refused, 'a refusal is a VALUE the caller must check, never a reject').toMatchObject({ status: 'refused', reason: 'storage-body-refused' })
+    expect(await door.read('corpus.json'), 'and the refused write never touched the live file').toEqual({ status: 'answered', text: '{"v":2}' })
+  })
+
+
   it('ST-6 · ADMISSION REFUSES A MALFORMED OR DUPLICATE NAME BY NAME — and a sound declaration is admitted', () => {
     const module = (storage: unknown): LoadedModule => ({
       manifest: { name: 'st-adm', version: '1.0.0', capabilities: capabilitiesOf(storage) },

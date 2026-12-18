@@ -211,6 +211,14 @@ ctx.render.intercept('pane:doc-nav', (forest, context) => {
   `render-target-unknown`, an id-less top-level node or a duplicate id is `render-node-unaddressable`, and an interceptor
   or render that throws is contained and logged with the previous paint standing. On deactivate (or a changed client
   source) the host withdraws every forest the module rendered.
+- **`mount` takes the pane body or an authored descendant of it** (`FR-23` §3, `D-585`): a sub-group beside the pane's
+  static controls is a lawful parent, and the mounted nodes are real graph nodes. A parent inside another module's tree is
+  still `render-foreign`; a node no longer standing is `render-target-unknown`. A stage page is still mounted by its exact
+  page id.
+- **A dispatch can race a page re-mint; RETRY it** (`FR-23` §2, `D-585`): `provident.dispatch` resolves the target at its
+  own turn, but a page composition can replace the node between `list_targets` and the call, answering
+  `unresolved target: …` once. Poll the dispatch by `cssId` with a small bounded retry, exactly as you await a write's
+  receipt — it is the consumer's obligation, stated here rather than discovered.
 - **The main SSR twin mirrors the final forest.** The same intent's applied forest crosses the foundation's reserved
   `provident.render` control event; the lazy main-side `SsrHost.mirrorForest` mints the target in its own root-only
   document and applies the forest there. The twin starts on the first render intent, so a main-half `ctx.node` can read
@@ -310,6 +318,15 @@ are kept. The event surface is withdrawn only when the source text changes or th
   `text: null` and a missing removal `removed: false`. **The client half reaches the same table** (`D-426`): the verbs are
   broker requests, so the host keeps the jail and the grant, and a deactivated module answers `storage-withdrawn`. **No
   per-root quota** (`D-424`): the disk policy is the bound.
+  **A refusal is a RESOLVED VALUE, never a rejection** (`FR-22`, `D-585`): `write` resolves `{status:'answered', bytes}` or
+  `{status:'refused', reason, message}`, and the body bound's refusal is `storage-body-refused` (the same shape every verb
+  answers). Await the receipt and check `status`; a `.catch` over `write` sees only a thrown host fault, never a refusal. A
+  write is now **temp + fsync + rename** inside the jail, so a crash mid-write leaves the old file or the new one — never a
+  truncated live record.
+  **There is no main-half family write** (`D-585`): `ctx.store.write` on the main half is address-scoped, so a durable
+  main-half record belongs in the module's `ctx.storage` root or is written from the client half's `ctx.store`; a family
+  root at another tier is refused `declared-tier` with the two tiers named. Writing it from the wrong half is a call error,
+  not a capability to add.
 - **Families.** `{root, record?, durable?, authority?}`: the host mints `[root]` with one repair, at `mem` by default
   beside `zones`; `durable: true` asks for `file`, lawful only where the register is `file`, and a host that cannot place
   it **skips and names** the family rather than minting a `mem` one (`D-423`). `authority` is `module` (the default) or

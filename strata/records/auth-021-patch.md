@@ -42,6 +42,23 @@ row (no node receives the issued token; the delivery is a clipboard write). The 
 pre-0.2.1 null-token admission (`M-EX-6`, `FS-EX-9`) were re-driven **at the same claims** with a presented credential and a
 credential-less request respectively, so the new loud-401 arm is measured rather than exempted.
 
+## Verification of FR-24's asks
+
+Read against the shipped code and the rows that drive it (the operator's *"Verify FR-24 is addressed"*):
+
+| Ask | Code | Evidence |
+|---|---|---|
+| **P2** seedable + persisted | `agents.ts` (hash-at-rest, atomic 0600 file), `service.ts`'s `seedAgents`/`PROVIDENT_AGENT_TOKEN`+`_ROLES` | `A5-3` (restart by hash, plaintext absent, durable revoke), `A5-4` (env seed, re-seed, prune, malformed refusal) |
+| **P1** tool scope | `issueScope` validation, `allowedToolNames(scope)`/`registerTools(..., scope)`, resource `read` gate | `A5-5` (validation + expiry), `MA-3` (the pure predicate), the live `read`-scoped `tools/list` row |
+| **P3** audit | `appendAuthAudit` → `auth/audit.jsonl` for issue/revoke/seed/prune/secret set+clear | `A5-6` (rows, actor, id, outcome, 0600) |
+| **P4** no painted bearer | `auth-admin.ts`'s clipboard-once body; `#auth-admin-token-out` carries the outcome | `admin-token-panel.test.ts` (no node receives `issued.token`, the copy is a clipboard write) |
+| **P5** stdio boundary | the plan's authority paragraph and D-568 item 5; `docs/guides/auth.md` §4 | the two carriers state the network-origin boundary |
+| **P10** loud bad bearer | `bearerToken`/`presentedToken`; the 401 arm's `unknown`/`missing` reasons | `http-credential.test.ts` (unknown 401, missing 401, case-insensitive scheme, no-credential guest) |
+
+**One honest limit, unchanged from the ask:** a scope is a **tool-group** subset, not a per-tool or per-resource allow-list;
+the six groups are the granularity the release exposes. The FR's example ("read + dispatch but not code") is expressible;
+"`delete_document` but not `import_markdown`" is not. That is recorded here rather than left to be discovered.
+
 ## The artifact and the gates
 
 **Measured on the finished tree (2026-12-17):**
@@ -58,26 +75,6 @@ No new dependency: the digest is `node:crypto` and the files are `node:fs`. The 
 
 ```boundary-declared
 {"unit":"modularity","layer":"L0","module":null,"writes":[
-{"path":"README.md","d":"D-583","why":"D-583: the release line now names the prepared 0.2.1 patch"},
-{"path":"package.json","d":"D-580","why":"D-580: the version moves 0.2.0 -> 0.2.1"},
-{"path":"demo/pane-drag-demo/demo.mjs","d":"D-118","why":"D-118: rebuilt because the version is a demo input"},
-{"path":"src/main/security.ts","d":"D-579","why":"D-579: the credential readers beside the gate"},
-{"path":"src/main/mcp-server.ts","d":"D-579","why":"D-579: the HTTP authority, the scope-aware registration and the named 401"},
-{"path":"src/main/main.ts","d":"D-582","why":"D-582: the bridge wiring for the agent-token route"},
-{"path":"src/main/preload.ts","d":"D-573","why":"D-573: the preload's lockstep bridge declaration"},
-{"path":"src/main/auth/service.ts","d":"D-582","why":"D-582: the persistent, scoped, audited credential service"},
-{"path":"src/main/auth/agents.ts","d":"D-582","why":"D-582: the durable credential file and the audit trail"},
-{"path":"src/shared/auth.ts","d":"D-572","why":"D-572: the auth grammar's declaration seat gains the scope/authority types"},
-{"path":"src/renderer/auth-admin.ts","d":"D-582","why":"D-582: the isolated operator panel's scope inputs and clipboard delivery"},
-{"path":"docs/guides/auth.md","d":"D-568","why":"D-568: the operator's auth page"},
-{"path":"strata/records/auth-021-patch.md","d":"D-582","why":"D-582: this record"},
-{"path":"tests/integration/auth/session.test.ts","d":"D-582","why":"D-582: A5-3..A5-6"},
-{"path":"tests/integration/mcp-surface/authority.test.ts","d":"D-579","why":"D-579: MA-3's scope predicate"},
-{"path":"tests/integration/mcp-surface/http-credential.test.ts","d":"D-579","why":"D-579: the live 401 and scope rows"},
-{"path":"tests/unit/auth/admin-token-panel.test.ts","d":"D-582","why":"D-582: the P4 no-paint row"},
-{"path":"tests/secure-exclusion.test.ts","d":"D-579","why":"D-579: M-EX-6 and FS-EX-9 re-driven at their own claims under the new 401 arm"},
-{"path":"tests/gesture-session.test.ts","d":"D-572","why":"D-572: the auth census admits the new main-side file"},
-{"path":"tests/focus-tool-register.ts","d":"D-579","why":"D-579: the security-export fence declares the two credential readers"},
-{"path":"strata/decisions.md","d":"D-584","why":"D-584: this patch's ruling"}
+{"path":"strata/records/auth-021-patch.md","d":"D-584","why":"D-584: this record's verification section"}
 ]}
 ```

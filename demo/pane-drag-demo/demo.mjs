@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 114
+// @source-count 115
 // @body-sha256 3c6dea9781f03d6abdf072ad0743e92dc57fdda5f5c3747a527ca20c1e1820aa
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -80,9 +80,10 @@
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
 // @source 0a6aea4890bd9961e4c97a34f8bf3dbcef0eecf3c58e876940082afdd9e4ebb5 src/renderer/realm-tabs.ts
 // @source 57f9a0d706ee4f0739155637f1d9348b617d1d86ee4f0a88caea89d6886db0e1 src/renderer/realm-view.ts
+// @source 2c091f6d1cd1aa3898b2ed0793aa8d3d10d019e33a2a345e923bd67e007b9255 src/renderer/render-descriptor.ts
 // @source f3bf5987155cad39eb3ffa7acf35970176e5fec9fdaef3063c22f32bec6e5256 src/renderer/render-pipeline.ts
-// @source f553aaf8a593fc6b23325e0e1de91427d09e66249915ad5f18daec1e9f481e74 src/renderer/renderer.ts
-// @source b4aaedc68db799586e60fc2484d0c113e8f733552434df2a0666daf84efdbee8 src/renderer/runtime.ts
+// @source bdd042466f3bd640bb3462e1a46f46cd87d017d906e010090fb893bfb75ed820 src/renderer/renderer.ts
+// @source 143362f9fbe5f2d25aaf898d9d97e126ac5109e59263103894e109515b6f2561 src/renderer/runtime.ts
 // @source 86db71e7250de086115a5e0d32bc20558236713b26bd0500cd1a58068649795d src/renderer/secure-panels.ts
 // @source bbdfae90fd2190eb71c9f3b5b909b401f36be67872f88bd42820b1753608c8a4 src/renderer/security-client.ts
 // @source ada7e6a1381a59c525fbededd07bc362f8734afc912c43e23f2e87ca4e65e1be src/renderer/space-loading.ts

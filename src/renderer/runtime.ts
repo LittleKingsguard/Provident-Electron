@@ -1753,6 +1753,26 @@ export class Runtime {
     }
   }
 
+  /** **THE ANCESTOR READING FOR A MOUNT PARENT** (FR-23 §3, `D-585`): is `target` a live node at or beneath `ancestor`?
+   *  Ids, css ids and props ids resolve through the same index the doors use; a destroyed or out-of-tree node is not a
+   *  descendant. Total: an unresolved endpoint answers false, never a throw. */
+  containsNode(ancestor: string, target: string): boolean {
+    const from = this.resolveString(ancestor)
+    const at = this.resolveString(target)
+    if (from === null || at === null) return false
+    if (from === at) return true
+    const node = this.supervisor.getNode(from)
+    if (node === undefined || node.destroyed || !node.isInTree) return false
+    try {
+      for (const descendant of this.supervisor.handlerContext.tree.descendantsOf(node)) {
+        if (descendant.id === at && !descendant.destroyed && descendant.isInTree) return true
+      }
+    } catch {
+      return false
+    }
+    return false
+  }
+
   nodeState(target: DispatchTarget | string): NodeStateResult {
     const nodeId = this.resolveTarget(target)
     if (nodeId === null) throw new Error(`unresolved target: ${JSON.stringify(target)}`)

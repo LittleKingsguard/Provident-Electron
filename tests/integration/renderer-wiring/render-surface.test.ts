@@ -187,7 +187,9 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
         paneBody: (module, paneId) => extra.paneBody?.(module, paneId) ?? panes.find((entry) => entry.paneId === paneId && entry.module === module)?.body ?? null,
         paneExists: (paneId) => panes.some((entry) => entry.paneId === paneId),
         stagePage: (module) => stages[module] ?? null,
-        ownsNode: (module, nodeId) => panes.some((entry) => entry.module === module && entry.body === nodeId) || stages[module] === nodeId,
+        ownsNode: (module, nodeId) => panes.some((entry) => entry.module === module && entry.body === nodeId)
+          || panes.some((entry) => entry.module === module && runtime.containsNode(entry.body, nodeId))
+          || stages[module] === nodeId,
       },
       afterCompose: () => { installModuleActions(runtime, router) },
       log: (line, detail) => { logs.push({ line, detail }) },
@@ -238,6 +240,29 @@ describe('renderer-wiring · the pane/stage render event and `ctx.node` (`D-453`
     expect(runtime.renderedHtmlResult().renderedHtml, 'the stage page is the module’s forest').toContain('corpus')
     const replaced = surface.stage().render([{ type: 'div', css: { id: 'stage-empty' }, content: 'empty' }])
     expect(replaced.removed, 'and the previous stage forest is taken back').toEqual(expect.arrayContaining(['stage-title', 'stage-body']))
+  })
+
+  it('RS-17 · A-9 (FR-23 §3): AN AUTHORED DESCENDANT OF THE MODULE’S OWN PANE BODY IS A MOUNT PARENT — a sub-group beside the pane’s static controls renders, and a foreign parent is still refused', () => {
+    const runtime = runtimeOf()
+    const router = new CapabilityRouter()
+    router.registerModule('alpha', (ctx) => {
+      ctx.graph({ parent: 'host', nodes: [
+        {
+          type: 'div',
+          css: { id: 'alpha-body' },
+          children: [{ type: 'div', css: { id: 'alpha-group' } }],
+        },
+      ] })
+    })
+    startModuleShape(runtime, router, 'alpha', [{ module: 'alpha', pane: { paneId: 'doc-nav', head: 'alpha-head', body: 'alpha-body' } as never }])
+    expect(runtime.containsNode('alpha-body', 'alpha-group'), 'the runtime answers the ancestor relation the ownership reads').toBe(true)
+    expect(runtime.containsNode('alpha-group', 'alpha-body'), 'and it is directional').toBe(false)
+    const { surface } = hostOf(runtime, router, [{ module: 'alpha', paneId: 'doc-nav', body: 'alpha-body' }])
+    const mounted = surface.mount('alpha-group', [{ type: 'div', css: { id: 'mounted-row' }, content: 'inside-the-group' }])
+    expect(mounted.status, `the descendant parent is owned: ${JSON.stringify(mounted)}`).toBe('rendered')
+    expect(runtime.renderedHtmlResult().renderedHtml, 'and the mounted row is a real graph node').toContain('inside-the-group')
+    const foreign = surface.mount('host', [{ type: 'div', css: { id: 'lost-row' } }])
+    expect([foreign.status, foreign.reason], 'a parent outside the pane body is still refused by name').toEqual(['refused', 'render-foreign'])
   })
 
   it('RS-12 · A-5: A FOREIGN OR UNKNOWN PANE IS REFUSED BY NAME, and the other module’s body is untouched', () => {
