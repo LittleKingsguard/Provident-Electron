@@ -160,11 +160,12 @@ describe('central-data · Stage 0 — the widened data surface reaches the rende
   it('H-4 — the pair times out as a VALUE and has no host as a VALUE: both are the module\'s words, never a hang', async () => {
     const silent: RealmDataPortTransport = { canSend: () => true, send: () => {}, onReply: () => {} }
     const timed = createRealmDataPort(silent, 5)
-    expect(await timed.request('read', { path: ['x'] }, [])).toMatchObject({ status: 'refused', reason: 'realm-timeout' })
+    expect(await timed.request('read', { path: ['x'] }, [])).toMatchObject({ status: 'refused', reason: 'realm-timeout', retryable: true })
 
     const absent: RealmDataPortTransport = { canSend: () => false, send: () => {}, onReply: () => {} }
     const noHost = createRealmDataPort(absent, 5)
     expect(await noHost.request('read', { path: ['x'] }, [])).toMatchObject({ status: 'refused', reason: 'no-store-host' })
+    expect((await noHost.request('read', { path: ['x'] }, []) as { retryable?: unknown }).retryable, 'a missing host is not a transient').toBeUndefined()
   })
 
   it('H-5 — the reply is correlated by id, and only the matching request settles', async () => {

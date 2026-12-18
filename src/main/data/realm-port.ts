@@ -52,7 +52,9 @@ export interface RealmDataPort {
 }
 
 function refusal(reason: 'no-store-host' | 'realm-timeout'): DataLedger {
-  return { status: 'refused', reason, message: sentence(reason) }
+  // **THE TIMEOUT IS A TRANSIENT, NOT AN AUTHORITY REFUSAL** (`D-85`, `D-589`): `retryable` tells a caller to read again
+  // rather than treat the answer as a policy denial. `no-store-host` is not retryable — there is no host to become one.
+  return { status: 'refused', reason, message: sentence(reason), ...(reason === 'realm-timeout' ? { retryable: true } : {}) }
 }
 
 export function createRealmDataPort(
@@ -163,6 +165,7 @@ export function createRealmViewPort(
     reason,
     message: sentence(reason),
     address: null,
+    ...(reason === 'realm-timeout' ? { retryable: true } : {}),
   })
   return {
     request(route, args) {
@@ -219,6 +222,7 @@ export function createRealmTabsPort(transport: RealmTabsPortTransport, timeoutMs
     reason,
     message: sentence(reason),
     address: null,
+    ...(reason === 'realm-timeout' ? { retryable: true } : {}),
   })
   return {
     request(route, args) {

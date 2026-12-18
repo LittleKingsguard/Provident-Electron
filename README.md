@@ -77,6 +77,10 @@ named 401s for a presented-but-unknown credential, and the stdio boundary stated
 FR-23's render seams: a declared stage page's descriptor in both stage spellings, an owned pane-body descendant as a mount
 parent, and the dispatch retry obligation stated (`D-585`). **No new dependency.**
 
+**The tree carries `0.2.2` (prepared, unpublished)**: the diagnostics patch — a thrown store refusal is rethrown as a
+printable `Error` at both seams and the nullable-record rule is stated, a `realm-timeout` is a `retryable` transient rather
+than an authority refusal, and a client `ctx.log`'s destination is stated (`D-589`). **No API break, no new dependency.**
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

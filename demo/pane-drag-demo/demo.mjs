@@ -6,7 +6,7 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 115
+// @source-count 116
 // @body-sha256 3c6dea9781f03d6abdf072ad0743e92dc57fdda5f5c3747a527ca20c1e1820aa
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
@@ -58,10 +58,10 @@
 // @source 507e6339cba733ff5311ef72b7ea60361a13b8de048aefab623dbb0e979206f7 node_modules/provident-ssr/dist/core/translate.js
 // @source bb13de7bf36aee1ce3774654851711d4890a1b696a06f4c92440c06d21b75189 node_modules/provident-ssr/dist/core/validation.js
 // @source 51d0de26c97b41b0976c3c011c8c74b51b7e674107124e46b6d70560e408e57b node_modules/provident-ssr/dist/index.js
-// @source 3c1e685ca1c12e4e6366df899969f8f129274c90f5169fda6d95f19afc947cd4 package.json
+// @source 82f9d72eb86ee0074ee02b0d15a1acda226b0b925008d9f5a4ba09574ea1c829 package.json
 // @source 1063850e0da01be31b17ac4333deb79f928c592935e433a51f4af959cbf5b889 src/main/data/args.ts
 // @source 06035289c9c2291a5b56ca8a421cc943a81682b32ee6bbc2a417294ba1270e8a src/main/data/journal.ts
-// @source e00db057da0faf8c10e14d9c7522fc632dee19abffdbe09da6286f23bca1f791 src/main/data/mapper.ts
+// @source 9c86dc714256b21e8a1a58cad6d28996f2769c0b59a2e371208e8081cadb13cb src/main/data/mapper.ts
 // @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
 // @source 18a857044dfdad419a01a63a7decf41ec6955cbfc8c7083c6450229d5e61f9cc src/main/modules/activation.ts
 // @source 3fa57b5df1bc2a10f84458c65d2f943218fd2a6765755d61b2df11bd74a7be40 src/main/modules/admission.ts
@@ -74,7 +74,7 @@
 // @source 5ed28421de3ea51cc968ff9245fa8b44316f4d7ad11663f879e7f5cccc29e3a6 src/renderer/auth-admin.ts
 // @source da573079e50c59178dad22456c29d9b38bc9458a761876d33e5727b5e0bbbc8f src/renderer/auth-panels.ts
 // @source 52fefe3d6caa00c786da4f4fe54bf1d297d6398e32cc18df8d9f1f55e8c417fe src/renderer/extensions.ts
-// @source 29b9dd16986c23e4f73f373a72bed9b79e45d2a635a1b130ce65c3ececa8d2de src/renderer/module-channel-client.ts
+// @source 66a114d81e5dd58315c772b580b0c963dcac98a8d2fbfc4d2131ee53d7e58ea5 src/renderer/module-channel-client.ts
 // @source 13e7804315b3a45076e09ffd089fd080ec7fd5124514e04c42c06f8e1c7030fd src/renderer/module-client.ts
 // @source 5a1b3e629ee0fac9752f9fc5a7615979293f7cb8d238ea85a6229f5bb740ee25 src/renderer/module-render.ts
 // @source 052454a921e6cef65f1ed9f1f8f5cb9fbf4ffcb2f57fa62be810fb3380abb9d8 src/renderer/realm-data.ts
@@ -107,6 +107,7 @@
 // @source 3b8119872dd3ee1f998d3a906861546ac3bd906f4544d58873bc6f8b190410fe src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
+// @source 7c744b50857a33596b6de62c01ced8f7d10b81c42a3f61b3864a4b1c52efad33 src/shared/refusal-printable.ts
 // @source 704ab11b4ea047d124fe3720476b040cf474e83939c9de775754afddc4f947f7 src/shared/registry/index.ts
 // @source a45d52cf5d0d83988e2d03fef0c62d4cd648fc369de3ece241fcf52e74b5d255 src/shared/render-event.ts
 // @source 11d38bd76294801f3b167ffc18c015ab82c4bed063ae69a094abaa74db76089b src/shared/settings-door.ts

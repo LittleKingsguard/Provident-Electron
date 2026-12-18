@@ -95,6 +95,11 @@ build-and-verify checklist is `docs/guides/forking.md` §1.3.
 | `events` | `emit(name, data, {quiet?})` / `on(name, fn)`: the module-to-module bus, namespaced to this module; `quiet` suppresses the pane/stage re-emission |
 | `log(line, detail?)` | the module's own evidence, contained per module |
 
+**Where a log line lands, stated** (`D-89`, `D-589`): the **main half**'s `ctx.log` reaches the main process's **stderr** as
+`[provident-main] module: <name>: <line>`; the **client half**'s reaches the **renderer console only** — no process stream
+carries it. A battery that greps the child's stderr sees nothing from a client half; read the renderer console through CDP
+(`Runtime.consoleAPICalled`), and never read an empty stderr as "no events".
+
 **Client half** (`ClientHalfCtx`, eleven keys):
 
 | Key | What it is |
@@ -427,6 +432,18 @@ are kept. The event surface is withdrawn only when the source text changes or th
 The store is a **guarded register**, not a database you mutate behind its back: a module declares the addresses it owns
 (`capabilities.addresses`, or a family's `root`), and it may then **seed** its records once, **guard** their shape on every
 write, **listen** to its own data through the channel, and let its pairs leave when it does.
+
+**Two crossing rules, stated** (`D-80`, `D-85`, `D-589`):
+
+- **A store VALUE admits no `null` member.** The value vocabulary is the storeroom's — strings, booleans, finite numbers,
+  plain objects and arrays. A record with a legitimate null is written as a **JSON string leaf**
+  (`ctx.store.write([…], 'file', JSON.stringify(record))`, read with `JSON.parse`) or the member is omitted; a null member
+  is refused `value-not-admitted` (`ValueRefusedAtBoundary`), by value or address.
+- **A refusal is printable.** A refusal that crosses a *throwing* seam is rethrown as an `Error` naming the status, its
+  message and the address (the original rides as `.refusal`/`.cause`), so `'… threw: ' + error` names the cause. A refusal
+  returned as a **value** is a plain object: log `answer.reason`/`answer.message`, never the object itself (a direct-store
+  refusal also carries a `toString`). A `realm-timeout` is a **transient** — `retryable:true`: a read may be repeated, a
+  write must not be retried blindly because the abandoned act may have landed; read it back first.
 
 ### Declare the data first
 

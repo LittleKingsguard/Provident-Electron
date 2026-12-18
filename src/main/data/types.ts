@@ -55,6 +55,10 @@ export type DataLedger = {
   status: 'refused'
   reason: DataRefusalReason
   message: string
+  /** **A TRANSIENT THE CALLER MAY RETRY, AND NOT AN AUTHORITY REFUSAL** (`D-85`, `D-589`): set on the timeout arms. A retry
+   *  is safe for a READ; a WRITE must not be retried blindly, because the abandoned act may have landed — read the record
+   *  back (or use its cursor) before deciding. */
+  retryable?: boolean
   floor?: number
   through?: number
   storeStatus?: string

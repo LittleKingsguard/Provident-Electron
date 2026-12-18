@@ -8,6 +8,7 @@ import type { BrokerEvent, CallPolicy, ConstraintDeclaration, DeliveryPolicy, Mo
 import { BROKER_EVENTS, BROKER_LIMITS, emittedEventName, handleOwner, subscribedEventName, toolEvent } from '../shared/module-broker.js'
 import { createBrokerRouter } from '../shared/broker-router.js'
 import { addressWithinScope, foundationPairId, ownsStoreListenerHandle, pairOf, type StoreAddress } from '../shared/store-scope.js'
+import { renderableRefusal } from '../shared/refusal-printable.js'
 import type { ChannelEntry, ChannelTransport, ClientStorageVerb, ClientStoreVerb, StorageAnswer, StoreAnswer, TurnData } from '../shared/module-channels.js'
 
 export interface ModuleChannelClientOptions {
@@ -96,8 +97,13 @@ interface StoreScope {
   listenerName(handle: string): string
 }
 
-const constraintRefusal = (reason: RefusalName, subject: string, message: string): Refusal =>
-  ({ status: 'refused', reason, subject, message })
+const constraintRefusal = (reason: RefusalName, subject: string, message: string): Refusal => {
+  const refusal: Refusal = { status: 'refused', reason, subject, message }
+  // **A VALUE THAT IS LOGGED MUST PRINT** (D-80, `D-589`): a consumer that writes `'…: ' + answer` over a plain object prints
+  // `[object Object]`. The method is non-enumerable, so the refusal's JSON (and its wire shape) is unchanged.
+  Object.defineProperty(refusal, 'toString', { value: () => `${reason}: ${message}`, enumerable: false })
+  return refusal
+}
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   value !== null && (typeof value === 'object' || typeof value === 'function')
@@ -111,7 +117,10 @@ const settled = (value: unknown): { status: 'delivered' | 'refused'; reason?: st
   return { status: 'delivered' }
 }
 
-const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error)
+const messageOf = (error: unknown): string => {
+  const printable = renderableRefusal(error)
+  return printable instanceof Error ? printable.message : String(printable)
+}
 
 const callPolicyInBounds = (policy: CallPolicy | undefined): boolean => {
   if (policy === undefined) return true
@@ -207,7 +216,7 @@ function directStore(store: StoreSurface, module: string, scope: StoreScope, bri
         // **THE STORE'S REFUSAL IS A VALUE HERE TOO** (`D-105`): a malformed pair or a handle collision names its subject.
         return Promise.resolve(constraintVerbs.has(verb)
           ? constraintRefusal('constraint-malformed', pairOf(args[0]).id || verb, messageOf(error))
-          : Promise.reject(error))
+          : Promise.reject(renderableRefusal(error)))
       }
     }
   }

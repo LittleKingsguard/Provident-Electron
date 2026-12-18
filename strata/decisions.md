@@ -11726,3 +11726,29 @@ a live `verify:auth` pair, not in the diagnostics patch.
 **NOT TAKEN.** No code, no version bump, no new FR. `0.2.1` remains the published latest.
 
 **SCOPE.** `strata/records/open-asks-review-2026-12-18.md` carries the review; this row is the ruling.
+
+
+## D-589 — `0.2.2` IS PREPARED: THE REFUSAL PRINTS, THE TIMEOUT IS RETRYABLE, AND THE LOG DESTINATION IS STATED
+
+**Status:** PREPARED (tree at `0.2.2`; publish awaits the operator's OTP) · **Date:** 2026-12-18 · **Source:** the operator's
+*"Proceed on 0.2.2"*, from `D-588`'s review.
+
+**D-80 — THE REFUSAL PRINTS.** `src/shared/refusal-printable.ts` is the ONE conversion (status, message — an object message
+JSON-stringified — log lines, address; the original on `.refusal`/`.cause`); the main writer imports it and the renderer's
+`directStore` uses it for a non-`Error` rejection, so both seams agree. `messageOf` prints the converted text, and a
+returned constraint refusal carries a non-enumerable `toString` (JSON/wire unchanged). The guide states the other half: a
+store VALUE admits no `null`; a nullable record is a **JSON string leaf** or omits the member (`value-not-admitted`). Tests
+`DR-1`/`DR-2`.
+
+**D-85 — THE TIMEOUT IS A TRANSIENT.** `DataLedger` gains the optional **`retryable`** member; the data/view/tabs realm
+ports stamp `realm-timeout` `retryable:true` (and `no-store-host` not), and the refusal sentence and guide state the rule:
+a read may be repeated, a write must not be retried blindly (the abandoned act may have landed — read it back). `H-4`.
+
+**D-89 — THE LOG DESTINATION.** The guide states a main-half `ctx.log` is `[provident-main] module: <name>: <line>` on
+stderr, while a client-half `ctx.log` reaches the renderer console only (CDP `Runtime.consoleAPICalled`); an empty stderr is
+never "no events".
+
+**THE SHAPE.** No API break (the one type change is an optional member), no new dependency, no renderer-surface change. The
+release is a diagnostics patch on `0.2.1`; its artifact and four legs are in `strata/records/foundation-022-prepublish.md`.
+
+**SCOPE.** `strata/records/diagnostics-022-patch.md` carries the path set; this row is the ruling.

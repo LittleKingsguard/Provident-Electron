@@ -38,7 +38,7 @@ const SENTENCES: Record<DataRefusalReason, string> = {
   'store-refused': 'the store refused this call with a status outside the set this module maps',
   'read-only': "this surface's realm arm answers reads outside the roots the renderer owns; a write to the renderer's records is the renderer's act and the family's own surface",
   'no-store-host': 'no renderer store stands behind this answer, so the realm arm has no host to ask',
-  'realm-timeout': 'the renderer did not answer the realm request inside the bounded wait, so the ask was abandoned as a value',
+  'realm-timeout': 'the renderer did not answer the realm request inside the bounded wait, so the ask was abandoned as a retryable value (a read may be repeated; a write may already have landed, so read it back before deciding)',
 }
 
 /** The fixed module sentence for one reason word. */
