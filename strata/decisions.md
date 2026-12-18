@@ -11671,3 +11671,28 @@ open; this patch touches none of them. `0.2.1` stays **prepared**; publishing aw
 reading and `v0.2.1` at the published commit.
 
 **SCOPE.** `strata/records/downstream-021-verification.md` carries this reading; this row is the ruling.
+
+
+## D-587 — `0.2.1` IS PUBLISHED: FR-24'S AUTH PATCH AND FR-22/23'S STORAGE/RENDER SEAMS, VERIFIED FROM THE REGISTRY TARBALL
+
+**Status:** PUBLISHED · **Date:** 2026-12-18 (UTC) · **Source:** the operator's *"0.2.1 published"*.
+
+**THE READING.** `dist-tags.latest` = **`0.2.1`**, published `2026-12-18T01:14:24.502Z`; tarball **HTTP 200**, **21 files /
+1,665,353 bytes packed / 7,581,330 unpacked**; shasum `9d31333785ee5b977b0245b6585d1f9d60029301`; `gitHead`
+`a6243415d1f650b1b24591443c6b881cb4c0e70b` (`CH-319`). It matches the prepared release check exactly.
+
+**THE ARTIFACT.** The extracted tarball carries `0.2.1`, `PROVIDENT_AGENT_TOKEN`, `auth/audit.jsonl`, `unknown bearer`, the
+clipboard delivery, `descriptorFor`, `containsNode` and `storage-body-refused`; the sample and the source/test/doc trees are
+absent. Its README is the prepublish text — the usual one-file delta.
+
+**THE CONSUMER.** The downstream's P21 report (`b2606d2`) was run from **this published tarball** (`package-lock` resolves
+the registry URL): FR-24 **P1/P2/P3/P4/P10 held**, FR-22 held (rename/new-inode; 15,903 reads / 0 partials; a named >1 MiB
+refusal with a byte-identical live file), FR-23 **§2/§3 held**. **FR-23 §1 is PARTIAL** — the declared page's descriptor
+fires (2 events, 0 before) but not the surface toggle's after-turn, so the 150 ms re-settle stays and **D-63 is partially
+fixed**; **D-69** is fixed and its workaround removed. `D-88`/`D-89`/`D-90` are catalogued there; **D-65**, **D-80**,
+**D-81** and **D-86** remain the live upstream asks.
+
+**THE TAG.** `v0.2.1` is annotated at `a6243415`; `main` at the publish is `3510eccb`; this record's commit follows it.
+
+**SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-021-publication.md`,
+`strata/records/downstream-021-verification.md`, `strata/records/foundation-021-prepublish.md` (its own block), and this row.

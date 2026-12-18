@@ -1,6 +1,6 @@
 # `provident-electron@0.2.1` — FR-24's auth patch and FR-22/23's storage/render seams (prepared, not published)
 
-**Status:** PREPARED (tree at `0.2.1`; publish awaits the operator's OTP) · **Date:** 2026-12-17 · **Source:** the
+**Status:** PUBLISHED (`2026-12-18T01:14:24Z`; tag `v0.2.1` → `a6243415`) · **Date:** 2026-12-17 · **Source:** the
 operator's *"Prepare the in-repo patch requests as a 0.2.1 patch"* and *"Verify FR-24 is addressed and then incorporate
 FR-22/23 into 0.2.1"*.
 

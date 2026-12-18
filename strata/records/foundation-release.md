@@ -1,10 +1,11 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-17:** **`0.2.0` is `latest`** (published `2026-12-17T23:09:08Z`): the auth channel — roles, gates,
-> sign-in providers, the vault and `ctx.auth` (`D-572`…`D-582`), on top of 0.1.12's printable store refusal (D-80, `D-565`).
-> The tokenless MCP HTTP connection is `guest`; the window session keeps open mode (`FR-24`). See
-> `strata/records/foundation-020-publication.md` and `strata/records/foundation-020-prepublish.md`; the earlier readings are
-> in `strata/records/foundation-012-publication.md` and `strata/records/d80-refusal-renderable.md`. All releases stay
+> **Superseded 2026-12-18:** **`0.2.1` is `latest`** (published `2026-12-18T01:14:24Z`): FR-24's auth patch — persisted
+> scoped agent tokens, the audit trail, no painted bearer, named 401s and the stdio boundary (`D-584`) — with FR-22's
+> temp+fsync+rename storage write and stated refusal, and FR-23's declared-page descriptor, pane-body descendant mount and
+> dispatch-retry statement (`D-585`). See `strata/records/foundation-021-publication.md` and
+> `strata/records/downstream-021-verification.md`; the earlier readings are
+> `strata/records/foundation-020-publication.md` and `strata/records/foundation-012-publication.md`. All releases stay
 > installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 

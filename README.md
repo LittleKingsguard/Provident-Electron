@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.2.0`** (published `2026-12-17T23:09:08Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.2.1`** (published `2026-12-18T01:14:24Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -70,12 +70,12 @@ channel — default `guest`/`user`/`admin` roles, module-declared roles and per-
 provider client secrets, the `safeStorage`/passphrase vault, `ctx.auth` on both halves, per-user agent tokens and the isolated
 operator auth settings (D-573…D-582).
 
-**The tree carries `0.2.1` (prepared, unpublished)**: FR-24's patch — agent tokens persisted as hashes with an optional
-tool-group scope and lifetime, an environment-seeded unattended credential, an append-only audit trail, a bearer copied
-once and never painted into the page, named 401s for a presented-but-unknown credential, and the stdio boundary stated
-plainly (`D-584`; the operator's page is `docs/guides/auth.md`) — plus FR-22's storage write made temp+fsync+rename with
-its resolved-refusal rule stated, and FR-23's render seams: a declared stage page's descriptor in both stage spellings, an
-owned pane-body descendant as a mount parent, and the dispatch retry obligation stated (`D-585`). **No new dependency.**
+`0.2.1` added FR-24's patch — agent tokens persisted as hashes with an optional tool-group scope and lifetime, an
+environment-seeded unattended credential, an append-only audit trail, a bearer copied once and never painted into the page,
+named 401s for a presented-but-unknown credential, and the stdio boundary stated plainly (`D-584`; the operator's page is
+`docs/guides/auth.md`) — plus FR-22's storage write made temp+fsync+rename with its resolved-refusal rule stated, and
+FR-23's render seams: a declared stage page's descriptor in both stage spellings, an owned pane-body descendant as a mount
+parent, and the dispatch retry obligation stated (`D-585`). **No new dependency.**
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -86,7 +86,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The contract docs are in the source repository, not the tarball** (FR-21's neighbour ask): read `docs/guides/` (the
 auth channel's operator page is `docs/guides/auth.md`) and the
-layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.2.0/docs`.
+layer design scopes under `docs/L1`–`docs/L3` at this release's tag — `https://github.com/LittleKingsguard/Provident-Electron/tree/v0.2.1/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `README.md` and
 `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo.
 

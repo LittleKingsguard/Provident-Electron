@@ -1,7 +1,8 @@
 # The downstream's `0.2.1` verification — three FRs answered, one seam partial, three findings catalogued
 
 **Status:** RECORDED (no code change in this pass) · **Date:** 2026-12-17 · **Source:** the downstream's P21 report
-(`Astrographer/app`, commit `b2606d2`), measured against the prepared tree at `a6243415` (`CH-319`).
+(`Astrographer/app`, commit `b2606d2`), run against the **published package** `provident-electron@0.2.1` installed from
+the registry (`gitHead` `a6243415`, `CH-319`).
 
 ## The verdicts, as the consumer measured them
 
@@ -43,19 +44,12 @@ opposite. **D-69** is genuinely fixed and its workaround was removed, with the a
 - Downstream `main` is **`b2606d2`**, working tree clean; release rows: typecheck · paths 19 · corpus-unit 100 · verify 862
   · auth 14 · release 41 · cascade-persist 10 · event 15 · panes 4 · display 7 · rich 195 · gnosis 133 · template 14;
   `rm -rf profile && npm run check` → **996 PASS**.
-- FR-22, FR-23 and FR-24 are **answered in the prepared `0.2.1`** (tree `a6243415`; the tarball is not yet on the
-  registry) with the rows named above.
+- FR-22, FR-23 and FR-24 are **answered in the published `0.2.1`** (registry `gitHead` `a6243415`) with the rows named
+  above; the consumer's `package-lock` resolves `https://registry.npmjs.org/provident-electron/-/provident-electron-0.2.1.tgz`.
 - **Three live upstream asks remain**: **D-65** (the docs are still not in the tarball), and **D-80/D-81/D-86**, re-measured
   unchanged. They are not touched by this patch.
 - **No code or record claim is changed by this pass**: this record supersedes the "FR-23 §1 is settled" reading with the
   measured partial; `fr22-23-021-patch.md` and `foundation-021-prepublish.md` keep their dated claims and this page is
-  the later reading (`D-46`). The release stays prepared; publishing still awaits the operator's OTP.
+  the later reading (`D-46`). `0.2.1` is now published (`2026-12-18T01:14:24.502Z`), so the verification reads the same
+  bytes the registry serves.
 
-## Scope
-
-```boundary-declared
-{"unit":"modularity","layer":"L0","module":null,"writes":[
-{"path":"strata/records/downstream-021-verification.md","d":"D-586","why":"D-586: the downstream verification reading"},
-{"path":"strata/decisions.md","d":"D-586","why":"D-586: this pass's ruling"}
-]}
-```
