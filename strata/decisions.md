@@ -11696,3 +11696,33 @@ fixed**; **D-69** is fixed and its workaround removed. `D-88`/`D-89`/`D-90` are 
 
 **SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-021-publication.md`,
 `strata/records/downstream-021-verification.md`, `strata/records/foundation-021-prepublish.md` (its own block), and this row.
+
+
+## D-588 — THE POST-`0.2.1` OPEN ASKS ARE REVIEWED: A DIAGNOSTICS PATCH, THEN AN OPERATOR-BOUNDARY MINOR; THE FR-23 §1 AFTER-TURN NEEDS ONE MEASUREMENT FIRST
+
+**Status:** REVIEWED (no code, no release opened) · **Date:** 2026-12-18 · **Source:** the operator's *"Review the open asks and
+the follow-up"*.
+
+**THE NAMED LIVE SET, READ AGAINST THE CODE.** **D-65** (docs not in the tarball) is packaging: a `docs/guides` subset in
+`files` plus the release check. **D-80** (an unprintable crossing refusal; a nullable record is not a store value) is
+**actionable in-repo at the direct-store seam** (`module-channel-client.ts`'s `directStore` can rethrow a non-`Error` refusal
+as an `Error` carrying status/message) with the nullable rule documented as the JSON-string-leaf route (the value vocabulary
+is the storeroom's). **D-81** (the landing settle after modules) is a tab/stage timing fix. **D-85** (`realm-timeout`
+indistinguishable from a refusal) is a transient class and/or a bounded retry in `realm-port.ts`. **D-86** (guest is a profile
+state) is an additive `allowGuest`/`guestGroups` in the security record, with P10's presented-unknown 401 kept. **D-89** (a
+client `ctx.log` reaches no process stream) is a docs paragraph or a deliberate main mirror. **D-62** and **D-54** are open
+but were not re-measured by P21 and are not assumed. **D-88** and **D-90** are host-side.
+
+**THE FOLLOW-UP.** FR-23 §1's descriptor covers the composition re-mint, not the surface toggle's after-turn; the acceptance
+is the consumer's W1/W2 **with the 150 ms re-settle deleted**. The unit must first measure which turn owns the toggle's apply
+(module `clientAPI.apply`, the page-display re-drive, or the tab re-show) and whether the signal is `stage-rendered` or a new
+page descriptor. A second emission site without that reading risks a double settle.
+
+**THE RECOMMENDATION.** **`0.2.2`** (patch): D-80, D-85, D-89 — diagnostics and transients, no API break, each with a failing
+row. **`0.3.0`** (minor): D-86, D-65, D-81 and the FR-23 §1 after-turn — configuration, artifact set and stage timing, each
+with a live row and a downstream pass. D-86 is additive but changes what a token-configured profile means; it belongs beside
+a live `verify:auth` pair, not in the diagnostics patch.
+
+**NOT TAKEN.** No code, no version bump, no new FR. `0.2.1` remains the published latest.
+
+**SCOPE.** `strata/records/open-asks-review-2026-12-18.md` carries the review; this row is the ruling.
