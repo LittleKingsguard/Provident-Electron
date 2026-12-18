@@ -11823,3 +11823,28 @@ green rows.
 **GATES.** See `strata/records/foundation-030-prepublish.md`; the readings are on the final tree. No new dependency.
 
 **SCOPE.** `strata/records/operator-boundary-030-patch.md` carries the path set; this row is the ruling.
+
+
+## D-593 — `0.3.0` IS PUBLISHED: THE GUEST TIER, THE GUIDES, THE PER-PAGE DISPLAY AND THE OWNED REVISIONED DESCRIPTOR
+
+**Status:** PUBLISHED · **Date:** 2026-12-18 · **Source:** the operator's *"Published, awaiting validation"*.
+
+**THE READING.** `dist-tags.latest` = **`0.3.0`**, published `2026-12-18T16:24:45.479Z`; tarball **HTTP 200**, **24 files /
+1,727,744 packed / 7,756,410 unpacked**; shasum `9ec3238b8b4cc7d954b7317bacba62107581c531`; `gitHead`
+`b3dd10a4723062f073ca4644ed187a74751c5908` (`CH-325`). The publish's log recorded `PUT 202`; absent at `16:22Z`, present at
+`16:24:45Z`. The local pack, the publish log and the registry agree on the shasum.
+
+**THE ARTIFACT.** `0.3.0`; **24 files** (the 21 of 0.2.2 plus `docs/guides/{modules,auth,forking}.md`); `allowGuest` in the
+main bundle; the per-page display and descriptor code in the renderer bundle; sample/source/test/design-scope trees absent.
+
+**THE TAG.** `v0.3.0` is annotated at `b3dd10a4`; this record's commit follows it. `0.2.2` and `0.1.x` stay installable.
+
+**WHAT IT CARRIES.** D-86's `allowGuest` tier (`D-591`), D-65's guides, D-81's per-page display (`pageActivesOf`), and
+FR-23 §1's authoring-owned, revisioned descriptor (`D-592`).
+
+**VALIDATION.** The foundation's legs, battery and release check are green on the committed tree. The downstream's A–D rows
+are the post-install check: settle on `nodeId === pageId && revision === answer.revision`, and delete the 150 ms timer and
+`settlePageFocus` in the commit that carries its green rows.
+
+**SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-030-publication.md`,
+`strata/records/foundation-030-prepublish.md` (its own block), and this row.

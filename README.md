@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.2.2`** (published `2026-12-18T05:16:35Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.3.0`** (published `2026-12-18T16:24:45Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -81,12 +81,11 @@ parent, and the dispatch retry obligation stated (`D-585`). **No new dependency.
 nullable-record rule stated, a `realm-timeout` made a `retryable` transient rather than an authority refusal, and a client
 `ctx.log`'s destination stated (`D-589`). **No API break, no new dependency.**
 
-**The tree carries `0.3.0` (prepared, unpublished):** the operator-boundary minor — the security record's
-**`allowGuest`** tier, so a token-configured profile can serve an unauthenticated local reader as `guest` while a presented
-unknown credential stays 401 and the shared token stays the operator (`D-86`, `D-591`); the **operator guides now ship in
-the tarball** (`docs/guides/`, with the design scopes staying in the source tree; `D-65`); **a page is shown when any row
-targeting it is active** (D-81) and the stage descriptor is **owned by the authoring module and carries its revision**
-(FR-23 §1, `D-592`).
+`0.3.0` added the operator-boundary minor — the security record's **`allowGuest`** tier, so a token-configured profile can
+serve an unauthenticated local reader as `guest` while a presented unknown credential stays 401 and the shared token stays
+the operator (`D-86`, `D-591`); the **operator guides now ship in the tarball** (`docs/guides/`, with the design scopes
+staying in the source tree; `D-65`); **a page is shown when any row targeting it is active** (D-81) and the stage descriptor
+is **owned by the authoring module and carries its revision** (FR-23 §1, `D-592`).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0

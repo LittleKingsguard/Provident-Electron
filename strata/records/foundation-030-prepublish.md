@@ -1,6 +1,6 @@
 # `provident-electron@0.3.0` — the operator boundary (prepared, not published)
 
-**Status:** PREPARED (tree at `0.3.0`; publish awaits the operator's OTP) · **Date:** 2026-12-18 · **Source:** the
+**Status:** PUBLISHED (`2026-12-18T16:24:45Z`; tag `v0.3.0` → `b3dd10a4`) · **Date:** 2026-12-18 · **Source:** the
 operator's *"Proceed on 0.3.0"*.
 
 ## What 0.3.0 carries

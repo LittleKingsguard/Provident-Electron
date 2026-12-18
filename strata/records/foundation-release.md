@@ -1,10 +1,10 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-18:** **`0.2.2` is `latest`** (published `2026-12-18T05:16:35Z`): the diagnostics patch — a printable
-> crossing refusal at both seams, the nullable-record rule stated, `realm-timeout` made `retryable`, and the client-log
-> destination stated (`D-589`), on top of 0.2.1's auth patch and FR-22/23's storage/render seams (`D-584`/`D-585`). See
-> `strata/records/foundation-022-publication.md`; the earlier readings are
-> `strata/records/foundation-021-publication.md` and `strata/records/downstream-021-verification.md`. All releases stay
+> **Superseded 2026-12-18:** **`0.3.0` is `latest`** (published `2026-12-18T16:24:45Z`): the operator boundary — the
+> security record's `allowGuest` tier (`D-86`, `D-591`), the operator guides in the tarball (`D-65`), the per-page display
+> drive (`D-81`) and the owned, revisioned stage descriptor (FR-23 §1, `D-592`), on top of 0.2.2's diagnostics. See
+> `strata/records/foundation-030-publication.md` and `strata/records/operator-boundary-030-patch.md`; the earlier readings
+> are `strata/records/foundation-022-publication.md` and `strata/records/foundation-021-publication.md`. All releases stay
 > installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
