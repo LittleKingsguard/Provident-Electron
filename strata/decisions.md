@@ -11848,3 +11848,33 @@ are the post-install check: settle on `nodeId === pageId && revision === answer.
 
 **SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-030-publication.md`,
 `strata/records/foundation-030-prepublish.md` (its own block), and this row.
+
+
+## D-594 — FR-25 (SERVICE LIFECYCLE) IS REVIEWED: WELL-FORMED AND `0.4.0`, WITH FIVE ANSWERS OWED BEFORE CODE
+
+**Status:** REVIEWED (no unit opened) · **Date:** 2026-12-20 · **Source:** the operator's *"Review downstream FR-25 for adding
+module surface for external service controls"* and `FR-25-service-lifecycle.md` (filed from the published `0.3.0`).
+
+**THE ASK.** `ModuleServiceDeclaration` is a resolution; the host never spawns. Add an optional **`lifecycle`** (`command`,
+`args`, `cwd`, `env`, `ready`, `stop`, `restart`, `port`) with the executor, refusals and operator state **in the same edit**.
+The ask cites `D-352`'s rule correctly: a grammar member lands with its consumer.
+
+**THE FIVE ANSWERS.** **(1) Enablement**: "the operator has not enabled it" has no record; a host allow-list keyed by
+`<module>.<service>`, **default off**, separate from module install. **(2) The ready line's credential**: the engine's framed
+token is used as a Bearer; the probe consumes and exposes nothing, so the module has no token unless the shape delivers it
+(a ready handle/token member, or an env/args substitution) or states an unauthenticated loopback posture. **(3) The port
+grammar**: define the token, where it substitutes (endpoint/args/env/ready path) and the allocation race; the child binding
+the allocated port with a bounded `EADDRINUSE` retry, or printing the bound port, is safer than a pure substitution. **(4)
+Activation is synchronous**: start fire-and-forget and answer `service-not-ready` (naming the probe) until ready; never block
+`activate`. **(5) Command/cwd/safety**: the consumer's binary lives outside `app`/`userData`; define an absolute reviewed
+command and the closed cwd; no shell, minimal env base, process-group kill, `SIGTERM`→bounded `SIGKILL`, stop on withdraw and
+app quit (no `before-quit`/`will-quit` hook stands today), restart/backoff; an app **crash** can orphan a child.
+
+**THE CLASS.** A `0.4.0` minor (new optional member + executor + settings + status), with one failing row per obligation
+(start/ready/timeout/exit/restart/stop/enable-off/env/no-shell/logs) and the consumer's engine rows as acceptance. A spawn is a
+privilege: the enable record is the gate, not the install.
+
+**A DOWNSTREAM RECORD DEFECT.** Two OPEN `FR-25` files exist (page-apply target 2026-12-18; service lifecycle 2026-12-20); one
+needs a new number so citations resolve. The foundation names the filename until then.
+
+**SCOPE.** `strata/records/downstream-fr25-service-lifecycle-review.md` carries the review; this row is the ruling.
