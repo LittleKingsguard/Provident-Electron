@@ -26,7 +26,7 @@ import {
   type LegacyInitialData,
 } from 'provident-ssr'
 import { createIsolatedScope, type GraphScope } from 'provident-ssr/core/registry.js'
-import type { SecuritySettings, RpcRequest, RpcReply } from '../shared/types.js'
+import type { SecuritySettings, RpcRequest, RpcReply, ServiceStatusRecord } from '../shared/types.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 // G3 §1.3 item 4 — the NEW `SecurityWriteReceipt` type lives in
 // `src/main/settings-surface/index.ts` and reaches the pane's bridge DECLARATION by
@@ -69,6 +69,10 @@ declare global {
       onRequest(handler: (req: RpcRequest) => void): void
       sendReply(reply: RpcReply): void
       notify(payload: { uri: string }): void
+      /** **THE SERVICE STATUS READ** (`D-599`, FR-25): a read-only bridge member; a future settings pane paints it. */
+      services?: {
+        status(): Promise<readonly ServiceStatusRecord[]>
+      }
       security?: {
         // PAR-13 / §1.5 item 5 — this re-declaration MUST widen in LOCKSTEP with
         // `preload.ts` or the pane cannot read the member: both sites declare the

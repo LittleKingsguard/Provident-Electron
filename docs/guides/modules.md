@@ -630,6 +630,13 @@ fork should know** (`D-430`): there is **no `service` gate group** (the capabili
 client half calls its own main tool through `ctx.call`). The door is **not a sandbox**: an undeclared `fetch` remains
 possible; the manifest review is the control.
 
+**A service may also carry a `lifecycle`** (`D-599`, FR-25): `command`, `args`, `cwd`, `env`, `ready`, `stop`, `restart`
+and an allocated `port`. The host starts it only when the operator **enabled and approved** it in
+`provident-services.json`; the override there can replace the command, add checks, or **redirect** the same paths/methods to
+a remote endpoint. The module reads `ctx.service(name).state()` and hears `service-ready`/`service-exited`/
+`service-stopped`/`service-refused` on its own event bus; a request before ready is `service-not-ready`. The operator's
+page is `docs/guides/services.md`.
+
 ## 6. What a module must never do
 
 - **Never name the bridge's spellings**: `window.provident`, `globalThis.provident`, `window["provident"]`,

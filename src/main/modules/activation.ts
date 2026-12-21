@@ -74,7 +74,9 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
   const registrations: Registrations = state
   // THE TABLE IS BUILT BEFORE THE ENTRY RUNS, so a `ctx.service` call from the entry's own body resolves; its `abort` is
   // the activation's inverse, and the table is dropped with the record.
-  const services = serviceTable(manifest.capabilities)
+  // **THE HOST BUILDS THE TABLE** (`D-599`, FR-25): the supervisor is a main-only object (it imports node builtins), so this
+  // graph asks the host for the table exactly as it asks for `storageFor`/`dialogueFor`; absent is the pure 0.3.x table.
+  const services: ServiceTable = host.serviceFor?.(manifest) ?? serviceTable(manifest.capabilities)
   // **AND THE STORAGE TABLE, BUILT BESIDE IT** (`C-18`, `D-403`): before the entry runs, so `ctx.storage` resolves from the
   // module's own body. **THE HOST BUILDS IT** (`storageFor`) — this graph reaches the renderer's bundle, so it imports no
   // filesystem — and its ABSENT arm resolves the names and refuses every verb `storage-unavailable`.
@@ -179,6 +181,10 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
 
   const frame = registrationFrame(manifest)
   if (frame !== null) host.sendRegistration(frame)
+  // **THE SPAWN IS QUEUED AFTER THE ENTRY RETURNS** (`D-599`, FR-25): a module's synchronous `ctx.events.on('service-ready', …)`
+  // is installed before this microtask runs, so the ready event cannot precede its listener. The activation itself never blocks.
+  const startServices = services.start
+  if (startServices !== undefined) queueMicrotask(() => { void startServices.call(services) })
 
   return {
     ok: true,

@@ -7,7 +7,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
 import {userInfo} from 'node:os'
-import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
 import type {KeyActAnswer, ModuleAppDeclaration} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
@@ -31,6 +31,8 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 import {foundationRoleFor, normalizeChord} from '../shared/key-door.js'
 import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
+import {readServiceConfig} from './modules/service-config.js'
+import {createServiceSupervisor, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
@@ -654,6 +656,10 @@ async function main(): Promise<void> {
   // bridge's acts. The renderer receives a snapshot and never a token; the module projection below reads `roles()`.
   // **THE VAULT IS THE OS STORE OR THE EXPLICIT PASSPHRASE** (`D-570`/A4): a `basic_text`/absent keyring is refused by the
   // port, never silently used. The passphrase is the operator's opt-in for a host without a keyring.
+  // **THE OPERATOR'S SERVICE POLICY IS READ ONCE, AT BOOT** (`D-599`, FR-25): a malformed file is named and treated as empty;
+  // a lifecycle then does not start until the operator enables and approves it. A module can never write this file.
+  const serviceReading = readServiceConfig(app.getPath('userData'))
+  if (serviceReading.refusal !== undefined) console.error(`[provident-main] services: ${serviceReading.refusal}`)
   const vault = createVault({
     userDataDir: app.getPath('userData'),
     safeStorage: electronSafeStorage,
@@ -838,6 +844,17 @@ async function main(): Promise<void> {
       },
     }),
     sendRegistration,
+    // **THE SERVICE SUPERVISOR'S HOST DATA** (`D-599`, FR-25): the roots a `cwd` resolves against, the operator policy read
+    // above, and the vault read an override's `auth.secretRef` uses. The supervisor starts/waits/stops the declared lifecycle.
+    serviceFor: (manifest) => createServiceSupervisor({
+      module: manifest.name,
+      capabilities: manifest.capabilities,
+      config: serviceReading.config,
+      roots: { app: appRootOf(import.meta.url), userData: app.getPath('userData') },
+      emit: (name, data) => moduleChannel.eventsFor(manifest.name).emit(name, data),
+      log: (line, detail) => console.error(`[provident-main] module: ${manifest.name}: ${line}`, detail),
+      readSecret: (key: string) => vault.open(key),
+    }),
     log: (line: string, detail?: unknown): void => {
       console.error(`[provident-main] module: ${line}`, detail)
     },
@@ -1251,6 +1268,8 @@ async function main(): Promise<void> {
     if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.setTitleBarOverlay({ color, symbolColor })
   })
   ipcMain.handle(IPC_SECURITY_GET, () => settingsSurface.read())
+  // **THE OPERATOR'S SERVICE STATUS IS A READ** (`D-599`, FR-25): state, endpoint, exit/probe evidence, digest, bounded logs.
+  ipcMain.handle(IPC_SERVICE_STATUS, () => serviceStatus())
   ipcMain.handle(IPC_SECURITY_SET, (_event, patch: { token?: string | null; groups?: string[]; disable?: string[]; allowGuest?: boolean; maxJournalLength?: number | null }) => {
     // THE RECEIPT'S ADDITIVE DELIVERY (§2.3 items 2/4 — the C-11 NON-BREAKING reading, G3
     // 2026-10-03): the ANSWER is the post-state settings extended by the declared member `write` —
@@ -1842,4 +1861,13 @@ app.whenReady().then(() => {
 // both sites where it is made.
 app.on('window-all-closed', () => {
   app.quit()
+})
+// **THE CHILDREN STOP WITH THE APP** (`D-599`, FR-25): the quit is delayed once, every supervisor stops inside its grace, and
+// the second quit passes through. A service that ignores SIGTERM is killed by the supervisor's bound, never by a hang here.
+let servicesStopped = false
+app.on('will-quit', (willQuit) => {
+  if (servicesStopped) return
+  willQuit.preventDefault()
+  servicesStopped = true
+  void stopAllServices().finally(() => { app.quit() })
 })

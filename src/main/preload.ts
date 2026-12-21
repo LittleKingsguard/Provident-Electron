@@ -4,7 +4,7 @@
 // and replies flow renderer → main (send). Exposed as a minimal `provident`
 // surface (no Node objects leak into the page).
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry } from '../shared/types.js'
+import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry, type ServiceStatusRecord } from '../shared/types.js'
 // ⟶ **`STORE_FILE_GET` AND `STORE_FILE_PUT` LEAVE THIS IMPORT** (`D-93`): the `store` member they served is deleted with
 // the renderer's frozen graph store, so the preload reaches the channel file for the secure crossing's two channels and,
 // from `D-181`'s menus route, the role route's one beside them — THREE specifiers off a file that carries three
@@ -113,6 +113,9 @@ export interface ProvidentBridge {
     setPane(open: boolean): Promise<{ status: 'committed' } | { status: 'refused'; reason: string; message: string
       address: readonly (string | number)[] | null }>
   }
+  services: {
+    status(): Promise<readonly ServiceStatusRecord[]>
+  },
   module: {
     get(): Promise<ModuleBridgeResult>
     setDisabled(name: string, disabled: boolean): Promise<ModuleBridgeResult>
@@ -478,6 +481,11 @@ const bridge: ProvidentBridge = {
       return () => {
         ipcRenderer.removeListener(IPC_AUTH_CHANGED, listener)
       }
+    },
+  },
+  services: {
+    status(): Promise<readonly ServiceStatusRecord[]> {
+      return ipcRenderer.invoke(IPC_SERVICE_STATUS)
     },
   },
   module: {

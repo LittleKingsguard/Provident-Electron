@@ -261,11 +261,20 @@ export function admitServices(module: LoadedModule): Admission {
     if (name === '') return { ok: false, reason: 'service-malformed', subject: '(no name)' }
     if (!/^[a-z][a-z0-9-]*$/.test(name) || seen.has(name)) return { ok: false, reason: 'service-malformed', subject: name }
     seen.add(name)
+    // **A LIFECYCLE IS ADMITTED AS DATA, FIELD BY FIELD** (`D-599`, FR-25): a malformed member is one named refusal, and an
+    // endpoint carrying `${PORT}` is lawful only with an allocated port (its substituted form is validated below).
+    const lifecycleProblem = serviceLifecycleProblem(service)
+    if (lifecycleProblem !== null) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:${lifecycleProblem}` }
+    const endpointText = String(service.endpoint)
+    const templated = endpointText.includes(PORT_TOKEN)
     let endpoint: URL
     try {
-      endpoint = new URL(String(service.endpoint))
+      endpoint = new URL(templated ? endpointText.replaceAll(PORT_TOKEN, '1') : endpointText)
     } catch {
       return { ok: false, reason: 'service-malformed', subject: `${name}:endpoint` }
+    }
+    if (templated && service.lifecycle?.port?.from !== 'allocated') {
+      return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:endpoint-port` }
     }
     if ((endpoint.protocol !== 'http:' && endpoint.protocol !== 'https:') || endpoint.host === '') {
       return { ok: false, reason: 'service-endpoint-refused', subject: `${name}:${endpoint.protocol}` }
@@ -275,6 +284,50 @@ export function admitServices(module: LoadedModule): Admission {
     }
   }
   return { ok: true }
+}
+
+/** **THE PORT TOKEN, SPELLED ONCE** (`D-599`): the endpoint/args substitution the lifecycle's allocated port uses. */
+export const PORT_TOKEN = '${PORT}'
+
+/** The lifecycle's own field checks, returning the first offending field by name or `null`. Total over hostile values. */
+function serviceLifecycleProblem(service: { readonly lifecycle?: unknown }): string | null {
+  const lifecycle = service.lifecycle
+  if (lifecycle === undefined) return null
+  if (lifecycle === null || typeof lifecycle !== 'object' || Array.isArray(lifecycle)) return 'lifecycle'
+  const held = lifecycle as Record<string, unknown>
+  if (typeof held['command'] !== 'string' || held['command'] === '') return 'command'
+  if (!/^([/~]|[A-Za-z]:[\\/])/u.test(held['command'])) return 'command'
+  if (held['args'] !== undefined && (!Array.isArray(held['args']) || !held['args'].every((arg) => typeof arg === 'string'))) return 'args'
+  if (held['cwd'] !== undefined && held['cwd'] !== 'app' && held['cwd'] !== 'userData' && held['cwd'] !== 'module') return 'cwd'
+  if (held['env'] !== undefined) {
+    if (held['env'] === null || typeof held['env'] !== 'object' || Array.isArray(held['env'])) return 'env'
+    for (const [key, value] of Object.entries(held['env'] as Record<string, unknown>)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(key) || typeof value !== 'string') return 'env'
+    }
+  }
+  if (held['stop'] !== undefined && held['stop'] !== 'sigterm' && held['stop'] !== 'sigkill') return 'stop'
+  const restart = held['restart']
+  if (restart !== undefined) {
+    if (restart === null || typeof restart !== 'object' || Array.isArray(restart)) return 'restart'
+    const r = restart as Record<string, unknown>
+    if (typeof r['max'] !== 'number' || !Number.isInteger(r['max']) || r['max'] < 0 || r['max'] > 100) return 'restart.max'
+    if (typeof r['backoffMs'] !== 'number' || !Number.isFinite(r['backoffMs']) || r['backoffMs'] < 0 || r['backoffMs'] > 60_000) return 'restart.backoffMs'
+  }
+  const port = held['port']
+  if (port !== undefined) {
+    if (port === null || typeof port !== 'object' || Array.isArray(port) || (port as Record<string, unknown>)['from'] !== 'allocated') return 'port'
+  }
+  const ready = held['ready']
+  if (ready !== undefined) {
+    if (ready === null || typeof ready !== 'object' || Array.isArray(ready)) return 'ready'
+    const r = ready as Record<string, unknown>
+    if (r['probe'] !== 'http' && r['probe'] !== 'stdout') return 'ready.probe'
+    if (typeof r['timeoutMs'] !== 'number' || !Number.isFinite(r['timeoutMs']) || r['timeoutMs'] <= 0 || r['timeoutMs'] > 600_000) return 'ready.timeoutMs'
+    if (r['probe'] === 'http' && r['path'] !== undefined && typeof r['path'] !== 'string') return 'ready.path'
+    if (r['probe'] === 'stdout' && (typeof r['expect'] !== 'string' || r['expect'] === '')) return 'ready.expect'
+    if (r['prefix'] !== undefined && typeof r['prefix'] !== 'string') return 'ready.prefix'
+  }
+  return null
 }
 
 /** **`C-23`'s ADMISSION RULES** (`D-413`): every declared dialogue names itself in the module's own namespace, states one of

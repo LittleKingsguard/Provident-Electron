@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleAppDeclaration, ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, TabsRecordRow } from './types.js'
+import type { ModuleAppDeclaration, ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, ServiceStatusRecord, TabsRecordRow } from './types.js'
 import type { HandlerContext } from 'provident-ssr'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
@@ -127,6 +127,17 @@ export type RefusalName =
   | 'service-aborted'
   | 'service-unreachable'
   | 'service-body-refused'
+  /** **THE SERVICE LIFECYCLE'S** (`D-599`, FR-25): admission's one, and the supervisor's states as named answers. */
+  | 'service-lifecycle-malformed'
+  | 'service-config-malformed'
+  | 'service-not-ready'
+  | 'service-start-failed'
+  | 'service-exited'
+  | 'service-port-unavailable'
+  | 'service-check-failed'
+  | 'service-auth-unavailable'
+  | 'service-approval-required'
+  | 'service-disabled'
   | 'entry-malformed'
   /** **THE BROKER'S ADMISSION** (Stage 0, `D-366`/`D-367`): a request must name a declared tool; a constraint row is
    *  one edge, its id unique, its own handles declared, a foreign handle required, and no cycle across the graph. */
@@ -272,10 +283,37 @@ export type ServiceAnswer =
   | { readonly status: 'answered'; readonly code: number; readonly body: string }
   | Refusal
 
-/** **THE DOOR'S HANDLE FOR ONE DECLARED SERVICE** (`C-17`, `D-350`): `request` is the only member, and its answer is a
- *  Promise of a VALUE — the host sets the timeout, refuses a redirect, bounds the body, and aborts on deactivate. */
+/** **THE SUPERVISOR'S STATE, READ** (`D-599`, FR-25): the closed names a service can stand in. `endpoint` is the effective
+ *  (post-substitution / post-redirect) origin; `code` is an exit code; `reason`/`probe` name a refusal or the wait. Never a
+ *  token and never a secret. */
+export type ServiceState =
+  | 'stopped' | 'starting' | 'ready' | 'exited' | 'refused' | 'approval-required' | 'unreachable'
+
+export interface ServiceStateView {
+  readonly status: ServiceState
+  readonly endpoint?: string
+  readonly code?: number
+  readonly reason?: string
+  readonly probe?: string
+}
+
+/** **THE DOOR'S HANDLE FOR ONE DECLARED SERVICE** (`C-17`, `D-350`): `request` is the only call, and its answer is a
+ *  Promise of a VALUE — the host sets the timeout, refuses a redirect, bounds the body, and aborts on deactivate.
+ *  `state` (`D-599`) is the supervisor's current view: a legacy resolution answers `ready` with its endpoint. */
 export interface ServiceHandle {
   request(request: ServiceRequest): Promise<ServiceAnswer>
+  state(): ServiceStateView
+}
+
+/** **THE ACTIVATION'S SERVICE TABLE** (`C-17`, `D-350`; the lifecycle hooks are `D-599`): the names, the handles and the
+ *  inverse. A HOST-built supervisor adds `start`/`stop`/`status`; the pure 0.3.x table has none. */
+export interface ServiceTable {
+  readonly names: readonly string[]
+  handle(name: string): ServiceHandle
+  abort(): void
+  start?(): void | Promise<void>
+  stop?(): Promise<void>
+  status?(): readonly ServiceStatusRecord[]
 }
 
 /** **THE STORAGE DOOR'S FOUR ANSWERS** (`C-18`, `D-403`): each is the verb's own VALUE or the `Refusal` arm by name — never
@@ -690,6 +728,10 @@ export interface ModuleHost {
   readonly log: (line: string, detail?: unknown) => void
   /** The module event bus, bound per activation; optional so a node fixture stays lawful. */
   readonly events?: ModuleEventHost
+  /** **THE SERVICE TABLE FACTORY** (`D-599`, FR-25): the HOST builds the table (the supervisor, or the pure resolution), so
+   *  this contract and the activation graph import no `node:` builtin — the `storageFor`/`dialogueFor` precedent. Absent is
+   *  the pure 0.3.x table (no spawn), which keeps a node fixture lawful. */
+  readonly serviceFor?: (manifest: ModuleManifest) => ServiceTable
   /** **THE SESSION'S AUTH VIEW, BOUND PER ACTIVATION** (`D-581`): absent is the guest arm. */
   readonly authFor?: (module: string) => ModuleAuth
   /** **THE HOST'S DIALOGUE TABLE FACTORY** (`C-23`, `D-413`): the host shows the dialog and holds the grant; absent, the

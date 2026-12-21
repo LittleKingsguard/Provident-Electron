@@ -265,15 +265,49 @@ export const SERVICE_METHODS: ReadonlySet<string> = new Set<ServiceMethod>(['GET
  *  CHANGE — the manifest names the services and their endpoints, and the host resolves them. **THE MODULE NAMES A SERVICE
  *  AND NEVER A URL AT THE CALL**: the runtime resolves `name` against this declaration, so the endpoint the module can
  *  reach is the one the operator reviewed in the manifest, not one the code composes at run time. */
+export type ServiceCwd = 'app' | 'userData' | 'module'
+
+/** **ONE SERVICE'S READINESS** (`D-599`, FR-25): an optional probe after the spawn. `http` polls a path joined to the
+ *  effective endpoint; `stdout` waits for a line containing `expect` (and captures the token after `prefix`, if any). The
+ *  timeout is bounded; expiry is a refusal, never a hang. */
+export interface ModuleServiceReady {
+  readonly probe: 'http' | 'stdout'
+  /** `http` only: the path joined to the endpoint. A leading `/` is the endpoint's root. */
+  readonly path?: string
+  /** `stdout` only: a literal the framed line must contain. */
+  readonly expect?: string
+  /** `stdout` only: the token's prefix on the ready line; the remainder is the injected `auth` credential. */
+  readonly prefix?: string
+  readonly timeoutMs: number
+}
+
+/** **ONE SERVICE'S LIFECYCLE** (`D-599`, FR-25): the declaration is the host's instruction, never a runtime string. The
+ *  command is absolute (or `~`-rooted) and runs without a shell; `cwd` is a closed token; `env` merges over a reserved base;
+ *  `port` substitutes `${PORT}` in the endpoint/args. The executor, the enable/approval record and the events land with it. */
+export interface ModuleServiceLifecycle {
+  readonly command: string
+  readonly args?: readonly string[]
+  readonly cwd?: ServiceCwd
+  readonly env?: Readonly<Record<string, string>>
+  readonly ready?: ModuleServiceReady
+  readonly stop?: 'sigterm' | 'sigkill'
+  readonly restart?: { readonly max: number; readonly backoffMs: number }
+  readonly port?: { readonly from: 'allocated' }
+}
+
 export interface ModuleServiceDeclaration {
   /** The module-scoped name the entry's `ctx.service(name)` resolves: lowercase, no `.` and no `:` (the module's own
    *  namespace). **A DUPLICATE NAME IS ONE REFUSAL AND NOT TWO** (`D-129`'s rule applied to this domain). */
   readonly name: string
   /** The absolute `http:`/`https:` base URL. The HOST joins a request's relative path to it and refuses anything that
-   *  would leave its origin, so no declaration can be redirected into a second host. */
+   *  would leave its origin, so no declaration can be redirected into a second host. With `lifecycle.port`, the endpoint
+   *  may carry the `${PORT}` token, substituted when the port is allocated. */
   readonly endpoint: string
   /** A SUBTRACTION from `ServiceMethod`: absent means the whole closed set; present means those methods and no others. */
   readonly methods?: readonly ServiceMethod[]
+  /** **THE LIFECYCLE** (`D-599`): absent is the 0.3.x resolution — a service the host calls but never starts. Present is a
+   *  process the host supervises; the operator enables it in `provident-services.json` before anything starts. */
+  readonly lifecycle?: ModuleServiceLifecycle
 }
 
 /** **TWO MEMBERS LEFT THE GRAMMAR** (`D-352`): `hooks` and `transforms` were declared and parsed and **no consumer ever
@@ -745,6 +779,25 @@ export interface SecuritySettings {
    *  Passed to the provident-ssr Supervisor constructor. */
   maxJournalLength?: number
 }
+
+/** **ONE SUPERVISED SERVICE, AS THE OPERATOR READS IT** (`D-599`, FR-25): the state, the effective endpoint, the exit/probe
+ *  evidence, the approval digest and the bounded log ring. Never a token and never a secret. */
+export interface ServiceStatusRecord {
+  readonly module: string
+  readonly service: string
+  readonly state: 'stopped' | 'starting' | 'ready' | 'exited' | 'refused' | 'approval-required' | 'unreachable'
+  readonly mode: 'local' | 'remote'
+  readonly endpoint?: string
+  readonly pid?: number
+  readonly exitCode?: number
+  readonly reason?: string
+  readonly probe?: string
+  readonly digest: string
+  readonly approval: 'approved' | 'disabled' | 'approval-required'
+  readonly logs: readonly string[]
+}
+
+export const IPC_SERVICE_STATUS = 'provident:services:status'
 
 export const IPC_SECURITY_GET = 'provident:security:get'
 export const IPC_SECURITY_SET = 'provident:security:set'

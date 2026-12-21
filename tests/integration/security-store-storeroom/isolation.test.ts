@@ -103,7 +103,7 @@ const MUTATING = ['dispatch', 'load', 'op', 'teardown', 'code.load', 'code.loadB
 // because it is a PRECONDITION of that unit's floor rather than a consequence of it, so the state is MEASURED: the declared
 // tenth is the ONE member the tree may still be missing, and a member the declaration does not carry fails in EITHER state.
 const MENUS_BRIDGE_MEMBER = 'menu'
-const BRIDGE_MEMBERS = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'tabs', 'view'] as const // ⟶ D-63: eight; D-87: nine; D-93: eight; D-112: nine; D-181: ten; S-12: eleven; D-357: twelve
+const BRIDGE_MEMBERS = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view'] as const // ⟶ D-63: eight; D-87: nine; D-93: eight; D-112: nine; D-181: ten; S-12: eleven; D-357: twelve
 
 const SRC_DIR = fileURLToPath(new URL('../../../src', import.meta.url))
 const MAIN_DIR = join(SRC_DIR, 'main')
@@ -427,13 +427,13 @@ describe('security-store-storeroom · the isolation absences (D-18, L1 §6)', ()
     const declaredMissing = declared.filter((member) => !members.includes(member))
     expect(
       members.filter((member) => !declared.includes(member)),
-      'the bridge carries NO top-level member the TEN-member declaration does not name — a member no declaration carries is a finding in EITHER state, before the menus member lands and after it (interface.md §5 A-1; D-63, D-87, D-93, D-112, D-181)',
+      'the bridge carries NO top-level member the ELEVEN-member declaration does not name — a member no declaration carries is a finding in EITHER state, before the menus member lands and after it (interface.md §5 A-1; D-63, D-87, D-93, D-112, D-181)',
     ).toEqual([])
     expect(
       declaredMissing.filter((member) => member !== MENUS_BRIDGE_MEMBER),
       'the bridge carries every declared member but the TENTH, which is the menus route\'s `menu` (D-181): the `store` namespace left at D-93 and no member replaced it, and this one is not yet landed',
     ).toEqual([])
-    expect(members.length, 'and the carried count reads FOURTEEN: the widenings named above plus S-12\'s channel member, D-357\'s realm member and the auth unit\'s member, and no other figure').toBe(14)
+    expect(members.length, 'and the carried count reads FIFTEEN: the widenings named above plus S-12\'s channel member, D-357\'s realm member, the auth unit\'s member and the service-status read (`D-599`), and no other figure').toBe(15)
     expect(preload.split("contextBridge.exposeInMainWorld('provident'").length - 1, 'one exposure of one bridge').toBe(1)
 
     // LIMB TWO — THE LOCKSTEP HALF. `preload.ts` and `secure-panels.ts` re-declare the same

@@ -332,7 +332,7 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
     // IT** — the claim this row makes is unchanged (nothing a bridge channel carries can grant the operator's capabilities
     // to an agent, and a `data.*` route reaches the PROFILE store, not the security record: `ISO-1` drives all five tools and
     // asserts no answer of theirs names `provident-operator-settings.json`, the record address or the exclusion address).
-    expect(bridge.length, 'ISO-4: the carried count reads FOURTEEN — nine crossings, the menus member, the channel member, D-357\'s realm member and the auth member — and no other figure').toBe(14)
+    expect(bridge.length, 'ISO-4: the carried count reads FIFTEEN — nine crossings, the menus member, the channel member, D-357\'s realm member, the auth member and the service-status read (`D-599`) — and no other figure').toBe(15)
     /* ⟶ **RE-GRAINED `2026-11-09` (`D-181`, `D-195`): THE BRIDGE'S CENSUS MOVES `9 -> 10` AND THE TENTH MEMBER IS NAMED.**
      * `app-layout`'s `app-shell` route gives the realm a menus member — `window.provident.menu(role)`, ONE preload member
      * behind ONE channel constant (`IPC_MENU_ROLE`, in `src/main/store-channels.ts`, whose own census moves `2 -> 3`) and ONE
@@ -344,11 +344,11 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
      * `data.*` tools and asserts no answer of theirs names `provident-operator-settings.json`, the record address or the
      * exclusion address). **THE BOUND IS KEPT**: a member the declaration does not carry fails in either state, and so does
      * a declared member missing after the route lands. */
-    const declaredBridge = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'tabs', 'view']
+    const declaredBridge = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view']
     const menusBridgeMember = 'menu'
     expect(
       bridge.filter((member) => !declaredBridge.includes(member)),
-      'ISO-4: the bridge carries NO top-level member the TEN-member declaration does not name — the tab record\'s crossing (D-63), the view record\'s (D-87), the five `data.*` routes\' member (D-112), the `store` namespace having left at D-93, and the menus route\'s `menu` (D-181) being the tenth',
+      'ISO-4: the bridge carries NO top-level member the ELEVEN-member declaration does not name — the tab record\'s crossing (D-63), the view record\'s (D-87), the five `data.*` routes\' member (D-112), the `store` namespace having left at D-93, and the menus route\'s `menu` (D-181) being the tenth',
     ).toEqual([])
     expect(
       declaredBridge.filter((member) => !bridge.includes(member)).filter((member) => member !== menusBridgeMember),
@@ -364,7 +364,7 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
     expect(MCP_CLOSURE.filter((file) => [INSTANCE_FILE, CARRIER_FILE, SECURITY_SEED].some((name) => textOf(file).includes(name))).map(rel), 'ISO-6: and no reachable file spells either retired name or the instance’s own file').toEqual([])
     const literals = new Set<string>()
     for (const file of MCP_CLOSURE) for (const match of textOf(file).matchAll(/provident-[a-z0-9-]+\.json/g)) literals.add(match[0])
-    expect([...literals].sort(), 'ISO-6 re-grained (L1 §6): the allowed literal set is the profile store’s own, and it SHRANK').toEqual([PROFILE_FILE])
+    expect([...literals].sort(), 'ISO-6 re-grained (L1 §6): the allowed literal set is the profile store’s own plus the service policy’s (`D-599`), and no retired carrier').toEqual([PROFILE_FILE, 'provident-services.json'])
     expect(literals.has(CARRIER_FILE), 'and the retired carrier’s literal stands in no reachable file').toBe(false)
 
     // RQ-1 — the group cannot gate a route: each route spelling resolves to no group.

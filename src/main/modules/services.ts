@@ -12,7 +12,8 @@
 // answer body is bounded, and the whole call is under one timeout. **EVERY USE HAS AN INVERSE** (`S-23`'s rule applied to
 // this door): the table owns one `AbortController` per activation, and a withdrawal aborts it — an in-flight request
 // answers `service-aborted` instead of outliving its module.
-import type { Refusal, ServiceAnswer, ServiceHandle, ServiceRequest } from '../../shared/module-contract.js'
+import type { Refusal, ServiceAnswer, ServiceHandle, ServiceRequest, ServiceTable } from '../../shared/module-contract.js'
+import type { ServiceStatusRecord } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import type { ModuleCapabilities, ModuleServiceDeclaration } from '../../shared/types.js'
 
@@ -22,13 +23,9 @@ export { SERVICE_METHODS }
 export const SERVICE_TIMEOUT_MS = 10_000
 export const SERVICE_BODY_LIMIT = 1024 * 1024
 
-/** **ONE ACTIVATION'S SERVICE TABLE** (`C-17`): the declarations resolved to endpoints + method sets, one aborter, and
- *  the `handle` the ctx hands the entry. `abort` is the inverse and is idempotent. */
-export interface ServiceTable {
-  readonly names: readonly string[]
-  handle(name: string): ServiceHandle
-  abort(): void
-}
+/** The table's shape is the CONTRACT's (`module-contract.ts`), re-exported here because this door's readers name it at this
+ *  site; the lifecycle hooks are the supervisor's (`D-599`). */
+export type { ServiceTable } from '../../shared/module-contract.js'
 
 export function declaredServices(capabilities: ModuleCapabilities | undefined): readonly ModuleServiceDeclaration[] {
   return capabilities?.services ?? []
@@ -67,6 +64,11 @@ export function serviceTable(capabilities: ModuleCapabilities | undefined): Serv
       if (!controller.signal.aborted) controller.abort()
     },
     handle: (name: string): ServiceHandle => ({
+      // The 0.3.x table has no lifecycle: its service is the declared endpoint, ready by definition.
+      state: () => {
+        const current = resolved.get(name)
+        return current === undefined ? { status: 'stopped' } : { status: 'ready', endpoint: current.endpoint.origin }
+      },
       request: async (request: ServiceRequest): Promise<ServiceAnswer> => {
         const held = resolved.get(name)
         if (held === undefined) return refuse('service-unknown', name, `'${name}' is not a service this module declares`)

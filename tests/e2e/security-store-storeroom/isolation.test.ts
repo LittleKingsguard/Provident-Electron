@@ -73,7 +73,7 @@ const RPC_METHODS = [
 // is MEASURED — the declared tenth is the ONE member the tree may still be missing, and a member the declaration does not
 // carry reddens in EITHER state.
 const MENUS_BRIDGE_MEMBER = 'menu'
-const BRIDGE_MEMBERS = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'tabs', 'view'] as const // ⟶ D-63: eight; D-87: nine; D-93: eight; D-112: nine; D-181: ten; S-12: eleven; D-357: twelve
+const BRIDGE_MEMBERS = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view'] as const // ⟶ D-63: eight; D-87: nine; D-93: eight; D-112: nine; D-181: ten; S-12: eleven; D-357: twelve
 
 const SRC_DIR = fileURLToPath(new URL('../../../src', import.meta.url))
 const MAIN_DIR = join(SRC_DIR, 'main')
@@ -288,7 +288,7 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
       await close()
     }
 
-    // ISO-4 — the bridge: TEN top-level members from the menus route (`D-181`; D-63 added the tab record's crossing, D-87 the
+    // ISO-4 — the bridge: ELEVEN top-level members from the menus route (`D-181`; D-63 added the tab record's crossing, D-87 the
     // view record's and D-112 the five `data.*` routes' member), three security routes in BOTH lockstep halves, and
     // `ipcRenderer` obtainable from no file but the bridge.
     const preload = sourceOf('src/main/preload.ts')
@@ -304,10 +304,10 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
     const declaredMissing = declared.filter((member) => !members.includes(member))
     expect(
       members.filter((member) => !declared.includes(member)),
-      'the bridge carries NO top-level member the TEN-member declaration does not name — six base plus the tab record\'s crossing (D-63), the view record\'s (D-87), the five `data.*` routes\' member (D-112) and the menus route\'s `menu` (D-181); the `store` namespace left the set at D-93, with its own two members gone (interface.md §5 A-1)',
+      'the bridge carries NO top-level member the ELEVEN-member declaration does not name — six base plus the tab record\'s crossing (D-63), the view record\'s (D-87), the five `data.*` routes\' member (D-112) and the menus route\'s `menu` (D-181); the `store` namespace left the set at D-93, with its own two members gone (interface.md §5 A-1)',
     ).toEqual([])
     expect(declaredMissing.filter((member) => member !== MENUS_BRIDGE_MEMBER), 'the bridge carries every declared member but the TENTH, which is the menus route\'s `menu` (D-181) and is missing only until that member lands').toEqual([])
-    expect(members.length, 'and the carried count reads FOURTEEN: the widenings named above plus S-12\'s channel member, D-357\'s realm member and the auth unit\'s member, and no other figure').toBe(14)
+    expect(members.length, 'and the carried count reads FIFTEEN: the widenings named above plus S-12\'s channel member, D-357\'s realm member, the auth unit\'s member and the service-status read (`D-599`), and no other figure').toBe(15)
     const preloadRoutes = securityRoutesOf(preload, 'src/main/preload.ts')
     /* ⟶ **RE-GRAINED `2026-11-03` (`D-106`): FOUR ROUTES, THREE OF THEM REQUESTS.** The set was exactly the three manual-UI
      * requests. `D-106` gives the record a DELIVERY, so `onChanged` joins it — a `security` member that carries a push and
@@ -358,7 +358,7 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
     // from `['provident-profile.json', 'provident-settings.json']` to `['provident-profile.json']` —
     // tier 1's carrier retired and its literal left the tree with the writer (L1 §3) — and the claim is
     // unmoved. The retirement is asserted beside it, so the shrink is falsifiable rather than assumed.
-    const allowedForeignLiterals = ['provident-profile.json']
+    const allowedForeignLiterals = ['provident-profile.json', 'provident-services.json']
     expect(
       [...literals].filter((name) => !allowedForeignLiterals.includes(name)).sort(),
       'every `provident-*.json` literal in the stack names another module’s carrier; a path composed at run time would be invisible to a byte scan, which this row names rather than pretends otherwise',

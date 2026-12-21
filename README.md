@@ -87,6 +87,11 @@ the operator (`D-86`, `D-591`); the **operator guides now ship in the tarball** 
 staying in the source tree; `D-65`); **a page is shown when any row targeting it is active** (D-81) and the stage descriptor
 is **owned by the authoring module and carries its revision** (FR-23 §1, `D-592`).
 
+**The tree carries `0.4.0` (prepared, unpublished):** the service lifecycle — a module declares a service's process, the
+operator enables and approves it in `provident-services.json` (with an override, checks and a remote redirect), and the host
+starts, waits for, supervises and stops it, signalling the module with `service-ready`/`service-exited` and
+`ctx.service(name).state()` (`D-599`, FR-25; the operator's page is `docs/guides/services.md`).
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

@@ -11977,3 +11977,35 @@ manifest; the new activation sees the mismatch and stays `approval-required` unt
 override is edited by the operator is stopped and re-approved by the same settings act that writes the digest.
 
 **CONSEQUENCE.** FR-25's six decisions are closed; the `0.4.0` unit is fully specified and can open. No code in this pass.
+
+
+## D-599 — `0.4.0` IS PREPARED: THE SERVICE LIFECYCLE — ENABLE/APPROVAL, START/READY/SUPERVISE/STOP, EVENTS AND A REMOTE REDIRECT
+
+**Status:** PREPARED (tree at `0.4.0`; publish awaits the operator's OTP) · **Date:** 2026-12-20 · **Source:** the operator's
+*"Proceed"* after `D-594`/`D-596`/`D-597`/`D-598`.
+
+**THE GRAMMAR.** `ModuleServiceDeclaration.lifecycle` (`ModuleServiceLifecycle`) carries a command (absolute/`~`), args,
+`cwd` (`app|userData|module`), env, `ready` (`http`/`stdout`, `expect`/`prefix`, timeout), `stop`, `restart`, and an allocated
+`port` (`${PORT}` in the endpoint/args). Admission refuses a malformed member by field. The manifest leaf publishes 36 names.
+
+**THE SUPERVISOR.** `provident-services.json` (0600, boot-read) holds `enabled`, the **effective-config digest** approval,
+the override (field-wise command/args/env/ready/stop/restart/port, additive checks) and the **remote redirect** (mode,
+endpoint, pathPrefix, headers, vault `auth.secretRef`, narrowed methods). The host starts only an enabled+approved lifecycle;
+a mismatch is **`approval-required`** with the expected digest logged. Local: checks, allocated port, no-shell spawn in a
+process group, reserved env base, readiness, token capture + **host-injected** auth + redaction, restart/backoff, a fresh-port
+retry on a readiness timeout, stop on withdraw and on the new **`will-quit`** hook. Remote: no spawn, the effective endpoint
+per request. Events `service-ready`/`service-exited`/`service-stopped`/`service-refused` are module-scoped; `state()` reads
+the closed states; the spawn is queued after the entry. A read-only `services.status` bridge/IPC carries state/endpoint/
+exit/probe/digest/logs (never a token).
+
+**TESTS.** `SL-1`..`SL-12`: legacy ready/no spawn, disabled, approval-required + digest, local ready/token/redaction, a failed
+check, the remote redirect, abort/stop, admission by field, the activation queue/event/withdraw, the policy file, the
+effective digest pinning and the restart.
+
+**OWED.** The settings **UI/diff and an in-app approval write** (0.4.0's approval is the file + the logged digest + the
+status read); the consumer's engine adoption; a live quit row; a protocol/mTLS adapter is out of scope.
+
+**GATES.** `strata/records/foundation-040-prepublish.md` carries the artifact and the four legs; the readings are on the
+final tree. **No new dependency.**
+
+**SCOPE.** `strata/records/service-lifecycle-040-patch.md` carries the path set; this row is the ruling.
