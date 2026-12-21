@@ -11878,3 +11878,28 @@ privilege: the enable record is the gate, not the install.
 needs a new number so citations resolve. The foundation names the filename until then.
 
 **SCOPE.** `strata/records/downstream-fr25-service-lifecycle-review.md` carries the review; this row is the ruling.
+
+
+## D-595 — FR-25'S OPEN DECISIONS ARE ELABORATED: FIVE DEFAULTS PROPOSED, EACH WITH ITS COST; THE OPERATOR'S RULING REMAINS OPEN
+
+**Status:** PROPOSED (no operator ruling; no code) · **Date:** 2026-12-20 · **Source:** the operator's *"Elaborate on open
+decisions"*, on `D-594`.
+
+**THE PROPOSALS.** **(1) Enablement**: a host allow-list keyed by module + service, default **off**, with a **digest** of the
+normalized lifecycle — an update that changes the command/args/cwd/env/port/ready/stop/restart turns the service off until
+re-enabled; a module install is not consent. **(2) The ready credential**: the host captures the framed token and injects
+`Authorization: Bearer …` (`lifecycle.auth`), the line redacted, and a `ServiceHandle.ready()` read for state only; no general
+`headers` member on `ServiceRequest` in this unit. **(3) Port**: host-allocated, `${PORT}` substituted into `endpoint`/`args`
+and `PORT` set in the env, the child binds, a bounded retry on `EADDRINUSE`, and the endpoint resolved **per request** so a
+restart's new port is used. **(4) Activation/quit**: fire-and-forget at the synchronous `activate`, `service-not-ready`
+(naming the probe) until ready, `ready()` for callers that await; stop on withdraw and on a **new quit hook** (the app quits at
+`window-all-closed` today), `SIGTERM` → bounded `SIGKILL`; a module update stops and restarts. **(5) Command/cwd/env**:
+absolute reviewed command (`~` expanded), closed cwd (`app|userData|module`; the consumer's cache binary is an absolute command
+with `cwd:'userData'`), a reserved env base a manifest cannot override, no shell, a process group, bounded per-service logs with
+the token redacted, and the stated limit that an app crash can orphan a child.
+
+**THE CLASS.** `0.4.0` minor; one failing row per obligation; the consumer's engine rows as acceptance. The five operator
+rulings that remain: the enable record's home (operator settings vs a sibling file), host-injected vs module-read token,
+host-substituted vs child-reported port, the quit hook's shape, and whether a lifecycle change requires re-enable.
+
+**SCOPE.** `strata/records/fr25-service-lifecycle-decisions.md` carries the elaboration; this row records it.
