@@ -1,8 +1,9 @@
-# FR-25 (service lifecycle) — the operator's rulings on 1–4, and decision 5 elaborated
+# FR-25 (service lifecycle) — the operator's rulings on 1–6
 
-**Status:** RULINGS 1–4 TAKEN; 5 ELABORATED, AWAITING THE OPERATOR · **Date:** 2026-12-20 · **Source:** the operator's
-*"1. Take recommended, but include in admin settings/config an explicit override … 2-3. As recommended; 4. use event signaling
-… 5. Elaborate"*.
+**Status:** **RULINGS 1–6 TAKEN** (1–4 as recorded, **5 = C+D**, **6 = remote/alternative redirect**) · **Date:** 2026-12-20 ·
+**Source:** the operator's *"1. Take recommended, but include in admin settings/config an explicit override … 2-3. As
+recommended; 4. use event signaling … 5. Elaborate"*, *"Also allow wrapping to a remote/alternative service …"* and *"Take
+recommended on decision 5"*.
 
 ## 1. Enablement — the allow-list **and** an explicit operator override
 
@@ -91,8 +92,9 @@ that changes nothing effective — or changes only fields the override pins — 
 **The sub-questions this settles, and the ones it leaves.**
 
 - **Digest scope:** `command`, `args`, `cwd`, `env` (keys and values), `port`, `ready` (probe/path/expect/timeout), `stop`,
-  `restart`, and the operator's `checks`. **Not** `endpoint` separately: it is the port's product and is resolved at start;
-  a literal endpoint change in the manifest is a lifecycle change (include it). `methods` is not lifecycle.
+  `restart`, the operator's `checks`, and — for a redirect (§6) — `mode`, the effective `endpoint`, `pathPrefix`, `headers`,
+  the auth key name and the narrowed methods. The manifest's `methods` alone is not lifecycle; an **effective endpoint** change
+  is. The secret's value is never in the digest.
 - **Override shielding:** an override field that fully determines a digest member shields it; a partial override (e.g. only
   `env`) does not shield `command`.
 - **Approval UX:** a settings row per service with state, effective command, checks, and *Approve the new lifecycle*; the
@@ -100,9 +102,51 @@ that changes nothing effective — or changes only fields the override pins — 
   pruned) or a **reinstall with the same effective config** (the digest matches).
 - **Running vs updated:** a module update withdraws the activation (stop first), so there is no "old child under new
   manifest"; the new activation sees the mismatch and stays `approval-required` until approved.
-- **The one remaining choice for the operator:** C+D as stated, or **C only** (a mismatch is a **refusal at start** with no
-  `approval-required` state and no diff — the operator must notice and edit the record). C+D costs a settings row; C only
-  costs a silent-ish refusal. The review recommends **C+D**.
+- **The ruling: C+D.** The enable is over the effective-config digest; a mismatch is the named state **`approval-required`**
+  (module active, service stopped); the settings surface shows the state, the effective command/checks and the old→new diff,
+  and one approval writes the new digest. A module update that changes nothing effective — or only fields the override pins —
+  keeps the enable and restarts.
+
+## 6. Remote/alternative redirect (the operator's addition)
+
+A module may declare a **local** external service (e.g. a local database for storage); IT may want the same calls to go to
+an **on-prem** server for durability or access reasons. The override is the place, and the module changes nothing: it still
+calls `ctx.service(name)` with the same paths and methods.
+
+```
+override: {
+  mode: "remote",                          // no local spawn; the manifest lifecycle is not started
+  endpoint: "https://onprem.example:8443", // https (loopback http allowed), operator-owned
+  pathPrefix: "/db",                       // the module's relative path joins UNDER this prefix
+  headers: { "x-tenant": "astrographer" }, // non-secret routing headers, operator-owned
+  auth: { header: "authorization", scheme: "Bearer", secretRef: "service:gnosis" },  // a VAULT key
+  methods: ["GET", "POST"],                // NARROWING only (∩ the manifest's set)
+  ready: { probe: "http", path: "/health", timeoutMs: 5000 }   // optional remote readiness
+}
+```
+
+- **Mode**: `local` starts the manifest's (or the override's) lifecycle; `remote` starts **nothing** and uses the override's
+  endpoint. Absent is inferred: a lifecycle ⇒ `local`, no lifecycle ⇒ `remote`. A `remote` override with a manifest lifecycle
+  suppresses the spawn — the on-prem server is the service.
+- **Endpoint**: required for `remote`; `https:` unless loopback (`http://127.0.0.1`/`[::1]`). The door's existing rules stay:
+  relative paths, no redirects, the origin check (against the **effective** endpoint), the body/timeout bounds.
+- **Path prefix**: the effective path is `pathPrefix` + the module's relative path, joined under the endpoint's origin. A
+  base-path endpoint is expressed here, never by a leading `/` in the module's path that would escape it.
+- **Headers/auth**: `headers` are non-secret routing values; the secret is a **vault key** (`secretRef`), sealed, read at
+  request time, injected by the host (`Authorization: Bearer …` by default), never in the config file, logs, status or the
+  module. A locked vault answers a named `service-auth-unavailable`, not a bare 401.
+- **Methods**: the override can only **narrow** the manifest's set (intersection); a remote that supports fewer methods is
+  safe, a remote that would widen the module's ask is not.
+- **Readiness/state**: a remote has no process, so no `service-exited`; its state is `ready` when the optional probe passes
+  (or immediately with no probe), `unreachable` when the probe fails, and `service-ready` fires with the effective endpoint.
+  Requests are still resolved against the live endpoint on each call.
+- **Digest/approval**: the redirect (mode, endpoint, prefix, headers, auth key name, methods) is part of the effective-config
+  digest; an IT edit changes it, so the settings surface writes the new approval atomically. A **module** update cannot change
+  the redirect while it is pinned, so it never invalidates the approval. The secret's **value** is not in the digest;
+  rotating it does not require re-approval.
+- **The boundary the foundation does not cross**: the remote must speak the module's **HTTP paths and methods**. A different
+  protocol, mTLS or an adapter is a consumer-side proxy (the dev bridge's successor), not the service door. A private CA is
+  the app's TLS trust (`NODE_EXTRA_CA_CERTS`), not an override field.
 
 ## Scope
 

@@ -11936,3 +11936,44 @@ lifecycle change). The remaining choice: **C+D** (as recommended; a settings app
 at start, no approval state). The review recommends C+D.
 
 **SCOPE.** `strata/records/fr25-service-lifecycle-rulings.md` carries the rulings and the elaboration; this row records them.
+
+
+## D-597 — THE SERVICE OVERRIDE MAY REDIRECT TO A REMOTE OR ALTERNATIVE SERVICE: SAME PATHS, OPERATOR ENDPOINT/AUTH, NO SPAWN
+
+**Status:** RULING TAKEN (no code) · **Date:** 2026-12-20 · **Source:** the operator's *"Also allow wrapping to a
+remote/alternative service in the override config, ex. module asks to open a local external database for storage and IT wants
+to redirect it to an on-prem server for durability/access reasons"*.
+
+**THE SHAPE.** The per-service override gains **`mode: 'local' | 'remote'`** (inferred: a lifecycle ⇒ local, none ⇒ remote),
+**`endpoint`** (https unless loopback), **`pathPrefix`**, non-secret **`headers`**, **`auth`** (header/scheme plus a **vault key**
+`secretRef`), **`methods`** (narrowing only) and an optional remote **`ready`** probe. `remote` starts **no process**; the
+manifest's lifecycle is suppressed. The module's `ctx.service(name)` paths/methods are unchanged; the host resolves the
+effective endpoint per request and injects the vault secret.
+
+**THE RULES.** The door's existing bounds stand (relative paths, no redirects, the origin check against the effective
+endpoint, body/timeout). The redirect is in the **effective-config digest**, so an IT edit requires approval (the settings
+surface writes it atomically) and a module update cannot change it while pinned; the secret value is not in the digest.
+A remote has no `service-exited`: state `ready` (probe passed or none) / `unreachable`; `service-ready` carries the effective
+endpoint. A locked vault answers `service-auth-unavailable`. A different protocol/mTLS is a consumer-side proxy, not this
+door; a private CA is the app's TLS trust.
+
+**SCOPE.** `strata/records/fr25-service-lifecycle-rulings.md` §6 carries the shape; this row is the ruling.
+
+
+## D-598 — DECISION 5 TAKEN AS RECOMMENDED: THE ENABLE BINDS THE EFFECTIVE-CONFIG DIGEST, AND A MISMATCH IS `approval-required` WITH A DIFF
+
+**Status:** RULING TAKEN (no code) · **Date:** 2026-12-20 · **Source:** the operator's *"Take recommended on decision 5"*.
+
+**THE RULING (C+D).** The enable is bound to the **digest of the effective config** (the manifest lifecycle merged with the
+operator override, the checks and — for a redirect (`D-597`) — the mode/effective endpoint/pathPrefix/headers/auth key name/
+narrowed methods; the secret's value is never in the digest). A module update that changes nothing effective, or only fields
+the override pins, keeps the enable and restarts. A change to an unpinned digest member leaves the module active and its
+service **stopped** in the named state **`approval-required`**; the settings surface shows the state, the effective
+command/checks and an old→new diff, and one approval writes the new digest. A module **uninstall** stops the service; a
+**reinstall with the same effective config** needs no approval.
+
+**THE SEQUENCE.** A module update withdraws the activation first (stop, then re-activate), so no old child runs under a new
+manifest; the new activation sees the mismatch and stays `approval-required` until approved. A **running** service whose
+override is edited by the operator is stopped and re-approved by the same settings act that writes the digest.
+
+**CONSEQUENCE.** FR-25's six decisions are closed; the `0.4.0` unit is fully specified and can open. No code in this pass.
