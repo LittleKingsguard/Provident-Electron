@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.3.0`** (published `2026-12-18T16:24:45Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.4.0`** (published `2026-12-21T03:02:04Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -87,10 +87,10 @@ the operator (`D-86`, `D-591`); the **operator guides now ship in the tarball** 
 staying in the source tree; `D-65`); **a page is shown when any row targeting it is active** (D-81) and the stage descriptor
 is **owned by the authoring module and carries its revision** (FR-23 §1, `D-592`).
 
-**The tree carries `0.4.0` (prepared, unpublished):** the service lifecycle — a module declares a service's process, the
-operator enables and approves it in `provident-services.json` (with an override, checks and a remote redirect), and the host
-starts, waits for, supervises and stops it, signalling the module with `service-ready`/`service-exited` and
-`ctx.service(name).state()` (`D-599`, FR-25; the operator's page is `docs/guides/services.md`).
+`0.4.0` added the service lifecycle — a module declares a service's process, the operator enables and approves it in
+`provident-services.json` (with an override, checks and a remote redirect), and the host starts, waits for, supervises and
+stops it, signalling the module with `service-ready`/`service-exited` and `ctx.service(name).state()` (`D-599`, FR-25; the
+operator's page is `docs/guides/services.md`).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -101,7 +101,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
 `auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
-`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.3.0/docs`.
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.4.0/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
 `README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
 scopes.

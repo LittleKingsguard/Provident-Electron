@@ -1,6 +1,6 @@
 # `provident-electron@0.4.0` — the service lifecycle (prepared, not published)
 
-**Status:** PREPARED (tree at `0.4.0`; publish awaits the operator's OTP) · **Date:** 2026-12-20 · **Source:** the operator's
+**Status:** PUBLISHED (`2026-12-21T03:02:04Z`; tag `v0.4.0` → `9d175c2f`) · **Date:** 2026-12-20 · **Source:** the operator's
 *"Proceed"* on FR-25.
 
 ## What 0.4.0 carries

@@ -12009,3 +12009,25 @@ status read); the consumer's engine adoption; a live quit row; a protocol/mTLS a
 final tree. **No new dependency.**
 
 **SCOPE.** `strata/records/service-lifecycle-040-patch.md` carries the path set; this row is the ruling.
+
+
+## D-600 — `0.4.0` IS PUBLISHED: THE SERVICE LIFECYCLE, VALIDATED FROM THE REGISTRY TARBALL
+
+**Status:** PUBLISHED · **Date:** 2026-12-21 (UTC) · **Source:** the operator's *"Awaiting publish validation, check and proceed
+to update"*.
+
+**THE READING.** `dist-tags.latest` = **`0.4.0`**, published `2026-12-21T03:02:04.895Z`; tarball **HTTP 200**, **25 files /
+1,739,404 packed / 7,803,470 unpacked**; shasum `9ee5e39bf8261e31390589239e331022c00b0e81`; `gitHead`
+`9d175c2fe645fd018517be2afd25ba6e8c9b966a` (`CH-331`). The publish's log recorded `PUT 202`; absent at `03:00Z`, present at
+`03:02:04Z`. Local pack, publish log and registry agree.
+
+**THE ARTIFACT.** `0.4.0`; **25 files** (0.3.0's 24 plus `docs/guides/services.md`); the supervisor/`service-ready` markers in
+the main bundle and the `services` status member in the preload; sample/source/test/design-scope trees absent.
+
+**THE TAG.** `v0.4.0` is annotated at `9d175c2f`; this record's commit follows it. Every earlier release stays installable.
+
+**OWED.** The settings UI/diff and an in-app approval write (0.4.0's approval is the policy file, the logged digest and the
+status read, boot-applied); the consumer's `astrographer-gnosis` lifecycle and bridge retirement; a live quit-stop row.
+
+**SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-040-publication.md`,
+`strata/records/foundation-040-prepublish.md` (its own block), and this row.
