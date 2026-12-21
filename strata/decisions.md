@@ -12089,3 +12089,27 @@ leading punctuation mark at admission.
 **GATES.** `strata/records/foundation-041-prepublish.md` carries the artifact and the four legs. **No new dependency.**
 
 **SCOPE.** `strata/records/app-user-model-id-041-patch.md` carries the path set; this row is the ruling.
+
+
+## D-603 — THE NODE WEB-HOST PARITY LIST IS SAVED LOCALLY, AND IS NOT PUBLISHED
+
+**Status:** RECORDED (working note; no code and no package change) · **Date:** 2026-12-21 · **Source:** the operator's
+*"Save locally"* after the master feature list was drawn.
+
+**WHAT IT IS.** `docs/web-host.md` is the parity checklist for a Node.js application that hosts these modules in a browser:
+the foundation behavior to mirror (boot and identity, the profile store and journal, the module census/admission/executor,
+activation and the registration frame, both halves' `ctx` doors, the broker, the render pipeline and the SSR twin, the
+records, the agent surface, the security gate, auth, services, storage, dialogues, settings, styles), the platform half to
+replace (vault, pickers, os login, window chrome, identity) and the ten parity traps (rendered HTML's source, the
+trusted-gesture witness, `reentrant-call`, revision turns, address scoping, service redaction, exactly-one-active, one live
+realm, the quit contract, the name/identity split).
+
+**WHY IT IS NOT SHIPPED.** The package's `files` whitelist is `dist`, `docs/guides`, `README.md` and `LICENSE`; the note stands
+at `docs/web-host.md`, so `npm pack` does not carry it and the 0.4.1 artifact is unmoved. It is not a layer design scope and
+does not move with the guides: it is a reader's checklist, and the authoritative designs stay in `docs/L1`–`docs/L3` plus
+the published guides.
+
+**NO GATE MOVES.** No source, test or package byte changes; the boundary rows and the four legs stand as recorded in
+`strata/records/foundation-041-prepublish.md`.
+
+**SCOPE.** `strata/records/web-host-parity-note.md` carries the path set; this row is the ruling.
