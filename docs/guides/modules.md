@@ -167,7 +167,7 @@ with `createSsrHost({ envelope })` or replace it with `ssrHost.render(envelope)`
 | `placeholders` | ids the module fills in the secure overlay's isolated graph | `docs/L2/secure-panels/interface.md` |
 | `constraints` | a declared constraint pair (the broker's graph) | `docs/L2/module-channel/interface.md` |
 | `requests` | the tools a CLIENT half may `ctx.call` | §2 |
-| `app` | `{name?, icon?, loading?}`: the app name/icon and the loading indicator a module brands while active | §4 |
+| `app` | `{name?, appUserModelId?, icon?, loading?}`: the app name, Windows application user model id, icon and loading indicator a module brands while active | §4 |
 | `tiles` | the nested tile tree: `{id, kind:'pane'\|'zone'\|'stage'\|'layout'\|'chrome', axis?, size?, minSize?, children?}` | §4 |
 
 ## 3.1 The render pipeline — author, intercept, and the foundation's apply (`D-483`)
@@ -290,16 +290,19 @@ are kept. The event surface is withdrawn only when the source text changes or th
 
 ## 4. The declared capabilities, one paragraph each
 
-- **App branding and the loading indicator** (`D-497`, `D-498`). A module may declare `capabilities.app`: `name` (1–64 characters,
-  no control characters), `icon` (a `data:image/png|jpeg|webp;base64,…` URL) and `loading`
+- **App branding and the loading indicator** (`D-497`, `D-498`, `D-602`). A module may declare `capabilities.app`: `name` (1–64 characters,
+  no control characters), `appUserModelId` (1–128 characters, a reverse-DNS-shaped id with no whitespace — the Windows
+  taskbar/notification identity, applied with `app.setAppUserModelId` and a no-op off Windows), `icon` (a `data:image/png|jpeg|webp;base64,…` URL) and `loading`
   (`{label?, delayMs?, minVisibleMs?, fadeMs?, animation?}`). `animation` is the CSS `animation` SHORTHAND applied to the
   foundation's loading ring, e.g. `pulse 1.2s ease-in-out infinite`; the `@keyframes` it names travel through the module's
   ordinary `styles` declaration (one CSS door, still bounded and `url()`/`@import`-free), and an omitted shorthand leaves the
   foundation's default spinner. A module may also restyle the ring itself by targeting
   `#app-name[data-loading="true"]::after` from its own sheet. While the declaring module is active, the foundation applies the name to
-  the OS process name, the window title and the in-bar `#app-name`; the icon reaches the in-bar mark and the OS
-  window/dock. **One global name and icon**: the LAST active module in the resolver's `order` that declares `capabilities.app`
-  wins, and deactivating it reverts to the standing declarer (or to the foundation's own name/icon when none stands). The
+  the OS process name, the window title and the in-bar `#app-name`, and the id to the Windows Application User Model ID
+  (`app.setAppUserModelId`; no-op off Windows); the icon reaches the in-bar mark and the OS
+  window/dock. **One global name, id and icon**: the LAST active module in the resolver's `order` that declares `capabilities.app`
+  wins, and deactivating it reverts to the standing declarer (or to the foundation's own name/`com.provident.electron`
+  id and no icon when none stands). The
   module never writes the bar itself — both halves read the same capability, main applying the process/window half and the
   renderer painting the authored node. **The loading indicator is the foundation's, its motion the module's**: the renderer's activity counter
   brackets every data call (`ctx.call`) and every render apply, shows the module's ring in `#app-name` only after

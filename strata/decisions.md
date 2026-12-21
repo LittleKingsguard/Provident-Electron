@@ -12031,3 +12031,61 @@ status read, boot-applied); the consumer's `astrographer-gnosis` lifecycle and b
 
 **SCOPE.** `README.md`, `strata/records/foundation-release.md`, `strata/records/foundation-040-publication.md`,
 `strata/records/foundation-040-prepublish.md` (its own block), and this row.
+
+
+## D-601 — `0.4.1` IS PREPARED: THE SERVICE POLICY'S OPERATOR SETTINGS — APPROVE/ENABLE/DISABLE IN THE ISOLATED PANEL, THE ADMIN-GATED WRITE AND THE LIVE RELOAD
+
+**Status:** PREPARED (tree at `0.4.1`; publish awaits the operator's OTP) · **Date:** 2026-12-21 · **Source:** the operator's
+*"Proceed with owed work"*, closing `D-600`'s policy/UI owed item.
+
+**THE POLICY ACT.** `servicePolicyAction` handles `enable|disable|approve`; approve writes the current **effective-config
+digest** and a **display snapshot** (mode/endpoint/command/args/ready/stop/restart/auth key/methods/checks, never a secret
+value) to `provident-services.json` atomically (0600). A module update that changes an unpinned field returns to
+`approval-required`; the snapshot shows the approved command beside the current one.
+
+**THE ROUTES.** `IPC_SERVICE_STATUS` and the new `IPC_SERVICE_POLICY` are **admin-gated in main** (the main session's roles);
+the policy answer is the fresh status. `refreshServicePolicy`/`supervisor.reload` stop, rebuild and start the live set without
+reactivating the module. The status read carries `enabled`, `command`, `checks`, `approved` and `approvedSnapshot`.
+
+**THE PANEL.** The isolated *Auth settings…* panel gains a **Services** section: state/mode/command/checks/digests/snapshot and
+Refresh/Enable/Approve/Disable. Every write goes through the admin-gated bridge; the panel stays graph-isolated.
+
+**THE LIVE ROW.** `SL-13` (the act, file 0600, digest/snapshot, flags), `SL-14` (reload starts a newly approved service), and
+`SL-15` (`stopAllServices()` — the quit hook's function — stops the child). The rest of the supervisor battery is unchanged.
+
+**OWED.** The consumer's `astrographer-gnosis` lifecycle and bridge retirement; a protocol/mTLS adapter remains out of scope.
+
+**GATES.** `strata/records/foundation-041-prepublish.md` carries the artifact and the four legs. **No new dependency.**
+
+**SCOPE.** `strata/records/service-policy-041-patch.md` carries the path set; this row is the ruling.
+
+
+## D-602 — THE WINDOWS APPLICATION USER MODEL ID JOINS THE APP-BRANDING CAPABILITY
+
+**Status:** PREPARED (tree at `0.4.1`; publish awaits the operator's OTP) · **Date:** 2026-12-21 · **Source:** the operator's
+*"Add the app.setAppUserModelId call as an exposed feature similar to the title bar element"*.
+
+**THE FEATURE.** `capabilities.app.appUserModelId` (`ModuleAppDeclaration`) is the platform's taskbar/notification identity,
+declared and applied exactly like the display name and icon: the LAST active declarer wins, the host calls
+`app.setAppUserModelId` beside `app.setName`/`process.title`/`win.setTitle`, and a deactivation reverts to the foundation's
+own id, `APP_DEFAULT_USER_MODEL_ID = 'com.provident.electron'` (`src/shared/app-branding.ts`). The call is Windows-only and a
+no-op elsewhere; the foundation sets its id at the boot that applies the default branding.
+
+**THE GRAMMAR.** `appUserModelIdRefusal` is the ONE judge, asked at admission (a malformed id is `app-malformed`, subject
+`appUserModelId`) and again at main's write (a seeded census never passed admission; a refused value is logged and falls
+back to the default). An id is 1–128 characters over the reverse-DNS alphabet — letters, digits, `.`, `_`, `-` — with no
+whitespace or control characters, which is the platform's own rule for an explicit id.
+
+**WHY IT IS EXPOSED RATHER THAN HARD-CODED.** The identity is part of the branding a module already declares for the window
+title and the in-bar name, so one declaration carries name, id and icon, one resolver decides the winner, and one revert
+returns all three. A module that declares only the id leaves the foundation's name and icon standing.
+
+**TESTS.** `I-18b` drives the resolver (the id reaches the host beside the name, the last declarer owns it, deactivation
+returns the standing declarer's id, none standing is `null`) and refuses a space, an empty string, a 129-character id and a
+leading punctuation mark at admission.
+
+**OWED.** The consumer's `astrographer-gnosis` lifecycle and bridge retirement; a protocol/mTLS adapter remains out of scope.
+
+**GATES.** `strata/records/foundation-041-prepublish.md` carries the artifact and the four legs. **No new dependency.**
+
+**SCOPE.** `strata/records/app-user-model-id-041-patch.md` carries the path set; this row is the ruling.

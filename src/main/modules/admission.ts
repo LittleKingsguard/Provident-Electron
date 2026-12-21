@@ -19,7 +19,7 @@ import { SERVICE_METHODS } from '../../shared/types.js'
 import { handleOwner, toolEvent } from '../../shared/module-broker.js'
 import { listenerHandle } from './handles.js'
 import type { LoadedModule } from './loader.js'
-import { appAnimationRefusal } from '../../shared/app-branding.js'
+import { appAnimationRefusal, appUserModelIdRefusal } from '../../shared/app-branding.js'
 
 export type Admission = { readonly ok: true } | { readonly ok: false; readonly reason: RefusalName; readonly subject: string }
 
@@ -82,11 +82,14 @@ export function admitApp(module: LoadedModule): Admission {
   const app = module.manifest.capabilities?.app
   if (app === undefined) return { ok: true }
   if (app === null || typeof app !== 'object' || Array.isArray(app)) return { ok: false, reason: 'app-malformed', subject: '(not an object)' }
-  const held = app as { readonly name?: unknown; readonly icon?: unknown; readonly loading?: unknown }
+  const held = app as { readonly name?: unknown; readonly appUserModelId?: unknown; readonly icon?: unknown; readonly loading?: unknown }
   if (held.name !== undefined) {
     if (typeof held.name !== 'string' || held.name.trim() === '' || held.name.length > 64 || /[\u0000-\u001f]/.test(held.name)) {
       return { ok: false, reason: 'app-malformed', subject: 'name' }
     }
+  }
+  if (held.appUserModelId !== undefined && appUserModelIdRefusal(held.appUserModelId) !== null) {
+    return { ok: false, reason: 'app-malformed', subject: 'appUserModelId' }
   }
   if (held.icon !== undefined) {
     if (typeof held.icon !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(held.icon) || held.icon.length > 512_000) {

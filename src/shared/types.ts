@@ -434,6 +434,11 @@ export interface ModulePublicToolDeclaration {
 export interface ModuleAppDeclaration {
   /** The app's display name, 1–64 characters with no control characters. */
   readonly name?: string
+  /** **THE WINDOWS APPLICATION USER MODEL ID** (`D-602`): applied with `app.setAppUserModelId` while the declaring module is
+   *  active, and reverted to the foundation's own id when it deactivates. 1–128 characters, no whitespace or control
+   *  characters — the platform's own rule for an explicit id. It is a Windows taskbar/notification identity and a no-op
+   *  elsewhere. */
+  readonly appUserModelId?: string
   /** A `data:image/png`/`jpeg`/`webp` base64 URL — the in-bar mark and the window/dock icon. */
   readonly icon?: string
   /** The loading indicator: shown automatically while renderer data/render work is in flight, then faded out. */
@@ -794,10 +799,29 @@ export interface ServiceStatusRecord {
   readonly probe?: string
   readonly digest: string
   readonly approval: 'approved' | 'disabled' | 'approval-required'
+  readonly enabled: boolean
+  /** The digest the operator approved (the one that stands in the policy), and the display snapshot of that config. */
+  readonly approved?: string
+  /** The effective command (a local lifecycle), and a short description of each check, for the settings row. */
+  readonly command?: string
+  readonly checks?: readonly string[]
+  /** The display-only snapshot the policy wrote at approval; never read for a decision. */
+  readonly approvedSnapshot?: unknown
   readonly logs: readonly string[]
 }
 
+export type ServicePolicyAction = 'enable' | 'disable' | 'approve'
+export interface ServicePolicyRequest {
+  readonly module: string
+  readonly service: string
+  readonly action: ServicePolicyAction
+}
+export type ServicePolicyAnswer =
+  | { readonly status: 'answered'; readonly services: readonly ServiceStatusRecord[] }
+  | { readonly status: 'refused'; readonly reason: string; readonly message?: string }
+
 export const IPC_SERVICE_STATUS = 'provident:services:status'
+export const IPC_SERVICE_POLICY = 'provident:services:policy'
 
 export const IPC_SECURITY_GET = 'provident:security:get'
 export const IPC_SECURITY_SET = 'provident:security:set'

@@ -92,6 +92,12 @@ is **owned by the authoring module and carries its revision** (FR-23 §1, `D-592
 stops it, signalling the module with `service-ready`/`service-exited` and `ctx.service(name).state()` (`D-599`, FR-25; the
 operator's page is `docs/guides/services.md`).
 
+**The tree carries `0.4.1` (prepared, unpublished):** the owed operator settings for the service lifecycle — the
+**Services** section in the isolated auth settings panel (Enable / Approve / Disable, the effective command/checks, the
+current and approved digests and the approved snapshot), an admin-gated policy write that reloads the live supervisors, and
+a live quit-stop row (`D-601`); and the Windows application user model id as a module-branding member
+(`capabilities.app.appUserModelId`, applied with `app.setAppUserModelId` and reverted on deactivation, `D-602`).
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

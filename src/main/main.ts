@@ -7,7 +7,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
 import {userInfo} from 'node:os'
-import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
 import type {KeyActAnswer, ModuleAppDeclaration} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
@@ -31,13 +31,13 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 import {foundationRoleFor, normalizeChord} from '../shared/key-door.js'
 import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
-import {readServiceConfig} from './modules/service-config.js'
-import {createServiceSupervisor, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
+import {readServiceConfig, servicePolicyAction, writeServiceConfig} from './modules/service-config.js'
+import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 import {appRootOf, moduleCensusDigest, rootCarriesPackage} from '../shared/module-census.js'
-import {APP_DEFAULT_NAME} from '../shared/app-branding.js'
+import {APP_DEFAULT_NAME, APP_DEFAULT_USER_MODEL_ID, appUserModelIdRefusal} from '../shared/app-branding.js'
 import {createSsrHost, type SsrHost} from './ssr-host.js'
 import {demoEnvelope} from '../shared/demo-envelope.js'
 // **THE CONTRACT'S OWN NAMES, IMPORTED AND NEVER RE-SPELLED** (`src/shared/module-contract.ts`; L1 §2's `module-system`
@@ -658,8 +658,8 @@ async function main(): Promise<void> {
   // port, never silently used. The passphrase is the operator's opt-in for a host without a keyring.
   // **THE OPERATOR'S SERVICE POLICY IS READ ONCE, AT BOOT** (`D-599`, FR-25): a malformed file is named and treated as empty;
   // a lifecycle then does not start until the operator enables and approves it. A module can never write this file.
-  const serviceReading = readServiceConfig(app.getPath('userData'))
-  if (serviceReading.refusal !== undefined) console.error(`[provident-main] services: ${serviceReading.refusal}`)
+  let servicePolicy = readServiceConfig(app.getPath('userData'))
+  if (servicePolicy.refusal !== undefined) console.error(`[provident-main] services: ${servicePolicy.refusal}`)
   const vault = createVault({
     userDataDir: app.getPath('userData'),
     safeStorage: electronSafeStorage,
@@ -758,15 +758,24 @@ async function main(): Promise<void> {
   let publishDynamic: (() => void) | null = null
   // **THE MAIN-SIDE SSR HOST IS LAZY AND OPTIONAL** (`D-454`): a module's main half only pays for the shim + runtime when
   // it actually calls `ctx.node`; the host is a separate, root-only SSR document, never the renderer's graph.
-  /** **THE APP BRANDING'S MAIN HALF** (`D-497`): the executor names the last-active module's `capabilities.app`; this
-   *  applies the process name, the window title and the window/dock icon, and reverts to the foundation default when the
-   *  declaration is `null`. The renderer paints the in-bar name/icon/loading from the same capability on its own side. */
+  /** **THE APP BRANDING'S MAIN HALF** (`D-497`, `D-602`): the executor names the last-active module's `capabilities.app`; this
+   *  applies the process name, the window title, the Windows application user model id and the window/dock icon, and
+   *  reverts each to the foundation default when the declaration is `null`. The renderer paints the in-bar
+   *  name/icon/loading from the same capability on its own side. */
   let appliedBranding: ModuleAppDeclaration | null = null
   let customWindowIcon = false
   const applyAppBranding = (): void => {
     const name = appliedBranding?.name ?? APP_DEFAULT_NAME
     try { app.setName(name) } catch { /* pre-ready or a platform refusal: the window title still moves below */ }
     try { process.title = name } catch { /* a hostile platform is the same absence */ }
+    // **THE WINDOWS APPLICATION USER MODEL ID** (`D-602`): the platform's own taskbar/notification identity, applied from the
+    // same declaration as the name/icon and REVERTED to the foundation's id when the declaring module leaves. The write is
+    // Windows-only and the call is a no-op elsewhere; a censused value is re-judged here because a seeded row never passed
+    // admission, and a refused value falls back to the default rather than handing the platform an empty id.
+    const requestedId = appliedBranding?.appUserModelId
+    const refusal = requestedId === undefined ? null : appUserModelIdRefusal(requestedId)
+    if (refusal !== null) console.error(`[provident-main] app: appUserModelId refused (${refusal})`)
+    try { app.setAppUserModelId(refusal === null && requestedId !== undefined ? requestedId : APP_DEFAULT_USER_MODEL_ID) } catch { /* a platform without the call keeps its own identity */ }
     const win = channelWindow
     if (win === null || win.isDestroyed()) return
     try { win.setTitle(name) } catch { /* a destroyed window between the read and the call */ }
@@ -849,7 +858,7 @@ async function main(): Promise<void> {
     serviceFor: (manifest) => createServiceSupervisor({
       module: manifest.name,
       capabilities: manifest.capabilities,
-      config: serviceReading.config,
+      config: servicePolicy.config,
       roots: { app: appRootOf(import.meta.url), userData: app.getPath('userData') },
       emit: (name, data) => moduleChannel.eventsFor(manifest.name).emit(name, data),
       log: (line, detail) => console.error(`[provident-main] module: ${manifest.name}: ${line}`, detail),
@@ -1267,9 +1276,39 @@ async function main(): Promise<void> {
     if (typeof color !== 'string' || typeof symbolColor !== 'string') return
     if (channelWindow !== null && !channelWindow.isDestroyed()) channelWindow.setTitleBarOverlay({ color, symbolColor })
   })
+  // **THE OPERATOR'S SERVICE STATUS IS A READ** (`D-599`/`D-601`, FR-25): admin-gated, state/endpoint/exit/probe/digest/logs.
+  ipcMain.handle(IPC_SERVICE_STATUS, () => authService.status().session.roles.includes('admin') ? serviceStatus() : [])
+  // **THE IN-APP APPROVAL WRITE** (`D-601`): the isolated settings panel's one act. Admin-gated in MAIN, never by a renderer
+  // claim; the policy file is written atomically, the live supervisors re-read it, and the answer is the fresh status.
+  ipcMain.handle(IPC_SERVICE_POLICY, async (_event, payload: { module?: unknown; service?: unknown; action?: unknown } | undefined) => {
+    if (!authService.status().session.roles.includes('admin')) {
+      return { status: 'refused', reason: 'auth-forbidden', message: 'only an admin may change the service policy' }
+    }
+    const module = typeof payload?.module === 'string' ? payload.module : ''
+    const service = typeof payload?.service === 'string' ? payload.service : ''
+    const action = payload?.action
+    if (action !== 'enable' && action !== 'disable' && action !== 'approve') {
+      return { status: 'refused', reason: 'service-config-malformed', message: 'the action is enable, disable or approve' }
+    }
+    const declaration = moduleSurface.get(module)?.capabilities?.services?.find((held) => held.name === service)
+    if (declaration === undefined) {
+      return { status: 'refused', reason: 'service-unknown', message: `no admitted module '${module}' declares '${service}'` }
+    }
+    const acted = servicePolicyAction(servicePolicy.config, module, declaration, action)
+    if (acted.refusal !== undefined) {
+      return { status: 'refused', reason: 'service-config-malformed', message: acted.refusal }
+    }
+    const wrote = writeServiceConfig(app.getPath('userData'), acted.config)
+    if (!wrote.ok) {
+      return { status: 'refused', reason: 'service-config-malformed', message: wrote.reason }
+    }
+    servicePolicy = { config: acted.config }
+    void refreshServicePolicy(acted.config)
+    return { status: 'answered', services: serviceStatus() }
+  })
+  // **THE SECURITY RECORD'S READ** (`D-106`): the one GET; its answer is `settingsSurface.read()`'s, which carries
+  // `exclusion` beside the record (the SET handler below carries it beside the receipt).
   ipcMain.handle(IPC_SECURITY_GET, () => settingsSurface.read())
-  // **THE OPERATOR'S SERVICE STATUS IS A READ** (`D-599`, FR-25): state, endpoint, exit/probe evidence, digest, bounded logs.
-  ipcMain.handle(IPC_SERVICE_STATUS, () => serviceStatus())
   ipcMain.handle(IPC_SECURITY_SET, (_event, patch: { token?: string | null; groups?: string[]; disable?: string[]; allowGuest?: boolean; maxJournalLength?: number | null }) => {
     // THE RECEIPT'S ADDITIVE DELIVERY (§2.3 items 2/4 — the C-11 NON-BREAKING reading, G3
     // 2026-10-03): the ANSWER is the post-state settings extended by the declared member `write` —
@@ -1830,6 +1869,10 @@ async function main(): Promise<void> {
 }
 
 app.whenReady().then(() => {
+  // **THE FOUNDATION'S WINDOWS IDENTITY IS SET BEFORE ANY WINDOW** (`D-602`): a module's branding updates it at activation and
+  // a deactivation reverts to this id, and the taskbar groups the first window under whatever id stands when it is created.
+  // The call is Windows-only; a platform without it is the same absence.
+  try { app.setAppUserModelId(APP_DEFAULT_USER_MODEL_ID) } catch { /* a platform without the call keeps its own identity */ }
   void main().catch((e) => {
     console.error('[provident-main] fatal:', e)
     app.exit(1)

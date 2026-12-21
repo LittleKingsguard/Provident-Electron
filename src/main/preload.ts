@@ -4,7 +4,7 @@
 // and replies flow renderer → main (send). Exposed as a minimal `provident`
 // surface (no Node objects leak into the page).
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry, type ServiceStatusRecord } from '../shared/types.js'
+import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry, type ServiceStatusRecord, type ServicePolicyAnswer, type ServicePolicyRequest } from '../shared/types.js'
 // ⟶ **`STORE_FILE_GET` AND `STORE_FILE_PUT` LEAVE THIS IMPORT** (`D-93`): the `store` member they served is deleted with
 // the renderer's frozen graph store, so the preload reaches the channel file for the secure crossing's two channels and,
 // from `D-181`'s menus route, the role route's one beside them — THREE specifiers off a file that carries three
@@ -115,6 +115,7 @@ export interface ProvidentBridge {
   }
   services: {
     status(): Promise<readonly ServiceStatusRecord[]>
+    policy(request: ServicePolicyRequest): Promise<ServicePolicyAnswer>
   },
   module: {
     get(): Promise<ModuleBridgeResult>
@@ -486,6 +487,9 @@ const bridge: ProvidentBridge = {
   services: {
     status(): Promise<readonly ServiceStatusRecord[]> {
       return ipcRenderer.invoke(IPC_SERVICE_STATUS)
+    },
+    policy(request: ServicePolicyRequest): Promise<ServicePolicyAnswer> {
+      return ipcRenderer.invoke(IPC_SERVICE_POLICY, request)
     },
   },
   module: {

@@ -71,6 +71,8 @@ export interface ServiceSupervisor extends ServiceTable {
   state(name: string): ServiceStateView
   startAll(): Promise<void>
   stopAll(): Promise<void>
+  /** Re-read the operator policy: stop, rebuild and start the newly approved set (the module stays active). */
+  reload(config: ServiceConfig): Promise<void>
   status(): readonly ServiceStatusRow[]
 }
 
@@ -103,6 +105,12 @@ export async function stopAllServices(): Promise<void> {
   await Promise.all(all.map((supervisor) => supervisor.stopAll()))
 }
 
+/** **THE POLICY RE-READ** (`D-601`): every live supervisor rebuilds from the newly written policy; the modules stay active and
+ *  a newly approved service starts, a disabled one stops. */
+export async function refreshServicePolicy(config: ServiceConfig): Promise<void> {
+  await Promise.all([...LIVE].map((supervisor) => supervisor.reload(config)))
+}
+
 const refuse = (reason: Refusal['reason'], subject: string, message: string): Refusal => ({
   status: 'refused',
   reason,
@@ -115,51 +123,56 @@ const expandHome = (path: string): string => (path === '~' ? homedir() : path.st
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 export function createServiceSupervisor(options: ServiceSupervisorOptions): ServiceSupervisor {
-  const config: ServiceConfig = options.config ?? { services: {} }
+  let policy: ServiceConfig = options.config ?? { services: {} }
   const declarations = options.capabilities?.services ?? []
   const records = new Map<string, ServiceRecord>()
-  const entries: Readonly<Record<string, ServiceEntry>> = config.services[options.module] ?? {}
   const spawnImpl = options.spawnImpl ?? nodeSpawn
   const fetchImpl = options.fetchImpl ?? fetch
   const stopGraceMs = options.stopGraceMs ?? STOP_GRACE_MS
   const controller = new AbortController()
 
-  for (const declaration of declarations) {
-    const entry = entries[declaration.name]
-    const answer = effectiveService(options.module, declaration, entry)
-    if (answer.effective === undefined) {
-      options.log('service-config-refused', { module: options.module, service: declaration.name, reason: answer.refusal })
-      continue
+  /** **THE RECORD SET FROM THE CURRENT POLICY** (`D-601`): the one build, used at construction and by `reload`. */
+  const buildRecords = (): void => {
+    const entries: Readonly<Record<string, ServiceEntry>> = policy.services[options.module] ?? {}
+    records.clear()
+    for (const declaration of declarations) {
+      const entry = entries[declaration.name]
+      const answer = effectiveService(options.module, declaration, entry)
+      if (answer.effective === undefined) {
+        options.log('service-config-refused', { module: options.module, service: declaration.name, reason: answer.refusal })
+        continue
+      }
+      const effective = answer.effective
+      const record: ServiceRecord = {
+        effective,
+        state: effective.legacy ? 'ready'
+          : !effective.enabled ? 'stopped'
+            : effective.approval === 'approval-required' ? 'approval-required'
+              : 'starting',
+        endpoint: effective.endpoint,
+        child: null,
+        logs: [],
+        attempts: 0,
+        stopping: false,
+        startedAt: 0,
+        controller: new AbortController(),
+        readyWaiter: null,
+        readyRejecter: null,
+        readyLine: null,
+        stdoutBuffer: '',
+      }
+      if (effective.approval === 'approval-required') {
+        options.log('service-approval-required', {
+          module: options.module,
+          service: declaration.name,
+          digest: effective.digest,
+          message: 'the effective service config is not approved; add "approved": "<digest>" to provident-services.json',
+        })
+      }
+      records.set(declaration.name, record)
     }
-    const effective = answer.effective
-    const record: ServiceRecord = {
-      effective,
-      state: effective.legacy ? 'ready'
-        : !effective.enabled ? 'stopped'
-          : effective.approval === 'approval-required' ? 'approval-required'
-            : 'starting',
-      endpoint: effective.endpoint,
-      child: null,
-      logs: [],
-      attempts: 0,
-      stopping: false,
-      startedAt: 0,
-      controller: new AbortController(),
-      readyWaiter: null,
-      readyRejecter: null,
-      readyLine: null,
-      stdoutBuffer: '',
-    }
-    if (effective.approval === 'approval-required') {
-      options.log('service-approval-required', {
-        module: options.module,
-        service: declaration.name,
-        digest: effective.digest,
-        message: 'the effective service config is not approved; add "approved": "<digest>" to provident-services.json',
-      })
-    }
-    records.set(declaration.name, record)
   }
+  buildRecords()
 
   const emit = (record: ServiceRecord, name: 'service-ready' | 'service-exited' | 'service-stopped' | 'service-refused', data: Record<string, unknown>): void => {
     try {
@@ -571,6 +584,14 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
       controller.abort()
       await Promise.all([...records.values()].map((record) => stopRecord(record)))
     },
+    /** **THE POLICY RE-READ** (`D-601`): a RUNNING child is stopped and its module told (`service-stopped`); a record that
+     *  never ran is replaced silently, so a disable of an already-stopped service emits nothing. */
+    reload: async (next: ServiceConfig): Promise<void> => {
+      await Promise.all([...records.values()].map((record) => stopRecord(record, record.child === null)))
+      policy = next
+      buildRecords()
+      await supervisor.startAll()
+    },
     abort: (): void => {
       controller.abort()
       for (const record of records.values()) {
@@ -591,6 +612,18 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
       ...(record.probe === undefined ? {} : { probe: record.probe }),
       digest: record.effective.digest,
       approval: record.effective.approval,
+      enabled: record.effective.enabled,
+      ...(record.effective.legacy
+        ? {}
+        : (() => {
+          const entry = policy.services[options.module]?.[record.effective.name]
+          return {
+            ...(entry?.approved === undefined ? {} : { approved: entry.approved }),
+            ...(entry?.snapshot === undefined ? {} : { approvedSnapshot: entry.snapshot }),
+          }
+        })()),
+      ...(record.effective.lifecycle?.command === undefined ? {} : { command: record.effective.lifecycle.command }),
+      ...(record.effective.checks.length === 0 ? {} : { checks: record.effective.checks.map((check) => `${check.kind}:${check.path}`) }),
       logs: [...record.logs],
     })),
   }

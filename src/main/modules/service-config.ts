@@ -7,9 +7,9 @@
 // (plus the checks and the redirect); the operator's `approved` is the consent. A mismatch is `approval-required` — the
 // module activates, its service stays stopped, and the expected digest is logged for the operator. A service with no
 // lifecycle and no entry is the 0.3.x resolution: a declared endpoint, ready, no spawn and no approval.
-import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import type { ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
@@ -44,6 +44,9 @@ export interface ServiceEntry {
   readonly approved?: string
   readonly override?: ServiceOverride
   readonly checks?: readonly ServiceCheck[]
+  /** **A DISPLAY-ONLY SNAPSHOT OF THE EFFECTIVE CONFIG AT APPROVAL** (`D-601`): the settings surface shows the previous and
+   *  current command/checks; it is never read for a decision and never carries a secret value. */
+  readonly snapshot?: unknown
 }
 
 export interface ServiceConfig {
@@ -91,7 +94,8 @@ export function readServiceConfig(userDataDir: string): ServiceConfigReading {
       const approved = typeof row['approved'] === 'string' && /^[0-9a-f]{64}$/u.test(row['approved']) ? row['approved'] : undefined
       const override = validOverride(row['override']) ? (row['override'] as ServiceOverride) : undefined
       const checks = validChecks(row['checks'])
-      held[service] = { enabled, ...(approved === undefined ? {} : { approved }), ...(override === undefined ? {} : { override }), ...(checks === undefined ? {} : { checks }) }
+      const snapshot = row['snapshot'] === undefined ? undefined : row['snapshot']
+      held[service] = { enabled, ...(approved === undefined ? {} : { approved }), ...(override === undefined ? {} : { override }), ...(checks === undefined ? {} : { checks }), ...(snapshot === undefined ? {} : { snapshot }) }
     }
     rows[module] = held
   }
@@ -311,4 +315,73 @@ function validChecks(value: unknown): readonly ServiceCheck[] | undefined {
     else return undefined
   }
   return out
+}
+
+
+/** **THE POLICY WRITE** (`D-601`): atomic and private, the same 0700/0600 + temp+rename shape the other operator files use. The
+ *  module never writes it; the main process does, only behind the admin gate. */
+export function writeServiceConfig(userDataDir: string, config: ServiceConfig): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  const path = join(userDataDir, FILE)
+  try {
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+    const temp = `${path}.${String(process.pid)}.${randomBytes(4).toString('hex')}.tmp`
+    writeFileSync(temp, `${JSON.stringify({ version: 1, services: config.services }, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+    renameSync(temp, path)
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, reason: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+export type ServicePolicyAction = 'enable' | 'disable' | 'approve'
+
+/** **ONE OPERATOR ACT** (`D-601`): enable, disable, or approve the CURRENT effective config (which writes its digest and a
+ *  display snapshot). It answers the config to write and the effective service it acted on; the caller writes and reloads. */
+export function servicePolicyAction(
+  config: ServiceConfig,
+  module: string,
+  declaration: ModuleServiceDeclaration,
+  action: ServicePolicyAction,
+): { readonly config: ServiceConfig; readonly effective?: EffectiveService; readonly refusal?: string } {
+  const current = config.services[module]?.[declaration.name]
+  const entry: ServiceEntry = current ?? {}
+  if (action === 'enable' || action === 'disable') {
+    const next: ServiceEntry = { ...entry, enabled: action === 'enable' }
+    return {
+      config: { services: { ...config.services, [module]: { ...(config.services[module] ?? {}), [declaration.name]: next } } },
+    }
+  }
+  const answer = effectiveService(module, declaration, entry)
+  if (answer.effective === undefined) return { config, refusal: answer.refusal ?? 'service-config-malformed' }
+  const effective = answer.effective
+  const next: ServiceEntry = {
+    ...entry,
+    enabled: true,
+    approved: effective.digest,
+    snapshot: snapshotOf(effective),
+  }
+  return {
+    config: { services: { ...config.services, [module]: { ...(config.services[module] ?? {}), [declaration.name]: next } } },
+    effective,
+  }
+}
+
+/** The display snapshot: the effective command/checks and the redirect, never an auth secret value. */
+function snapshotOf(effective: EffectiveService): unknown {
+  return {
+    mode: effective.mode,
+    endpoint: effective.endpoint,
+    ...(effective.pathPrefix === undefined ? {} : { pathPrefix: effective.pathPrefix }),
+    ...(effective.lifecycle === undefined ? {} : {
+      command: effective.lifecycle.command,
+      ...(effective.lifecycle.args === undefined ? {} : { args: [...effective.lifecycle.args] }),
+      ...(effective.lifecycle.cwd === undefined ? {} : { cwd: effective.lifecycle.cwd }),
+      ...(effective.lifecycle.ready === undefined ? {} : { ready: { ...effective.lifecycle.ready } }),
+      ...(effective.lifecycle.stop === undefined ? {} : { stop: effective.lifecycle.stop }),
+      ...(effective.lifecycle.restart === undefined ? {} : { restart: { ...effective.lifecycle.restart } }),
+    }),
+    ...(effective.auth === undefined ? {} : { auth: { header: effective.auth.header, ...(effective.auth.scheme === undefined ? {} : { scheme: effective.auth.scheme }), secretRef: effective.auth.secretRef } }),
+    methods: [...effective.methods].sort(),
+    checks: effective.checks.map((check) => ({ ...check })),
+  }
 }

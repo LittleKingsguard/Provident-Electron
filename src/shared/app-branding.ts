@@ -5,6 +5,11 @@
 // lives here too because BOTH the admission and the renderer write the value into a style declaration: one grammar, so a
 // seeded or census-carried value cannot reach the sheet by a path that skipped admission.
 export const APP_DEFAULT_NAME = 'Provident-Electron'
+/** **THE FOUNDATION'S WINDOWS APPLICATION USER MODEL ID** (`D-602`): the id `app.setAppUserModelId` receives while no
+ *  module brands the app, and the id a deactivation reverts to. The platform is Windows-only; elsewhere the call is a
+ *  no-op. A downstream that renames the foundation changes this beside `APP_DEFAULT_NAME` — it is the packaged app's
+ *  taskbar/notification identity, never a path or a secret. */
+export const APP_DEFAULT_USER_MODEL_ID = 'com.provident.electron'
 export const APP_NAME_ID = 'app-name'
 /** **THE PER-SPACE LOADING HOOK** (`D-499`): the attribute the foundation writes on a pane body or stage page whose apply
  *  is in flight (or just finished, for a slow one). It is distinct from the bar ring's `data-loading`, because the two
@@ -20,6 +25,19 @@ const APP_ANIMATION_ALPHABET = /^[A-Za-z0-9 ,.%()_+-]+$/
 /** **THE ANIMATION SHORTHAND'S ONE JUDGE** (`D-498`): `null` admits, a string names the fault. The value is applied as the
  *  `--app-loading-animation` custom property, so a `;` or `}` here would be a second declaration and is refused; `url()`
  *  and `expression()` are the external/script positions the style door also refuses; control characters never pass. */
+/** **THE APP USER MODEL ID'S ONE JUDGE** (`D-602`): `null` admits, a string names the fault. The platform's rule is an
+ *  explicit id of at most 128 characters with no spaces; the alphabet is held to the reverse-DNS shapes the platform's own
+ *  documentation recommends (`Company.Product[.Sub][-…]`), so a value can never carry a control character, a separator
+ *  path, or a second argument's worth of text. The admission and the main write both ask this function. */
+export function appUserModelIdRefusal(value: unknown): string | null {
+  if (typeof value !== 'string') return 'appUserModelId'
+  if (value.trim() === '') return 'appUserModelId:empty'
+  if (value.length > 128) return 'appUserModelId:size'
+  if (/[\u0000-\u001f\s]/.test(value)) return 'appUserModelId:whitespace'
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(value)) return 'appUserModelId:syntax'
+  return null
+}
+
 export function appAnimationRefusal(value: unknown): string | null {
   if (typeof value !== 'string') return 'animation'
   const text = value.trim()

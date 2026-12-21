@@ -8,6 +8,7 @@ import {
 } from 'provident-ssr'
 import { createIsolatedScope, type GraphScope } from 'provident-ssr/core/registry.js'
 import type { AuthAgentScope, AuthAgentTokenView, AuthProviderSecretState } from '../shared/auth.js'
+import type { ServicePolicyRequest, ServiceStatusRecord } from '../shared/types.js'
 
 interface AuthAdminBridge {
   vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'>
@@ -25,6 +26,14 @@ interface AdminData {
   readonly arm: string
   readonly providers: readonly AuthProviderSecretState[]
   readonly tokens: readonly AuthAgentTokenView[]
+  readonly services: readonly ServiceStatusRecord[]
+}
+
+/** **THE SERVICE POLICY'S BRIDGE** (`D-601`, FR-25): the isolated panel's status read and its one write (enable/disable/
+ *  approve). The main process gates both by the admin session; the panel never composes the digest. */
+interface ServiceBridge {
+  status(): Promise<readonly ServiceStatusRecord[]>
+  policy(request: ServicePolicyRequest): Promise<unknown>
 }
 
 const refresh = `window.provident.auth.openAdmin()`
@@ -102,6 +111,20 @@ const close = `function (ctx) {
   if (host) host.setAttribute('data-open', 'false');
   void ctx;
 }`
+const serviceAction = (module: string, service: string, action: 'enable' | 'disable' | 'approve'): string => `function (ctx) {
+  var s = window.provident && window.provident.services;
+  if (!s) return;
+  s.policy({ module: ${JSON.stringify(module)}, service: ${JSON.stringify(service)}, action: ${JSON.stringify(action)} }).then(function () {
+    var auth = window.provident && window.provident.auth;
+    if (auth) auth.openAdmin();
+  });
+  void ctx;
+}`
+const servicesRefresh = `function (ctx) {
+  var auth = window.provident && window.provident.auth;
+  if (auth) auth.openAdmin();
+  void ctx;
+}`
 
 export class AuthAdminPanels {
   private readonly scope: GraphScope = createIsolatedScope()
@@ -127,8 +150,14 @@ export class AuthAdminPanels {
   private async open(): Promise<void> {
     const bridge = this.bridge
     if (bridge === null) return
-    const [arm, providers, tokens] = await Promise.all([bridge.vaultArm(), bridge.providerSecrets(), bridge.agentTokens()])
-    this.data = { arm, providers, tokens }
+    const services = (window as unknown as { provident?: { services?: ServiceBridge } }).provident?.services
+    const [arm, providers, tokens, rows] = await Promise.all([
+      bridge.vaultArm(),
+      bridge.providerSecrets(),
+      bridge.agentTokens(),
+      services === undefined ? Promise.resolve([]) : services.status().catch(() => []),
+    ])
+    this.data = { arm, providers, tokens, services: rows }
     this.host.dataset.open = 'true'
     this.standDocument()
     this.render()
@@ -168,6 +197,32 @@ export class AuthAdminPanels {
             { type: 'input', props: { id: `auth-admin-secret-${String(index)}`, type: 'password' } },
             { type: 'button', props: { id: `auth-admin-save-${String(index)}` }, css: { classes: ['btn'] }, content: 'Save', handlers: [{ name: `auth-admin-save-${String(index)}`, event: 'click', body: saveSecret(index, provider.id) }] },
             { type: 'button', props: { id: `auth-admin-clear-${String(index)}` }, css: { classes: ['btn'] }, content: 'Clear', handlers: [{ name: `auth-admin-clear-${String(index)}`, event: 'click', body: clearSecret(provider.id) }] },
+          ],
+        },
+      ]),
+      { type: 'h2', content: 'Services' },
+      { type: 'p', css: { classes: ['hint'] }, content: 'The operator policy for declared service lifecycles. Approve the effective config to start it; a module update that changes an unpinned field returns here.' },
+      { type: 'div', css: { classes: ['auth-row'] }, children: [
+        { type: 'button', props: { id: 'auth-admin-services-refresh' }, css: { classes: ['btn'] }, content: 'Refresh', handlers: [{ name: 'auth-admin-services-refresh', event: 'click', body: servicesRefresh }] },
+      ] },
+      ...(data?.services ?? []).flatMap((row, index) => [
+        {
+          type: 'p',
+          css: { classes: ['hint'] },
+          content: (() => {
+            const prior = row.approvedSnapshot as { readonly command?: unknown } | undefined
+            const was = typeof prior?.command === 'string' ? ` · approved command: ${prior.command}` : ''
+            return `${row.module}.${row.service} — ${row.state} · ${row.approval}${row.command === undefined ? '' : ` · ${row.command}`}${was}${row.checks === undefined ? '' : ` · checks: ${row.checks.join(', ')}`}`
+          })(),
+        },
+        {
+          type: 'div',
+          css: { classes: ['auth-row'] },
+          children: [
+            { type: 'span', css: { classes: ['hint'] }, content: `digest ${row.digest.slice(0, 16)}…${row.approved === undefined ? '' : row.approved === row.digest ? ' · approved' : ` · approved ${row.approved.slice(0, 16)}…`}` },
+            { type: 'button', props: { id: `auth-admin-service-enable-${String(index)}` }, css: { classes: ['btn'] }, content: 'Enable', handlers: [{ name: `auth-admin-service-enable-${String(index)}`, event: 'click', body: serviceAction(row.module, row.service, 'enable') }] },
+            { type: 'button', props: { id: `auth-admin-service-approve-${String(index)}` }, css: { classes: ['btn'] }, content: 'Approve', handlers: [{ name: `auth-admin-service-approve-${String(index)}`, event: 'click', body: serviceAction(row.module, row.service, 'approve') }] },
+            { type: 'button', props: { id: `auth-admin-service-disable-${String(index)}` }, css: { classes: ['btn'] }, content: 'Disable', handlers: [{ name: `auth-admin-service-disable-${String(index)}`, event: 'click', body: serviceAction(row.module, row.service, 'disable') }] },
           ],
         },
       ]),

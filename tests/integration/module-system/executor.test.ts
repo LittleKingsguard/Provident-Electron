@@ -552,6 +552,32 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     expect(reasonOf(badAnimation[0]), 'and the refusal names the loading.animation subject').toContain('app-malformed')
   })
 
+  it('I-18b — D-602: the app user model id brands with the name and reverts with it; a malformed id is refused by name', async () => {
+    const h = await harness()
+    const branded = (name: string, appUserModelId: string): Record<string, unknown> => ({ capabilities: { app: { name, appUserModelId } } })
+    const first = verdictsOf('I-18b first', () => callOn(h.executor, 'install', {
+      kind: 'source', source: manifestOf('matrix-aumid-a', '1.0.0', DECLARED_ONLY, branded('Matrix Alpha', 'com.provident.matrix.alpha')),
+    }))
+    expect(statusOf(first[0]), 'the declarer installs').toBe('installed')
+    expect(h.branding.at(-1), 'the id reaches the host beside the name').toEqual({ name: 'Matrix Alpha', appUserModelId: 'com.provident.matrix.alpha' })
+    const second = verdictsOf('I-18b second', () => callOn(h.executor, 'install', {
+      kind: 'source', source: manifestOf('matrix-aumid-b', '1.0.0', DECLARED_ONLY, branded('Matrix Beta', 'com.provident.matrix.beta')),
+    }))
+    expect(statusOf(second[0])).toBe('installed')
+    expect(h.branding.at(-1), 'the resolver-last declarer owns the id too').toEqual({ name: 'Matrix Beta', appUserModelId: 'com.provident.matrix.beta' })
+    answered('I-18b deactivate second', () => callOn(h.executor, 'deactivate', 'matrix-aumid-b'))
+    expect(h.branding.at(-1), 'deactivating the winner returns the standing declarer\'s id with its name').toEqual({ name: 'Matrix Alpha', appUserModelId: 'com.provident.matrix.alpha' })
+    answered('I-18b deactivate first', () => callOn(h.executor, 'deactivate', 'matrix-aumid-a'))
+    expect(h.branding.at(-1), 'and with none standing the host receives null — the foundation id is main\'s own default').toBeNull()
+    for (const [label, id] of [['space', 'com.example app'], ['empty', ''], ['size', 'a'.repeat(129)], ['syntax', '-leading']] as const) {
+      const bad = verdictsOf(`I-18b malformed ${label}`, () => callOn(h.executor, 'install', {
+        kind: 'source', source: manifestOf(`matrix-aumid-bad-${label}`, '1.0.0', DECLARED_ONLY, branded('Matrix Bad', id)),
+      }))
+      expect(statusOf(bad[0]), `a ${label} id is refused at admission`).toBe('rejected')
+      expect(reasonOf(bad[0]), `and the ${label} refusal names app-malformed`).toContain('app-malformed')
+    }
+  })
+
   it('I-13 — ONE NAME, ONE MANIFEST: a delivery carrying two manifests under one name refuses BOTH, by name (`D-414`)', async () => {
     const { executor } = await harness()
     const duplicate = verdictsOf('I-13 duplicate name', () =>

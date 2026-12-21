@@ -62,8 +62,12 @@ module can never write the policy file.
 
 - A lifecycle with **no entry** does not start (`service-disabled` at every call).
 - `enabled: true` with a **wrong or absent** digest is **`approval-required`**: the module activates, the service does not
-  start, and the host logs `service-approval-required` with the **expected digest**. Put that digest in `approved` and
-  restart; the service starts.
+  start, and the host logs `service-approval-required` with the **expected digest**. The settings panel's **Services**
+  section (the isolated “Auth settings…” panel) shows the state, the effective command/checks, the current and approved
+  digests and the approved snapshot, and **Enable / Approve / Disable** write the policy (admin-gated in main) and reload the
+  live supervisors without reactivating the module. Approving writes the current effective digest and a display snapshot;
+  a module update that changes an unpinned field returns to `approval-required`. The file below remains the seed and can be
+  edited before boot.
 - The digest is over the **effective** config: the manifest merged with the override, the checks, and (for a redirect) the
   mode/endpoint/prefix/headers/auth-key/methods. A module update that changes nothing effective — or only fields the
   override pins — keeps the approval; a change to an unpinned field returns to `approval-required`.
@@ -103,8 +107,9 @@ add a config path check or a binary hash without touching the module.
 ## 6. The operator's status read
 
 `window.provident.services.status()` (the preload's read-only member) answers, per service: `state`, `mode`, endpoint (when
-ready), pid/exit code, reason/probe, the approval digest and the bounded log ring (token redacted). A settings pane can paint
-it; the read carries no secret.
+ready), pid/exit code, reason/probe, the approval digest, the approved digest/snapshot and the bounded log ring (token
+redacted). The settings panel paints it; `window.provident.services.policy({module, service, action})` is the one write
+(`enable|disable|approve`), admin-gated in main. Neither carries a token or a secret value.
 
 ## 7. What this page does not promise
 

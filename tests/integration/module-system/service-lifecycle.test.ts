@@ -7,11 +7,11 @@ import type { ChildProcess } from 'node:child_process'
 
 import { describe, expect, it, vi } from 'vitest'
 
-import { effectiveService, readServiceConfig, type ServiceConfig } from '../../../src/main/modules/service-config.js'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { effectiveService, readServiceConfig, servicePolicyAction, writeServiceConfig, type ServiceConfig } from '../../../src/main/modules/service-config.js'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createServiceSupervisor } from '../../../src/main/modules/service-lifecycle.js'
+import { createServiceSupervisor, refreshServicePolicy, stopAllServices } from '../../../src/main/modules/service-lifecycle.js'
 import { activate, withdraw } from '../../../src/main/modules/activation.js'
 import { admitServices } from '../../../src/main/modules/admission.js'
 import type { ModuleCapabilities, ModuleServiceDeclaration } from '../../../src/shared/types.js'
@@ -210,6 +210,52 @@ describe('module-system · the service supervisor (D-599, FR-25)', () => {
     expect(effectiveService('m', a, entry as never).effective?.digest, 'the pinned command shields the manifest change').toBe(effectiveService('m', b, entry as never).effective?.digest)
     const unpinned = { enabled: true }
     expect(effectiveService('m', a, unpinned as never).effective?.digest).not.toBe(effectiveService('m', b, unpinned as never).effective?.digest)
+  })
+
+  it('SL-13 — the operator act: approve writes the effective digest and a display snapshot; enable/disable flip only the flag; the file is 0600 and reads back', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'provident-services-'))
+    try {
+      const declaration = localDeclaration()
+      const effective = effectiveService('m', declaration, {}).effective
+      expect(effective).toBeDefined()
+      const approved = servicePolicyAction({ services: {} }, 'm', declaration, 'approve')
+      expect(approved.config.services.m.db).toMatchObject({ enabled: true, approved: effective?.digest })
+      expect((approved.config.services.m.db as { snapshot?: { command?: string } }).snapshot?.command).toBe('/bin/true')
+      const wrote = writeServiceConfig(dir, approved.config)
+      expect(wrote.ok).toBe(true)
+      const path = join(dir, 'provident-services.json')
+      expect(statSync(path).mode & 0o777, 'the policy file is private').toBe(0o600)
+      expect(readServiceConfig(dir).config.services.m.db).toMatchObject({ enabled: true, approved: effective?.digest })
+      expect(readFileSync(path, 'utf8')).not.toContain('tok-secret')
+      const disabled = servicePolicyAction(approved.config, 'm', declaration, 'disable')
+      expect(disabled.config.services.m.db).toMatchObject({ enabled: false })
+      expect(servicePolicyAction(disabled.config, 'm', declaration, 'enable').config.services.m.db).toMatchObject({ enabled: true })
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('SL-14 — the policy re-read: a disabled service starts after an approval reload, without reactivating the module', async () => {
+    const declaration = localDeclaration()
+    const digest = approvalOf('m', declaration)
+    const { supervisor, spawned } = supervisorFor(declaration, configOf('m', 'db', { enabled: false }))
+    expect(supervisor.state('db').status).toBe('stopped')
+    await supervisor.reload(configOf('m', 'db', { enabled: true, approved: digest }))
+    expect(spawned).toHaveLength(1)
+    expect(supervisor.state('db').status).toBe('ready')
+    await supervisor.stopAll()
+  })
+
+  it('SL-15 — the app quit stop: stopAllServices stops every live supervisor’s child inside its bound', async () => {
+    const declaration = localDeclaration()
+    const digest = approvalOf('m', declaration)
+    const { supervisor, child } = supervisorFor(declaration, configOf('m', 'db', { enabled: true, approved: digest }))
+    await supervisor.startAll()
+    expect(supervisor.state('db').status).toBe('ready')
+    const kill = vi.spyOn(child, 'kill')
+    await stopAllServices()
+    expect(kill).toHaveBeenCalled()
+    expect(supervisor.state('db').status).toBe('stopped')
   })
 
   it('SL-12 — an unexpected exit emits service-exited and restarts within the declared bound', async () => {
