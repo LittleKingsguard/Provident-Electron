@@ -224,6 +224,26 @@ the main/renderer bundle** — module rows alone cannot carry the pane/header fi
 If any of those are absent, the downstream is still running the old renderer or an old profile; check `dist/renderer` and
 the profile before changing application code.
 
+### 1.4 The platform identity a fork sets when it packages
+
+`capabilities.app` (`name`, `appUserModelId`, `icon`) is the **live** half of an app's identity: it moves while a module is
+active and reverts when it leaves (`D-497`, `D-602`). The **taskbar/launcher identity is packaging metadata**, and it is
+yours, not a module's:
+
+- **Windows** — the Application User Model ID. The foundation sets `com.provident.electron` at boot
+  (`APP_DEFAULT_USER_MODEL_ID`, `src/shared/app-branding.ts`) and a module may override it while active. Change the
+  constant for your own packaged app.
+- **Linux** — the `.desktop` file name. Electron reads `desktopName` from `package.json`, or take
+  `app.setDesktopName('<name>.desktop')` **before `ready`**. It must match the `.desktop` file your package installs; it
+  is also what associates a LauncherEntry badge/progress with your icon. It cannot be set from a module: activation
+  happens after `ready`, and a module cannot know the installed file's name.
+- **macOS** — the bundle identifier (`CFBundleIdentifier`, or the packager's `appId`), fixed in the packaged `Info.plist`.
+  There is no runtime setter. A module's `name` and `icon` still move the window title, the in-bar mark and the dock icon.
+
+A module's `name` does **not** change the OS identity (`app.setName` overrides Electron's internal name, not the name the
+OS uses), so when taskbar grouping, notifications or the launcher entry look wrong, check the packaged identity above
+rather than the name in the bar.
+
 ---
 
 ## 2. Populating new panes

@@ -14,7 +14,9 @@
 - **The live quit row**: `SL-15` calls `stopAllServices()` (the hook's function) and asserts the child is stopped.
 - **The Windows application user model id**: `capabilities.app.appUserModelId` (`D-602`) — applied with
   `app.setAppUserModelId` from the same last-active declaration as the name/icon, refused by name when malformed, reverted
-  to the foundation's `com.provident.electron` when the declarer leaves. Windows-only; no-op elsewhere.
+  to the foundation's `com.provident.electron` when the declarer leaves. Windows-only; no-op elsewhere. `docs/guides/forking.md`
+  §1.4 names the Linux `.desktop` name (pre-`ready`, packaging-owned) and the macOS bundle id, which have no runtime
+  module equivalent (`strata/records/platform-identity-041-note.md`).
 
 No API break; no new dependency.
 
@@ -22,7 +24,7 @@ No API break; no new dependency.
 
 Measured by `node scripts/release-foundation.mjs` on the finished tree, after the four legs:
 
-- tarball `provident-electron-0.4.1.tgz` — **25 files, 1,742,454 bytes packed / 7,816,617 unpacked**; **24/24** required
+- tarball `provident-electron-0.4.1.tgz` — **25 files, 1,743,014 bytes packed / 7,818,139 unpacked**; **24/24** required
   artifacts (the 20 runtime/type artifacts, the four guides); **FOUNDATION RELEASE CHECK: GREEN**. The file set and the
   published names are `0.4.0`'s — the feature adds a member and a constant, not a file.
 
