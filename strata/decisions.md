@@ -11903,3 +11903,36 @@ rulings that remain: the enable record's home (operator settings vs a sibling fi
 host-substituted vs child-reported port, the quit hook's shape, and whether a lifecycle change requires re-enable.
 
 **SCOPE.** `strata/records/fr25-service-lifecycle-decisions.md` carries the elaboration; this row records it.
+
+
+## D-596 — FR-25 RULINGS 1–4 TAKEN: THE ALLOW-LIST WITH AN OPERATOR OVERRIDE, HOST-INJECTED TOKEN AND PORT, AND EVENT-SIGNALLED ACTIVATION; 5 ELABORATED
+
+**Status:** RULINGS 1–4 TAKEN; 5 ELABORATED (no code) · **Date:** 2026-12-20 · **Source:** the operator's *"1. Take
+recommended, but include in admin settings/config an explicit override … 2-3. As recommended; 4. use event signaling … 5.
+Elaborate"*.
+
+**1 — ENABLEMENT WITH AN OVERRIDE.** The host allow-list (`<module>.<service>`, default off) gains an operator-owned
+`override` block per service: field-wise over the manifest's lifecycle (`command`, `args`, `env`, `cwd`, `ready`, `stop`,
+`restart`, `port`) plus **additive `checks`** (e.g. `sha256`, `path`). The **effective config** is the merge; the **digest is
+over the effective config**, and an override that pins a field shields it from a module's change. A malformed override or a
+failed check is a named refusal and the service never falls back to the manifest. The settings surface (later) shows the
+effective command/checks and the approval.
+
+**2–3 — AS RECOMMENDED.** The host captures the ready token and injects `Authorization: Bearer …` at the door (redacted from
+logs/state); the port is host-allocated, `${PORT}` substituted into `endpoint`/`args` with `PORT` in the env, a bounded retry
+on `EADDRINUSE`, and the endpoint resolved per request.
+
+**4 — EVENT SIGNALING.** The service emits module-scoped `service-ready` (`{service, endpoint}`), `service-exited`
+(`{service, code}`), `service-stopped`, and `service-refused` (`{service, reason}`); `ctx.service(name).state()` reads
+`starting|ready|exited|stopped|refused`. The spawn is queued after the activation entry returns, so a synchronous
+`ctx.events.on('service-ready', …)` is installed first; a request before ready answers `service-not-ready`; no token in any
+event or state read; each restart's ready carries the new endpoint and the handle resolves it per request.
+
+**5 — ELABORATED, AWAITING THE RULING.** The enable is bound to the **effective-config digest**, and a mismatch is the named
+state **`approval-required`** (the module activates, its service stays stopped, a diff names what changed) rather than a
+boot-time surprise. A module update that changes nothing effective — or only fields the override pins — keeps the enable and
+restarts. Digest scope: command/args/cwd/env/port/ready/stop/restart + checks (not `methods`; a literal endpoint change is a
+lifecycle change). The remaining choice: **C+D** (as recommended; a settings approval row and diff) or **C only** (a refusal
+at start, no approval state). The review recommends C+D.
+
+**SCOPE.** `strata/records/fr25-service-lifecycle-rulings.md` carries the rulings and the elaboration; this row records them.
