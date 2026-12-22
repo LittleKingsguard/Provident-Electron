@@ -1,7 +1,8 @@
 # FR-27 / FR-28 — the review: two defects and one test receipt, verified against the tree
 
 **Status:** REVIEWED (rulings recommended; no code) · **Date:** 2026-12-21 · **Source:** the operator's *"Review Astrographer
-FR-27/28"*.
+FR-27/28"*. **Answered by `D-605`**: the member is `capture`; the quit inverse is stdin + the fatal catch; the receipt is a
+layout-delivery counter.
 
 The filings are `app/foundation-requests/FR-27-service-token-and-quit.md` and `FR-28-layout-paint-receipt.md` in
 `/var/home/rarasey/Projects/Astrographer` (filed from `provident-electron@0.4.0`). This page verifies each measured claim

@@ -12156,3 +12156,46 @@ decision in the tabs paint), to be reviewed separately.
 **VEHICLE.** The next patch after `0.4.1` publishes (`0.4.2`); no new dependency; nothing moves the prepared `0.4.1` tree.
 
 **SCOPE.** `strata/records/fr-27-28-review.md` carries the verification and the recommended rulings; this row is the ruling.
+
+
+## D-605 — FR-27/FR-28 RULINGS TAKEN: `capture`, STDIN + FATAL, AND A LAYOUT-DELIVERY RECEIPT
+
+**Status:** RULINGS TAKEN (no code in this pass) · **Date:** 2026-12-21 · **Source:** the operator's three answers to
+`D-604`: *"capture"*, *"stdin + fatal"*, *"layout delivery"*.
+
+**1 — THE MEMBER IS `capture`.** `ModuleServiceDeclaration` and `ServiceOverride` gain
+`capture?: {from:'stdout', prefix, expect?, header, scheme?, maxChars?}`, field-wise overridable, **independent of `ready`**
+(a `probe:'http'` gate and a stdout capture stand together). The precedence: the operator's `auth` (vault `secretRef`) wins
+and the capture still runs so the log ring is scrubbed; with no override `auth`, the capture is the door's credential. The
+effective-config **digest covers the credential source in force** — `capture` when it is, `auth` when the override wins,
+never both and never a value — so an approval covers the prefix/header/scheme the request will send. A malformed member is
+`service-lifecycle-malformed` with subject `<name>:capture.<field>`; a declared capture that has not arrived answers
+`service-auth-unavailable` at the door and never forwards an unauthenticated request. The token is captured by a permanent
+stdout observer (not the readiness watcher), **cleared at every start** (today it never is) and re-captured per child, bounded
+(`maxChars`, default 4096, and a bounded line), and appears in no event, `state()`, `status()` row, log line or `module.list`
+value. The `ctx.service().setAuth` alternative is **rejected**: it escapes the approval digest.
+
+**2 — THE QUIT INVERSE IS `stopServicesThenExit`, FOR STDIN AND THE FATAL CATCH.** One helper stops every live supervisor
+inside its grace and then exits; it serves the `end` and `error` arms of the stdio transport **and** the fatal
+`app.exit(1)` (`main.ts:1878`), each of which skips `will-quit` today. The hook keeps its one-shot guard. `SIGTERM`/`SIGINT`
+handlers are **not** taken in this pass: a signal the process catches is not the measured defect, and a kill it cannot catch
+stays the child's watch (`docs/guides/services.md` §2).
+
+**3 — FR-28 IS A PROPERTY ON THE ADMITTED LAYOUT DRIVE.** `data-tile-layout="<n>"` on `APP_ROOT_ID` (`app-surface`), one
+decimal monotonic counter per realm, incremented once at the **entry of `driveLayoutRegions`** before any idempotent write,
+never reset by a module re-mint. It rides the existing markup read; no event (b) and no widened read (c). **THE VERSION GATE
+IS PART OF THE RULING** (`renderer.ts:3877-3880`): a delivery whose panes/zones did not move is not a layout drive and moves
+nothing, so the consumer's row triggers a layout delivery (a pane/zone write or a real resize). A tab open as a witness is a
+separate behaviour ask and is not smuggled into the receipt.
+
+**ROWS THE IMPLEMENTATION OWES.** FR-27: stdout capture puts the header on the wire; an operator `auth` wins; no auth and no
+capture sends nothing (pinned); a capture that never arrives is `service-auth-unavailable`; `probe:'http'` + `capture` is
+ready on the HTTP route and sends the header; a restart sends the new token and never the old; the token is absent from
+every event/state/status/log; a malformed member is refused by name. FR-27 §2: a child started in a stdio boot is gone after
+the client closes, and the fatal arm takes the same helper. FR-28: `AL-20` reads the counter across a layout delivery,
+asserts one move per admitted turn, and asserts the gate leaves a no-view-change delivery standing.
+
+**VEHICLE.** `0.4.2` after the prepared `0.4.1` publishes; additive optional members, no new dependency. Nothing moves the
+prepared `0.4.1` tree.
+
+**SCOPE.** `strata/records/fr-27-28-review.md` carries the review; this row is the ruling and the implementation brief.
