@@ -20,6 +20,7 @@ import { handleOwner, toolEvent } from '../../shared/module-broker.js'
 import { listenerHandle } from './handles.js'
 import type { LoadedModule } from './loader.js'
 import { appAnimationRefusal, appUserModelIdRefusal } from '../../shared/app-branding.js'
+import { captureProblem } from '../../shared/service-capture.js'
 
 export type Admission = { readonly ok: true } | { readonly ok: false; readonly reason: RefusalName; readonly subject: string }
 
@@ -268,6 +269,12 @@ export function admitServices(module: LoadedModule): Admission {
     // endpoint carrying `${PORT}` is lawful only with an allocated port (its substituted form is validated below).
     const lifecycleProblem = serviceLifecycleProblem(service)
     if (lifecycleProblem !== null) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:${lifecycleProblem}` }
+    // **THE CAPTURE IS ADMITTED BY FIELD AND NEEDS A LOCAL HALF** (`D-605`, FR-27): a remote service has no stdout of its own.
+    if (service.capture !== undefined) {
+      const captureFault = captureProblem(service.capture)
+      if (captureFault !== null) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:${captureFault}` }
+      if (service.lifecycle === undefined) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:capture.lifecycle` }
+    }
     const endpointText = String(service.endpoint)
     const templated = endpointText.includes(PORT_TOKEN)
     let endpoint: URL

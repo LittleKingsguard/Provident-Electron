@@ -41,12 +41,19 @@ module can never write the policy file.
   that a manifest **cannot override**; `PORT` is added for an allocated port.
 - **`port.from: 'allocated'`** substitutes `${PORT}` in `endpoint` and `args` and sets `PORT`; a bind collision retries
   within `restart.max` and then answers `service-port-unavailable`.
-- **`ready`** is optional; `http` polls a path joined to the endpoint, `stdout` waits for a line containing `expect` and
-  captures the token after `prefix`. The host **injects** that token as the override's `auth` header; the line is redacted
-  from the log ring and is never in an event or the status.
+- **`ready`** is optional; `http` polls a path joined to the endpoint, `stdout` waits for a line containing `expect`. With
+  **no `capture`**, a `stdout` probe's `prefix` also frames the ready token (0.4.0's coupling, kept for a declaration that
+  names no capture); with a `capture`, the readiness line only marks readiness and the credential is the capture's.
+- **`capture`** is the service's **own credential, independent of readiness** (`D-605`): `{from:'stdout', prefix, expect?,
+  header, scheme?, maxChars?}`. A permanent line observer reads the value after `prefix` (bounded by `maxChars`, default
+  4096) for the child's whole life, and the door sends `header: scheme + ' ' + value` on every request. The operator's
+  `auth` (vault `secretRef`) **wins** when it stands, and the capture still runs so the log ring is redacted. A declared
+  capture that has not arrived answers `service-auth-unavailable` rather than forwarding an unauthenticated request; every
+  start re-captures, a restarted child's new value replaces the old, and the value never appears in a log, event, `state()`
+  or `status()` row. The approval digest covers the capture whenever it is the credential in force.
 - **`stop`** is `sigterm` (default) with a 5 s grace and `SIGKILL`; the child runs in its own process group (POSIX) or is
-  tree-killed best-effort on Windows. A module withdraw or the app quit stops it; an **app crash** can orphan the child —
-  a parent-death watch is the child's job.
+  tree-killed best-effort on Windows. A module withdraw, the app quit, the stdio client-close and the fatal catch all stop
+  it (`D-605`); an **app crash** can orphan the child — a parent-death watch is the child's job.
 
 ## 3. Enable and approve
 

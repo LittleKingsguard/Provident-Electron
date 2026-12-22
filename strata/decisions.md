@@ -12220,3 +12220,39 @@ and `docs/guides/forking.md` §1.4; the published types stay **5 files / 36 name
 layout-paint receipt, per `D-605`. The consumer's `astrographer-gnosis` lifecycle and dev-bridge retirement remain theirs.
 
 **SCOPE.** `strata/records/foundation-041-publication.md` carries the reading and the contents; this row is the ruling.
+
+
+## D-607 — `0.4.2` IS PREPARED: FR-27'S `capture`, THE UNHOOKED EXIT'S INVERSE, AND FR-28'S PAINT RECEIPT
+
+**Status:** PREPARED (tree at `0.4.2`; publish awaits the operator's OTP) · **Date:** 2026-12-21 · **Source:** the operator's
+*"0.4.1 is published. prepare for 0.4.2"*, taking `D-605`'s three rulings into code.
+
+**THE CREDENTIAL.** `services[].capture` (`ModuleServiceCapture`) is the service's own stdout credential, independent of
+`ready`: `{from:'stdout', prefix, expect?, header, scheme?, maxChars?}`, field-wise overridable. The grammar is
+`src/shared/service-capture.ts` (pure, because the renderer's graph reaches `admission` through `tabs-record → activation`);
+the admission refuses a malformed member as `service-lifecycle-malformed`, subject `<name>:capture.<field>`; a capture without
+a local lifecycle is `<name>:capture.lifecycle` and one on a remote service `<name>:capture.mode`. The effective-config digest
+covers the credential source **in force** (the operator's vault `auth` when it stands, else the capture; never both, never a
+value). The supervisor's permanent observer is armed at every start, captures before the line is logged, bounds the value
+(`maxChars`, default 4096) and the line (64 KiB, dropped whole), re-captures per child, clears at every stop, and the door
+sends the declared header/scheme or answers `service-auth-unavailable`. The value is in no event, `state()`, `status()` row,
+log line or manifest listing.
+
+**THE EXIT.** `src/main/quit.ts`'s `createStopThenExit(stopAll, exit)` is one-shot, stops first, exits after (and still exits
+when the stop rejects). `main.ts` wires it at the stdio `end` and `error` arms and the fatal catch; `will-quit` keeps its own
+guard.
+
+**THE RECEIPT.** `data-tile-layout="<n>"` on `APP_ROOT_ID` at the entry of `driveLayoutRegions`, before any idempotent write,
+never reset by a re-mint; the caller's version gate is part of the rule (a skipped turn moves nothing). It rides the existing
+rendered markup.
+
+**ROWS.** `SL-8` (the capture refusals by field), `SL-16` (HTTP-ready + capture sends the header), `SL-17` (vault `auth`
+wins; the capture still redacts), `SL-18` (a never-arrived capture refuses; no auth/no capture sends nothing), `SL-19`
+(a restart sends the new token), `QT-1`/`QT-2`/`QT-3` (the helper's order, the rejecting stop, the two call sites), `SQ-1`
+(a spawned service is gone after the stdio close, end to end), `LP-1`/`LP-2` (the receipt moves on a drive and stands on a
+tab-only delivery).
+
+**VEHICLE.** `0.4.2`, additive and optional; no new dependency. The prepared `0.4.1` is published and tagged (`D-606`).
+
+**SCOPE.** `strata/records/fr-27-28-042-patch.md` carries the implementation and the path set;
+`strata/records/foundation-042-prepublish.md` the artifact and the gates; this row is the ruling.

@@ -98,6 +98,11 @@ an admin-gated policy write that reloads the live supervisors, and a live quit-s
 application user model id as a module-branding member (`capabilities.app.appUserModelId`, applied with
 `app.setAppUserModelId` and reverted on deactivation, `D-602`).
 
+**The tree carries `0.4.2` (prepared, unpublished):** FR-27 and FR-28 — the `capture` member (the service's own stdout
+credential, independent of the readiness probe; the operator's vault `auth` still wins), the unhooked-exit inverse
+(`stopServicesThenExit` on the stdio client-close and the fatal catch), and the layout paint receipt (`data-tile-layout` on
+the app root, one turn per admitted drive) (`D-607`).
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

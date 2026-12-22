@@ -24,7 +24,7 @@ import type {
 } from '../../shared/module-contract.js'
 import type { ServiceTable } from './services.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
-import type { ModuleCapabilities, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceStatusRecord } from '../../shared/types.js'
+import type { ModuleCapabilities, ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceStatusRecord } from '../../shared/types.js'
 import { effectiveService, type EffectiveService, type ServiceConfig, type ServiceEntry } from './service-config.js'
 
 /** The port token the lifecycle substitutes (`D-599`). */
@@ -34,6 +34,9 @@ const STABLE_RESET_MS = 30_000
 const READY_POLL_MS = 100
 const LOG_LINES = 80
 const LOG_LINE_CHARS = 2_000
+/** **THE STDOUT LINE'S BOUND** (`D-605`): a credential is a short framed value, so a line past 64 KiB is not read at all —
+ *  neither by the capture nor by the readiness watcher — and the rest of it is discarded until its newline. */
+const STDOUT_LINE_MAX = 65_536
 
 /** **THE HOST'S ENV BASE** (`D-596`'s security ask): the child inherits only these keys from the app; a manifest cannot
  *  override them; the declared env merges over the rest. `PORT` is added for an allocated port. */
@@ -93,7 +96,11 @@ interface ServiceRecord {
   readyWaiter: (() => void) | null
   readyRejecter: ((error: Error) => void) | null
   readyLine: ((line: string) => void) | null
+  /** **THE CAPTURE'S PERMANENT OBSERVER** (`D-605`): armed for the child's life, independent of readiness. */
+  captureLine: ((line: string) => void) | null
   stdoutBuffer: string
+  /** A line over the bound was dropped and the rest of it is being discarded (`D-605`). */
+  stdoutOverlong: boolean
 }
 
 /** Every live supervisor, so the app's quit hook can stop every child (the activation's withdraw covers the rest). */
@@ -159,7 +166,9 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
         readyWaiter: null,
         readyRejecter: null,
         readyLine: null,
+        captureLine: null,
         stdoutBuffer: '',
+        stdoutOverlong: false,
       }
       if (effective.approval === 'approval-required') {
         options.log('service-approval-required', {
@@ -191,18 +200,38 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     while (record.logs.length > LOG_LINES) record.logs.shift()
   }
 
-  /** The single stdout line parser: logs every line, and hands it to the armed readiness watcher. Chunk-boundary carry. */
+  /** **THE SINGLE STDOUT LINE PARSER, CAPTURE FIRST** (`D-605`): the credential is captured BEFORE the line is logged, so the
+   *  ring's first copy is already redacted; the readiness watcher then reads the same line. A line over the bound is
+   *  dropped whole — a credential is never a partial read — and the rest of that line is discarded until its newline. */
   const onStdout = (record: ServiceRecord, chunk: Buffer | string): void => {
-    record.stdoutBuffer += String(chunk)
+    let text = String(chunk)
+    if (record.stdoutOverlong) {
+      const at = text.indexOf('\n')
+      if (at < 0) return
+      text = text.slice(at + 1)
+      record.stdoutOverlong = false
+      pushLog(record, '[stdout line dropped: over the 64 KiB bound]')
+    }
+    record.stdoutBuffer += text
     let newline = record.stdoutBuffer.indexOf('\n')
     while (newline >= 0) {
-      const line = record.stdoutBuffer.slice(0, newline).replace(/\r$/u, '')
+      const raw = record.stdoutBuffer.slice(0, newline)
       record.stdoutBuffer = record.stdoutBuffer.slice(newline + 1)
-      if (line !== '') {
-        pushLog(record, line)
-        record.readyLine?.(line)
+      if (raw.length > STDOUT_LINE_MAX) {
+        pushLog(record, '[stdout line dropped: over the 64 KiB bound]')
+      } else {
+        const line = raw.replace(/\r$/u, '')
+        if (line !== '') {
+          record.captureLine?.(line)
+          pushLog(record, line)
+          record.readyLine?.(line)
+        }
       }
       newline = record.stdoutBuffer.indexOf('\n')
+    }
+    if (record.stdoutBuffer.length > STDOUT_LINE_MAX) {
+      record.stdoutBuffer = ''
+      record.stdoutOverlong = true
     }
   }
 
@@ -306,6 +335,23 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     return false
   }
 
+  /** **THE CREDENTIAL'S PERMANENT OBSERVER** (`D-605`, FR-27): it runs for the child's whole life, independent of the
+   *  readiness probe, matches the optional `expect` and the `prefix`, takes the rest of the line (trimmed), bounds it by
+   *  `maxChars`, and scrubs every occurrence already in the ring. The value is never logged, emitted or read by a status. */
+  const captureWatcher = (record: ServiceRecord, capture: ModuleServiceCapture): ((line: string) => void) => {
+    const expect = capture.expect ?? ''
+    const maxChars = capture.maxChars ?? 4096
+    return (line: string): void => {
+      if (!line.includes(expect)) return
+      const at = line.indexOf(capture.prefix)
+      if (at < 0) return
+      const value = line.slice(at + capture.prefix.length).trim()
+      if (value === '' || value.length > maxChars) return
+      record.token = value
+      for (let i = 0; i < record.logs.length; i += 1) record.logs[i] = record.logs[i].split(value).join('[redacted]')
+    }
+  }
+
   /** **THE LOCAL ARM**: checks, port, spawn, readiness. A failed start stops the child and refuses by name. */
   const startLocal = async (record: ServiceRecord): Promise<void> => {
     const lifecycle = record.effective.lifecycle
@@ -344,6 +390,11 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     const command = expandHome(lifecycle.command)
     const args = (lifecycle.args ?? []).map((arg) => (port === null ? arg : substitute(arg, port)))
     record.startedAt = Date.now()
+    // **EVERY START RE-CAPTURES** (`D-605`): a previous child's credential never survives a restart, and the observer is
+    // armed before the spawn so the child's first line is seen.
+    record.token = undefined
+    const capture = record.effective.capture
+    record.captureLine = capture === undefined ? null : captureWatcher(record, capture)
     let child: ChildProcess
     try {
       child = spawnImpl(command, args, {
@@ -403,7 +454,9 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
           if (!line.includes(expect)) return
           if (prefix !== undefined) {
             const at = line.indexOf(prefix)
-            if (at >= 0) {
+            // **THE CAPTURE OWNS THE TOKEN WHEN IT IS DECLARED** (`D-605`): a readiness prefix is a readiness marker, not a
+            // second credential. Without a `capture` the 0.4.0 coupling stands (the prefix frames the token).
+            if (at >= 0 && record.effective.capture === undefined) {
               record.token = line.slice(at + prefix.length).trim()
               // Scrub the already-buffered copy: the token was captured after the line was logged.
               const token = record.token
@@ -459,9 +512,18 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     }
   }
 
+  /** **A STOPPED CHILD'S CREDENTIAL DIES WITH IT** (`D-605`): no token, no observer and no buffered line outlives the process. */
+  const clearCapture = (record: ServiceRecord): void => {
+    record.token = undefined
+    record.captureLine = null
+    record.stdoutBuffer = ''
+    record.stdoutOverlong = false
+  }
+
   const stopRecord = async (record: ServiceRecord, quiet = false): Promise<void> => {
     const child = record.child
     if (child === null) {
+      clearCapture(record)
       if (!quiet && record.state !== 'stopped' && record.state !== 'refused') {
         record.state = 'stopped'
         emit(record, 'service-stopped', {})
@@ -484,6 +546,7 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     await stopped
     record.stopping = false
     record.child = null
+    clearCapture(record)
     if (!quiet) emit(record, 'service-stopped', {})
   }
 
@@ -534,6 +597,14 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
           }
           if (secret === null) return refuse('service-auth-unavailable', name, `'${name}' has no credential for '${effective.auth.secretRef}'`)
           headers[effective.auth.header] = effective.auth.scheme === undefined ? secret : `${effective.auth.scheme} ${secret}`
+        } else if (effective.capture !== undefined) {
+          // **THE CAPTURE'S ONE USE** (`D-605`): the value the observer read from stdout, in the header the declaration named,
+          // with the declared scheme. A capture that has not arrived is a NAMED refusal, never an unauthenticated request.
+          const token = record.token
+          if (token === undefined || token === '') {
+            return refuse('service-auth-unavailable', name, `'${name}' has not printed its capture credential yet`)
+          }
+          headers[effective.capture.header] = effective.capture.scheme === undefined ? token : `${effective.capture.scheme} ${token}`
         }
         const signal = AbortSignal.any([controller.signal, record.controller.signal, AbortSignal.timeout(10_000)])
         try {

@@ -59,14 +59,14 @@ const localDeclaration = (): ModuleServiceDeclaration => ({
 const supervisorFor = (
   declaration: ModuleServiceDeclaration,
   config: ServiceConfig | undefined,
-  options: { spawnImpl?: unknown; fetchImpl?: unknown; readSecret?: (key: string) => Promise<string | null> } = {},
+  options: { spawnImpl?: unknown; fetchImpl?: unknown; readSecret?: (key: string) => Promise<string | null>; stdoutLine?: string } = {},
 ) => {
   const spawned: Array<{ command: string; args: readonly string[]; env: NodeJS.ProcessEnv; cwd: string }> = []
   const events: Array<{ name: string; data: unknown }> = []
   const child = fakeChild()
   const spawnImpl = options.spawnImpl ?? vi.fn((command: string, args: readonly string[], opts: { env: NodeJS.ProcessEnv; cwd: string }) => {
     spawned.push({ command, args, env: opts.env, cwd: opts.cwd })
-    queueMicrotask(() => child.stdout.write('READY tok-secret\n'))
+    queueMicrotask(() => child.stdout.write(`${options.stdoutLine ?? 'READY tok-secret'}\n`))
     return child
   })
   const fetchImpl = options.fetchImpl ?? vi.fn(async () => ({ ok: true, status: 200, text: async () => 'ok' }))
@@ -352,5 +352,121 @@ describe('module-system · the service supervisor (D-599, FR-25)', () => {
     expect(admitServices(module({ command: 'relative' }))).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:command' })
     expect(admitServices(module({ command: '/bin/true', cwd: 'elsewhere' }))).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:cwd' })
     expect(admitServices(module({ command: '/bin/true', ready: { probe: 'stdout', timeoutMs: 10 } }))).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:ready.expect' })
+    // **THE CAPTURE IS ADMITTED BY FIELD TOO** (`D-605`): a valid member passes, each fault names its own field, and a capture
+    // without a local lifecycle is refused rather than carried as dead config.
+    const service = (extra: Record<string, unknown>): LoadedModule => ({
+      manifest: {
+        name: 'm',
+        version: '1.0.0',
+        capabilities: { services: [{ name: 'db', endpoint: 'http://127.0.0.1:1', lifecycle: { command: '/bin/true' }, ...extra }] },
+      },
+      origin: 'source',
+      text: 'function (ctx) { void ctx }',
+    } as unknown as LoadedModule)
+    expect(admitServices(service({ capture: { from: 'stdout', prefix: 'token: ', header: 'Authorization', scheme: 'Bearer' } }))).toEqual({ ok: true })
+    expect(admitServices(service({ capture: { from: 'stderr', prefix: 'token: ', header: 'Authorization' } }))).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:capture.from' })
+    expect(admitServices(service({ capture: { from: 'stdout', prefix: 'token: ', header: 'Bad Header' } }))).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:capture.header' })
+    expect(admitServices(service({ capture: { from: 'stdout', prefix: 'token: ', header: 'Authorization', maxChars: 5 } }))).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:capture.maxChars' })
+    expect(admitServices({
+      manifest: { name: 'm', version: '1.0.0', capabilities: { services: [{ name: 'db', endpoint: 'http://127.0.0.1:1', capture: { from: 'stdout', prefix: 'token: ', header: 'Authorization' } }] } },
+      origin: 'source',
+      text: 'function (ctx) { void ctx }',
+    } as unknown as LoadedModule)).toMatchObject({ ok: false, reason: 'service-lifecycle-malformed', subject: 'db:capture.lifecycle' })
+  })
+
+  // ═══ THE STDOUT CREDENTIAL (`D-605`, FR-27 §1) ═══════════════════════════════════════════════════════════════════════════
+  /** THE CAPTURE + AN HTTP READY GATE: readiness is `/engine/status`, the credential arrives on stdout before the bind. */
+  const capturedDeclaration = (restart = false): ModuleServiceDeclaration => ({
+    name: 'db',
+    endpoint: 'http://127.0.0.1:${PORT}',
+    lifecycle: {
+      command: '/bin/true',
+      port: { from: 'allocated' },
+      ready: { probe: 'http', path: '/engine/status', timeoutMs: 500 },
+      ...(restart ? { restart: { max: 1, backoffMs: 0 } } : {}),
+    },
+    capture: { from: 'stdout', prefix: 'token: ', header: 'Authorization', scheme: 'Bearer' },
+  })
+  const sentHeaders = (fetchImpl: unknown): Record<string, string> => {
+    const calls = (fetchImpl as { readonly mock: { readonly calls: unknown[][] } }).mock.calls
+    return ((calls.at(-1) as unknown[])[1] as { headers: Record<string, string> }).headers
+  }
+
+  it('SL-16 — the capture is independent of an HTTP readiness gate, and the door sends the header it names', async () => {
+    const declaration = capturedDeclaration()
+    const digest = approvalOf('m', declaration)
+    const { supervisor, fetchImpl } = supervisorFor(declaration, configOf('m', 'db', { enabled: true, approved: digest }), { stdoutLine: 'token: tok-secret' })
+    await supervisor.startAll()
+    expect(supervisor.state('db').status, 'the HTTP gate is the readiness authority').toBe('ready')
+    const answer = await supervisor.handle('db').request({ method: 'POST', path: '/x' })
+    expect(answer.status).toBe('answered')
+    expect(sentHeaders(fetchImpl)['Authorization'], 'the captured value is on the wire').toBe('Bearer tok-secret')
+    expect(JSON.stringify(supervisor.status()[0]), 'the token appears in no status row').not.toContain('tok-secret')
+    expect(supervisor.status()[0]?.logs.some((line) => line.includes('[redacted]')), 'the line is redacted in the ring').toBe(true)
+    await supervisor.stopAll()
+  })
+
+  it('SL-17 — an operator vault auth WINS over the capture; the capture still redacts', async () => {
+    const declaration = capturedDeclaration()
+    const entry = { enabled: true, override: { auth: { header: 'X-Api-Key', secretRef: 'gnosis' } } }
+    const digest = approvalOf('m', declaration, entry)
+    const { supervisor, fetchImpl } = supervisorFor(declaration, configOf('m', 'db', { ...entry, approved: digest }), {
+      stdoutLine: 'token: tok-secret',
+      readSecret: async () => 'vault-secret',
+    })
+    await supervisor.startAll()
+    await supervisor.handle('db').request({ method: 'GET', path: '/x' })
+    const headers = sentHeaders(fetchImpl)
+    expect(headers['X-Api-Key'], 'the vault credential is the one sent').toBe('vault-secret')
+    expect(headers['Authorization'], 'the capture is not sent when the operator names a vault secret').toBeUndefined()
+    expect(JSON.stringify(supervisor.status()[0])).not.toContain('tok-secret')
+    await supervisor.stopAll()
+  })
+
+  it('SL-18 — a declared capture that never arrives refuses `service-auth-unavailable`; no capture and no auth sends nothing', async () => {
+    const declaration = capturedDeclaration()
+    const digest = approvalOf('m', declaration)
+    const { supervisor } = supervisorFor(declaration, configOf('m', 'db', { enabled: true, approved: digest }), { stdoutLine: 'booting' })
+    await supervisor.startAll()
+    expect(await supervisor.handle('db').request({ method: 'GET', path: '/x' })).toMatchObject({ status: 'refused', reason: 'service-auth-unavailable' })
+    await supervisor.stopAll()
+    // THE 0.4.0 ARM IS PINNED: no auth, no capture, nothing sent.
+    const plain: ModuleServiceDeclaration = {
+      name: 'db',
+      endpoint: 'http://127.0.0.1:${PORT}',
+      lifecycle: { command: '/bin/true', port: { from: 'allocated' }, ready: { probe: 'http', path: '/engine/status', timeoutMs: 500 } },
+    }
+    const plainDigest = approvalOf('m', plain)
+    const other = supervisorFor(plain, configOf('m', 'db', { enabled: true, approved: plainDigest }))
+    await other.supervisor.startAll()
+    expect((await other.supervisor.handle('db').request({ method: 'GET', path: '/x' })).status).toBe('answered')
+    expect(sentHeaders(other.fetchImpl)['Authorization']).toBeUndefined()
+    await other.supervisor.stopAll()
+  })
+
+  it('SL-19 — a restart re-captures: the door sends the NEW token and never the old', async () => {
+    const declaration = capturedDeclaration(true)
+    const digest = approvalOf('m', declaration)
+    const children: Array<ReturnType<typeof fakeChild>> = []
+    let issued = 0
+    const spawnImpl = vi.fn(() => {
+      const child = fakeChild()
+      children.push(child)
+      issued += 1
+      queueMicrotask(() => child.stdout.write(`token: tok-${String(issued)}\n`))
+      return child
+    })
+    const { supervisor, fetchImpl } = supervisorFor(declaration, configOf('m', 'db', { enabled: true, approved: digest }), { spawnImpl })
+    await supervisor.startAll()
+    expect(children).toHaveLength(1)
+    await supervisor.handle('db').request({ method: 'GET', path: '/a' })
+    expect(sentHeaders(fetchImpl)['Authorization']).toBe('Bearer tok-1')
+    children[0]?.emit('exit', 1, null)
+    for (let poll = 0; poll < 200 && children.length < 2; poll += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(children.length, 'the restart respawns once').toBe(2)
+    for (let poll = 0; poll < 200 && supervisor.state('db').status !== 'ready'; poll += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+    await supervisor.handle('db').request({ method: 'GET', path: '/b' })
+    expect(sentHeaders(fetchImpl)['Authorization'], 'the previous child’s token never survives the restart').toBe('Bearer tok-2')
+    await supervisor.stopAll()
   })
 })

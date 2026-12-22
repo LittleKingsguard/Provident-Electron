@@ -11,8 +11,9 @@ import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import type { ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
+import type { ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
+import { captureProblem, validCapture } from '../../shared/service-capture.js'
 
 export type ServiceCheck =
   | { readonly kind: 'path'; readonly path: string; readonly mustExist?: boolean }
@@ -37,6 +38,8 @@ export interface ServiceOverride {
   readonly restart?: ModuleServiceLifecycle['restart']
   readonly port?: ModuleServiceLifecycle['port']
   readonly checks?: readonly ServiceCheck[]
+  /** **THE CAPTURE, FIELD-WISE** (`D-605`): an operator may correct the framing/header without a module update. */
+  readonly capture?: ModuleServiceCapture
 }
 
 export interface ServiceEntry {
@@ -118,6 +121,9 @@ export interface EffectiveService {
   readonly pathPrefix?: string
   readonly headers?: Readonly<Record<string, string>>
   readonly auth?: { readonly header: string; readonly scheme?: string; readonly secretRef: string }
+  /** **THE CAPTURE CONFIG** (`D-605`): present whenever the declaration (or override) declares one, even when the operator's
+   *  `auth` is the source the door sends — the observer still runs so the log ring is scrubbed. The VALUE is never here. */
+  readonly capture?: ModuleServiceCapture
   readonly methods: ReadonlySet<ServiceMethod>
   readonly checks: readonly ServiceCheck[]
   readonly digest: string
@@ -136,6 +142,12 @@ export function effectiveService(
     ? mergeLifecycle(declaration.lifecycle, override)
     : undefined
   if (mode === 'local' && lifecycle === undefined) return { refusal: `${declaration.name}:lifecycle` }
+  // **THE CAPTURE BELONGS TO THE LOCAL HALF** (`D-605`): a remote service has no child to print a credential, so a capture on
+  // one is a named refusal rather than dead config. On a local service it is merged field-wise with the operator's.
+  if (mode !== 'local' && (declaration.capture !== undefined || override?.capture !== undefined)) {
+    return { refusal: `${declaration.name}:capture.mode` }
+  }
+  const capture = mode === 'local' ? mergeCapture(declaration.capture, override?.capture) : undefined
   const endpoint = override?.endpoint ?? declaration.endpoint
   const methods = new Set<ServiceMethod>((declaration.methods ?? [...SERVICE_METHODS]) as ServiceMethod[])
   if (override?.methods !== undefined) {
@@ -150,7 +162,11 @@ export function effectiveService(
     endpoint,
     ...(override?.pathPrefix === undefined ? {} : { pathPrefix: override.pathPrefix }),
     ...(override?.headers === undefined ? {} : { headers: sortedMap(override.headers) }),
-    ...(overrideAuth === undefined ? {} : { auth: { header: overrideAuth.header, ...(overrideAuth.scheme === undefined ? {} : { scheme: overrideAuth.scheme }), secretRef: overrideAuth.secretRef } }),
+    // **THE DIGEST COVERS THE CREDENTIAL SOURCE IN FORCE** (`D-605`): the operator's vault `auth` when it stands, else the
+    // declared capture. Never both, and never a value.
+    ...(overrideAuth === undefined
+      ? (capture === undefined ? {} : { capture: { from: capture.from, prefix: capture.prefix, ...(capture.expect === undefined ? {} : { expect: capture.expect }), header: capture.header, ...(capture.scheme === undefined ? {} : { scheme: capture.scheme }), ...(capture.maxChars === undefined ? {} : { maxChars: capture.maxChars }) } })
+      : { auth: { header: overrideAuth.header, ...(overrideAuth.scheme === undefined ? {} : { scheme: overrideAuth.scheme }), secretRef: overrideAuth.secretRef } }),
     methods: [...methods].sort(),
     ...(lifecycle === undefined ? {} : { lifecycle: normalizeLifecycle(lifecycle) }),
     checks: normalizeChecks(checks),
@@ -177,6 +193,7 @@ export function effectiveService(
       ...(pathPrefix === undefined ? {} : { pathPrefix }),
       ...(headers === undefined ? {} : { headers: { ...headers } }),
       ...(auth === undefined ? {} : { auth: { ...auth } }),
+      ...(capture === undefined ? {} : { capture: { ...capture } }),
       methods,
       checks,
       digest,
@@ -241,6 +258,13 @@ function normalizeLifecycle(lifecycle: ModuleServiceLifecycle): unknown {
 
 const normalizeChecks = (checks: readonly ServiceCheck[]): unknown[] => checks.map((check) => ({ ...check }))
 
+/** Field-wise merge: the operator's member corrects the module's, and a field it omits stands. */
+function mergeCapture(declared: ModuleServiceCapture | undefined, override: ModuleServiceCapture | undefined): ModuleServiceCapture | undefined {
+  if (declared === undefined) return override === undefined ? undefined : validCapture(override)
+  if (override === undefined) return validCapture(declared)
+  return validCapture({ ...declared, ...override })
+}
+
 function validOverride(value: unknown): boolean {
   if (value === undefined) return true
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
@@ -275,6 +299,7 @@ function validOverride(value: unknown): boolean {
     }
   }
   if (held['checks'] !== undefined && !validChecks(held['checks'])) return false
+  if (held['capture'] !== undefined && captureProblem(held['capture']) !== null) return false
   if (held['stop'] !== undefined && held['stop'] !== 'sigterm' && held['stop'] !== 'sigkill') return false
   const restart = held['restart']
   if (restart !== undefined) {
@@ -381,6 +406,7 @@ function snapshotOf(effective: EffectiveService): unknown {
       ...(effective.lifecycle.restart === undefined ? {} : { restart: { ...effective.lifecycle.restart } }),
     }),
     ...(effective.auth === undefined ? {} : { auth: { header: effective.auth.header, ...(effective.auth.scheme === undefined ? {} : { scheme: effective.auth.scheme }), secretRef: effective.auth.secretRef } }),
+    ...(effective.capture === undefined ? {} : { capture: { ...effective.capture } }),
     methods: [...effective.methods].sort(),
     checks: effective.checks.map((check) => ({ ...check })),
   }

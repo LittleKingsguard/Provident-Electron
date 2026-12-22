@@ -1629,6 +1629,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/modules/services.ts', // `D-599` — the service door's `ServiceTable` re-export and state
   'src/main/modules/service-config.ts', // `D-599` — the operator's service policy (FR-25)
   'src/main/modules/service-lifecycle.ts', // `D-599` — the service supervisor (FR-25)
+  // **ADDED 2026-12-21 (`D-605`/`D-607`)**: the unhooked exit's one inverse — `createStopThenExit`, the `0.4.2` FR-27 §2
+  // helper. A new `src/main/**` file this unit does not own, excluded BY NAME; the DENIED predicate is untouched, so a
+  // `src/main/` path this list does not name still fails the row.
+  'src/main/quit.ts',
   // **ADDED 2026-12-17 (`D-574`)**: the shell's sign-in mount and its CSS — the app-shell's own file, excluded by name.
   'src/renderer/index.html',
   'src/main/modules/handles.ts', // `D-369` — `registrationFrame`

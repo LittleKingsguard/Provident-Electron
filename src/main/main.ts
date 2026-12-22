@@ -33,6 +33,7 @@ import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
 import {readServiceConfig, servicePolicyAction, writeServiceConfig} from './modules/service-config.js'
 import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
+import {createStopThenExit} from './quit.js'
 import {storageTable} from './modules/storage.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
@@ -1681,10 +1682,10 @@ async function main(): Promise<void> {
   if (transport === 'stdio') {
     process.stdin.on('end', () => {
       console.error('[provident-main] stdin closed — MCP client disconnected; exiting')
-      void mcp.close().finally(() => app.exit(0))
+      void mcp.close().finally(() => { stopServicesThenExit(0) })
     })
     process.stdin.on('error', () => {
-      void mcp.close().finally(() => app.exit(0))
+      void mcp.close().finally(() => { stopServicesThenExit(0) })
     })
   }
 
@@ -1868,6 +1869,11 @@ async function main(): Promise<void> {
   })
 }
 
+/** **SERVICES STOP BEFORE AN UNHOOKED EXIT** (`D-605`, FR-27 §2): `app.exit` runs neither `before-quit` nor `will-quit`, and
+ *  the stdio client-close arms and the fatal catch both leave that way. The helper owns the one-shot guard and the
+ *  supervisor's own grace is the bound. */
+const stopServicesThenExit = createStopThenExit(stopAllServices, (code) => { app.exit(code) })
+
 app.whenReady().then(() => {
   // **THE FOUNDATION'S WINDOWS IDENTITY IS SET BEFORE ANY WINDOW** (`D-602`): a module's branding updates it at activation and
   // a deactivation reverts to this id, and the taskbar groups the first window under whatever id stands when it is created.
@@ -1875,7 +1881,7 @@ app.whenReady().then(() => {
   try { app.setAppUserModelId(APP_DEFAULT_USER_MODEL_ID) } catch { /* a platform without the call keeps its own identity */ }
   void main().catch((e) => {
     console.error('[provident-main] fatal:', e)
-    app.exit(1)
+    stopServicesThenExit(1)
   })
 })
 

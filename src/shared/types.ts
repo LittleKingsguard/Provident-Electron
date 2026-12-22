@@ -295,6 +295,25 @@ export interface ModuleServiceLifecycle {
   readonly port?: { readonly from: 'allocated' }
 }
 
+/** **THE STDOUT CREDENTIAL'S OWN CAPTURE** (`D-605`, FR-27): independent of the readiness probe. A service that prints its
+ *  credential on stdout is captured by a permanent line observer, and the door injects `header: scheme + ' ' + value` when
+ *  no operator `auth` overrides it. `maxChars` bounds the captured value (default 4096); an overlong value is not a
+ *  credential and is ignored. */
+export interface ModuleServiceCapture {
+  /** The one arm this release owns: a line on the child's stdout. */
+  readonly from: 'stdout'
+  /** The framing text the value follows on the line; the rest of the line (trimmed) is the credential. */
+  readonly prefix: string
+  /** An optional substring the line must carry before it is considered, the `ready.expect` grammar. */
+  readonly expect?: string
+  /** The request header the value is sent in. */
+  readonly header: string
+  /** The optional scheme prefixed to the value (`Bearer`), separated by one space. */
+  readonly scheme?: string
+  /** The captured value's bound; default 4096. */
+  readonly maxChars?: number
+}
+
 export interface ModuleServiceDeclaration {
   /** The module-scoped name the entry's `ctx.service(name)` resolves: lowercase, no `.` and no `:` (the module's own
    *  namespace). **A DUPLICATE NAME IS ONE REFUSAL AND NOT TWO** (`D-129`'s rule applied to this domain). */
@@ -308,6 +327,10 @@ export interface ModuleServiceDeclaration {
   /** **THE LIFECYCLE** (`D-599`): absent is the 0.3.x resolution — a service the host calls but never starts. Present is a
    *  process the host supervises; the operator enables it in `provident-services.json` before anything starts. */
   readonly lifecycle?: ModuleServiceLifecycle
+  /** **THE STDOUT CREDENTIAL'S CAPTURE** (`D-605`): how the host reads the service's own credential from its stdout and
+   *  which header carries it. The operator's `auth` (vault `secretRef`) wins when it stands; the capture still runs so the
+   *  log ring is scrubbed. A local lifecycle is required. */
+  readonly capture?: ModuleServiceCapture
 }
 
 /** **TWO MEMBERS LEFT THE GRAMMAR** (`D-352`): `hooks` and `transforms` were declared and parsed and **no consumer ever

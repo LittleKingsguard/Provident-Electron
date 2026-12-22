@@ -578,6 +578,10 @@ export interface Boot {
   profile: string
   trace: () => string
   stop: () => Promise<void>
+  /** **THE STDIN END WITHOUT THE KILL** (`D-605`): the graceful client-close arm a scripted session reaches. The transport's
+   *  own `close()` ends the pipe AND SIGKILLs the child, so a row that measures the app's stdin path must end the pipe alone
+   *  and let the app exit through its own arm. */
+  endInput: () => void
 }
 /** Spawn the built bundle the way a client spawns it, on a scratch profile, and handshake over stdio. The two profile
  *  flags are ONE decision (`scripts/electron-spawn.mjs` §2.1 item 3): `--user-data-dir` is Chromium's and
@@ -678,6 +682,13 @@ export async function boot(profile: string): Promise<Boot> {
       )
     }
   }
-  return { client, profile, trace: () => trace, stop }
+  const endInput = (): void => {
+    try {
+      child.stdin?.end()
+    } catch {
+      /* the pipe was already gone */
+    }
+  }
+  return { client, profile, trace: () => trace, stop, endInput }
 }
 

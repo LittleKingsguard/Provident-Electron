@@ -4303,6 +4303,11 @@ const lastViewedPanes = new Map<string, number>()
  *  driven, and the module-shape turn FORCES its drive because a contribution's re-load drops the painted styles. */
 let lastDrivenLayout = -1
 
+/** **THE LAYOUT PAINT'S RECEIPT** (`D-605`, FR-28): a monotonic counter written on the app root at the drive's ENTRY, so a
+ *  paint whose values are identical still leaves evidence a consumer can read through the markup. A turn the caller's
+ *  version gate skips is not a drive and moves nothing; a module re-mint does not reset it. */
+let layoutPaintTurn = 0
+
 /** **THE TITLE'S MEASURED LENGTH, PER PANE** (`D-477`): the vertical header lane of a `top`/`bottom` pane hides the title
  *  when the lane is shorter than the glyph, the title's full run and the collapse control together. The run is measured from
  *  the live title slot; when the title is already hidden the slot measures nothing, so the last measured requirement is held
@@ -8222,6 +8227,19 @@ function paintStyle(
 function driveLayoutRegions(reading: ViewClientReading | null, runtime: TabsPageRuntime | null): void {
   if (runtime === null) return
   if (reading === null || reading.status !== 'committed') return
+  // **THE PAINT'S RECEIPT IS THE FIRST ACT** (`D-605`, FR-28): a monotonic turn on the app root, before any idempotent write,
+  // so a paint that re-derives the same figures is still observable. A skipped turn (the caller's version gate) never reaches
+  // here, which is the honest reading: no drive, no receipt.
+  layoutPaintTurn += 1
+  try {
+    runtime.applyCommand({
+      kind: 'state-slice',
+      node: APP_ROOT_ID,
+      mutation: [{ targetProp: 'props.data-tile-layout', mode: 'replace', value: String(layoutPaintTurn) }],
+    })
+  } catch {
+    /* the counter is an instrument; a refused write changes no layout */
+  }
   // **THE STRUCTURAL TURN RIDES THE PAINT** (`D-522`): the paint runs on the view deliveries, which are the turns that see
   // the current module shape after a module change's read raced its own commit. The key makes a same-tree turn a no-op.
   syncTileStructure(getModuleClient().shape(), reading, runtime)
