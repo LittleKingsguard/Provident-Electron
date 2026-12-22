@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.4.0`** (published `2026-12-21T03:02:04Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.4.1`** (published `2026-12-21T16:50:52Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -92,11 +92,11 @@ is **owned by the authoring module and carries its revision** (FR-23 §1, `D-592
 stops it, signalling the module with `service-ready`/`service-exited` and `ctx.service(name).state()` (`D-599`, FR-25; the
 operator's page is `docs/guides/services.md`).
 
-**The tree carries `0.4.1` (prepared, unpublished):** the owed operator settings for the service lifecycle — the
-**Services** section in the isolated auth settings panel (Enable / Approve / Disable, the effective command/checks, the
-current and approved digests and the approved snapshot), an admin-gated policy write that reloads the live supervisors, and
-a live quit-stop row (`D-601`); and the Windows application user model id as a module-branding member
-(`capabilities.app.appUserModelId`, applied with `app.setAppUserModelId` and reverted on deactivation, `D-602`).
+`0.4.1` added the owed operator settings for the service lifecycle — the **Services** section in the isolated auth settings
+panel (Enable / Approve / Disable, the effective command/checks, the current and approved digests and the approved snapshot),
+an admin-gated policy write that reloads the live supervisors, and a live quit-stop row (`D-601`); and the Windows
+application user model id as a module-branding member (`capabilities.app.appUserModelId`, applied with
+`app.setAppUserModelId` and reverted on deactivation, `D-602`).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -107,7 +107,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
 `auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
-`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.4.0/docs`.
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.4.1/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
 `README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
 scopes.

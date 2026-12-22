@@ -12199,3 +12199,24 @@ asserts one move per admitted turn, and asserts the gate leaves a no-view-change
 prepared `0.4.1` tree.
 
 **SCOPE.** `strata/records/fr-27-28-review.md` carries the review; this row is the ruling and the implementation brief.
+
+
+## D-606 — `0.4.1` IS PUBLISHED: THE REGISTRY READING AND THE TAG AT THE PUBLISHED COMMIT
+
+**Status:** PUBLISHED · **Date:** 2026-12-21 (UTC) · **Source:** the operator's *"0.4.1 is published. prepare for 0.4.2"*.
+
+**THE READING.** `dist-tags.latest` = **`0.4.1`**, published `2026-12-21T16:50:52.971Z`; the tarball (`npm pack`, HTTP 200) is
+**25 files / 1,743,014 packed / 7,818,139 unpacked**; shasum `e0111530024346ac9cb367c96d7b2b23a91d4a44`; integrity
+`sha512-jiVQPVppzuC5momVyeSOzmmOt81QSBsW6mNVzn41LRxXpQWkbBslVcuvs6SEvlOddECdXLfupFs4oUQkQWJnhw==`; `gitHead`
+`dc9c0813f73d93aa2de8a57f3900611e8dcc8b0f` (`CH-334`). The registry, the prepared release check and the local pack agree
+exactly; the post-publication docs commits (the web-host note, the FR-27/28 review and rulings) were never in the package.
+
+**THE ARTIFACT.** No new file over `0.4.0`: the guide updates are `docs/guides/services.md` (the panel and policy routes)
+and `docs/guides/forking.md` §1.4; the published types stay **5 files / 36 names**.
+
+**THE TAG.** `v0.4.1` is annotated at `dc9c0813` and pushed. Every earlier release stays installable.
+
+**OWED.** The `0.4.2` unit the operator has now opened: FR-27's `capture` and the stdio/fatal quit inverse, and FR-28's
+layout-paint receipt, per `D-605`. The consumer's `astrographer-gnosis` lifecycle and dev-bridge retirement remain theirs.
+
+**SCOPE.** `strata/records/foundation-041-publication.md` carries the reading and the contents; this row is the ruling.

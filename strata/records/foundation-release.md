@@ -1,11 +1,11 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-21:** **`0.4.0` is `latest`** (published `2026-12-21T03:02:04Z`): the service lifecycle — the
-> `lifecycle` grammar, the enable/approval policy and override, the supervisor (spawn/ready/supervise/stop, events and a
-> remote redirect) and the `services.status` read (`D-599`, FR-25), on top of 0.3.0's operator boundary. See
-> `strata/records/foundation-040-publication.md` and `strata/records/service-lifecycle-040-patch.md`; the earlier readings
-> are `strata/records/foundation-030-publication.md` and `strata/records/foundation-022-publication.md`. All releases stay
-> installable.
+> **Superseded 2026-12-21:** **`0.4.1` is `latest`** (published `2026-12-21T16:50:52Z`): the service lifecycle's owed
+> operator settings — the isolated panel's Services section, the admin-gated policy write and the live reload — plus the
+> Windows application user model id and the live quit row (`D-601`, `D-602`), on top of 0.4.0's lifecycle. See
+> `strata/records/foundation-041-publication.md`, `strata/records/service-policy-041-patch.md` and
+> `strata/records/app-user-model-id-041-patch.md`; the 0.4.0 reading is `strata/records/foundation-040-publication.md`. All
+> releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

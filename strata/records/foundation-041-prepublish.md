@@ -1,7 +1,7 @@
 # `provident-electron@0.4.1` — the service policy's operator settings (prepared, not published)
 
-**Status:** PREPARED (tree at `0.4.1`; publish awaits the operator's OTP) · **Date:** 2026-12-21 · **Source:** the operator's
-*"Proceed with owed work"*.
+**Status:** PUBLISHED (`2026-12-21T16:50:52Z`; tag `v0.4.1` → `dc9c0813`) · **Date:** 2026-12-21 · **Source:** the operator's
+*"Proceed with owed work"*; the reading is `strata/records/foundation-041-publication.md`.
 
 ## What 0.4.1 carries
 
