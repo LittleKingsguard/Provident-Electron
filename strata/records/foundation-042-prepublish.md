@@ -1,7 +1,7 @@
 # `provident-electron@0.4.2` — the `capture` credential, the unhooked exit's inverse and the paint receipt (prepared, not published)
 
-**Status:** PREPARED (tree at `0.4.2`; publish awaits the operator's OTP) · **Date:** 2026-12-21 · **Source:** the operator's
-*"0.4.1 is published. prepare for 0.4.2"*.
+**Status:** PUBLISHED (`2026-12-22T04:45:00Z`; tag `v0.4.2` → `f2debc7b`) · **Date:** 2026-12-21 · **Source:** the operator's
+*"0.4.1 is published. prepare for 0.4.2"*; the reading is `strata/records/foundation-042-publication.md`.
 
 ## What 0.4.2 carries
 

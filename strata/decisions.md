@@ -12256,3 +12256,24 @@ tab-only delivery).
 
 **SCOPE.** `strata/records/fr-27-28-042-patch.md` carries the implementation and the path set;
 `strata/records/foundation-042-prepublish.md` the artifact and the gates; this row is the ruling.
+
+
+## D-608 — `0.4.2` IS PUBLISHED: THE REGISTRY READING AND THE TAG AT THE PUBLISHED COMMIT
+
+**Status:** PUBLISHED · **Date:** 2026-12-22 (UTC) · **Source:** the operator's *"check 0.4.2 publish"*.
+
+**THE READING.** `dist-tags.latest` = **`0.4.2`**, published `2026-12-22T04:45:00.203Z`; the tarball (`npm pack`, HTTP 200) is
+**25 files / 1,745,353 packed / 7,827,118 unpacked**; shasum `636587da6bc5974d101a0deed5c69b6355db8179`; integrity
+`sha512-3uw6sRzWln8AxPZsnFo8eeJVkdKEH2XV5zN1bmqsXxNfQjphdVSWsMk6BdZi1HhZLB+3yX+73+tAmM76B1vmww==`; `gitHead`
+`f2debc7b9e42dc086ff1972df36438b2d7750f1c` (`CH-339`). The registry and the prepared release check agree exactly.
+
+**THE ARTIFACT.** No new package file over `0.4.1`: the same 25 files, the updated services guide, the same 5 declaration
+files / 36 published names; the main bundle carries `createStopThenExit`, the capture observer/reset and the
+`service-auth-unavailable` arm, the renderer the `data-tile-layout` receipt.
+
+**THE TAG.** `v0.4.2` is annotated at `f2debc7b` and pushed. Every earlier release stays installable.
+
+**OWED.** The consumer's `astrographer-gnosis` adoption and dev-bridge retirement, and the consumer's own rows' re-grain;
+`SIGTERM`/`SIGINT` handlers remain out by `D-605`.
+
+**SCOPE.** `strata/records/foundation-042-publication.md` carries the reading and the contents; this row is the ruling.

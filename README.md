@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.4.1`** (published `2026-12-21T16:50:52Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.4.2`** (published `2026-12-22T04:45:00Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -98,10 +98,10 @@ an admin-gated policy write that reloads the live supervisors, and a live quit-s
 application user model id as a module-branding member (`capabilities.app.appUserModelId`, applied with
 `app.setAppUserModelId` and reverted on deactivation, `D-602`).
 
-**The tree carries `0.4.2` (prepared, unpublished):** FR-27 and FR-28 — the `capture` member (the service's own stdout
-credential, independent of the readiness probe; the operator's vault `auth` still wins), the unhooked-exit inverse
-(`stopServicesThenExit` on the stdio client-close and the fatal catch), and the layout paint receipt (`data-tile-layout` on
-the app root, one turn per admitted drive) (`D-607`).
+`0.4.2` added FR-27 and FR-28 — the `capture` member (the service's own stdout credential, independent of the readiness
+probe; the operator's vault `auth` still wins), the unhooked-exit inverse (`stopServicesThenExit` on the stdio client-close
+and the fatal catch), and the layout paint receipt (`data-tile-layout` on the app root, one turn per admitted drive)
+(`D-607`).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -112,7 +112,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
 `auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
-`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.4.1/docs`.
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.4.2/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
 `README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
 scopes.
