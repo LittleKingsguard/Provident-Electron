@@ -12362,3 +12362,48 @@ vehicle (`0.5.0` for B; C on the next patch; the consumer widens).
 
 **SCOPE.** `strata/records/fr-foundation-01-review.md` carries the verification and the rows the foundation would owe; this row
 is the ruling.
+
+
+## D-611 — FR-FOUNDATION-01 REVISITED (D-21/D-22): ACCEPTED IN PRINCIPLE AS A 0.5.0 UNIT, WITH NINE POINTS PINNED
+
+**Status:** REVISED REVIEW (rulings recommended; no code) · **Date:** 2026-12-22 · **Source:** the operator's *"Downstream
+updated their feature request for feedback from Provident-Node project, revisit"*.
+
+**WHAT THE REVISION FIXED.** Emerald adopted D-21 Option A (a per-call `InvocationHandle` minted from the authenticated
+transport/session/principal/role/kind/correlation, passed on service requests, signed per call) and D-22 Option A (an
+authenticated host→service control channel for key provision/rotate/retire, revocation and policy updates), after the
+Provident-Node review. It also moved the audience/scope to consumer-defined policy, kept `Authorship`/`mapAuthorship`
+consumer-side, moved the 401 mapping to the consumer (the foundation's `ServiceAnswer.code` suffices — **this review withdraws
+its earlier `service-unauthenticated` recommendation**), kept D-23/D-24 out of the foundation, and stated the version/rollout
+rule. The earlier "over-reaching contract" objection is largely answered.
+
+**WHAT REMAINS — THE FOUNDATION'S DESIGN, NOT GAPS IN THE FILING.**
+
+1. **Topology**: the supervisor is per module (`serviceFor(manifest)`), so four modules declaring one `gnosis` row are four
+   rows and, with a lifecycle, four processes. The control channel presumes one host-owned service. Needs a service identity
+   across modules (a host-level policy or an explicit one-owner + remote-rows pattern) and a no-drift rule for
+   audience/scope/allowlist/keys.
+2. **Policy home**: `policyDigest`/`keyIdRef` in a module manifest are a second authority. The foundation computes the digest
+   over the effective config and the **operator** approves (`D-598`/`D-601`); `allowedModules` is the operator's service policy.
+   The manifest requests; the operator entry approves.
+3. **The member name**: `auth` still collides with `capture` (`D-605`) and the override's vault `auth`; the foundation should
+   name it `capability`/`identity` and the consumer adjust. The FR's FINAL is Emerald's ruling, not the foundation grammar.
+4. **The handle**: the module supplies it in `ServiceRequestOptions`; the host must bind it to the current invocation, consume
+   it, and refuse stale/foreign/replayed handles; the delivery must be an additive second handler argument (`module-contract.ts:461`)
+   and not a mutable per-activation `ctx`; the client-half/listener/delivery arms and the no-handle default (refuse) need
+   statements.
+5. **The identity axes**: roles are a **set** (builtin `guest`/`user`/`admin` + module roles; `operator` is not builtin); `kind`
+   needs a `module` arm; `transport` vs **origin** (window is an origin, not a transport); `principalId` needs a definition.
+6. **The control channel**: the child stdio is `['ignore','pipe','pipe']` (`service-lifecycle.ts:405`) — no host→child channel
+   exists. Choose the stdin pipe (spawned; OS-private) or a loopback endpoint (external; needs `control-auth` and scopes the
+   "no connect/adopt" sentence to calls); state framing, restart replay, bootstrap key delivery, external-service case.
+7. **Keys**: private-key storage (0600/vault), rotation overlap and retired-key semantics, redacted audit, multi-service trust.
+8. **The status vocabulary**: the module sees `ctx.service().state()` (`ServiceStateView`, `module-contract.ts:292`); the
+   **operator** `window.provident.services.status()` exists (0.4.1, `preload.ts:116`) and should not be called nonexistent.
+9. **Version**: `0.5.0`; `^0.4.2` does not admit it; the consumer widens at adoption.
+
+**THE TRANSPORT HALF IS STILL AVAILABLE NOW.** 0.4.2's `capture`/operator `auth` closes the bridge's Blocker without waiting:
+Emerald can delete the fail-closed guard against a host credential today, and the per-call identity is the 0.5.0 unit.
+
+**SCOPE.** `strata/records/fr-foundation-01-review.md` §6 carries the revised verification and the answers owed; this row is the
+ruling.

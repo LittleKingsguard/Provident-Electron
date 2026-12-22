@@ -1,7 +1,9 @@
 # FR-FOUNDATION-01 — reviewed: the transport half is already solved; the per-call identity half is a new subsystem
 
-**Status:** REVIEWED (rulings recommended; no code) · **Date:** 2026-12-22 · **Source:** the operator's *"Review
-/home/rarasey/Projects/Emerald/strata/L1/feature-requests/FR-FOUNDATION-01-authenticated-service-handle.md"*.
+**Status:** REVIEWED; **REVISITED 2026-12-22** after Emerald's D-21/D-22 revision (rulings recommended; no code) · **Date:**
+2026-12-22 · **Source:** the operator's *"Review
+/home/rarasey/Projects/Emerald/strata/L1/feature-requests/FR-FOUNDATION-01-authenticated-service-handle.md"*, then *"Downstream
+updated their feature request for feedback from Provident-Node project, revisit"*.
 
 The filing is Emerald's D-17 Option A: a **host-signed, per-module/per-call capability** on `ctx.service` requests, with
 Ed25519, `kid`, `jti`, audience, role/kind/authorship claims, revocation and a trust anchor provisioned into the bridge. It was
@@ -112,6 +114,94 @@ Split it into the three pieces that have different owners and vehicles:
   cache or the expiry-only stance.
 - **The leg/row**: a real bridge double (an HTTP server that verifies the signature/anchor) driven over the built bundle, not
   only a unit double.
+
+## 6. REVISITED 2026-12-22 — the revised FR (D-21/D-22, after the Provident-Node review)
+
+Emerald's revision is a **substantial improvement**, and it accepts the two findings this review made first: the **per-call
+context** (D-21 Option A — an opaque `InvocationHandle` minted per tool/action call from the authenticated transport, session,
+principal, role, kind and correlation) and the **host→service control channel** (D-22 Option A — key provision/rotate/retire,
+immediate revocation, policy updates). It also does the right things this review asked for:
+
+- **Generic foundation:** audience/scope are consumer-defined policy fields; no `emerald-gnosis`/`gnosis`/module names in the
+  foundation; the consumer's manifests and canonical JSON own the names.
+- **Authorship stays consumer-side:** the host signs principal attributes, and the bridge derives `Authorship` through
+  `mapAuthorship`; the foundation applies no second mapping.
+- **The 401 mapping moved to the consumer:** the foundation's `ServiceAnswer` already carries the HTTP `code`, so the bridge's
+  401 → `Unauthenticated` and the unreachable/timeout/not-ready → `EngineUnavailable` need no new lowercase refusal token.
+  **This review withdraws its earlier `service-unauthenticated` recommendation** — the consumer's mapping is accepted.
+- **D-23/D-24 are explicitly not foundation-owned** (the event bus staging and the `editor-ui` approver), which keeps the FR
+  to the service door.
+- **Version/rollout:** the FR states 0.4.3 does not implement the mode and that the consumer will pin the minimum at adoption.
+
+### What remains — the foundation's own design, not gaps in the filing
+
+1. **Topology: one service, four modules.** The foundation's supervisor is **per module**: `serviceFor(manifest)` builds a
+   supervisor from that module's `capabilities.services` and its own operator entry, and each activation's service row is its
+   own record. Four Emerald modules declaring the same `gnosis` row means four rows, four operator entries, and — if each row
+   carries a lifecycle — **four bridge processes**. The FR's control channel and key provisioning presume **one host-owned
+   service** with one policy. The foundation needs a **service identity across modules** (a host-level service policy keyed by
+   name/endpoint, or an explicit one-owner-row + remote-rows pattern with a stated no-spawn rule), and the four rows must not be
+   able to disagree on audience/scope/allowlist/keys.
+2. **Policy ownership and the digest.** `policyDigest` and `keyIdRef` in the **module manifest** are a second authority: the
+   foundation computes the digest over the **effective** service config and the **operator** approves it (`D-598`, `D-601`),
+   and a module cannot approve or pin its own policy. `allowedModules` in a per-module row would let a module set the service's
+   client allowlist. The manifest should declare the **requested** mode/audience/scope; the operator's `provident-services.json`
+   entry carries the approved policy and key reference; the panel shows the digest; a mismatch is `approval-required`.
+3. **The name `auth`.** It still collides with the two existing arms: the manifest's `capture` (`D-605`) and the override's
+   `auth` (the vault secret). The foundation's grammar should name the mode (`capability`/`identity`), with the consumer's
+   manifests following; the FR's FINAL status records **Emerald's** decisions, not the foundation's grammar.
+4. **The handle's binding.** The module **passes** the `InvocationHandle` in `ServiceRequestOptions`, so the host accepts a
+   value from the module. It must bind the handle to the **current** invocation (module + call + principal), consume it at the
+   service call's end, and refuse a stale, foreign or replayed handle — otherwise a module can hold a past principal's handle
+   and launder identity. The handler delivery must be **additive and concurrency-safe** (a second handler argument beside
+   `(args)` at `module-contract.ts:461`, not a mutable per-activation `ctx.invocation` that concurrent async calls would race),
+   and the client-half (`ctx.call`), listener and delivery arms need a stated answer; with no handle, a capability-mode service
+   should **refuse**, not fall back to a silent service-level credential.
+5. **The identity axes.** The foundation's authority is a **set** of roles (builtin `guest`/`user`/`admin`, `auth.ts:12`, plus
+   module-declared roles); a single `role` claim is lossy and `operator` is not a builtin role. `kind:'human'|'agent'` has no
+   arm for the module/client/delivery caller (a third `module` kind, or a stated mapping). `transport:'window'|'stdio'|'http'`
+   conflates two axes: the MCP **transport** is stdio/http; the window session is an **origin**, not a transport. The handle
+   should carry `roles: string[]`, a closed `kind` including the module arm, and an `origin` distinct from `transport`. The
+   `principalId` also needs a definition: the foundation has sessions, provider subjects and agent-token ids, not one principal
+   id today.
+6. **The control channel's transport and bootstrap.** The foundation has **no host→service channel** today: the child's stdio
+   is `['ignore','pipe','pipe']` (`service-lifecycle.ts:405`) — the host writes nothing to it. The FR says "transport per
+   foundation design", so the foundation must choose and state: a **stdin pipe** for a host-spawned service (OS-private, no
+   local process can inject; the initial public key can ride it or a reserved env var), or a **loopback control endpoint** for
+   an external service (which needs the `control-auth` capability and conflicts with the FR's "no connect/adopt mode" unless
+   that sentence is scoped to **calls**). Framing, backpressure, reconnect, ordering, the revocation/key **replay on a service
+   restart**, and the external-service case need one paragraph each.
+7. **Key storage, rotation and audit.** Where the Ed25519 private key lives (a 0600 host file or the vault), the `kid`
+   overlap window, `notBefore`/`notAfter`, what a retired key does to in-flight calls, the audit line for a rotation/revocation
+   (redacted), and the multi-bridge case (two services trusting the same host key) are unstated.
+8. **The status vocabulary, corrected.** `ctx.service(name).state()` is the **module** view (`ServiceStateView`,
+   `module-contract.ts:292`), and that is the right module API. But the foundation **does** have an operator
+   `window.provident.services.status()` (0.4.1, `D-601`, admin-gated; `preload.ts:116`). The FR's canonical reference should say
+   "no `ctx.service().status()`", not "no `service.status()` API", or a reader will delete a shipped operator surface.
+9. **Version.** A new identity/control subsystem is **0.5.0**; `^0.4.2` does not admit it. The FR's "pin at adoption" is right;
+   the canonical reference will need the widened range at that moment.
+
+### Verdict of the revisit
+
+The revised FR is **well-formed and implementable in shape**; the earlier "over-reaching contract" objection is largely
+answered by D-21/D-22. It can be **accepted in principle** as a 0.5.0 foundation unit, with the nine points above pinned before
+implementation. The transport half remains available **now** via 0.4.2's `capture`/operator `auth`: Emerald's bridge can close
+its Blocker today, and the per-call identity half is the 0.5.0 work.
+
+### Answers owed (revised)
+
+1. **Topology**: a host-level service policy (one service, many modules), or the one-owner-row + remote-rows pattern? Who spawns
+   the bridge?
+2. **Policy home**: the manifest requests, the operator approves; the digest is host-computed; `keyIdRef`/`allowedModules` are
+   operator-owned — confirm.
+3. **The member name** in the foundation grammar (`capability`/`identity`; the consumer adjusts).
+4. **The handle**: second handler argument; bound to the current call; single-use; stale/foreign refused; the no-handle default
+   for listener/delivery/client-half calls; the client-half principal.
+5. **The axes**: roles as a set; `kind` with the module arm; `origin` vs `transport`; the principal id's definition.
+6. **The control channel**: stdin pipe (spawned) vs loopback endpoint (external); the bootstrap key; restart replay; the
+   "no connect/adopt" scope.
+7. **Keys**: storage, rotation overlap, audit, multi-service trust.
+8. **The vehicle**: 0.5.0, and the consumer's range at adoption.
 
 ## Scope
 
