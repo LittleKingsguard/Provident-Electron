@@ -103,6 +103,10 @@ probe; the operator's vault `auth` still wins), the unhooked-exit inverse (`stop
 and the fatal catch), and the layout paint receipt (`data-tile-layout` on the app root, one turn per admitted drive)
 (`D-607`).
 
+**The tree carries `0.4.3` (prepared, unpublished):** the zone-resize preview now moves the stage/arrangement remainder with
+the zone, in the plan's own arithmetic, so a `right`/`bottom` handle follows the pointer and the release no longer snaps —
+the "wrong side shrinks" defect `CH-254` introduced (`D-609`, `strata/records/zone-preview-reflow-043-patch.md`).
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

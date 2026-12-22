@@ -12277,3 +12277,41 @@ files / 36 published names; the main bundle carries `createStopThenExit`, the ca
 `SIGTERM`/`SIGINT` handlers remain out by `D-605`.
 
 **SCOPE.** `strata/records/foundation-042-publication.md` carries the reading and the contents; this row is the ruling.
+
+
+## D-609 — `0.4.3` IS PREPARED: THE ZONE-RESIZE PREVIEW MOVES THE REMAINDER (THE `right`/`bottom` "WRONG SIDE SHRINKS" RCA)
+
+**Status:** PREPARED (tree at `0.4.3`; publish awaits the operator's OTP) · **Date:** 2026-12-22 · **Source:** the operator's
+report of the zone-handle defect, narrowed to *"only happens with right sidebar and bottom zones, top/left function
+correctly … likely a positioning bug"*, and the *"Proceed"* after the diagnosis.
+
+**THE DEFECT.** The zone preview wrote only the zone's own `width`/`height`. The delivery gives the stage (x) and the
+arrangement (y) an exact, non-shrinkable `flex: 0 0 <measured>` basis, so the preview's overflow was taken by the only
+shrinkable items left — the zones. `right`/`bottom` strips stand on the changed box's MAIN-START edge, which a size write
+cannot move: the strip stayed pinned, the **opposite zone shrank**, and the release's delivery re-ran the plan and snapped
+the box to the chosen figure. `top`/`left` strips stand on the moving edge and only lagged.
+
+**WHEN.** `aa6f35a1` (2026-11-12) added the strips and the one-member preview against a `flex: 1 1 0` remainder, where it was
+correct; `b22c1917` (`CH-254`, 2026-12-12, "apply the arrangement/stage boxes exactly") made the remainder non-shrinkable
+and broke it. The window-resize re-drive re-applies the same basis and is not the cause.
+
+**WHY IT WAS NOT CAUGHT.** The node shim is layout-less (`measured:false`), so the exact basis does not exist there and the
+unit rows that drive the affordance (`PS-1`…`PS-6`) live in the pre-CH-254 world; they assert the **write** (the member
+equality `Z5`) and not the **boxes**. The e2e rows read settled state; no row dragged a zone strip and sampled the sibling
+mid-gesture. The pane drag is a different box (inside a fixed zone). CH-254's tests are the plan's arithmetic. The consumer's
+suite had the same blind spot, which is why FR-28 asked for a paint receipt — a receipt proves a drive, not that the transient
+agreed with the plan.
+
+**THE FIX.** `zonePreviewOf` reads the zone's **applied** box and the remainder's, and writes the remainder's basis minus the
+same delta (`flex: 0 0 <current − delta>px`; the arrangement for y-axis zones, the stage for x). The remainder's minimum and
+overflow stand; a realm that measures nothing keeps the authored `1 1 0` fallback.
+
+**THE ROWS.** `PS-7` (unit) drives a zone move and reads both writes, on both axes, with the pane negative — **red without the
+fix**. `tests/zone-resize-live.mjs` (new leg) drives four REAL CDP pointers and reads the boxes mid-gesture and after release:
+**20 failed assertions on the pre-fix build** (the opposite zone shrinking, the strip lagging, the release snapping), all four
+green with the fix — the strip follows, the remainder gives by 40, the opposite stands, no snap.
+
+**VEHICLE.** `0.4.3`, no new dependency, no API change; nothing moves the published `0.4.2`.
+
+**SCOPE.** `strata/records/zone-preview-reflow-043-patch.md` carries the RCA and the path set;
+`strata/records/foundation-043-prepublish.md` the artifact and the gates; this row is the ruling.

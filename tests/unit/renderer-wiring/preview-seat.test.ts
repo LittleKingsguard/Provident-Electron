@@ -75,11 +75,11 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { composePaneCensus, composedPaneCensus, createPaneDrag, startGutterAffordance } from '../../../src/renderer/renderer.js'
+import { composePaneCensus, composedPaneCensus, createPaneDrag, getViewClient, startGutterAffordance } from '../../../src/renderer/renderer.js'
 import type { PaneGestureReading } from '../../../src/renderer/renderer.js'
 import { createViewClient } from '../../../src/renderer/view-client.js'
 import type { Runtime } from '../../../src/renderer/runtime.js'
-import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID } from '../../../src/shared/view-shape.js'
+import { DECLARED_PANE_IDS, DECLARED_ZONE_IDS, DEFAULT_PANE_ID, DEFAULT_ZONE_SIZES } from '../../../src/shared/view-shape.js'
 import { demoEnvelope, GUTTER_AFFORDANCE_ID, GUTTER_STATUS_ID, GUTTER_TARGET_ID } from '../../../src/shared/demo-envelope.js'
 import menusModule from '../../../src/modules/menus/index.js'
 import demoModule from '../../../src/modules/demo/index.js'
@@ -386,6 +386,12 @@ interface Routes {
  *  the member they always did. */
 interface SeatOptions {
   readonly withoutWriteRoutes?: boolean
+  /** **THE FOUR ZONES' RECORD, FOR THE STRIP ROWS** (`D-609`): a seat that drives a zone strip needs the family the
+   *  preview's `zoneSizeOf` reads. Absent, the read carries no zones and the pane rows are byte-unchanged. */
+  readonly withZones?: boolean
+  /** **A MEASURED REALM FOR THE CLAMP** (`D-609`): a zone gesture's extent is `window.innerWidth`/`innerHeight`; absent, the
+   *  clamp degrades to the zone's own figure (the layout-less shim), which is the pane rows' world. */
+  readonly viewport?: { readonly width: number; readonly height: number }
 }
 
 interface Seat {
@@ -411,6 +417,9 @@ interface Seat {
   readonly affordance: ElementDouble
   readonly target: ElementDouble
   readonly status: ElementDouble
+  /** **ANY ELEMENT DOUBLE THE SOURCE MINTS** (`D-609`): a zone strip is not the composition's one affordance, so a row that
+   *  drives one asks for it by the id the wiring resolved — the same object the listeners were attached to. */
+  element(id: string): ElementDouble
   /** The gesture's four turns, driven at the AFFORDANCE ELEMENT the wiring attached to. */
   press(): void
   moveAt(clientX: number): void
@@ -429,7 +438,12 @@ function seat(options: SeatOptions = {}): Seat {
    *  number this file invented. **IT IS NOT THE ENVELOPE'S**: no envelope node has authored that figure since `F11`
    *  (`D-129`, `D-171`). */
   const view: Record<string, unknown> = {
-    read: async (): Promise<unknown> => ({ status: 'committed' }),
+    read: async (): Promise<unknown> => ({
+      status: 'committed',
+      ...(options.withZones === true
+        ? { panes: [], zones: DEFAULT_ZONE_SIZES.map((zone) => ({ id: zone.id, size: zone.size })), theme: { token: null, attribute: null, declaration: { name: null, value: '', removal: true } }, source: { panes: 'default', zones: 'default', theme: 'default' } }
+        : {}),
+    }),
     commitZones: async (): Promise<unknown> => ({ status: 'committed' }),
     commitTheme: async (): Promise<unknown> => ({ status: 'committed' }),
     onChanged: (): (() => void) => (): void => undefined,
@@ -461,7 +475,10 @@ function seat(options: SeatOptions = {}): Seat {
     list: async (): Promise<unknown> => ({ status: 'absent', reason: 'no-drag' }),
     journal: async (): Promise<unknown> => ({ status: 'absent', reason: 'no-drag' }),
   }
-  ;(globalThis as Record<string, unknown>)['window'] = { provident: { view, data } }
+  ;(globalThis as Record<string, unknown>)['window'] = {
+    provident: { view, data },
+    ...(options.viewport === undefined ? {} : { innerWidth: options.viewport.width, innerHeight: options.viewport.height }),
+  }
 
   /** **THE ELEMENT SOURCE IS THE ENVELOPE'S GRAPH AND NOT A LITERAL PAIR OF IDS.** A double is minted for every node id
    *  `demoEnvelopeWithContents()` AUTHORS — lazily, kept by id, so the wiring's reads and the rows' `press()`/`moveAt()` speak to the
@@ -486,7 +503,11 @@ function seat(options: SeatOptions = {}): Seat {
       // the ANSWER is recorded with the read: `null` here is a resolution that produced nothing, not an unasked id.
       // **AND THE COMPOSED STRIP** (`D-392`): the fixture pane's `gutter-horizontal` is not an ENVELOPE node, so the set the
       // runtime answers for is the envelope's plus that one id.
-      const held = AUTHORED_NODE_IDS.has(id) || id === GUTTER_AFFORDANCE_ID || id === 'inspector-vertical' || id === GUTTER_TARGET_ID || id === GUTTER_STATUS_ID ? elementOf(id) : null
+      // **AND THE HOST'S FOUR ZONE STRIPS** (`D-609`): they are the TILE TREE's chrome lanes, minted by the app's shape
+      // turn and not authored in this fixture's envelope; a seat that drives them must answer the ids the wiring's
+      // `ZONE_DRAG_HANDLES` names, exactly as it answers `inspector-vertical` (the demo module's composed strip).
+      const ZONE_STRIPS = ['zone-top-horizontal', 'zone-bottom-horizontal', 'zone-left-vertical', 'zone-right-vertical']
+      const held = AUTHORED_NODE_IDS.has(id) || ZONE_STRIPS.includes(id) || id === GUTTER_AFFORDANCE_ID || id === 'inspector-vertical' || id === GUTTER_TARGET_ID || id === GUTTER_STATUS_ID ? elementOf(id) : null
       answered.set(id, held)
       return held
     },
@@ -510,6 +531,7 @@ function seat(options: SeatOptions = {}): Seat {
     affordance,
     target,
     status,
+    element: (id: string): ElementDouble => elementOf(id),
     press: (): void => affordance.fire('pointerdown', { button: 0 }),
     moveAt: (clientX: number): void => affordance.fire('pointermove', { clientX, clientY: 0 }),
     end: (): void => affordance.fire('pointerup', { clientX: 250, clientY: 0 }),
@@ -1111,5 +1133,57 @@ describe('D-145 · `docs/L3/renderer-wiring/design.md` §8 — the seat, driven 
       [vi.isMockFunction(console.error), vi.isMockFunction(console.warn)],
       'PS-6 — **THE GLOBALS ARE NOT LEFT PATCHED**: both members are the REAL functions again, so the next file\'s reports land where they always did — the restore is measured here rather than trusted to the `finally`',
     ).toEqual([false, false])
+  })
+
+  it('PS-7 — a ZONE move previews the zone member AND the remainder seam: the stage (x) or the arrangement (y) gives, so a right/bottom handle can move (`D-609`)', async () => {
+    // **THE FOUR STRIPS, THE FOUR SIGNS** (`ZONE_DRAG_HANDLES`): left grows rightward (+x), right grows leftward (−x), top
+    // grows downward (+y), bottom grows upward (−y). The expected figure is the record's declared default plus the delta on
+    // the sign's own side; the remainder is the stage on x and the arrangement on y.
+    const styleOf = (el: ElementDouble): Record<string, string> => el.style as unknown as Record<string, string>
+    const cases = [
+      { handle: 'zone-left-vertical', zone: 'left', member: 'width', axis: 'x', start: 120, delta: 40, sign: 1, remainder: 'stage' },
+      { handle: 'zone-right-vertical', zone: 'right', member: 'width', axis: 'x', start: 90, delta: -40, sign: -1, remainder: 'stage' },
+      { handle: 'zone-top-horizontal', zone: 'top', member: 'height', axis: 'y', start: 140, delta: 40, sign: 1, remainder: 'arrangement' },
+      { handle: 'zone-bottom-horizontal', zone: 'bottom', member: 'height', axis: 'y', start: 60, delta: -40, sign: -1, remainder: 'arrangement' },
+    ] as const
+    for (const held of cases) {
+      const live = seat({ withZones: true, viewport: { width: 1280, height: 800 } })
+      // A ZONE'S FIGURE IS THE RECORD'S AND THE RECORD HAS NO DEFAULT (`D-233`): the client must have READ the shape before
+      // the press, or `zoneSizeOf` answers `undefined` and the preview (correctly) writes nothing.
+      await getViewClient().fill()
+      const strip = live.element(held.handle)
+      expect(getViewClient().shape().zones.length, `${held.handle} PREREQUISITE — the four zones must be READ before the press, or \`zoneSizeOf\` has no figure to move`).toBe(4)
+      expect(
+        ((strip as unknown as { handlers: Map<string, unknown[]> }).handlers.get('pointerdown') ?? []).length,
+        `${held.handle} PREREQUISITE — the affordance must be ATTACHED to the strip, or a fired press is a no-op nobody hears`,
+      ).toBeGreaterThan(0)
+      strip.fire('pointerdown', { button: 0, clientX: 0, clientY: 0 })
+      strip.fire('pointermove', {
+        clientX: held.axis === 'x' ? held.delta : 0,
+        clientY: held.axis === 'y' ? held.delta : 0,
+      })
+      expect(
+        styleOf(live.element(held.zone))[held.member],
+        `${held.handle} — the zone's own member must move to the chosen figure (D-605's one-member preview, unchanged)`,
+      ).toBe(`${String(held.start + held.sign * held.delta)}px`)
+      expect(
+        styleOf(live.element(held.remainder))['flex'],
+        `${held.handle} — **THE REMAINDER MUST GIVE ON THE SAME AXIS**: the delivery gives ${held.remainder} an exact, non-shrinkable basis (CH-254), so a size-only preview would be absorbed by the opposite zone and a right/bottom strip would stay pinned. The preview restores the remainder's authored flex for the gesture (D-609).`,
+      ).toBe('1 1 0')
+      expect(
+        styleOf(live.element(held.axis === 'x' ? 'arrangement' : 'stage'))['flex'] ?? '',
+        `${held.handle} — the OTHER axis's remainder is not touched: a horizontal zone does not flex the arrangement, and a vertical one does not flex the stage`,
+      ).toBe('')
+      strip.fire('pointerup', { clientX: 0, clientY: 0 })
+    }
+    // **AND THE PANE GESTURE IS NOT THIS SEAM**: a pane's box lives inside a fixed zone, so its preview writes the pane's own
+    // target and never the row/column remainder. A later change that made every preview flex the stage would red here.
+    const pane = seat({ withZones: true })
+    await getViewClient().fill()
+    pane.press()
+    pane.moveAt(250)
+    expect(styleOf(pane.target)['width'], 'the pane preview still writes its own target (the pre-existing arm)').not.toBe('')
+    expect(styleOf(pane.element('stage'))['flex'] ?? '', 'a pane move must not flex the stage').toBe('')
+    expect(styleOf(pane.element('arrangement'))['flex'] ?? '', 'a pane move must not flex the arrangement').toBe('')
   })
 })

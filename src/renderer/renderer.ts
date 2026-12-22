@@ -1391,17 +1391,61 @@ export function startGutterAffordance (runtime: Runtime): {
     if (typeof value !== 'number' || !Number.isFinite(value)) return
     const member = zoneMemberOf(address.subject.id)
     if (member === null) return
-    let element: unknown = null
-    try {
-      element = runtime.elementForNodeId(address.targetId)
-    } catch {
-      element = null
+    /** One element's applied box, or `null` where the realm measures nothing (the layout-less shim, `D-27`). */
+    const boxOf = (element: unknown): { readonly width: number; readonly height: number } | null => {
+      try {
+        const rect = (element as { getBoundingClientRect?: () => { readonly width?: unknown; readonly height?: unknown } } | null | undefined)?.getBoundingClientRect?.()
+        const width = rect?.width
+        const height = rect?.height
+        return typeof width === 'number' && Number.isFinite(width) && typeof height === 'number' && Number.isFinite(height) ? { width, height } : null
+      } catch {
+        return null
+      }
     }
-    const holder = element as { readonly style?: { setProperty?: unknown } } | null | undefined
-    if (holder === null || holder === undefined || holder.style === null || holder.style === undefined) return
-    const set = holder.style.setProperty
-    if (typeof set !== 'function') return
-    ;(set as (property: string, text: string) => void).call(holder.style, member, `${String(value)}px`)
+    const writeStyle = (element: unknown, property: string, text: string): boolean => {
+      const holder = element as { readonly style?: { setProperty?: unknown } } | null | undefined
+      const set = holder?.style?.setProperty
+      if (typeof set !== 'function') return false
+      ;(set as (name: string, value: string) => void).call(holder!.style, property, text)
+      return true
+    }
+    let zoneElement: unknown = null
+    try {
+      zoneElement = runtime.elementForNodeId(address.targetId)
+    } catch {
+      zoneElement = null
+    }
+    // **THE REMAINDER MOVES WITH THE ZONE, AND IT MOVES BY THE SAME DELTA** (`D-609`, the user's report: *"only happens with
+    // right sidebar and bottom zones … the wrong side shrinks"*). The delivery gives the stage (the x-axis remainder) or the
+    // arrangement (the y-axis remainder) an exact, NON-SHRINKABLE `flex: 0 0 <measured>` basis (`CH-254`); a preview that
+    // writes only the zone's size then overflows the row/column, and flexbox takes the delta from the only shrinkable items
+    // left — the zones. For `right`/`bottom` the strip stands on the zone's MAIN-START edge, which no size write can move, so
+    // the handle stays pinned and the opposite zone shrinks; the release's delivery re-runs the plan and the box snaps to the
+    // chosen figure.
+    //
+    // **THE EXACT ARITHMETIC, NOT A SECOND LAYOUT**: read the zone's APPLIED box (this gesture's first read is the delivery's
+    // figure; every later one is the previous preview) and the remainder's, then write the remainder's basis minus the same
+    // delta. That is the plan's own arithmetic — the remainder gives what the zone takes — so the release has nothing to
+    // snap, and the stage/arrangement's other properties (its minimum, its overflow) stand untouched. A realm that measures
+    // nothing (the shim) falls back to the remainder's authored flex, which is the same give without a figure.
+    const remainder = address.pointerAxisOf() === 'x' ? STAGE_ID : 'arrangement'
+    let remainderElement: unknown = null
+    try {
+      remainderElement = runtime.elementForNodeId(remainder)
+    } catch {
+      remainderElement = null
+    }
+    const zoneBox = boxOf(zoneElement)
+    const remainderBox = boxOf(remainderElement)
+    if (zoneBox !== null && remainderBox !== null) {
+      const delta = value - (member === 'width' ? zoneBox.width : zoneBox.height)
+      const next = (remainder === STAGE_ID ? remainderBox.width : remainderBox.height) - delta
+      // A remainder at or below zero is the clamp's own ceiling; the authored flex still gives rather than a negative basis.
+      writeStyle(remainderElement, 'flex', Number.isFinite(next) && next > 0 ? `0 0 ${String(next)}px` : '1 1 0')
+    } else {
+      writeStyle(remainderElement, 'flex', '1 1 0')
+    }
+    writeStyle(zoneElement, member, `${String(value)}px`)
   }
   /** **Z6 — THE ONE WRITE: `commitZones(<zoneId>, { size })`, ONE LEAF AT `['zones', <zoneId>, 'size']`, TIER `mem`**
    *  (design §4; `D-151`'s route — which had NO UI caller until this turn — `D-152`, `D-91`'s family table).
