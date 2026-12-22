@@ -12407,3 +12407,61 @@ Emerald can delete the fail-closed guard against a host credential today, and th
 
 **SCOPE.** `strata/records/fr-foundation-01-review.md` §6 carries the revised verification and the answers owed; this row is the
 ruling.
+
+
+## D-612 — FR-FOUNDATION-01'S REQUIRED DECISIONS ELABORATED: NINE RULINGS OWED, EACH WITH A RECOMMENDATION
+
+**Status:** ELABORATED (rulings owed; no code) · **Date:** 2026-12-22 · **Source:** the operator's *"Elaborate on required
+decisions"* after `D-611`.
+
+**D1 — TOPOLOGY.** The supervisor is per module; four Emerald rows are four rows and, with lifecycles, four bridges. Recommend a
+**host-level service identity**: a service-level operator entry (`endpoint`, policy, key, `modules[]`, enabled/approved), modules
+as consumers, one spawn reference-counted by active consumers, events/`state()` fanned out. The smallest alternative (one owner
+row + remote rows) is a convention with ordering, stop-for-everyone and policy-drift risks; use it only for an external service
+the host does not spawn.
+
+**D2 — POLICY HOME.** `policyDigest`/`keyIdRef`/`allowedModules` in a module manifest are a second authority. Recommend the
+**operator-only service policy** (D1-A): the manifest names the mode, the operator entry carries audience/scope/allowlist/key,
+the host computes the digest over the effective policy, the operator approves (`D-598`/`D-601`), and a manifest carrying a digest
+or allowlist is `service-lifecycle-malformed` by field.
+
+**D3 — THE GRAMMAR NAME.** `auth` would be a third meaning beside `capture` (`D-605`) and the override's vault `auth`.
+Recommend **`capability`** (or `identity`) at the service level; the consumer's four manifests take the foundation's name at
+adoption. Renaming the override's `auth` to `vault` is a breaking 0.4.x config change and is not recommended.
+
+**D4 — THE INVOCATION HANDLE.** Deliver it as an **additive second handler argument** (`(args, invocation)`), never a mutable
+per-activation `ctx` (async calls race). The host keeps a per-call map; a service request's handle is accepted only if it is the
+current call's, unconsumed; it is consumed at the first service call (or the invocation's end); stale/foreign/replayed answers
+`invocation-foreign`/`invocation-consumed`. A no-handle call (listener/delivery/client half) **refuses**
+`service-invocation-required` unless the operator policy allows module origin; the client-half call is module-origin with the
+window session's principal.
+
+**D5 — THE IDENTITY AXES.** Roles are a **set** (`roles: string[]`, the roles the gate applied; `operator` is not builtin);
+`kind: human|agent|module` (guest is a role; an `anonymous` arm is the honest fourth if wanted); `origin:
+window|mcp-stdio|mcp-http|module` with `transport` only for the MCP origins (window is not a transport); the principal is an
+opaque host id (hash of provider+subject, the agent token id, or `module:<name>`), the session a host-minted id revoked at logout;
+`exp` is the minimum of the policy TTL and the principal credential's expiry.
+
+**D6 — THE CONTROL CHANNEL.** None exists today (`stdio: ['ignore','pipe','pipe']`). Recommend the **child's stdin pipe** for a
+host-spawned service (OS-private; keys/policy as the first messages; revocations/keys replayed on every restart; the bridge
+starts fail-closed); a **loopback control endpoint** only for an external service, with the operator-provisioned key and
+`control-auth`, scoping "no connect/adopt" to calls; otherwise **expiry-only** (D-22 Option B) with the ≤300 s bound stated.
+JSON-lines framing, a 64 KiB cap, a bounded queue, redacted logs.
+
+**D7 — KEYS.** Ed25519; the private key in a 0600 host file (or the vault); generated on the first capability enable; `kid`
+random; rotation provisions the new key first, then signs, with the old accepted until `retireAt`; retired/unknown → 401;
+revocations immediate with the `jti` cache through `exp`; a restart receives the current set; the set is in memory (the ≤300 s
+bound is the residual after a host crash unless persisted); one redacted audit line per lifecycle act; any number of services
+may trust the same key.
+
+**D8 — 401 AND STATUS.** Accept the consumer's mapping from the HTTP code (`ServiceAnswer.code`); **no foundation refusal token**
+(this withdraws the earlier `service-unauthenticated` recommendation). Keep `ctx.service().state()` for modules; the operator
+`window.provident.services.status()` exists (0.4.1) — the canonical reference should say "no `ctx.service().status()`". An optional
+operator-only `lastRefusal`/`lastCode` diagnostic is not required.
+
+**D9 — VEHICLE.** The subsystem is **0.5.0**; the consumer widens to `^0.5.0` at adoption; the 0.4.x policy file stays valid.
+The **transport half is available now** (0.4.2 `capture`/operator `auth`): Emerald can close its fail-closed Blocker against a
+host credential independently of the 0.5.0 identity work.
+
+**SCOPE.** `strata/records/fr-foundation-01-decisions.md` carries the options, costs and rows behind each recommendation; this
+row is the ruling index.
