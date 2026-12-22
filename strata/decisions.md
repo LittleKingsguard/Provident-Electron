@@ -12315,3 +12315,50 @@ green with the fix — the strip follows, the remainder gives by 40, the opposit
 
 **SCOPE.** `strata/records/zone-preview-reflow-043-patch.md` carries the RCA and the path set;
 `strata/records/foundation-043-prepublish.md` the artifact and the gates; this row is the ruling.
+
+
+## D-610 — FR-FOUNDATION-01 REVIEWED: THE TRANSPORT HALF IS ALREADY SOLVED (0.4.2); THE PER-CALL IDENTITY HALF IS A 0.5.0 SUBSYSTEM
+
+**Status:** REVIEWED (rulings recommended; no code) · **Date:** 2026-12-22 · **Source:** the operator's *"Review
+/home/rarasey/Projects/Emerald/strata/L1/feature-requests/FR-FOUNDATION-01-authenticated-service-handle.md"*.
+
+**THE FILING.** Emerald's D-17 Option A: a host-signed per-module/per-call capability on `ctx.service` (Ed25519, `kid`,
+`jti`, audience, role/kind/authorship, revocation, a trust anchor provisioned into the bridge), filed against `^0.4.2`.
+
+**WHAT IS STALE.** "The door sends no Authorization" is true only for an auth-less declaration: since `0.4.2` (`D-605`, FR-27)
+the door injects the operator's vault `auth` or the declared `capture` on every request (`service-lifecycle.ts:591-607`), and
+a not-yet-captured request is `service-auth-unavailable`. **The bridge's stated Blocker is solvable today** — a host-spawned
+bridge that prints a token (`capture`) or an external one with an operator secret (`auth`) gives the host a credential a local
+process lacks. Emerald can unblock without waiting for a foundation release.
+
+**WHAT IS CONFIRMED.** No **per-module/per-call identity** reaches the service: `ServiceRequest` is
+`{method,path,body}` (`module-contract.ts:274`), the executor's `invoke(toolName,args)` carries no caller
+(`:773`), `MainHalfCtx.auth` is the session snapshot, and the MCP connection's roles/scope stand at the gate
+(`mcp-server.ts:1572`,`:1615`) and are not threaded to the handler. A `401` is an answered response, not a refusal; the
+closed set has `service-auth-unavailable` but no `service-unauthenticated`.
+
+**THE CONTRACT'S DEFECTS.** (1) `auth` repeats the name `D-605` rejected (`capture` vs the override's vault `auth`); use
+`identity`/`capability`. (2) **Per-activation and per-call are conflated**: the payload's `role`/`kind`/`transport`/`sessionId`
+are per-call, while the lifecycle mints at activation; a per-call claim needs a **call context** in the module system (and a
+stated answer for a delivery/client-half call). (3) `Authorship`/`mapAuthorship` are **Emerald's**, not the foundation's; the
+foundation's vocabulary is roles + at most a principal kind, and the consumer maps. (4) The audience is declaration data, not
+`emerald-gnosis`. (5) The **trust anchor** is host → service input; `capture` is service → host output; that needs its own
+host-owned channel (reserved env/0600 file; operator provisioning for an external service). (6) Ed25519 vs a host-generated
+**per-module token map** is an unstated trade. (7) Revocation has no host → service channel today; short expiry is the honest
+v1. (8) `service.status()` is health, not a request log; the 401 belongs to the door's refusal (at most `lastRefusal` on the
+row). (9) Acceptance 5 is consumer-owned. (10) **`^0.4.2` does not admit `0.5.0`** — the consumer must widen when the feature
+lands.
+
+**RECOMMENDED SPLIT.** **A** transport authentication: available now via `capture`/operator `auth` — Emerald re-scopes the
+FR's items 1–2. **B** per-call identity: `0.5.0`, with a call context, the foundation's closed vocabulary, the audience from
+the declaration, a trust-anchor channel, the mechanism chosen, and expiry-only or a real revocation channel. **C** the
+`401`/`403` → `service-unauthenticated` mapping: a small patch that lands independently and is the D-103 lesson's immediate
+half.
+
+**ANSWERS OWED.** (1) Does 0.4.2's `capture`/`auth` close the bridge's Blocker? (2) Per-activation or per-call; if per-call, is
+the call context in scope? (3) The vocabulary (roles + principal kind, consumer mapping)? (4) Audience as declaration data and
+the trust-anchor channel? (5) Ed25519 vs a token map; expiry-only vs a revocation channel? (6) The 401 mapping now? (7) The
+vehicle (`0.5.0` for B; C on the next patch; the consumer widens).
+
+**SCOPE.** `strata/records/fr-foundation-01-review.md` carries the verification and the rows the foundation would owe; this row
+is the ruling.
