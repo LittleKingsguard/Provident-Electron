@@ -12113,3 +12113,46 @@ the published guides.
 `strata/records/foundation-041-prepublish.md`.
 
 **SCOPE.** `strata/records/web-host-parity-note.md` carries the path set; this row is the ruling.
+
+
+## D-604 — FR-27/FR-28 REVIEWED: TWO DEFECTS AGAINST RULINGS ALREADY TAKEN, AND A PAINT RECEIPT AS ONE PROPERTY
+
+**Status:** REVIEWED (rulings recommended; no code) · **Date:** 2026-12-21 · **Source:** the operator's *"Review Astrographer
+FR-27/28"*.
+
+**THE FILINGS.** `FR-27-service-token-and-quit.md` (P1/P1) and `FR-28-layout-paint-receipt.md` (P2), both filed from
+`provident-electron@0.4.0` in `/var/home/rarasey/Projects/Astrographer/app/foundation-requests/`. Every measured claim was
+re-read against this tree and is **CONFIRMED**: the ready token is captured and read only for redaction
+(`service-lifecycle.ts:407`, `:188`); the request door reads `effective.auth` and nothing else (`:528-537`); the capture is
+the readiness watcher and is gone once readiness fires (`:401-420`, `:415`); the operator's vault `auth` is the only injected
+credential; `app.exit(0)` on stdin close skips `will-quit` (`main.ts:1682-1688`), while the hook itself is right
+(`:1911-1916`); the child is detached (`:352-353`); the layout drive's per-page decision exists (`renderer.ts:8529`) with no
+receipt (`tile-structure` is structural-only, `:5978`; `layout-measured` is figures).
+
+**FR-27 §1 IS A DEFECT AGAINST `D-596` RULING 2.** The ruling and `docs/guides/services.md` §2 both say the host injects the
+captured token; the code never does, so a declared engine cannot be the engine the module uses without a consumer proxy. The
+review recommends the **declaration** shape (not `ctx.service().setAuth`, which escapes the approval digest): a
+`services[].capture {from:'stdout', prefix, expect?, header, scheme?, maxChars?}`, field-wise overridable, **independent of
+`ready`**, with the operator's `auth` winning when it stands (the capture still redacts), the digest over the effective
+credential source, a not-yet-captured request answering `service-auth-unavailable`, the token absent from every event, state,
+status row and log, and the token **reset at every start** (today it is never cleared) with a bounded line. The refusal word
+is `service-lifecycle-malformed` with subject `<name>:capture.<field>` — not the filing's `:field` spelling, and not the
+file-level `service-config-malformed`.
+
+**FR-27 §2 IS A DEFECT AGAINST `D-599`'S QUIT INVERSE.** One helper (`stopServicesThenExit`) serves the stdin `end`/`error`
+arms **and** the fatal `app.exit(1)` (`main.ts:1878`), which has the same bypass; signal handlers are the one open coverage
+choice. One row: a child started in a stdio boot is gone after the client closes.
+
+**FR-28 IS ACCEPTED AS P2, OPTION (a).** A monotonic `data-tile-layout="<n>"` on `APP_ROOT_ID` (`app-surface`, where
+`tile-structure` already stands), incremented once at the **entry of the admitted layout drive** before any idempotent write,
+never reset by a re-mint, and read through the existing markup read (no event, no widened read). **THE FILING MISSES THE
+VERSION GATE**: `renderer.ts:3877-3880` skips the drive when the panes/zones did not move, so a tab-only open never reaches
+it; a paint receipt can only witness admitted turns. If an open must be a witness, that is a behaviour ask (the page-display
+decision in the tabs paint), to be reviewed separately.
+
+**ANSWERS OWED.** (1) `capture` or the filing's declaration `auth`; (2) stdin + fatal only, or also `SIGTERM`/`SIGINT`;
+(3) is a layout delivery (view write or real resize) an acceptable trigger for FR-28's row, with the gate stated?
+
+**VEHICLE.** The next patch after `0.4.1` publishes (`0.4.2`); no new dependency; nothing moves the prepared `0.4.1` tree.
+
+**SCOPE.** `strata/records/fr-27-28-review.md` carries the verification and the recommended rulings; this row is the ruling.
