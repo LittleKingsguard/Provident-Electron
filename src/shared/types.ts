@@ -314,6 +314,61 @@ export interface ModuleServiceCapture {
   readonly maxChars?: number
 }
 
+/** **THE HOST-CAPABILITY MODE** (FR-FOUNDATION-01, `0.5.0`; the canonical token is `D-26`'s). It is **mutually exclusive**
+ *  with `capture` and the operator's vault `auth`; a declaration naming two arms is refused, never given a precedence. */
+export type ServiceAuthMode = 'host-capability'
+
+/** **THE MANIFEST'S POLICY REQUEST** (`D-26`): the manifest asks for an audience/scope/key ring; the **operator's**
+ *  service-level snapshot carries the approved allowlist and the digest. The manifest never carries `policyDigest` or
+ *  `allowedModules` — a self-proof is refused by name. */
+export interface CapabilityPolicyRequest {
+  readonly audience: string
+  readonly scope: string
+  readonly keyIdRef: string
+}
+
+/** **THE OPERATOR'S SERVICE-LEVEL POLICY SNAPSHOT** (`capabilityPolicies.services[service]`): the one approved policy for a
+ *  service, referenced by every module that consumes it. `allowedModules` is the service's client allowlist; `policyDigest`
+ *  is the host-computed SHA-256 of `capabilityPolicyCanonicalJson`; the provenance is the operator's approval. */
+export interface CapabilityPolicySnapshot extends CapabilityPolicyRequest {
+  readonly allowedModules: readonly string[]
+  readonly policyDigest: string
+  readonly approvedAt: string
+  readonly approvedBy: string
+}
+
+/** One operator-provisioned control key (the host's control public key for the bridge to verify; the host's private key
+ *  lives in the operator's vault/OS keystore). The external service's bridge identity is the `bridgePublicKeys` arm. */
+export interface CapabilityControlKey {
+  readonly kid: string
+  readonly publicKey: string
+  readonly notBefore: string
+  readonly notAfter?: string
+  readonly approvedBy: string
+  readonly approvedAt: string
+}
+
+/** **THE CONTROL RECORD** (`capabilityPolicies._control[service]`): the host control keys the bridge verifies, and — for an
+ *  external service the host does not spawn — the bridge's public keys (the host verifies the bridge's hello) and the
+ *  loopback control endpoint the host connects to. */
+export interface CapabilityControlRecord {
+  readonly controlPublicKeys: readonly CapabilityControlKey[]
+  readonly bridgePublicKeys?: readonly CapabilityControlKey[]
+  readonly controlEndpoint?: string
+}
+
+/** The additive top-level key `provident-services.json` carries beside the per-module `services` table. */
+export interface CapabilityPolicies {
+  readonly services?: Readonly<Record<string, CapabilityPolicySnapshot>>
+  readonly _control?: Readonly<Record<string, CapabilityControlRecord>>
+}
+
+/** The invocation's principal class (the canonical's `kind`; `module` is not signed because a capability call requires a
+ *  host-minted handle). */
+export type CapabilityKind = 'human' | 'agent'
+/** The trusted delivery origin (the canonical's `transport`; `window` is an origin, not a network transport). */
+export type CapabilityTransport = 'stdio' | 'http' | 'window'
+
 export interface ModuleServiceDeclaration {
   /** The module-scoped name the entry's `ctx.service(name)` resolves: lowercase, no `.` and no `:` (the module's own
    *  namespace). **A DUPLICATE NAME IS ONE REFUSAL AND NOT TWO** (`D-129`'s rule applied to this domain). */
@@ -331,6 +386,13 @@ export interface ModuleServiceDeclaration {
    *  which header carries it. The operator's `auth` (vault `secretRef`) wins when it stands; the capture still runs so the
    *  log ring is scrubbed. A local lifecycle is required. */
   readonly capture?: ModuleServiceCapture
+  /** **THE HOST-CAPABILITY MODE** (FR-FOUNDATION-01): the host signs a per-call capability from the invocation context and
+   *  injects it; the service's policy is the operator's service-level snapshot. Mutually exclusive with `capture` and the
+   *  operator's vault `auth`; capability mode requires a conforming module name and a local lifecycle or an external
+   *  service's control endpoint. */
+  readonly auth?: ServiceAuthMode
+  /** **THE POLICY REQUEST** (`D-26`): audience/scope/keyIdRef; the operator's snapshot is the approval. */
+  readonly capability?: CapabilityPolicyRequest
 }
 
 /** **TWO MEMBERS LEFT THE GRAMMAR** (`D-352`): `hooks` and `transforms` were declared and parsed and **no consumer ever

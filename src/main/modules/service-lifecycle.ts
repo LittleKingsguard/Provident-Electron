@@ -144,7 +144,7 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     records.clear()
     for (const declaration of declarations) {
       const entry = entries[declaration.name]
-      const answer = effectiveService(options.module, declaration, entry)
+      const answer = effectiveService(options.module, declaration, entry, policy.capabilityPolicies)
       if (answer.effective === undefined) {
         options.log('service-config-refused', { module: options.module, service: declaration.name, reason: answer.refusal })
         continue
@@ -154,7 +154,7 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
         effective,
         state: effective.legacy ? 'ready'
           : !effective.enabled ? 'stopped'
-            : effective.approval === 'approval-required' ? 'approval-required'
+            : effective.approval === 'approval-required' || (effective.capability !== undefined && !effective.capability.approved) ? 'approval-required'
               : 'starting',
         endpoint: effective.endpoint,
         child: null,
@@ -176,6 +176,16 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
           service: declaration.name,
           digest: effective.digest,
           message: 'the effective service config is not approved; add "approved": "<digest>" to provident-services.json',
+        })
+      }
+      // **THE CAPABILITY POLICY'S OWN APPROVAL** (FR-FOUNDATION-01): the service-level operator snapshot gates the start;
+      // a miss is named with its reason (`policy-missing`, `policy-digest`, `module-not-allowed`, …) and never starts.
+      if (effective.capability !== undefined && !effective.capability.approved) {
+        options.log('service-capability-approval-required', {
+          module: options.module,
+          service: declaration.name,
+          reason: effective.capability.reason ?? 'policy',
+          message: 'the service-level capability policy is not approved for this module/service',
         })
       }
       records.set(declaration.name, record)
@@ -647,6 +657,17 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
         if (record.effective.legacy) return
         if (!record.effective.enabled) return
         if (record.effective.approval !== 'approved') return
+        // **THE CAPABILITY MODE'S STARTER IS THE SERVICE RUNTIME** (FR-FOUNDATION-01): the policy must be approved first;
+        // until the runtime/control channel stands in this tree, a capability service is refused fail-closed with a named
+        // reason rather than started without its signed claims. The runtime replaces this arm.
+        if (record.effective.capability !== undefined) {
+          if (!record.effective.capability.approved) return
+          record.state = 'refused'
+          record.reason = 'capability-control-unavailable'
+          options.log('service-capability-unavailable', { module: options.module, service: record.effective.name })
+          emit(record, 'service-refused', { reason: 'capability-control-unavailable' })
+          return
+        }
         if (record.effective.mode === 'remote') await startRemote(record)
         else await startLocal(record)
       }))

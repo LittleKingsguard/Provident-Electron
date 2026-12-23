@@ -578,6 +578,38 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     }
   })
 
+  it('I-19 — the invocation context reaches the handler as an ADDITIVE second argument; a host-internal call mints none', async () => {
+    const h = await harness()
+    const entry = [
+      'function (ctx) {',
+      "  ctx.tool('who', function (args, invocation) {",
+      '    return {',
+      '      args: args,',
+      '      principal: invocation ? invocation.principalId : null,',
+      '      roles: invocation ? Array.prototype.slice.call(invocation.roles) : null,',
+      '      kind: invocation ? invocation.kind : null,',
+      '      transport: invocation ? invocation.transport : null,',
+      '      correlation: invocation ? invocation.correlationId : null,',
+      '      handle: invocation ? typeof invocation.invocation : null,',
+      '    }',
+      '  })',
+      '}',
+    ].join('\n')
+    const installed = verdictsOf('I-19', () => callOn(h.executor, 'install', { kind: 'source', source: manifestOf('who-mod', '1.0.0', entry, declares('who')) }))
+    expect(statusOf(installed[0]), 'the module installs').toBe('installed')
+    const caller = { principalId: 'principal-1', roles: ['admin'], kind: 'human', transport: 'window', sessionId: 'session-1', correlationId: 'corr-1' }
+    const answer = asObject(callOn(h.executor, 'invoke', 'module:who-mod.who', { q: 1 }, caller)) ?? {}
+    expect(answer['principal'], 'the handle carries the authenticated principal').toBe('principal-1')
+    expect(answer['roles'], 'and the role set the gate applied').toEqual(['admin'])
+    expect(answer['kind']).toBe('human')
+    expect(answer['transport']).toBe('window')
+    expect(answer['correlation']).toBe('corr-1')
+    expect(answer['handle'], 'the handle itself is an opaque symbol').toBe('symbol')
+    const internal = asObject(callOn(h.executor, 'invoke', 'module:who-mod.who', { q: 2 })) ?? {}
+    expect(internal['principal'], 'a host-internal call with no caller mints no handle').toBeNull()
+    expect(internal['handle']).toBeNull()
+  })
+
   it('I-13 — ONE NAME, ONE MANIFEST: a delivery carrying two manifests under one name refuses BOTH, by name (`D-414`)', async () => {
     const { executor } = await harness()
     const duplicate = verdictsOf('I-13 duplicate name', () =>

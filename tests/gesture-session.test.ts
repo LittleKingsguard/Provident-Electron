@@ -1629,6 +1629,10 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/modules/services.ts', // `D-599` — the service door's `ServiceTable` re-export and state
   'src/main/modules/service-config.ts', // `D-599` — the operator's service policy (FR-25)
   'src/main/modules/service-lifecycle.ts', // `D-599` — the service supervisor (FR-25)
+  // **ADDED 2026-12-22 (FR-FOUNDATION-01, `D-617`)**: the host-capability invocation register — the per-call handle map the
+  // executor mints and a capability service's door resolves. A new `src/main/**` file this unit does not own; the DENIED
+  // predicate is untouched.
+  'src/main/modules/invocation.ts',
   // **ADDED 2026-12-21 (`D-605`/`D-607`)**: the unhooked exit's one inverse — `createStopThenExit`, the `0.4.2` FR-27 §2
   // helper. A new `src/main/**` file this unit does not own, excluded BY NAME; the DENIED predicate is untouched, so a
   // `src/main/` path this list does not name still fails the row.

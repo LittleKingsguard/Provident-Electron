@@ -13,6 +13,7 @@ import type {
   CoeffectFacts,
   ModuleCoeffects,
   DeactivationVerdict,
+  InvocationCaller,
   InvocationRefusal,
   ModuleDelivery,
   ModuleExecutor,
@@ -29,6 +30,7 @@ import { activationOf, classifyCoeffects } from './coeffects.js'
 import { resolveMove, type ProvisionMove } from './moves.js'
 import { loadDelivery, type LoadedModule } from './loader.js'
 import { registrationFrame } from './handles.js'
+import { mintInvocation, settleInvocation } from './invocation.js'
 import { resolve, type Candidate } from './resolver.js'
 import { findConstraintCycle, type ConstraintRow } from '../../shared/module-broker.js'
 import { publicToolsOf } from '../../shared/app-namespace.js'
@@ -517,20 +519,28 @@ export function createModuleExecutor(host: ModuleHost): ModuleExecutor {
    *  its value; a handler that answers a thenable returns a promise settled to that value — or to `handler-threw` with
    *  the rejection's message, so the MCP tool, the menu arm and `ctx.call` all read one closed refusal shape and no
    *  caller needs a second rejection arm. `args` still travels by identity, with no schema and no wrapper. */
-  const invoke = (toolName: string, args: unknown): unknown | Promise<unknown> => {
+  const invoke = (toolName: string, args: unknown, caller?: InvocationCaller): unknown | Promise<unknown> => {
     for (const name of order) {
-      const handler = records.get(name)?.handlers.get(toolName)
-      if (handler === undefined) continue
+      const record = records.get(name)
+      const handler = record?.handlers.get(toolName)
+      if (handler === undefined || record === undefined) continue
+      // **THE HANDLE IS MINTED FOR THIS INVOCATION AND CONSUMED AT ITS SETTLE** (FR-FOUNDATION-01): the MCP connection's
+      // authority or the window session's is the caller; a host-internal/fixture call carries none and mints none (a
+      // capability-mode service request then refuses). The handler receives the context as an additive second argument.
+      const context = caller === undefined ? undefined : mintInvocation(caller, record.name)
+      const settle = (): void => { if (context !== undefined) settleInvocation(context.invocation) }
       try {
-        const answer = handler(args)
+        const answer = handler(args, context)
         if (answer !== null && (typeof answer === 'object' || typeof answer === 'function') && typeof (answer as { readonly then?: unknown }).then === 'function') {
           return Promise.resolve(answer).then(
-            (settled: unknown) => settled,
-            (error: unknown) => refuse('handler-threw', toolName, message(error)),
+            (settled: unknown) => { settle(); return settled },
+            (error: unknown) => { settle(); return refuse('handler-threw', toolName, message(error)) },
           )
         }
+        settle()
         return answer
       } catch (error) {
+        settle()
         return refuse('handler-threw', toolName, message(error))
       }
     }

@@ -12628,3 +12628,41 @@ the operator's word. The consumer adoptions (Astrographer's gnosis lifecycle, Em
 `SIGTERM`/`SIGINT` handlers remain out by `D-605`.
 
 **SCOPE.** `strata/records/foundation-043-publication.md` carries the reading and the contents; this row is the ruling.
+
+
+## D-617 — FR-FOUNDATION-01 (`0.5.0`) IS OPENED: STAGE 1 LANDS THE CONTRACT, THE POLICY GATE AND THE INVOCATION HANDLE
+
+**Status:** IN PROGRESS (`0.5.0` stage 1; **not for publish**) · **Date:** 2026-12-22 · **Source:** the operator's *"Proceed on
+FR"* with the full-`0.5.0` staging choice and the `capability: { audience, scope, keyIdRef }` member.
+
+**WHAT LANDED.** The **shared contract**: the mode token `auth:'host-capability'`, the `capability` request, the service-level
+`CapabilityPolicySnapshot`/`CapabilityControlRecord`/`CapabilityPolicies` types, the published `CapabilityPolicyRequest` (37
+names), and the pure `src/shared/capability.ts` (canonical JSON, base64url-no-pad, signing input/token, the policy digest input,
+the closed request/snapshot grammar, the role set and precedence, the module-name grammar, the time/size predicates). **The
+shared vector** is embedded with provenance and verified byte for byte (`CAP-1`), with the signer round trip, the exact time
+boundaries and the grammar rows `CAP-2`..`CAP-5`. **The invocation context**: `InvocationHandle`/`HostInvocationContext`/
+`ServiceRequestOptions`/`InvocationCaller`, the handler's additive second argument, the per-call `src/main/modules/invocation.ts`
+register, and the executor's `invoke(toolName, args, caller?)` minting/settling (`I-19`, `CS-5`). **The policy gate**: the
+admission (the mode, the request, the capability-mode module-name, the `capture` exclusion, the mode-only token) and the
+effective gate (the service-level snapshot, the allowlist, the request equality, the host-computed digest, the control key, the
+external control endpoint/bridge key, the operator-auth conflict) — every miss is `approval-required` with a named reason; an
+approved capability service is **refused fail-closed** `capability-control-unavailable` until the runtime lands, and no child
+is spawned (`CS-1`..`CS-4`).
+
+**WHAT REMAINS — STAGE 2.** The service-level runtime (one process/control/key ring per service, reference-counted clients);
+the signer/issuer (the two key tiers, the per-request claims from the handle, the headers, the 401 answer, the no-handle
+refusal); the control channel (fd3/fd4 pipe pair, hello/controlAuth/acks/seq/snapshot/restart, the external mutually
+authenticated socket, the key lifecycle/revocation, the policy update); the caller threading (MCP agent/operator/guest, the
+window session and `sessionId`, the main role/keyboard paths, the client-half `ctx.call`, the no-handle consequence); the
+panel/IPC capability-policy section and the control-key provisioning; the bridge double and the end-to-end/64-65/rotation/
+revocation rows; the `0.5.0` docs, prepublish and publication records.
+
+**GATES (STAGE 1).** `typecheck` / `typecheck:tests` clean; `build` clean (**37 published names**, 5 declaration files); the demo
+bundle rebuilt; `battery` **185/0**; the full suite **3,634 passed / 2 skipped of 3,636** (260 files), **no red** — the earlier run's two
+reds were this row's own filing (`P-3`/`P-5`, `D-617` not yet filed) and `F-9(b)`'s new `src/main/modules/invocation.ts` census
+entry, both fixed in this landing. The `M-7` app-branding sensitivity of the `0.5.0` version bump is carried as the prep
+finding above. The stage-1 tree is at `0.5.0`; the
+registry's latest remains `0.4.3` until the full unit's release.
+
+**SCOPE.** `strata/records/fr-foundation-01-050-stage1.md` carries the landing, the remaining stages and the path set; this row
+is the stage-1 ruling.

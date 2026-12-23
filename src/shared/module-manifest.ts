@@ -32,6 +32,7 @@ export type {
   ModuleManifest,
   ModulePublicToolDeclaration,
   ModuleRequires,
+  CapabilityPolicyRequest,
   ModuleServiceDeclaration,
   ModuleServiceLifecycle,
   ModuleServiceReady,

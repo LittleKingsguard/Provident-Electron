@@ -19,6 +19,7 @@ const PUBLISHED = [
   'AuthProviderMode',
   'AuthSurfaceKind',
   'BuiltinRole',
+  'CapabilityPolicyRequest',
   'KeyDeclaration',
   'LocalProviderKind',
   'ModuleAppDeclaration',

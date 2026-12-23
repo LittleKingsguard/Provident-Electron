@@ -11,9 +11,10 @@ import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import type { ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
+import type { CapabilityControlRecord, CapabilityPolicies, CapabilityPolicyRequest, CapabilityPolicySnapshot, ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { captureProblem, validCapture } from '../../shared/service-capture.js'
+import { CAPABILITY_MODE, capabilityPolicyCanonicalJson, capabilityRequestOf, capabilityRequestProblem, capabilitySnapshotProblem } from '../../shared/capability.js'
 
 export type ServiceCheck =
   | { readonly kind: 'path'; readonly path: string; readonly mustExist?: boolean }
@@ -54,6 +55,9 @@ export interface ServiceEntry {
 
 export interface ServiceConfig {
   readonly services: Readonly<Record<string, Readonly<Record<string, ServiceEntry>>>>
+  /** **THE SERVICE-LEVEL CAPABILITY POLICIES** (FR-FOUNDATION-01): one operator-approved policy snapshot per service, plus the
+   *  control-key records. Absent is no capability mode; a snapshot is the service's single approval. */
+  readonly capabilityPolicies?: CapabilityPolicies
 }
 
 export interface ServiceConfigReading {
@@ -102,10 +106,53 @@ export function readServiceConfig(userDataDir: string): ServiceConfigReading {
     }
     rows[module] = held
   }
-  return { config: { services: rows } }
+  // **THE CAPABILITY POLICIES ARE A SERVICE-LEVEL ADDITIVE KEY** (FR-FOUNDATION-01): one snapshot per service and the
+  // control records. The effective config validates each snapshot when it is used (a malformed snapshot is that service's
+  // `approval-required`, never a silent approval); a wholly malformed member is named and the rest of the file still reads.
+  const rawCapabilities = (parsed as { capabilityPolicies?: unknown }).capabilityPolicies
+  let capabilityPolicies: CapabilityPolicies | undefined
+  let capabilityRefusal: string | undefined
+  if (rawCapabilities !== undefined) {
+    if (rawCapabilities === null || typeof rawCapabilities !== 'object' || Array.isArray(rawCapabilities)) {
+      capabilityRefusal = 'service-config-malformed:capabilityPolicies'
+    } else {
+      const held = rawCapabilities as { services?: unknown; _control?: unknown }
+      const services: Record<string, CapabilityPolicySnapshot> = {}
+      if (held.services !== undefined) {
+        if (held.services === null || typeof held.services !== 'object' || Array.isArray(held.services)) capabilityRefusal = 'service-config-malformed:capabilityPolicies.services'
+        else for (const [service, snapshot] of Object.entries(held.services as Record<string, unknown>)) services[service] = snapshot as CapabilityPolicySnapshot
+      }
+      const control: Record<string, CapabilityControlRecord> = {}
+      if (held._control !== undefined) {
+        if (held._control === null || typeof held._control !== 'object' || Array.isArray(held._control)) capabilityRefusal = 'service-config-malformed:capabilityPolicies._control'
+        else for (const [service, record] of Object.entries(held._control as Record<string, unknown>)) control[service] = record as CapabilityControlRecord
+      }
+      capabilityPolicies = { services, _control: control }
+    }
+  }
+  return {
+    config: { services: rows, ...(capabilityPolicies === undefined ? {} : { capabilityPolicies }) },
+    ...(capabilityRefusal === undefined ? {} : { refusal: capabilityRefusal }),
+  }
+}
+
+/** **THE POLICY'S DIGEST** — the canonical JSON, SHA-256 hex (the consumer's bridge recomputes the same bytes). */
+export function capabilityPolicyDigest(policy: { readonly audience: string; readonly scope: string; readonly allowedModules: readonly string[]; readonly keyIdRef: string }): string {
+  return createHash('sha256').update(capabilityPolicyCanonicalJson(policy), 'utf8').digest('hex')
 }
 
 export type Approval = 'approved' | 'disabled' | 'approval-required'
+
+/** **THE CAPABILITY GATE'S ANSWER** (FR-FOUNDATION-01): the service-level operator policy's approval, the policy that
+ *  stands, the control record, and whether the service is external (no local lifecycle). A withheld approval leaves the
+ *  module active and the service stopped in `approval-required`, with the named reason. */
+export interface EffectiveCapability {
+  readonly approved: boolean
+  readonly reason?: string
+  readonly policy?: CapabilityPolicySnapshot
+  readonly control?: CapabilityControlRecord
+  readonly external: boolean
+}
 
 /** **ONE SERVICE'S EFFECTIVE CONFIG** — what the supervisor starts and the digest covers. `legacy` is the 0.3.x resolution
  *  (no lifecycle, no entry): ready, callable, no spawn. */
@@ -124,6 +171,9 @@ export interface EffectiveService {
   /** **THE CAPTURE CONFIG** (`D-605`): present whenever the declaration (or override) declares one, even when the operator's
    *  `auth` is the source the door sends — the observer still runs so the log ring is scrubbed. The VALUE is never here. */
   readonly capture?: ModuleServiceCapture
+  /** **THE HOST-CAPABILITY GATE** (FR-FOUNDATION-01): present only for an `auth:'host-capability'` service; the supervisor
+   *  starts it only when `approved`, signs each request from the invocation context, and drives the control channel. */
+  readonly capability?: EffectiveCapability
   readonly methods: ReadonlySet<ServiceMethod>
   readonly checks: readonly ServiceCheck[]
   readonly digest: string
@@ -133,6 +183,7 @@ export function effectiveService(
   module: string,
   declaration: ModuleServiceDeclaration,
   entry: ServiceEntry | undefined,
+  capabilityPolicies?: CapabilityPolicies,
 ): { readonly effective?: EffectiveService; readonly refusal?: string } {
   const override = entry?.override
   const legacy = entry === undefined && declaration.lifecycle === undefined
@@ -155,6 +206,43 @@ export function effectiveService(
   }
   const checks = [...(entry?.checks ?? []), ...(override?.checks ?? [])]
   const overrideAuth = override?.auth
+  // **THE HOST-CAPABILITY GATE** (FR-FOUNDATION-01, `D-26`): the mode is the manifest's and is MUTUALLY EXCLUSIVE with the
+  // operator's vault `auth`/override `capture`; the service-level snapshot is the one policy, the module must be in its
+  // allowlist, the request's fields must equal it and its host-computed digest must agree; a service the host does not spawn
+  // (external) additionally needs the control endpoint and the bridge's public key. Every miss is `approval-required` with a
+  // named reason — the module stays active and the service stopped, never a start with a missing approval.
+  const capabilityMode = declaration.auth === CAPABILITY_MODE
+  let capability: EffectiveCapability | undefined
+  if (capabilityMode) {
+    if (overrideAuth !== undefined || override?.capture !== undefined) return { refusal: `${declaration.name}:auth` }
+    const external = mode !== 'local'
+    const request = declaration.capability
+    const requestProblem = capabilityRequestProblem(request)
+    const snapshot = capabilityPolicies?.services?.[declaration.name]
+    const control = capabilityPolicies?._control?.[declaration.name]
+    let reason: string | undefined
+    if (requestProblem !== null) reason = 'policy-request'
+    else if (snapshot === undefined) reason = 'policy-missing'
+    else {
+      const snapshotProblem = capabilitySnapshotProblem(snapshot)
+      if (snapshotProblem !== null) reason = 'policy-malformed'
+      else if (snapshot.policyDigest !== capabilityPolicyDigest(snapshot)) reason = 'policy-digest'
+      else if (!snapshot.allowedModules.includes(module)) reason = 'module-not-allowed'
+      else {
+        const asked = capabilityRequestOf(request as CapabilityPolicyRequest)
+        if (asked.audience !== snapshot.audience || asked.scope !== snapshot.scope || asked.keyIdRef !== snapshot.keyIdRef) reason = 'policy-mismatch'
+        else if ((control?.controlPublicKeys ?? []).length === 0) reason = 'control-key'
+        else if (external && (control?.controlEndpoint === undefined || (control.bridgePublicKeys ?? []).length === 0)) reason = 'control-endpoint'
+      }
+    }
+    capability = {
+      approved: reason === undefined,
+      ...(reason === undefined ? {} : { reason }),
+      ...(snapshot === undefined || capabilitySnapshotProblem(snapshot) !== null ? {} : { policy: snapshot }),
+      ...(control === undefined ? {} : { control }),
+      external,
+    }
+  }
   const digest = digestOf({
     module,
     service: declaration.name,
@@ -194,6 +282,7 @@ export function effectiveService(
       ...(headers === undefined ? {} : { headers: { ...headers } }),
       ...(auth === undefined ? {} : { auth: { ...auth } }),
       ...(capture === undefined ? {} : { capture: { ...capture } }),
+      ...(capability === undefined ? {} : { capability }),
       methods,
       checks,
       digest,

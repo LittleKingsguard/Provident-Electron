@@ -10,7 +10,7 @@
 // (`ipc-contract` owns that file); the store's fifteen members are `provident-storeroom`'s and are
 // reached by `import type`, so nothing of the package is bundled and no second store is constructed
 // (`C-16`, `D-312`).
-import type { ModuleAppDeclaration, ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, ServiceStatusRecord, TabsRecordRow } from './types.js'
+import type { CapabilityKind, CapabilityTransport, ModuleAppDeclaration, ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, ServiceStatusRecord, TabsRecordRow } from './types.js'
 import type { HandlerContext } from 'provident-ssr'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
@@ -277,6 +277,34 @@ export interface ServiceRequest {
   readonly body?: string
 }
 
+/** **THE HOST-MINTED INVOCATION HANDLE** (FR-FOUNDATION-01, D-21 Option A): an OPAQUE symbol bound to one active tool/action
+ *  invocation. A module receives it as the handler's second argument and passes it on a service request; it can neither
+ *  construct, serialize nor replay one, and the host's register — not the symbol's shape — is the authority. */
+export type InvocationHandle = symbol
+
+/** **THE AUTHENTICATED CONTEXT A HOST MINTS FOR ONE INVOCATION** — the principal, the role set the gate applied, the actor
+ *  class, the trusted origin, the live session (omitted for an agent/non-session connection) and the audit correlation. The
+ *  `invocation` member is the handle a module passes on `ServiceRequestOptions`. */
+export interface InvocationCaller {
+  readonly principalId: string
+  readonly roles: readonly string[]
+  readonly kind: CapabilityKind
+  readonly transport: CapabilityTransport
+  readonly sessionId?: string
+  readonly correlationId: string
+  readonly requestId?: string
+}
+
+/** The handler's second argument: the caller context plus the handle itself. */
+export interface HostInvocationContext extends InvocationCaller {
+  readonly invocation: InvocationHandle
+}
+
+/** One service request's optional context. A capability-mode service REQUIRES it; a service without the mode ignores it. */
+export interface ServiceRequestOptions {
+  readonly invocation?: InvocationHandle
+}
+
 /** **ONE SERVICE ANSWER** (`C-17`, `D-350`): the host's status and text body where the request landed — a non-2xx is an
  *  ANSWER (`code`) and the caller's to read — or the `Refusal`'s arm, by name, never a throw (`D-105`). */
 export type ServiceAnswer =
@@ -301,7 +329,7 @@ export interface ServiceStateView {
  *  Promise of a VALUE — the host sets the timeout, refuses a redirect, bounds the body, and aborts on deactivate.
  *  `state` (`D-599`) is the supervisor's current view: a legacy resolution answers `ready` with its endpoint. */
 export interface ServiceHandle {
-  request(request: ServiceRequest): Promise<ServiceAnswer>
+  request(request: ServiceRequest, options?: ServiceRequestOptions): Promise<ServiceAnswer>
   state(): ServiceStateView
 }
 
@@ -458,7 +486,10 @@ export interface MainHalfCtx {
   declare(declaration: CapabilityDeclaration): DeclarationHandle
   /** **A HANDLER MAY ANSWER A THENABLE** (`D-493`): a sync value is returned as it always was; a handler that answers a
    *  promise is awaited by the door, and a rejection becomes the same `handler-threw` refusal a synchronous throw does. */
-  tool(tool: string, handler: (args: unknown) => unknown | Promise<unknown>): ToolHandle
+  /** **THE HANDLER'S SECOND ARGUMENT IS THE INVOCATION CONTEXT** (FR-FOUNDATION-01, D-21 Option A): additive, so a handler
+   *  authored with one argument is unchanged; a handler that calls a capability-mode service passes `invocation.invocation`
+   *  on the request. The host consumes the handle at the handler's settle. */
+  tool(tool: string, handler: (args: unknown, invocation?: HostInvocationContext) => unknown | Promise<unknown>): ToolHandle
   /** **THE SERVICE DOOR** (`C-17`): `service(name)` answers a handle for a DECLARED service, and a name the manifest did
    *  not declare answers a `service-unknown` refusal AT THE CALL — the module never composes a URL. */
   service(name: string): ServiceHandle
@@ -770,7 +801,9 @@ export interface ModuleExecutor {
   activations(): readonly Activation[]
   /** THE DOOR: reads the STANDING record's handler map at the turn, so a name `deactivate` deleted is
    *  refused by value; `args` travels BY IDENTITY, with no schema and no wrapper beside it. */
-  invoke(toolName: string, args: unknown): unknown | Promise<unknown>
+  /** THE DOOR's one route. `caller` is the host's authenticated context for this invocation; absent is a host-internal or
+   *  fixture call and mints no handle (a capability-mode service request then refuses). */
+  invoke(toolName: string, args: unknown, caller?: InvocationCaller): unknown | Promise<unknown>
   /** **RE-CLASSIFY EVERY ADMITTED MODULE AGAINST THE FACTS THAT STAND NOW** (`D-332`): the two sources the executor
    *  cannot observe — the gate's enabled groups (the crossing's `security.set`) and the registry's recomposition — call
    *  this after their write. It activates/deactivates only the DIFFERENCE, announces a changed set, and raises the moves

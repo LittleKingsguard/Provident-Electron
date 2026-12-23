@@ -8,7 +8,7 @@
 // with no registration is `declaration-overstated`, a registration with no declaration is
 // `declaration-undeclared`, and a listener declaration with NO `main` half is the passthrough arm:
 // lawful, and still ONE registered store entry (`D-307`).
-import type { ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
+import type { HostInvocationContext, ListenerDeclaration, Refusal, RefusalName } from '../../shared/module-contract.js'
 import { FOUNDATION_FAMILY_ROOTS } from '../../shared/view-shape.js'
 import { APP_NAMESPACE_NAME, publicToolName } from '../../shared/app-namespace.js'
 import { STYLE_ID, styleRefusal } from '../../shared/style-door.js'
@@ -21,6 +21,7 @@ import { listenerHandle } from './handles.js'
 import type { LoadedModule } from './loader.js'
 import { appAnimationRefusal, appUserModelIdRefusal } from '../../shared/app-branding.js'
 import { captureProblem } from '../../shared/service-capture.js'
+import { CAPABILITY_MODE, capabilityRequestProblem, moduleNameConforms } from '../../shared/capability.js'
 
 export type Admission = { readonly ok: true } | { readonly ok: false; readonly reason: RefusalName; readonly subject: string }
 
@@ -31,7 +32,7 @@ export interface Registrations {
   /** THE DECLARATION'S HANDLE (`listenerHandle`, client-keyed when it names one) -> its compiled main half, or null
    *  where it declared none — never the ADDRESS, which two declarations can share (`AN-23`). */
   readonly mains: ReadonlyMap<string, ((address: readonly string[]) => unknown) | null>
-  readonly handlers: ReadonlyMap<string, (args: unknown) => unknown | Promise<unknown>>
+  readonly handlers: ReadonlyMap<string, (args: unknown, invocation?: HostInvocationContext) => unknown | Promise<unknown>>
   /** The one refusal a registration door itself raised, held until the comparison has had its say. */
   readonly refusal: Refusal | null
 }
@@ -274,6 +275,19 @@ export function admitServices(module: LoadedModule): Admission {
       const captureFault = captureProblem(service.capture)
       if (captureFault !== null) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:${captureFault}` }
       if (service.lifecycle === undefined) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:capture.lifecycle` }
+    }
+    // **THE HOST-CAPABILITY MODE** (FR-FOUNDATION-01, D-26): the locked token is the only mode; it is mutually exclusive
+    // with `capture` (and, at the effective config, the operator's vault `auth`); a capability request without the mode is
+    // dead data; a capability-mode module's name must conform (`^[a-z][a-z0-9-]{0,63}$`), and the request is the closed
+    // `{audience, scope, keyIdRef}` — never the operator's allowlist or digest.
+    if (service.auth !== undefined) {
+      if (service.auth !== CAPABILITY_MODE) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:auth` }
+      if (service.capture !== undefined) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:auth` }
+      if (!moduleNameConforms(module.manifest.name)) return { ok: false, reason: 'service-lifecycle-malformed', subject: `module-name:${module.manifest.name}` }
+      const capabilityFault = capabilityRequestProblem(service.capability)
+      if (capabilityFault !== null) return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:${capabilityFault}` }
+    } else if (service.capability !== undefined) {
+      return { ok: false, reason: 'service-lifecycle-malformed', subject: `${name}:capability.mode` }
     }
     const endpointText = String(service.endpoint)
     const templated = endpointText.includes(PORT_TOKEN)
