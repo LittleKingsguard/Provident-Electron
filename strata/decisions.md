@@ -12465,3 +12465,55 @@ host credential independently of the 0.5.0 identity work.
 
 **SCOPE.** `strata/records/fr-foundation-01-decisions.md` carries the options, costs and rows behind each recommendation; this
 row is the ruling index.
+
+
+## D-613 — FR-FOUNDATION-01 RE-REVIEWED (THE CANONICAL CONTRACT, REV 3): D2/D4/D8 CLOSED OR NARROWED; D1, THE CONTROL TRANSPORT AND THE POLICY RECONCILIATION REMAIN
+
+**Status:** RE-REVIEWED (rulings recommended; no code) · **Date:** 2026-12-22 · **Source:** the operator's *"Downstream updated
+their feature request for feedback from Provident-Node project, revisit"* (second revision).
+
+**WHAT THE REVISION IS.** A contract rather than a sketch: exact token bytes (canonical JSON, base64url no pad, Ed25519, closed
+header/payload, `jti` 32-hex, ms times, 8192-byte token, 13-step validation order), the control channel (`seq`, unified ack,
+`controlHello`/`controlAuth`/`connNonce`, resync/reconnect, 64 KiB frames), the operator snapshot outside the manifest with an
+exact digest input, the operator-file locations (`capabilityPolicies[module][service]`,
+`capabilityPolicies._control.<service>.controlPublicKeys[]`), the `mapAuthorship` table, the refusal mapping and the negative
+vectors.
+
+**WHAT IT CLOSES.** **D2** largely: the manifest requests, no self-digest, the operator snapshot is outside it, the host
+recomputes and compares field-by-field; the no-lifecycle read stands. **D4** largely: no handle → host refusal (no service-level
+escape), the handle bound/non-retainable/non-replayable and discarded at settle. **D8** closed: the consumer maps the HTTP code;
+no new refusal token. **D3** decided downstream: `auth:'host-capability'` is the locked canonical token, mutually exclusive with
+`capture`/vault `auth`; this review now **recommends accepting the locked token** (the exclusion makes it a mode/source
+distinction; document the three arms) and withdraws the rename as a requirement. **D9** closed in principle (`0.5.0`; the
+consumer pins at adoption).
+
+**WHAT REMAINS (narrower than `D-612`).**
+1. **D1 topology and the policy reconciliation**: the wire's `policyUpdate` is per **service**, the snapshots are per
+   **module**; the supervisor is per module; the four rows must be one canonical service policy or a host-level entry, and a
+   mismatch must be refused.
+2. **D6 the control channel's transport and mutual authentication**: the handshake is **bidirectional** (bridge→host hello,
+   host→bridge auth, bridge→host acks), and no host→child channel exists today (`stdio: ['ignore','pipe','pipe']`). Choose a
+   **pipe pair** (spawned; OS-private) or a **loopback socket**; add **bridge→host authentication** (or the pipe's OS privacy) or
+   a local impostor on a control listener receives the keys/revocations; state the stdout-log interleaving, the restart replay
+   and the external-service case.
+3. **D7 the two key tiers**: control keys operator-provisioned in the file (rotation = operator + restart), capability keys
+   provisioned live over the channel; the private-key store (0600/vault), the audit, and whether the `keyIdRef` in the digest
+   makes every capability-key rotation a **re-approval** (a stable ring id would avoid it).
+4. **D5 residual**: the single `role` needs a **precedence** (the authority is a role set); `operator` is not builtin
+   (`guest`/`user`/`admin`); `transport` includes `window` (an origin); the principal/session ids; the claim's
+   `^[a-z][a-z0-9-]{0,63}$` module/allowlist regex is **narrower** than the foundation's module names.
+5. **D4 delivery**: the additive second handler argument (not a mutable `ctx`), the per-call register/consumption, and the
+   consequence that a listener/delivery or client-half `ctx.call` without a window-session handle cannot reach a capability
+   service.
+6. **The panel/IPC**: the operator snapshot has no MCP tool — the isolated settings panel/IPC grows a capability-policy section
+   (audience/scope/allowlist/key/digest + approve), and the key id/state must be visible.
+7. **The refusal words**: the FR's `service-malformed` is not a foundation token; the tree uses `service-lifecycle-malformed`,
+   `service-config-malformed`, the state `approval-required` and the door's `service-approval-required`. The consumer maps the
+   real names.
+
+**VERDICT.** The FR is an **implementable contract**, accepted in principle as the `0.5.0` unit. The open decisions are the seven
+above; everything else in `D-612` is closed or narrowed. The transport half (`0.4.2 capture`/vault `auth`) remains available
+now.
+
+**SCOPE.** `strata/records/fr-foundation-01-review.md` §7 carries the revised table, the new findings and the answers owed;
+this row is the ruling index.

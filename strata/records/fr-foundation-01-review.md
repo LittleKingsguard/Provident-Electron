@@ -203,6 +203,72 @@ its Blocker today, and the per-call identity half is the 0.5.0 work.
 7. **Keys**: storage, rotation overlap, audit, multi-service trust.
 8. **The vehicle**: 0.5.0, and the consumer's range at adoption.
 
+## 7. REVISITED AGAIN 2026-12-22 — the canonical contract (rev 3)
+
+The second revision is a **contract**, not a sketch: exact token bytes (canonical JSON, base64url no pad, Ed25519, closed
+header/payload), the token size/time/validation order, the control-channel schema (`seq`, unified ack, `controlHello`/
+`controlAuth`/`connNonce`, resync/reconnect), the operator policy snapshot with an **exact digest input** outside the
+manifest, the operator-file locations (`capabilityPolicies[module][service]`, `capabilityPolicies._control.<service>.
+controlPublicKeys[]`), the `mapAuthorship` table, the refusal mapping, and exact negative vectors. This is implementable.
+
+### What it closes from `D-612`
+
+| Decision | Status after rev 3 | What remains |
+|---|---|---|
+| **D2 policy home** | **Largely closed** — the manifest *requests*, no `policyDigest` in the manifest, the operator snapshot is outside it, the host recomputes the digest and compares field-by-field; the no-lifecycle read is stated | The **service-level** reconciliation: the wire's `policyUpdate` is per **service**, the snapshots are per **module**; the four snapshots must be one canonical service policy, and the panel/API that approves the snapshot has no MCP tool |
+| **D3 grammar name** | **Decided downstream** — the canonical token `auth:'host-capability'` is locked, with mutual exclusion against `capture`/vault `auth` and no precedence | Accept the locked token (the exclusion makes the collision a mode/source distinction; document the three arms) **or** pay the rename (Emerald's canonical + four manifests). This review now recommends **accept**, withdrawing the earlier rename as a requirement |
+| **D4 invocation handle** | **Largely closed** — no handle → host refusal, no service-level escape; bound to the active invocation, non-retainable/non-serializable/non-replayable, discarded at settle | The **delivery shape** (an additive second handler argument, not a mutable `ctx`), the per-call register/consumption mechanics, and the consequence: a listener/delivery or client-half `ctx.call` without a window-session handle cannot reach a capability service — state whether that is intended |
+| **D5 identity axes** | **Partly closed** — the no-handle refusal removes the module-origin arm; `kind` binary suffices | The single `role` needs a **precedence** (the foundation's authority is a role **set**); `operator` is not builtin (`guest`/`user`/`admin`); `transport` includes `window` (an **origin**, not a transport); `principalId`/`sessionId` need definitions; the claim's `module`/`allowedModules` regex `^[a-z][a-z0-9-]{0,63}$` is **narrower** than the foundation's module-name grammar |
+| **D6 control channel** | **Specified message-wise** — ops, seq/ack, hello, controlAuth, connNonce, size caps, replay/revocation | **The transport is still unstated, and the handshake is bidirectional** (bridge→host hello, host→bridge auth, bridge→host acks): a host→child stdin pipe alone cannot carry it. Choose a **pipe pair** (host→child and child→host, OS-private) or a **loopback socket**; add **bridge→host authentication** (the host must not hand the key/revocation snapshot to a local impostor accepted on its control listener) or rely on the pipe's OS privacy; state the interleaving with the service's stdout logs/readiness, the restart replay, and the external-service case |
+| **D7 keys** | **Two tiers now** — control keys operator-provisioned in the file (rotate with restart), capability keys provisioned live over the channel | The private-key storage (0600/vault), the rotation of each tier, the audit, and **whether `keyIdRef` in the digest makes every capability-key rotation a re-approval** (a stable ring id would avoid it) |
+| **D8 401/status** | **Closed** — the consumer maps the HTTP code; no new refusal token; `state()` for the module | The FR's "no `service.status()`" should read "no `ctx.service().status()`": the operator `window.provident.services.status()` exists (0.4.1) |
+| **D9 vehicle** | **Closed in principle** — the consumer pins at adoption | The subsystem is **0.5.0**; `^0.4.2` does not admit it; the canonical `hostRange` widens at adoption |
+
+### New findings in rev 3
+
+1. **The control channel is bidirectional and mutually authenticated.** The hello/ack direction is bridge→host; the current
+   host has no host→child channel at all (`stdio: ['ignore','pipe','pipe']`). A loopback control listener must authenticate the
+   **bridge** as well as the host, or a local process accepted on that listener receives the keys/revocation snapshot. The pipe
+   pair is the clean answer for a spawned service; an external service needs a bridge key/secret in the operator file.
+2. **The policy is per module in storage and per service on the wire.** `capabilityPolicies[module][service]` vs
+   `policyUpdate {audience,scope,allowedModules,keyIdRef}` for the service. Either the four snapshots must be **identical** (and
+   the host refuse a mismatch), or the policy moves to a **service-level** entry — the same question as D1.
+3. **The module/allowedModules regex is narrower than the foundation's module name.** A capability-mode service can only name
+   modules matching `^[a-z][a-z0-9-]{0,63}$`; the foundation's module names are not so restricted. Decide: capability mode
+   requires the module name to conform (admission refusal), or the canonical widens.
+4. **The refusal table uses words the foundation does not have.** The tree's words are `service-lifecycle-malformed`
+   (admission), `service-config-malformed` (the file), the state `approval-required`, and the door's `service-approval-required`;
+   the FR's `service-malformed` is not a foundation token. The consumer maps the real names.
+5. **The operator snapshot needs a settings surface and IPC.** "Only an operator/admin settings action writes it (no MCP tool)"
+   means the isolated panel/IPC grows a capability-policy section (audience/scope/allowlist/key/digest + approve), and the
+   capability key id/state must be visible there. That is 0.4.1's `services.policy` pattern extended.
+6. **`operator` in the authorship table is not a foundation role.** The foundation's builtins are `guest`/`user`/`admin`;
+   `operator` is a module-declared/consumer role. The token's single `role` and the table's `human/operator` row need a ruling
+   (emit the highest builtin; the consumer maps `admin` → Operator; drop or map the operator row).
+
+### Verdict of the second revisit
+
+The FR is now an **implementable contract** and remains **accepted in principle as the 0.5.0 unit**. The open decisions are
+narrower than `D-612`'s nine: **the service identity/topology (D1) and the service-vs-module policy reconciliation; the control
+channel's transport and mutual authentication; the two key tiers and the rotation/digest interaction; the claim's role
+precedence and the module-name regex; the handler delivery shape; the auth token acceptance; the panel/IPC; the version.**
+Everything else in `D-612` is closed or narrowed as the table shows. The transport half (0.4.2 `capture`/vault `auth`) is still
+available now.
+
+### Answers owed (after rev 3)
+
+1. **D1**: a host-level service policy (one service, many modules), or the one-owner/remote-rows convention? This also settles
+   the per-module snapshot vs the per-service `policyUpdate`.
+2. **D6 transport**: stdin pipe pair (spawned) or loopback socket (external); the bridge→host authentication; the restart
+   replay; the stdout interleaving; the external case.
+3. **D7**: one key or two tiers; the private-key store; whether a capability-key rotation re-approves (a stable ring id vs the
+   active `kid` in the digest).
+4. **D5**: the single `role`'s precedence (or `roles`); `operator`'s status; the module-name regex; the principal/session
+   definitions; `transport` vs `origin`.
+5. **D4 delivery**: the second handler argument; the register/consumption; the listener/delivery/client-half consequence.
+6. **D3**: accept the locked `auth:'host-capability'` (recommended) or rename at Emerald's cost.
+7. **The panel/IPC** for the operator snapshot; the **refusal words** corrected to the tree's names; the **vehicle** `0.5.0`.
+
 ## Scope
 
 ```boundary-declared
