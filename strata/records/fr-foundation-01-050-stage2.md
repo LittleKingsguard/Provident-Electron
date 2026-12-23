@@ -100,7 +100,7 @@ landing, and a brand that never lands is still the row's red.
 ## Gates (stage 2, version `0.4.3`)
 
 - `typecheck` and `typecheck:tests` clean; `build` clean (**37 published names**, 5 declaration files); the demo bundle
-  rebuilt; the full suite **3,650 passed / 2 skipped of 3,652** (263 files), **no red**; `battery` **185 checks / 0
+  rebuilt; the full suite **3,651 passed / 2 skipped of 3,653** (263 files), **no red**; `battery` **185 checks / 0
   failures**.
 - The full suite was run with `--testTimeout=30000` on a host under unrelated heavy load (the e2e project runs beside the
   suite project by `AN-54`, and several 5-second-default rows otherwise time out); every assertion is unchanged. `M-7`'s

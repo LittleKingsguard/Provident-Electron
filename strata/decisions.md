@@ -12706,7 +12706,7 @@ the bump was rebuilt and `M-7` passed with its nine siblings. It is **not reprod
 prep must re-run the full suite at the actual bump before the tag, and the finding stays recorded until that run replaces it.
 
 **GATES (STAGE 2).** `typecheck` / `typecheck:tests` clean; `build` clean (**37 published names**, 5 declaration files); the
-demo bundle rebuilt; the full suite **3,650 passed / 2 skipped of 3,652** (263 files), **no red**; `battery` **185/0**. The
+demo bundle rebuilt; the full suite **3,651 passed / 2 skipped of 3,653** (263 files), **no red**; `battery` **185/0**. The
 suite was run with `--testTimeout=30000` on a host under unrelated heavy load (the e2e project runs beside the suite project
 by `AN-54`; several 5-second-default rows otherwise time out, assertions unchanged). `M-7`'s delivery poll is widened from
 four to twelve seconds for the same reason, and a brand that never lands is still that row's red.
