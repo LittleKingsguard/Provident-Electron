@@ -1,7 +1,8 @@
-# `provident-electron@0.5.1` — the host-capability bridge contract (prepared, not published)
+# `provident-electron@0.5.1` — the host-capability bridge contract (published)
 
-**Status:** PREPARED (tree at `0.5.1`; publish awaits the operator’s OTP) · **Date:** 2026-12-23 · **Source:** the
-downstream’s `foundation-requests/FR-30-capability-control-contract.md` (P1) and the ruling `D-621`.
+**Status:** PUBLISHED (`2026-12-23T20:59:55Z`; tag `v0.5.1` → `0cb1bbf0`) · **Date:** 2026-12-23 · **Source:** the
+downstream’s `foundation-requests/FR-30-capability-control-contract.md` (P1) and the ruling `D-621`; the registry reading is
+`strata/records/foundation-051-publication.md`.
 
 ## What 0.5.1 carries
 

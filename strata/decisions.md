@@ -12821,3 +12821,34 @@ required-artifact entry, and `0.5.1` prepared. **No wire byte, default or API ch
 `0.5.0` except the guide/links/check/version.
 
 **SCOPE.** `strata/records/fr30-capability-bridge-contract.md` carries the answers and the path set; this row is the ruling.
+
+
+## D-622 — `0.5.1` IS PUBLISHED: THE REGISTRY READING, THE TARBALL AT `0cb1bbf0` AND THE `v0.5.1` TAG
+
+**Status:** PUBLISHED · **Date:** 2026-12-23 (UTC) · **Source:** the operator's *"provident-electron@0.5.1 is now visible on
+the npm registry (HTTP 200)"*.
+
+**THE READING.** `dist-tags.latest` = **`0.5.1`**, published `2026-12-23T20:59:55.105Z`; the tarball
+(`provident-electron-0.5.1.tgz`, `npm pack`, HTTP 200) is **26 files / 1,774,785 packed / 7,940,885 unpacked**; shasum
+`99b8feb4e2517292caa885fe58f509a3e7dac093`; integrity
+`sha512-dWCOSX9gb1vLKEcdk7GRShQjngyp6/9lz4Syg/Y0XZBNXCdf/tRbZytuZi9qmxTTUMcN90SCLh9GPnMvpbaFFQ==`; `gitHead`
+`0cb1bbf0aca2da2729eba5c08719006174e7a5b0` (`CH-356`). The registry and the prepared release check agree exactly: 26 files,
+1,774,785 packed / 7,940,885 unpacked, **25/25** required artifacts.
+
+**THE ARTIFACT.** One new package file over `0.5.0`: `docs/guides/capability-bridge.md`. The main/renderer bundles are
+unchanged; **5 declaration files / 37 published names**; the five operator guides are packed; the sample, source, tests,
+scripts, corpus, design scopes and archive are absent.
+
+**THE TAG.** `v0.5.1` is annotated at `0cb1bbf0` and pushed. Every earlier release stays installable.
+
+**WHAT IT CLOSES.** FR-30's P1 documentation gap: a bridge author now has the exact encoding, claim set/bounds, verifier
+order, control grammar, key distribution/rotation/revocation story, the closed refusal set, and the script-vs-module /
+`mode:'remote'` answers in `docs/guides/capability-bridge.md` (`D-621`). The spawn-pipe trust model is published: a local
+bridge is authenticated by the OS-private fd3/fd4 pipe and receives its capability-ring keys in `provisionKey`; an external
+bridge verifies `controlAuth` with operator-provisioned control public keys.
+
+**OWED.** The consumer's `unit-service-bridge-capability` rows can now be written from the installed guide and its
+`BLOCKED-ON-UPSTREAM (FR-30)` status is theirs to move; the `^0.5.1` pin at adoption; the Emerald/Astrographer adoptions
+remain theirs. `SIGTERM`/`SIGINT` handlers remain out by `D-605`.
+
+**SCOPE.** `strata/records/foundation-051-publication.md` carries the reading and the contents; this row is the ruling.

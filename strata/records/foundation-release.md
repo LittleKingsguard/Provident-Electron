@@ -1,10 +1,11 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-23:** **`0.5.0` is `latest`** (published `2026-12-23T07:49:19Z`): FR-FOUNDATION-01's authenticated
-> service handle — host-capability services, the operator's service-level policy, per-call Ed25519 capabilities, the
-> service-scoped runtime and authenticated control channel, caller threading and the panel (`D-26`/`D-27`, `D-618`,
-> `D-619`). See `strata/records/foundation-050-publication.md`; the `0.4.3` reading is
-> `strata/records/foundation-043-publication.md`. All releases stay installable.
+> **Superseded 2026-12-23:** **`0.5.1` is `latest`** (published `2026-12-23T20:59:55Z`): FR-30's published bridge
+> contract — `docs/guides/capability-bridge.md` (encoding, claim set/bounds, verification order, control grammar, key
+> distribution/rotation/revocation, refusals, script-vs-module and `mode:'remote'`) — on top of `0.5.0`'s authenticated
+> service handle (`D-26`/`D-27`, `D-618`, `D-619`, `D-621`, `D-622`). See
+> `strata/records/foundation-051-publication.md`; the `0.5.0` reading is `strata/records/foundation-050-publication.md` and
+> the `0.4.3` reading `strata/records/foundation-043-publication.md`. All releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

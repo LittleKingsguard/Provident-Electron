@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.5.0`** (published `2026-12-23T07:49:19Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.5.1`** (published `2026-12-23T20:59:55Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -114,6 +114,12 @@ service-scoped runtime/control channel, the invocation-handle caller threading, 
 control-key provisioning (`D-26`/`D-27`, `D-618`, `D-619`; the reading is
 `strata/records/foundation-050-publication.md`).
 
+`0.5.1` published FR-30's **bridge contract** in `docs/guides/capability-bridge.md`: the exact Ed25519 signing
+bytes/canonical JSON/base64url, the closed claim set and bounds, the strict verification order, the fd3/fd4 control-frame
+grammar and failure vocabulary, the key-distribution and rotation/revocation story, the refusal set, and the
+script-vs-module / `mode:'remote'` answers (`D-621`, `D-622`; the reading is
+`strata/records/foundation-051-publication.md`).
+
 **`0.5.0` adds the authenticated service handle:** a service declares `auth: 'host-capability'` and the closed request
 `capability: { audience, scope, keyIdRef }`; the operator approves one service-level policy snapshot (host-computed digest,
 the module allowlist) in the isolated settings panel; the host signs a short-lived Ed25519 capability per request from the
@@ -124,11 +130,11 @@ It is additive — `handler(args, invocation)`, `ServiceRequestOptions`, the `ca
 `CapabilityPolicyRequest` (37 names) — with no new dependency. The operator's page is `docs/guides/services.md` §8; the module
 author's is `docs/guides/modules.md` §5.
 
-**The tree carries `0.5.1` (prepared, unpublished):** FR-30 publishes the **bridge contract** that 0.5.0 implemented —
-`docs/guides/capability-bridge.md`: the exact Ed25519 signing bytes and canonical/base64url rules, the closed claim set and
-bounds, the strict verification order, the fd3/fd4 control-frame grammar and failure vocabulary, the key-distribution and
-rotation/revocation story, the closed refusal set, and the script-vs-module / `mode:'remote'` answers. No wire byte, default
-or API changes; a patch release only because the guide must reach an installed consumer.
+**`0.5.1` published the bridge contract that 0.5.0 implemented** — `docs/guides/capability-bridge.md`: the exact Ed25519
+signing bytes and canonical/base64url rules, the closed claim set and bounds, the strict verification order, the fd3/fd4
+control-frame grammar and failure vocabulary, the key-distribution and rotation/revocation story, the closed refusal set,
+and the script-vs-module / `mode:'remote'` answers. No wire byte, default or API changes; a patch release only because the
+guide had to reach an installed consumer.
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -139,7 +145,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
 `auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
-`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.5.0/docs`.
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.5.1/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
 `README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
 scopes.
