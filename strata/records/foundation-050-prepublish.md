@@ -1,7 +1,8 @@
-# `provident-electron@0.5.0` — the authenticated service handle (prepared, not published)
+# `provident-electron@0.5.0` — the authenticated service handle (published)
 
-**Status:** PREPARED (tree at `0.5.0`; publish awaits the operator's OTP) · **Date:** 2026-12-23 · **Source:** the
-operator's *"Make ready for 0.5.0 publish and discard the alternate stashed changes"*.
+**Status:** PUBLISHED (`2026-12-23T07:49:19Z`; tag `v0.5.0` → `eefa88e4`) · **Date:** 2026-12-23 · **Source:** the
+operator's *"Make ready for 0.5.0 publish and discard the alternate stashed changes"*; the registry reading is
+`strata/records/foundation-050-publication.md`.
 
 ## What 0.5.0 carries
 

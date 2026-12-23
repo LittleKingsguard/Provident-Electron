@@ -12755,3 +12755,35 @@ revocation and a real spawned fd3/fd4 child — had already been ported into the
 
 **SCOPE.** `strata/records/foundation-050-prepublish.md` carries the artifact, the gates and the path set; this row is the
 release-prep ruling.
+
+
+## D-620 — `0.5.0` IS PUBLISHED: THE REGISTRY READING, THE TARBALL AT `eefa88e4` AND THE `v0.5.0` TAG
+
+**Status:** PUBLISHED · **Date:** 2026-12-23 (UTC) · **Source:** the operator's *"provident-electron@0.5.0 is now visible on
+the npm registry (HTTP 200)"*.
+
+**THE READING.** `dist-tags.latest` = **`0.5.0`**, published `2026-12-23T07:49:19.245Z`; the tarball
+(`provident-electron-0.5.0.tgz`, `npm pack`, HTTP 200) is **25 files / 1,765,278 packed / 7,917,690 unpacked**; shasum
+`e9656c5e1b2af29e0a6edf90683bdd06a99c2827`; integrity
+`sha512-SYAMoYRPLz/jko+C0NiJ0WwqYPo0F8UCZW0ERvQUdNgT429oN/6zIR5KF6/+DEhZj8RjX87xJYgz5stgpEUrDw==`; `gitHead`
+`eefa88e4cfa863238cbffcda7b08f8cf0750fea8` (`CH-354`). The registry and the prepared release check agree exactly: 25 files,
+1,765,278 packed / 7,917,690 unpacked.
+
+**THE ARTIFACT.** No new package file over `0.4.3`: the same 25 files and **5 declaration files / 37 published names**
+(`CapabilityPolicyRequest` included); the main bundle carries the service runtime/signer/control code, the renderer carries
+the panel section, and the four operator guides are packed (`services.md` §8 included). The sample, source, tests, scripts,
+corpus, design scopes and release legs are absent.
+
+**THE TAG.** `v0.5.0` is annotated at `eefa88e4` and pushed. Every earlier release stays installable.
+
+**WHAT IT CARRIES.** FR-FOUNDATION-01's authenticated service handle: the locked mode and closed request, the operator's
+service-level policy snapshot and host digest, the Ed25519 per-call capability from the live invocation handle, the
+service-scoped runtime and its fd3/fd4/external control channel, rotation/revocation (including session-wide), caller
+threading and the isolated panel. The rows are `CAP-1`..`CAP-5`, `CS-1`..`CS-15`, `CG-1`..`CG-5`, `I-19`, `CC-1`, `A2-7`, and
+the shared vector verifies byte for byte.
+
+**OWED.** The consumer's `^0.5.0` pin at adoption; the Emerald side verifies the same shared vector and the bridge's own
+13-step validation. The consumer adoptions (Astrographer's gnosis lifecycle, Emerald's capability) remain theirs.
+`SIGTERM`/`SIGINT` handlers remain out by `D-605`.
+
+**SCOPE.** `strata/records/foundation-050-publication.md` carries the reading and the contents; this row is the ruling.

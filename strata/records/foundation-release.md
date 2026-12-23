@@ -1,10 +1,10 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-22:** **`0.4.3` is `latest`** (published `2026-12-22T20:46:38Z`): the zone-resize preview moves the
-> stage/arrangement remainder with the zone, so `right`/`bottom` handles follow the pointer, the opposite zone stands and the
-> release no longer snaps (`D-609`), on top of 0.4.2's capture/quit/paint-receipt. See
-> `strata/records/foundation-043-publication.md` and `strata/records/zone-preview-reflow-043-patch.md`; the 0.4.2 reading is
-> `strata/records/foundation-042-publication.md`. All releases stay installable.
+> **Superseded 2026-12-23:** **`0.5.0` is `latest`** (published `2026-12-23T07:49:19Z`): FR-FOUNDATION-01's authenticated
+> service handle — host-capability services, the operator's service-level policy, per-call Ed25519 capabilities, the
+> service-scoped runtime and authenticated control channel, caller threading and the panel (`D-26`/`D-27`, `D-618`,
+> `D-619`). See `strata/records/foundation-050-publication.md`; the `0.4.3` reading is
+> `strata/records/foundation-043-publication.md`. All releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

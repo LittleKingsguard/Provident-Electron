@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.4.3`** (published `2026-12-22T20:46:38Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.5.0`** (published `2026-12-23T07:49:19Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -108,15 +108,21 @@ arithmetic, so a `right`/`bottom` handle follows the pointer, the opposite zone 
 to snap — the "wrong side shrinks" defect `CH-254` introduced, with the RCA and the real-pointer leg in
 `strata/records/zone-preview-reflow-043-patch.md` (`D-609`).
 
-**The tree carries `0.5.0` (prepared, unpublished):** FR-FOUNDATION-01 adds the **authenticated service handle** — a service
-declares `auth: 'host-capability'` and the closed request `capability: { audience, scope, keyIdRef }`; the operator approves
-one service-level policy snapshot (host-computed digest, the module allowlist) in the isolated settings panel; the host signs
-a short-lived Ed25519 capability per request from the live invocation handle and sends `Authorization`,
-`X-Provident-Module` and `X-Provident-Correlation`; and one service-scoped runtime owns the process, the fd3/fd4 control
-channel (or the external mutually authenticated loopback socket) and the in-memory key ring, reference-counted across every
-consuming module. A request with no live handle is refused by the host. It is additive — `handler(args, invocation)`,
-`ServiceRequestOptions`, the `capability` status/panel members and the published `CapabilityPolicyRequest` (37 names) — with
-no new dependency. The operator's page is `docs/guides/services.md` §8; the module author's is `docs/guides/modules.md` §5.
+`0.5.0` added FR-FOUNDATION-01's **authenticated service handle**: host-capability services, the operator's single
+service-level policy snapshot with the host-computed digest and module allowlist, the Ed25519 per-call capability and its
+service-scoped runtime/control channel, the invocation-handle caller threading, and the isolated panel's approval and
+control-key provisioning (`D-26`/`D-27`, `D-618`, `D-619`; the reading is
+`strata/records/foundation-050-publication.md`).
+
+**`0.5.0` adds the authenticated service handle:** a service declares `auth: 'host-capability'` and the closed request
+`capability: { audience, scope, keyIdRef }`; the operator approves one service-level policy snapshot (host-computed digest,
+the module allowlist) in the isolated settings panel; the host signs a short-lived Ed25519 capability per request from the
+live invocation handle and sends `Authorization`, `X-Provident-Module` and `X-Provident-Correlation`; and one service-scoped
+runtime owns the process, the fd3/fd4 control channel (or the external mutually authenticated loopback socket) and the
+in-memory key ring, reference-counted across every consuming module. A request with no live handle is refused by the host.
+It is additive — `handler(args, invocation)`, `ServiceRequestOptions`, the `capability` status/panel members and the published
+`CapabilityPolicyRequest` (37 names) — with no new dependency. The operator's page is `docs/guides/services.md` §8; the module
+author's is `docs/guides/modules.md` §5.
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -127,7 +133,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
 `auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
-`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.4.3/docs`.
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.5.0/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
 `README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
 scopes.
