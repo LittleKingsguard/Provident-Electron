@@ -12717,3 +12717,41 @@ operator's npm OTP. **Nothing is published and `0.4.3` remains the registry's la
 
 **SCOPE.** `strata/records/fr-foundation-01-050-stage2.md` carries the landing, the rows, the prep re-read and the path set;
 this row is the stage-2 ruling.
+
+
+## D-619 — `0.5.0` IS PREPARED: FR-FOUNDATION-01'S AUTHENTICATED SERVICE HANDLE, THE ARTIFACT AND THE RELEASE READING
+
+**Status:** PREPARED (tree at `0.5.0`; publish awaits the operator's OTP) · **Date:** 2026-12-23 · **Source:** the operator's
+*"Make ready for 0.5.0 publish and discard the alternate stashed changes"*.
+
+**WHAT IS PREPARED.** `provident-electron@0.5.0` carries FR-FOUNDATION-01's authenticated service handle: the locked
+`auth:'host-capability'` mode and closed `capability: { audience, scope, keyIdRef }` request; the operator's single
+service-level policy snapshot with the host-computed digest and the 64-name allowlist; the Ed25519 per-call token signed from
+the live invocation handle (`Authorization`, `X-Provident-Module`, `X-Provident-Correlation`, the no-handle refusal and the
+401 answer); the service-scoped runtime (one process/control connection/key ring per service, reference-counted clients); the
+fd3/fd4 control channel and external mutually authenticated loopback socket; caller threading from the MCP authority and the
+live window session; the isolated panel's policy approval and control-key provisioning; and the rows (`CAP-1`..`CAP-5`,
+`CS-1`..`CS-15`, `CG-1`..`CG-5`, `I-19`, `CC-1`, `A2-7`). The handler's second argument, `ServiceRequestOptions`, the
+`capability` status/panel members and the published `CapabilityPolicyRequest` (**37 names**) are additive; no new
+dependency. The two operator/module pages are `docs/guides/services.md` §8 and `docs/guides/modules.md` §5.
+
+**THE ARTIFACT.** `node scripts/release-foundation.mjs` on the finished tree: tarball `provident-electron-0.5.0.tgz`, **25
+files, 1,765,278 bytes packed / 7,917,690 unpacked**, **24/24** required artifacts, **FOUNDATION RELEASE CHECK: GREEN**;
+published types **5 declaration files / 37 names**; the sample/source/tests/scripts/corpus/design scopes absent, the operator
+guides packed. No new package file over `0.4.3`.
+
+**GATES.** `npm test` **3,651 passed / 2 skipped of 3,653** (263 files), **no red** — run with `--testTimeout=30000` on a host
+under unrelated heavy load, assertions unchanged, `M-7`'s delivery poll twelve seconds. `typecheck`/`typecheck:tests` clean;
+`build` clean (**37 published names**, 5 declaration files); demo rebuilt (`D-118`); `battery` **185/0**. The release check
+stands LAST (its `build:foundation` leaves `dist/modules` without the sample).
+
+**THE DISCARD.** On the same operator word, the alternate uncommitted stage-2 attempt preserved as the canonical checkout's
+`stash@{0}` was dropped. It was never a ref and never part of any release; its two material capabilities — session-wide
+revocation and a real spawned fd3/fd4 child — had already been ported into the landed tree before the drop.
+
+**PUBLISH.** `npm publish --access public` awaits the operator's OTP; after it the registry reading is recorded in
+`strata/records/foundation-050-publication.md`, `README.md`/`strata/records/foundation-release.md` move to `0.5.0`, and
+`v0.5.0` tags the published commit. **Nothing is published yet; `0.4.3` remains the registry's latest.**
+
+**SCOPE.** `strata/records/foundation-050-prepublish.md` carries the artifact, the gates and the path set; this row is the
+release-prep ruling.

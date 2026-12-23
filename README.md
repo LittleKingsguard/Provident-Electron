@@ -108,6 +108,16 @@ arithmetic, so a `right`/`bottom` handle follows the pointer, the opposite zone 
 to snap — the "wrong side shrinks" defect `CH-254` introduced, with the RCA and the real-pointer leg in
 `strata/records/zone-preview-reflow-043-patch.md` (`D-609`).
 
+**The tree carries `0.5.0` (prepared, unpublished):** FR-FOUNDATION-01 adds the **authenticated service handle** — a service
+declares `auth: 'host-capability'` and the closed request `capability: { audience, scope, keyIdRef }`; the operator approves
+one service-level policy snapshot (host-computed digest, the module allowlist) in the isolated settings panel; the host signs
+a short-lived Ed25519 capability per request from the live invocation handle and sends `Authorization`,
+`X-Provident-Module` and `X-Provident-Correlation`; and one service-scoped runtime owns the process, the fd3/fd4 control
+channel (or the external mutually authenticated loopback socket) and the in-memory key ring, reference-counted across every
+consuming module. A request with no live handle is refused by the host. It is additive — `handler(args, invocation)`,
+`ServiceRequestOptions`, the `capability` status/panel members and the published `CapabilityPolicyRequest` (37 names) — with
+no new dependency. The operator's page is `docs/guides/services.md` §8; the module author's is `docs/guides/modules.md` §5.
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and
