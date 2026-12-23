@@ -1,10 +1,10 @@
 # Foundation package release — `provident-electron@0.1.1`
 
-> **Superseded 2026-12-22:** **`0.4.2` is `latest`** (published `2026-12-22T04:45:00Z`): FR-27 and FR-28 — the
-> `services[].capture` stdout credential, the unhooked exit's inverse (`stopServicesThenExit` on the stdio close and the
-> fatal catch) and the layout-paint receipt (`data-tile-layout`) (`D-605`, `D-607`), on top of 0.4.1's operator settings.
-> See `strata/records/foundation-042-publication.md` and `strata/records/fr-27-28-042-patch.md`; the 0.4.1 reading is
-> `strata/records/foundation-041-publication.md`. All releases stay installable.
+> **Superseded 2026-12-22:** **`0.4.3` is `latest`** (published `2026-12-22T20:46:38Z`): the zone-resize preview moves the
+> stage/arrangement remainder with the zone, so `right`/`bottom` handles follow the pointer, the opposite zone stands and the
+> release no longer snaps (`D-609`), on top of 0.4.2's capture/quit/paint-receipt. See
+> `strata/records/foundation-043-publication.md` and `strata/records/zone-preview-reflow-043-patch.md`; the 0.4.2 reading is
+> `strata/records/foundation-042-publication.md`. All releases stay installable.
 > See `strata/records/foundation-modular-build-sdk.md` and `strata/records/foundation-sdk-publication.md`.
 
 **Status:** **PUBLISHED AND PUSHED** (`latest`, 2026-12-13T15:29:02Z) · **Tag:** `v0.1.1` → `e0e8d85` · **Remote:**

@@ -12606,3 +12606,25 @@ remains the operator's OTP act, and the 0.5.0 unit opens on the operator's word.
 
 **SCOPE.** `strata/records/fr-foundation-01-review.md` §9 carries the closure table, the vector reading and the verdict; this row
 is the ruling.
+
+
+## D-616 — `0.4.3` IS PUBLISHED: THE REGISTRY READING AND THE TAG AT THE PUBLISHED COMMIT
+
+**Status:** PUBLISHED · **Date:** 2026-12-22 (UTC) · **Source:** the operator's *"Already published"*.
+
+**THE READING.** `dist-tags.latest` = **`0.4.3`**, published `2026-12-22T20:46:38.413Z`; the tarball (`npm pack`, HTTP 200) is
+**25 files / 1,745,815 packed / 7,828,615 unpacked**; shasum `d6271ff73afc2f8c49e2ef2c54975d1373afa208`; integrity
+`sha512-6bKmorsN15tYPPOZlqQEzDTmgrAp+aD0eQ/0qO9uMaWjruLlhx6HlEkH0uufq2syKZ/0MeO1Y93gzoDjAhN9hQ==`; `gitHead`
+`7cff6eee1f676574b472adf837f2a86588ec461b` (`CH-341`). The registry and the prepared release check agree exactly.
+
+**THE ARTIFACT.** No new package file over `0.4.2`: the same 25 files, the same 5 declaration files / 36 published names; the
+renderer bundle carries the zone preview's exact remainder arithmetic (the main bundle is unchanged in this release).
+
+**THE TAG.** `v0.4.3` is annotated at `7cff6eee` and pushed. Every earlier release stays installable.
+
+**OWED.** The **FR-FOUNDATION-01 `0.5.0`** unit — the seven decisions (`D-26`) and the five implementation notes (`D-27`) are
+closed on the foundation side, the brief is final and the published shared vector is the conformance fixture; the unit opens on
+the operator's word. The consumer adoptions (Astrographer's gnosis lifecycle, Emerald's capability) remain theirs;
+`SIGTERM`/`SIGINT` handlers remain out by `D-605`.
+
+**SCOPE.** `strata/records/foundation-043-publication.md` carries the reading and the contents; this row is the ruling.

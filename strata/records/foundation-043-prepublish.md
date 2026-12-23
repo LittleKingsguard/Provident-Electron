@@ -1,7 +1,8 @@
 # `provident-electron@0.4.3` — the zone resize's preview moves the remainder (prepared, not published)
 
-**Status:** PREPARED (tree at `0.4.3`; publish awaits the operator's OTP) · **Date:** 2026-12-22 · **Source:** the operator's
-report of the zone-handle defect and the *"Proceed"* that followed the diagnosis.
+**Status:** PUBLISHED (`2026-12-22T20:46:38Z`; tag `v0.4.3` → `7cff6eee`) · **Date:** 2026-12-22 · **Source:** the operator's
+report of the zone-handle defect and the *"Proceed"* that followed the diagnosis; the reading is
+`strata/records/foundation-043-publication.md`.
 
 ## What 0.4.3 carries
 
