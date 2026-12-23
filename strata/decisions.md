@@ -12852,3 +12852,33 @@ bridge verifies `controlAuth` with operator-provisioned control public keys.
 remain theirs. `SIGTERM`/`SIGINT` handlers remain out by `D-605`.
 
 **SCOPE.** `strata/records/foundation-051-publication.md` carries the reading and the contents; this row is the ruling.
+
+
+## D-623 — FR-PROVIDENT-MCP-01 REVIEWED: STREAMED NOTIFICATIONS ACCEPTED IN PRINCIPLE; THE HTTP TRANSPORT SHAPE IS THE OPEN DECISION
+
+**Status:** REVIEWED / OPEN (no code changed) · **Date:** 2026-12-23 · **Source:** the Suite-Design
+`docs/specs/fr-provident-mcp-streamed-notifications.md` (Auspicion Suite, `AUGUR-MCP-DELIVERY`).
+
+**THE GAP, MEASURED.** stdio is long-lived and push-capable (`notifyGraphChanged` sends
+`notifications/resources/updated`; N1/N2/N5 pin it). HTTP is stateless by construction — one fresh `McpServer` and
+`StreamableHTTPServerTransport` per POST, GET/DELETE `405`, and an HTTP notify is deliberately a no-op. There is no generic
+subscription/cursor contract, bounded consumer queue, slow-consumer close, transport capability reporting or module-event
+routing to an MCP connection. Provident-Node's `NotificationHub` and stateful SSE are the reference. The FR's
+cursor-authoritative, non-guarantee posture is accepted.
+
+**THE SHAPE.** A transport-neutral `NotificationHub` and a generic `provident.stream` surface
+(`status`/`subscribe`/`unsubscribe`) over `module:<module>.<event>` channels: active-module and `events`-gate validation
+against the caller's MCP roles, portable bounded payloads, per-connection/channel caps, coalescing, slow-consumer close
+(`channel-busy`), drops logged/metricked, no secrets or capability material. Notifications are custom JSON-RPC hints
+`notifications/provident/event {subscriptionId, channel, cursor, payload}`; the consumer's own polling remains
+authoritative. A transport that cannot push answers `stream-unavailable` with `use:'poll'`; a stateless POST never claims
+delivery.
+
+**THE OPEN DECISION.** (A) a separate authenticated `GET /mcp/stream` SSE endpoint with a server-issued `streamId`, keeping
+POST stateless — additive and lowest risk, explicitly allowed by FR §2.1; (B) stateful Streamable HTTP (`Mcp-Session-Id`,
+GET `/mcp` SSE, DELETE), standard MCP and closest to Provident-Node but rewriting the HTTP auth/session lifecycle; or (C)
+stdio first and HTTP later. This review recommends **A** for the first landing, with the hub/tool surface transport-agnostic
+so B can replace the stream arm later. The transport and the vehicle (`0.6.0`, a feature) await the operator.
+
+**SCOPE.** `strata/records/fr-provident-mcp-streamed-notifications-review.md` carries the review and the staging; this row
+is the review ruling.
