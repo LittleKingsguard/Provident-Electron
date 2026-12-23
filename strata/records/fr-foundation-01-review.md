@@ -319,6 +319,47 @@ implementation is now specified (the service-level runtime, the signer/verifier 
 two key tiers, the invocation context, the panel/IPC, the refusal mapping, the rows). The transport half of the original
 Blocker remains available today via `0.4.2`'s `capture`/vault `auth`; the per-call identity is the 0.5.0 unit.
 
+## 9. CLOSED 2026-12-22 — Emerald D-27: the implementation notes are applied and the shared vector verifies
+
+Emerald's **D-27** applies the five notes this review left open, and the foundation accepts them as the final implementation
+requirements:
+
+| Note | Final form (D-27) | Foundation reading |
+|---|---|---|
+| **Service-scoped runtime** | `hostCapability.serviceRuntime`: **one process, one control connection and one key ring per service**, with per-module clients reference-counted; the last client release tears down the runtime; per-module supervisors must not spawn four bridges or open four control connections | Closes the one architectural residual. The 0.5.0 implementation must create a **service-level runtime** and let each module's `ctx.service` handle be a client of it (a reference count over the service, the supervisor per service, the control channel per service). |
+| **`MAX_POLICY_MODULES`** | canonical **64**, with 64/65 boundary tests in the consumer suites | The foundation adopts 64 and tests the boundary at admission (a 64-entry allowlist admitted, 65 refused by name). |
+| **Status wording** | module view `ctx.service().state()` / `ServiceHandle.state()`; the operator `window.provident.services.status()` exists in 0.4.1; `ctx.service().status()` and `authState()` forbidden | The foundation's status surface is unchanged; the docs and the consumer's canonical now name the two views correctly. |
+| **Admission scope** | the module-name conformity `^[a-z][a-z0-9-]{0,63}$` applies **only** to modules declaring/enabling an `auth:'host-capability'` service; non-capability modules are not narrowed | The admission rule is mode-scoped: a capability-mode module with a nonconforming name is refused by name; a module with no capability service is untouched. |
+| **Shared vector** | `capabilityValidation.sharedTestVectors`: header/payload canonical JSON, base64url, signing input, Ed25519 signature bytes, full token, verification public key (SPKI PEM and DER base64url), policy canonical JSON and digest; the harness signs with a fixture-only key and stores no private key in canonical | The foundation consumes this **published vector** as the 0.5.0 conformance fixture — a copied artifact with its provenance, not a re-derivation — and any serializer drift fails both suites on the same bytes. |
+
+### The vector, independently verified in this tree
+
+The published vector was checked with `node:crypto` (Ed25519) against the Emerald canonical file
+(`strata/canonical/contracts.json`, `capabilityValidation.sharedTestVectors`), and **all ten checks hold**:
+
+```
+headerCanonical  true   payloadCanonical true   headerBase64url  true   payloadBase64url true
+signingInput     true   token            true   policyCanonical  true   policyDigest    true
+signature        true   spkiDer          true
+```
+
+The canonical JSON (sorted keys, compact separators), the base64url (no pad), the signing input, the token assembly, the policy
+digest (`sha256` of the policy's canonical JSON, `26e4f6b2…`) and the Ed25519 signature over the signing input all agree; the
+verification key's SPKI DER base64url matches too. The foundation can adopt the vector as-is.
+
+### The gates
+
+The downstream's `docs-generate --check` and `docs-lint --freeze` are Emerald's docs gates and are clean as reported. No
+foundation code changed: the four legs are unchanged and the `0.4.3` prepublish gates stand. The 0.5.0 implementation will run
+the four legs plus the new rows, and its conformance row will read the same published vector.
+
+### Verdict — closed
+
+**The FR is closed on the foundation side.** The seven decisions are reconciled (D-26) and the five implementation notes are
+applied (D-27); the one residual — the service-scoped runtime — is now a stated requirement rather than an open question. The
+`0.5.0` implementation brief in §8 stands with this closure. The transport half of the original Blocker remains available
+today via `0.4.2`'s `capture`/vault `auth`; the per-call identity and the control channel are the `0.5.0` unit.
+
 ## Scope
 
 ```boundary-declared

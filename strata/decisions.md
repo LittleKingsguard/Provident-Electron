@@ -12570,3 +12570,39 @@ independently of the 0.5.0 identity work.
 
 **SCOPE.** `strata/records/fr-foundation-01-review.md` §8 carries the closure table, the acceptance split and the implementation
 notes; this row is the ruling.
+
+
+## D-615 — FR-FOUNDATION-01 CLOSED (EMERALD D-27): THE IMPLEMENTATION NOTES ARE APPLIED, THE SHARED VECTOR VERIFIES 10/10, AND THE 0.5.0 BRIEF IS FINAL
+
+**Status:** CLOSED / ACCEPTED (no code) · **Date:** 2026-12-22 · **Source:** the operator's D-27 application of the remaining
+implementation notes; `docs-generate --check` clean (7 views, 76 documents) and `docs-lint --freeze` exit 0.
+
+**THE FIVE NOTES, CLOSED.** A **service-scoped runtime** is now a canonical requirement (`hostCapability.serviceRuntime`): one
+process, one control connection and one key ring per service, per-module clients reference-counted, the last release tearing it
+down; the per-module supervisors must not spawn four bridges or open four control connections — the one architectural residual
+is now a stated requirement. **`MAX_POLICY_MODULES` = 64**, with 64/65 boundary tests in the consumer suites. **The status
+wording** is corrected: the module view is `ctx.service().state()`/`ServiceHandle.state()`, the operator
+`window.provident.services.status()` exists in 0.4.1, and `ctx.service().status()`/`authState()` are forbidden. **The admission
+scope** is mode-scoped: the module-name conformity applies only to modules declaring/enabling a capability service; other
+modules are not narrowed. **The shared vector** (`capabilityValidation.sharedTestVectors`) is published with the canonical
+JSON, base64url, signing input, Ed25519 signature bytes, full token, verification key (SPKI PEM + DER base64url), policy
+canonical JSON and digest, and the fixture-only key is never stored.
+
+**THE VECTOR, VERIFIED IN THIS TREE.** Independently checked with `node:crypto` against the Emerald canonical
+`strata/canonical/contracts.json`: canonical header/payload JSON, both base64url values, the signing input, the token
+assembly, the policy canonical JSON, the policy digest (`26e4f6b2…`), the Ed25519 signature and the SPKI DER base64url — **all
+ten checks true**. The foundation adopts the published vector as the 0.5.0 conformance fixture (a copied artifact with
+provenance, not a re-derivation); serializer drift fails both suites on the same bytes.
+
+**THE BRIEF.** The seven decisions (D-26) and the five notes (D-27) complete the 0.5.0 implementation brief: the service-level
+runtime, the grammar/admission (mode token, exclusivity, mode-scoped name conformity, policy request, real refusal words), the
+Ed25519 signer/verifier vector, the invocation context (second argument, register/consume, MCP/window authority and the
+no-handle refusal), the fd3/fd4 control channel (hello/controlAuth/acks/seq/restart/external mutual socket), the two key tiers,
+the panel/IPC, and the rows (conformance with a bridge double + the shared vector).
+
+**GATES.** The downstream's docs gates are clean as reported. No foundation code changed: the four legs are unchanged and the
+prepared `0.4.3` prepublish gates stand. The 0.5.0 implementation will run the four legs plus the new rows; the 0.4.3 publish
+remains the operator's OTP act, and the 0.5.0 unit opens on the operator's word.
+
+**SCOPE.** `strata/records/fr-foundation-01-review.md` §9 carries the closure table, the vector reading and the verdict; this row
+is the ruling.
