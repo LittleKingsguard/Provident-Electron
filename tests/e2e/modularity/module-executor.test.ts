@@ -519,8 +519,11 @@ describe('modularity — U1: the executor, its admission, its resolver and the s
     expect(statusOf(installed), `module.install answered ${installed.text}`).toBe('installed')
     let html = ''
     // The boot now seats one more module (`tiles`, which the demo requires); the poll is widened for the extra turn under
-    // the full-suite load. It breaks as soon as the brand lands, so an ordinary run pays nothing.
-    for (let poll = 0; poll < 40; poll += 1) {
+    // the full-suite load. It breaks as soon as the brand lands, so an ordinary run pays nothing. **AND THE WAIT IS
+    // WIDENED AGAIN (`D-618`)**: the e2e project runs BESIDE the parallel suite project (`AN-54`), and on an externally
+    // loaded host the renderer's delivery can exceed four seconds; twelve seconds still breaks on the landing and a brand
+    // that NEVER lands is still the row's red.
+    for (let poll = 0; poll < 120; poll += 1) {
       const read = await call(client(), 'provident.get_rendered_html', {})
       html = str(memberOf(read.value, 'renderedHtml')) ?? ''
       if (html.includes('Matrix Brand')) break

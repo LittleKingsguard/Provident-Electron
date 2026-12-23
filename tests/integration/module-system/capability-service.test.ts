@@ -13,9 +13,15 @@ import { PassThrough } from 'node:stream'
 
 import { describe, expect, it, vi } from 'vitest'
 
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { admitServices } from '../../../src/main/modules/admission.js'
 import { activeInvocations, mintInvocation, resolveInvocation, settleInvocation } from '../../../src/main/modules/invocation.js'
-import { capabilityPolicyDigest, effectiveService, type ServiceConfig } from '../../../src/main/modules/service-config.js'
+import { capabilityPolicyAction, capabilityPolicyDigest, controlKeyState, effectiveService, readServiceConfig, withControlKey, writeServiceConfig, type ServiceConfig } from '../../../src/main/modules/service-config.js'
+import { generateControlKeyPair } from '../../../src/main/modules/capability-signer.js'
+import { MAX_POLICY_MODULES, capabilitySnapshotProblem } from '../../../src/shared/capability.js'
 import { createServiceSupervisor } from '../../../src/main/modules/service-lifecycle.js'
 import type { LoadedModule } from '../../../src/main/modules/loader.js'
 import type { ModuleCapabilities, ModuleServiceDeclaration } from '../../../src/shared/types.js'
@@ -177,4 +183,122 @@ describe('module-system · the host-capability mode (FR-FOUNDATION-01, 0.5.0)', 
     expect(resolveInvocation(context.invocation, 'm'), 'a settled handle is foreign to every module').toBeNull()
     expect(activeInvocations()).toBe(0)
   })
+
+  it('CS-10 — the policy allowlist boundary: 64 module names are admitted, 65 are refused by name, and the digest covers the sorted set', () => {
+    const names = (count: number): string[] => Array.from({ length: count }, (_, index) => `m${String(index).padStart(2, '0')}`).sort()
+    const policy64 = { audience: 'emerald-gnosis', scope: 'emerald-store:gnosis', keyIdRef: 'ring-1', allowedModules: names(MAX_POLICY_MODULES) }
+    const snap64 = { ...policy64, policyDigest: capabilityPolicyDigest(policy64), approvedAt: '2026-12-22T00:00:00Z', approvedBy: 'operator' }
+    expect(capabilitySnapshotProblemFor(snap64), '64 entries are the canonical bound').toBeNull()
+    const service = declaration()
+    const approved = effectiveService('m00', service, { enabled: true }, { services: { gnosis: snap64 as never }, _control: { gnosis: { controlPublicKeys: [controlKey() as never] } } } as never)
+    expect(approved.effective?.capability).toMatchObject({ approved: true })
+    const policy65 = { ...policy64, allowedModules: names(MAX_POLICY_MODULES + 1) }
+    const snap65 = { ...policy65, policyDigest: capabilityPolicyDigest(policy65), approvedAt: '2026-12-22T00:00:00Z', approvedBy: 'operator' }
+    expect(capabilitySnapshotProblemFor(snap65), '65 entries are refused by field').toBe('capabilityPolicy.allowedModules')
+    const denied = effectiveService('m00', service, { enabled: true }, { services: { gnosis: snap65 as never }, _control: { gnosis: { controlPublicKeys: [controlKey() as never] } } } as never)
+    expect(denied.effective?.capability).toMatchObject({ approved: false, reason: 'policy-malformed' })
+  })
+
+  it('CS-11 — the panel acts are one snapshot and one control key: the host digest, the sorted-unique allowlist and the file round trip', () => {
+    const acted = capabilityPolicyAction({ services: {} }, 'gnosis', {
+      audience: 'emerald-gnosis',
+      scope: 'emerald-store:gnosis',
+      keyIdRef: 'ring-1',
+      allowedModules: ['m2', 'm1', 'm1'],
+      approvedBy: 'operator',
+      approvedAt: '2026-12-22T00:00:00Z',
+    })
+    expect(acted.refusal).toBeUndefined()
+    expect(acted.snapshot).toMatchObject({
+      allowedModules: ['m1', 'm2'],
+      policyDigest: capabilityPolicyDigest({ audience: 'emerald-gnosis', scope: 'emerald-store:gnosis', allowedModules: ['m1', 'm2'], keyIdRef: 'ring-1' }),
+      approvedBy: 'operator',
+    })
+    const keyed = withControlKey(acted.config as ServiceConfig, 'gnosis', {
+      kid: 'control-1',
+      publicKey: 'PEM',
+      notBefore: '2020-01-01T00:00:00Z',
+      approvedBy: 'operator',
+      approvedAt: '2026-12-22T00:00:00Z',
+    })
+    expect(controlKeyState(keyed, 'gnosis')).toMatchObject([{ kid: 'control-1', state: 'active', approvedBy: 'operator' }])
+    const dir = mkdtempSync(join(tmpdir(), 'capability-config-'))
+    try {
+      expect(writeServiceConfig(dir, keyed)).toEqual({ ok: true })
+      const read = readServiceConfig(dir)
+      expect(read.refusal).toBeUndefined()
+      expect(read.config.capabilityPolicies?.services?.gnosis?.policyDigest).toBe(acted.snapshot?.policyDigest)
+      expect(read.config.capabilityPolicies?._control?.gnosis?.controlPublicKeys).toMatchObject([{ kid: 'control-1' }])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+  it('CS-12 — the supervisor acquires the service-level runtime for an approved capability service: the handshake lands, one child spawns, and the last release stops it', async () => {
+    const controlPair = generateControlKeyPair()
+    const { PassThrough } = await import('node:stream')
+    const { EventEmitter } = await import('node:events')
+    const toBridge = new PassThrough()
+    const fromBridge = new PassThrough()
+    const child = new EventEmitter() as EventEmitter & { stdout: PassThrough; stderr: PassThrough; stdio: unknown[]; kill: () => boolean }
+    child.stdout = new PassThrough()
+    child.stderr = new PassThrough()
+    child.stdio = [null, child.stdout, child.stderr, toBridge, fromBridge]
+    child.kill = () => { child.emit('exit', 0, 'SIGTERM'); return true }
+    const frames: Record<string, unknown>[] = []
+    let buffer = ''
+    toBridge.on('data', (chunk: Buffer) => {
+      buffer += String(chunk)
+      let at = buffer.indexOf('\n')
+      while (at >= 0) {
+        const line = buffer.slice(0, at)
+        buffer = buffer.slice(at + 1)
+        if (line !== '') {
+          const frame = JSON.parse(line) as Record<string, unknown>
+          frames.push(frame)
+          fromBridge.write(`${JSON.stringify({ seq: frame['seq'], applied: true })}\n`)
+        }
+        at = buffer.indexOf('\n')
+      }
+    })
+    fromBridge.write(`${JSON.stringify({ op: 'controlHello', connNonce: 'd'.repeat(32) })}\n`)
+    const service = declaration()
+    const policies = {
+      services: { gnosis: snapshot() as never },
+      _control: { gnosis: { controlPublicKeys: [{ ...controlKey(), publicKey: controlPair.publicKey }] } },
+    }
+    const spawn = vi.fn(() => child)
+    const supervisor = createServiceSupervisor({
+      module: 'm',
+      capabilities: { services: [service] } as ModuleCapabilities,
+      config: configOf(service, policies),
+      roots: { app: '/app', userData: '/data' },
+      emit: () => true,
+      log: () => undefined,
+      spawnImpl: spawn as never,
+      readControlKey: async (kid: string) => (kid === 'control-1' ? controlPair.privateKey : null),
+      fetchImpl: vi.fn(async () => ({ ok: true, status: 200, text: async () => 'ok' })) as never,
+      stopGraceMs: 10,
+    }) as never as { startAll(): Promise<void>; stopAll(): Promise<void>; state(name: string): { readonly status: string } }
+    await supervisor.startAll()
+    expect(spawn, 'the runtime is the one spawner').toHaveBeenCalledTimes(1)
+    expect(supervisor.state('gnosis').status).toBe('ready')
+    expect(frames.map((frame) => frame['op'])).toContain('controlAuth')
+    await supervisor.stopAll()
+    expect(supervisor.state('gnosis').status).toBe('stopped')
+  })
+
+  it('CS-13 — a capability declaration is never the legacy resolution: with no operator entry it is disabled, not an approved endpoint', () => {
+    const service = external()
+    const policies = { services: { gnosis: snapshot() as never }, _control: { gnosis: { controlPublicKeys: [controlKey() as never], bridgePublicKeys: [controlKey() as never], controlEndpoint: 'http://127.0.0.1:2/control' } } }
+    const answer = effectiveService('m', service, undefined, policies as never).effective
+    expect(answer, 'the policy is not asked; the entry is absent').toBeDefined()
+    expect(answer?.legacy, 'capability mode never takes the approval-by-absence arm').toBe(false)
+    expect(answer?.enabled).toBe(false)
+    expect(answer?.approval).toBe('disabled')
+    expect(answer?.capability?.approved, 'the policy itself may be approved while the service is not enabled').toBe(true)
+  })
+
 })
+
+
+const capabilitySnapshotProblemFor = (snapshot: unknown): string | null => capabilitySnapshotProblem(snapshot)

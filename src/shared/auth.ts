@@ -242,6 +242,10 @@ export interface AuthSessionView {
   readonly identity?: AuthIdentity
   readonly roles: readonly RoleId[]
   readonly revision: number
+  /** **THE LIVE SESSION ID** (FR-FOUNDATION-01, D-26): minted at a successful sign-in (and at boot in open mode), cleared at
+   *  sign-out, and signed into a capability token when a window-origin call reaches a capability-mode service. It is NOT a
+   *  credential and NOT the principal id. */
+  readonly sessionId?: string
 }
 
 /** One provider row the sign-in surface may paint; the secret is the operator's and never appears here. */
@@ -322,6 +326,8 @@ export type AgentTokenAnswer = { readonly status: 'answered'; readonly issued: A
 export interface AgentAuthority {
   readonly roles: readonly RoleId[]
   readonly groups?: readonly string[]
+  /** The agent token's own record id — the opaque foundation-stable principal a capability token signs as `sub`. */
+  readonly id?: string
 }
 
 /** One auth act's answer: the post-act status or a named refusal. */

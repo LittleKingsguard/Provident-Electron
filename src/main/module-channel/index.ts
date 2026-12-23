@@ -2,7 +2,7 @@
 // else (`docs/L3/module-channel/design.md` §1). **STAGE 1 (`D-370`) MAKES IT A BROKER**: the writer emits `provident.turn`,
 // the registration is an event, the client's store act is `provident.store` with `replyTo`, and the router decides what
 // stays local and what crosses by the peer's advertised subscriptions (`D-368`).
-import type { Activation, CallAnswer, Refusal, RegistrationFrame, RefusalName, StorageTable, StoreSurface } from '../../shared/module-contract.js'
+import type { Activation, CallAnswer, InvocationCaller, Refusal, RegistrationFrame, RefusalName, StorageTable, StoreSurface } from '../../shared/module-contract.js'
 import { addressKey, authAllows, type RoleId } from '../../shared/auth.js'
 import type { ModuleCapabilities } from '../../shared/types.js'
 import type { BrokerEvent, BrokerOutcome, JournalPage, JournalQuery, ModuleEvents } from '../../shared/module-broker.js'
@@ -20,8 +20,13 @@ export interface ModuleChannelOptions {
   readonly bindings?: () => readonly Activation[]
   /** The journal's ring depth; absent is the journal's own default. */
   readonly journalLimit?: number
-  /** **THE EXECUTOR'S ONE DOOR** (`D-371`): a call's body. Absent answers `call-unavailable` (a node fixture). */
-  readonly invoke?: (toolName: string, args: unknown) => unknown | Promise<unknown>
+  /** **THE EXECUTOR'S ONE DOOR** (`D-371`): a call's body. Absent answers `call-unavailable` (a node fixture). The third
+   *  argument is the window session's caller (`FR-FOUNDATION-01`): a client-half `ctx.call` with no live window session
+   *  passes none, so a capability-mode service refuses it. */
+  readonly invoke?: (toolName: string, args: unknown, caller?: InvocationCaller) => unknown | Promise<unknown>
+  /** **THE WINDOW SESSION'S CALLER** (FR-FOUNDATION-01, D-26): read at each call, never captured; absent is the no-session
+   *  arm (a listener/delivery or a node fixture), which mints no handle. */
+  readonly caller?: () => InvocationCaller | null
   /** The declared page-callable tools of a module, for the door's own allow-list check. */
   readonly requests?: (module: string) => readonly string[]
   /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the client half's `ctx.storage` is executed against the SAME
@@ -225,7 +230,7 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
     const args = (event.data as { readonly args?: unknown } | undefined)?.args
     let value: unknown
     try {
-      value = options.invoke(name, args)
+      value = options.invoke(name, args, options.caller?.() ?? undefined)
     } catch (error) {
       answerCall(name, event, refusal('handler-threw', name, error instanceof Error ? error.message : String(error)))
       return

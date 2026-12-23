@@ -892,6 +892,20 @@ export interface ServiceStatusRecord {
   readonly checks?: readonly string[]
   /** The display-only snapshot the policy wrote at approval; never read for a decision. */
   readonly approvedSnapshot?: unknown
+  /** **THE CAPABILITY SECTION** (FR-FOUNDATION-01): the service-level request/policy the operator panel edits and approves,
+   *  the host-computed digest, whether the module is in the allowlist, and the live ring's key ids (never a private key). */
+  readonly capability?: {
+    readonly audience: string
+    readonly scope: string
+    readonly keyIdRef: string
+    readonly allowedModules: readonly string[]
+    readonly policyDigest?: string
+    readonly approved: boolean
+    readonly reason?: string
+    /** The capability ring's kid ids (rotated live, no re-approval) and the operator control keys' state. */
+    readonly keys?: readonly { readonly kid: string; readonly notBefore: string; readonly notAfter?: string; readonly state: 'pending' | 'active' | 'ended' }[]
+    readonly controlKeys?: readonly { readonly kid: string; readonly state: 'pending' | 'active' | 'ended'; readonly notBefore: string; readonly notAfter?: string; readonly approvedBy: string }[]
+  }
   readonly logs: readonly string[]
 }
 
@@ -907,6 +921,21 @@ export type ServicePolicyAnswer =
 
 export const IPC_SERVICE_STATUS = 'provident:services:status'
 export const IPC_SERVICE_POLICY = 'provident:services:policy'
+/** **THE CAPABILITY POLICY'S OWN PANEL ROUTE** (`D-26`): the isolated admin panel approves the service snapshot and provisions
+ *  the operator control key; no MCP tool reaches it. */
+export const IPC_SERVICE_CAPABILITY = 'provident:services:capability'
+export type ServiceCapabilityAction = 'approve' | 'provision-control-key'
+export interface ServiceCapabilityRequest {
+  readonly service: string
+  readonly action: ServiceCapabilityAction
+  readonly audience?: string
+  readonly scope?: string
+  readonly keyIdRef?: string
+  readonly allowedModules?: readonly string[]
+}
+export type ServiceCapabilityAnswer =
+  | { readonly status: 'answered'; readonly services: readonly ServiceStatusRecord[] }
+  | { readonly status: 'refused'; readonly reason: string; readonly message?: string }
 
 export const IPC_SECURITY_GET = 'provident:security:get'
 export const IPC_SECURITY_SET = 'provident:security:set'

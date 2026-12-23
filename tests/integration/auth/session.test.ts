@@ -221,7 +221,7 @@ describe('auth session — open/enforced, setup, local and OS arms', () => {
       PROVIDENT_AGENT_LABEL: 'automation',
     }
     const first = service(root, userData, [], [], env)
-    expect(first.agentAuthority('env-only-secret')).toEqual({ roles: ['user', 'module:notes.reader'], groups: ['read'] })
+    expect(first.agentAuthority('env-only-secret')).toEqual({ roles: ['user', 'module:notes.reader'], groups: ['read'], id: expect.any(String) })
     expect(first.agentTokens()).toMatchObject([{ label: 'automation', origin: 'env', groups: ['read'] }])
     const restart = service(root, userData, [], [], env)
     expect(restart.agentRoles('env-only-secret'), 'the same env token re-seeds the same record').toContain('module:notes.reader')
@@ -242,7 +242,7 @@ describe('auth session — open/enforced, setup, local and OS arms', () => {
     const scoped = auth.issueAgentToken('read-only', { groups: ['read'], expiresInDays: 1 })
     expect(scoped.status).toBe('answered')
     if (scoped.status !== 'answered') return
-    expect(auth.agentAuthority(scoped.issued.token)).toEqual({ roles: scoped.issued.roles, groups: ['read'] })
+    expect(auth.agentAuthority(scoped.issued.token)).toEqual({ roles: scoped.issued.roles, groups: ['read'], id: scoped.issued.id })
     expect(scoped.issued.expiresAt).toBe('2026-12-18T00:00:00.000Z')
     const later = createAuthService({
       appRoot: root,
@@ -287,6 +287,25 @@ describe('auth session — open/enforced, setup, local and OS arms', () => {
     auth.setupLocal('admin', 'correct horse battery')
     auth.logout()
     expect(await auth.setVaultPassphrase(next), 'a guest cannot replace the vault').toBe(false)
+  })
+
+  it('A2-7 — the live session id is minted at sign-in, replaced by the next session and cleared at sign-out (FR-FOUNDATION-01)', () => {
+    const { root, userData } = roots()
+    const auth = service(root, userData, [])
+    const open = auth.status().session.sessionId
+    expect(open, 'the open-mode session carries the live id').toMatch(/^[0-9a-f]{32}$/u)
+    expect(auth.sessionId()).toBe(open)
+    const created = auth.setupLocal('admin', 'correct horse battery')
+    expect(created.status).toBe('answered')
+    const signedIn = auth.status().session.sessionId
+    expect(signedIn, 'a new sign-in replaces the id').not.toBe(open)
+    expect(auth.sessionId()).toBe(signedIn)
+    const out = auth.logout()
+    expect(out.session.sessionId, 'sign-out clears the id with the session').toBeUndefined()
+    expect(auth.sessionId()).toBeUndefined()
+    const back = auth.loginLocal('admin', 'correct horse battery')
+    expect(back.status).toBe('answered')
+    expect(auth.status().session.sessionId).toMatch(/^[0-9a-f]{32}$/u)
   })
 
   it('A2-6 — a malformed descriptor is named and the app stays open', () => {

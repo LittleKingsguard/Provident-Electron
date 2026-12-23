@@ -5,9 +5,9 @@
 import {app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell} from 'electron'
 import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {createHash} from 'node:crypto'
+import {createHash, randomUUID} from 'node:crypto'
 import {userInfo} from 'node:os'
-import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_SERVICE_CAPABILITY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
 import type {KeyActAnswer, ModuleAppDeclaration} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
@@ -31,7 +31,8 @@ import {IPC_SECURITY_EXCLUSION, IPC_SECURITY_PANE, IPC_MENU_ROLE} from './store-
 import {foundationRoleFor, normalizeChord} from '../shared/key-door.js'
 import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
-import {readServiceConfig, servicePolicyAction, writeServiceConfig} from './modules/service-config.js'
+import {capabilityPolicyAction, readServiceConfig, servicePolicyAction, withControlKey, writeServiceConfig} from './modules/service-config.js'
+import {generateControlKeyPair} from './modules/capability-signer.js'
 import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
 import {createStopThenExit} from './quit.js'
 import {storageTable} from './modules/storage.js'
@@ -45,7 +46,7 @@ import {demoEnvelope} from '../shared/demo-envelope.js'
 // row): `ModuleHost` is the FOUR members the executor is GIVEN (store, the one application number, the registration
 // sender, the log sink), `RegistrationFrame` is `C-15`'s ONE payload, and `appVersion` is the ONE version authority this
 // composition hands the resolver instead of spelling a number (`docs/L2/module-system/execution.md` §8, `interface.md` §11; L1 §4 `C-11`).
-import {appVersion, type Activation, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
+import {appVersion, type Activation, type InvocationCaller, type ModuleHost, type RegistrationFrame} from '../shared/module-contract.js'
 import {appNamespaceFrom, createAppNamespaceClaim} from '../shared/app-namespace.js'
 import {createModuleChannel, type ModuleChannel} from './module-channel/index.js'
 import {IPC_CHANNEL_EVENT, IPC_CHANNEL_JOURNAL, type ChannelTransport} from '../shared/module-channels.js'
@@ -470,13 +471,19 @@ async function main(): Promise<void> {
   // **THE SSR TWIN IS LAZY, AND THE MIRROR ONLY RUNS WHILE IT IS ACTIVE** (`D-461`): a main-half `ctx.node` creates it; the
   // channel then mirrors every displayed renderer apply into the twin. Before activation the mirror is a no-op.
   let ssrHost: SsrHost | null = null
+  /** **THE WINDOW SESSION'S CALLER IS READ AT EACH CALL** (FR-FOUNDATION-01, D-26): assigned once the auth service stands; the
+   *  channel's `caller` thunk and the menu/keyboard paths read it at the turn, never a captured session. */
+  let windowSessionCaller: (() => InvocationCaller | null) | null = null
   const moduleChannel: ModuleChannel = createModuleChannel({
     store: centralStore,
     transport: moduleTransport,
     bindings: () => moduleBindings(),
     // **THE CALL'S DOOR AND ITS ALLOW-LIST** (`D-371`): the executor's ONE `invoke` is the body, and the census row's
     // admitted `requests` are the names a page may reach. Both are read at the call, never captured from a listing.
-    invoke: (toolName, args) => modulePort.invoke(toolName, args),
+    invoke: (toolName, args, caller) => modulePort.invoke(toolName, args, caller),
+    // **A CLIENT-HALF `ctx.call` CARRIES THE LIVE WINDOW SESSION** (`D-26`): with no session the caller is null and the
+    // executor mints no handle, so a capability-mode service refuses the call at the door.
+    caller: () => windowSessionCaller?.() ?? null,
     requests: (name) => (moduleSurface.get(name)?.capabilities?.requests ?? []).map((request) => request.tool),
     // **THE CLIENT HALF'S STORAGE ROUTE ANSWERS FROM THE SAME TABLE ITS MAIN HALF HOLDS** (`C-18`, `D-426`): the executor's
     // live record is read by name at the call, so no second table stands and a module that was deactivated has none.
@@ -676,6 +683,23 @@ async function main(): Promise<void> {
     openUrl: (url) => shell.openExternal(url),
     vault,
   })
+
+  // **THE WINDOW ORIGIN'S CALLER** (FR-FOUNDATION-01): the live session id, the builtin role set and an opaque principal
+  // hashed from the provider + subject (never the raw subject). A signed-in session mints the handle; a guest with no
+  // session does not, which is exactly the no-handle refusal a listener/delivery also meets.
+  windowSessionCaller = (): InvocationCaller | null => {
+    const session = authService.status().session
+    if (!session.authenticated || session.sessionId === undefined) return null
+    const identity = session.identity
+    return {
+      principalId: identity === undefined ? 'window' : createHash('sha256').update(`${identity.provider}:${identity.subject}`, 'utf8').digest('hex'),
+      roles: [...session.roles],
+      kind: 'human',
+      transport: 'window',
+      sessionId: session.sessionId,
+      correlationId: randomUUID(),
+    }
+  }
   /** **THE EFFECTIVE TOOL SET** (`D-567`/`D-569`): a tool whose module gate the session fails is not subscribed. The
    *  channel's `syncTools` is the ONE subscription surface, so the filtering belongs here, not in a second table. The port
    *  is late-bound: the auth subscription stands before `createModuleExecutor`, and an activation during its construction
@@ -864,6 +888,9 @@ async function main(): Promise<void> {
       emit: (name, data) => moduleChannel.eventsFor(manifest.name).emit(name, data),
       log: (line, detail) => console.error(`[provident-main] module: ${manifest.name}: ${line}`, detail),
       readSecret: (key: string) => vault.open(key),
+      // **THE CONTROL KEY'S PRIVATE HALF** (FR-FOUNDATION-01): the panel seals it under `control:<kid>`; the runtime reads
+      // it only on the way to a `controlAuth`. The public half is the operator file's.
+      readControlKey: (kid: string) => vault.open(`control:${kid}`),
     }),
     log: (line: string, detail?: unknown): void => {
       console.error(`[provident-main] module: ${line}`, detail)
@@ -1307,6 +1334,58 @@ async function main(): Promise<void> {
     void refreshServicePolicy(acted.config)
     return { status: 'answered', services: serviceStatus() }
   })
+  // **THE CAPABILITY POLICY'S PANEL ACT** (FR-FOUNDATION-01, D-26): approve the service-level snapshot (the host computes the
+  // digest) and provision the operator control key (the public half in the file, the private half sealed in the vault). No MCP
+  // tool reaches either arm; the admin session is read in MAIN.
+  ipcMain.handle(IPC_SERVICE_CAPABILITY, async (_event, payload: { service?: unknown; action?: unknown; audience?: unknown; scope?: unknown; keyIdRef?: unknown; allowedModules?: unknown } | undefined) => {
+    const session = authService.status().session
+    if (!session.roles.includes('admin')) {
+      return { status: 'refused', reason: 'auth-forbidden', message: 'only an admin may approve a capability policy' }
+    }
+    const service = typeof payload?.service === 'string' && payload.service !== '' ? payload.service : ''
+    if (service === '') return { status: 'refused', reason: 'service-config-malformed', message: 'the service name is required' }
+    const approvedBy = session.identity?.subject ?? 'admin'
+    const approvedAt = new Date().toISOString()
+    if (payload?.action === 'provision-control-key') {
+      const pair = generateControlKeyPair()
+      const kid = `control-${service}-${randomUUID().slice(0, 12)}`
+      const sealed = await vault.seal(`control:${kid}`, pair.privateKey)
+      if (!sealed) return { status: 'refused', reason: 'auth-not-configured', message: 'the vault refused the control key' }
+      const next = withControlKey(servicePolicy.config, service, {
+        kid,
+        publicKey: pair.publicKey,
+        notBefore: approvedAt,
+        approvedBy,
+        approvedAt,
+      })
+      const wrote = writeServiceConfig(app.getPath('userData'), next)
+      if (!wrote.ok) return { status: 'refused', reason: 'service-config-malformed', message: wrote.reason }
+      servicePolicy = { config: next }
+      void refreshServicePolicy(next)
+      return { status: 'answered', services: serviceStatus() }
+    }
+    if (payload?.action === 'approve') {
+      const audience = typeof payload.audience === 'string' ? payload.audience : ''
+      const scope = typeof payload.scope === 'string' ? payload.scope : ''
+      const keyIdRef = typeof payload.keyIdRef === 'string' ? payload.keyIdRef : ''
+      const allowedModules = Array.isArray(payload.allowedModules) && payload.allowedModules.every((entry) => typeof entry === 'string')
+        ? (payload.allowedModules as string[])
+        : null
+      if (audience === '' || scope === '' || keyIdRef === '' || allowedModules === null) {
+        return { status: 'refused', reason: 'service-config-malformed', message: 'audience, scope, keyIdRef and the module allowlist are required' }
+      }
+      const acted = capabilityPolicyAction(servicePolicy.config, service, { audience, scope, keyIdRef, allowedModules, approvedBy, approvedAt })
+      if (acted.refusal !== undefined || acted.config === undefined) {
+        return { status: 'refused', reason: 'service-config-malformed', message: acted.refusal ?? 'the policy is malformed' }
+      }
+      const wrote = writeServiceConfig(app.getPath('userData'), acted.config)
+      if (!wrote.ok) return { status: 'refused', reason: 'service-config-malformed', message: wrote.reason }
+      servicePolicy = { config: acted.config }
+      void refreshServicePolicy(acted.config)
+      return { status: 'answered', services: serviceStatus() }
+    }
+    return { status: 'refused', reason: 'service-config-malformed', message: 'the action is approve or provision-control-key' }
+  })
   // **THE SECURITY RECORD'S READ** (`D-106`): the one GET; its answer is `settingsSurface.read()`'s, which carries
   // `exclusion` beside the record (the SET handler below carries it beside the receipt).
   ipcMain.handle(IPC_SECURITY_GET, () => settingsSurface.read())
@@ -1545,7 +1624,7 @@ async function main(): Promise<void> {
         return { status: 'refused', role, reason: 'role-not-admitted', message: `the module tool '${role}' requires module AND code groups` }
       }
       try {
-        const answer: unknown = modulePort.invoke(role, undefined)
+        const answer: unknown = modulePort.invoke(role, undefined, windowSessionCaller?.() ?? undefined)
         // **AN ASYNC TOOL'S REJECTION IS CONTAINED TOO** (`D-449`): the door catches a synchronous throw, but a handler
         // that answers a rejected Promise has no caller to carry it here, so the menu's own arm reports it and the app
         // continues. The click's answer stays `admitted` — the act was started, and the tool's answer is its own.
@@ -1669,7 +1748,7 @@ async function main(): Promise<void> {
       if (!modulePort.activations().some((activation) => activation.name === row.name)) {
         return { status: 'refused', chord: normalized, reason: 'key-inactive', message: `the module '${row.name}' is not active, so its key is inert` }
       }
-      return { status: 'handled', chord: normalized, act: 'module', module: row.name, tool: binding.tool, answer: await modulePort.invoke(`module:${row.name}.${binding.tool}`, undefined) }
+      return { status: 'handled', chord: normalized, act: 'module', module: row.name, tool: binding.tool, answer: await modulePort.invoke(`module:${row.name}.${binding.tool}`, undefined, windowSessionCaller?.() ?? undefined) }
     }
     return { status: 'ignored', chord: normalized }
   }

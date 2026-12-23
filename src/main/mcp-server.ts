@@ -12,6 +12,7 @@ import {StdioServerTransport} from '@modelcontextprotocol/sdk/server/stdio.js'
 import {StreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import {z} from 'zod'
 import {createServer, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse} from 'node:http'
+import {randomUUID} from 'node:crypto'
 import type {RpcRequest, RpcReply, DispatchRequest, ModuleAppDeclaration, ModuleCapabilities, ModuleGroupDeclaration, ModuleListenerDeclaration, ModuleServiceDeclaration, PaneConstraintDeclaration, PaneDeclaration, ServiceMethod, TabTemplateDeclaration} from '../shared/types.js'
 import {SERVICE_METHODS, type KeyDeclaration} from '../shared/types.js'
 import {isBarePrintable, normalizeChord, RESERVED_CHORDS} from '../shared/key-door.js'
@@ -36,7 +37,7 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, presentedToken, 
 // (`src/shared/module-contract.ts`) and this surface is its SECOND READER, never a second authority. The
 // `'0.1.0'` literal that stood in `createServer` retires HERE, into the default of the `versionReader` seam.
 import {appVersion} from '../shared/module-contract.js'
-import type {ModuleStatus} from '../shared/module-contract.js'
+import type {InvocationCaller, ModuleStatus} from '../shared/module-contract.js'
 import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
@@ -80,7 +81,7 @@ export interface ActivationLike {
 export interface ModulePort {
   install(delivery: {readonly kind: 'source'; readonly source: string}): readonly unknown[]
   activations(): readonly ActivationLike[]
-  invoke(toolName: string, args: unknown): unknown | Promise<unknown>
+  invoke(toolName: string, args: unknown, caller?: InvocationCaller): unknown | Promise<unknown>
   /** **THE ACTIVATION STATUS** (`D-463`): the census projects it onto each `module.list` row at the call. OPTIONAL, so a
    *  node fixture stays lawful; absent, the row carries no `status` member, exactly as before. */
   status?(name: string): ModuleStatus
@@ -176,7 +177,7 @@ function exclusionTurn(gate: () => SecurityGate) {
  *
  *  Standalone so the static `registerTools` can route SDK calls through it, and THE ONE SPELLING beside the
  *  class's own `invokeTool`, which delegates here rather than re-stating the arms (`design.md` §5). */
-export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, toolName: string, args: unknown): unknown | Promise<unknown> {
+export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, toolName: string, args: unknown, caller?: InvocationCaller): unknown | Promise<unknown> {
   if (typeof toolName !== 'string' || !toolName.startsWith('module:')) {
     throw new Error(`invokeTool: not a module tool: ${String(toolName)}`)
   }
@@ -188,7 +189,9 @@ export function invokeModuleTool(door: ModulePort | null, gate: SecurityGate, to
   if (door === null) {
     throw new Error(`invokeTool: no module executor configured`)
   }
-  return door.invoke(toolName, args)
+  // **THE CALLER TRAVELS TO THE DOOR** (FR-FOUNDATION-01, D-26): the MCP connection's authority is what the executor mints
+  // the invocation handle from; a transport that supplies none (a fixture, a canned recorder) mints none.
+  return door.invoke(toolName, args, caller)
 }
 
 /** **`U-FOCUS-TOOL` (`F3`) — THE TOOL'S OWN HANDLER, A THIN ADAPTER AND NOTHING ELSE**
@@ -939,6 +942,9 @@ export interface McpServerOptions {
   /** **THE FULL CAPABILITIES FOR A MODULE'S TOOL GATE** (A5): `moduleStore` may be the session-filtered census; the tool gate
    *  must read the module's WHOLE declaration, or a guest app session would hide an admin tool from the stdio operator. */
   authCapabilities?: (name: string) => ModuleCapabilities | undefined
+  /** **THE STDIO OPERATOR'S OPAQUE PRINCIPAL** (FR-FOUNDATION-01): a capability token's `sub`; absent is `'operator'`. It is
+   *  an opaque id, never a role, and never displayed. */
+  stdioPrincipalId?: string
 }
 
 /** The stdio owner's and the HTTP token holder's role set; the guest's is the public arm. */
@@ -1016,6 +1022,7 @@ export class ProvidentMcpServer {
   private readonly httpRoles: (headers: IncomingHttpHeaders) => readonly RoleId[]
   private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => AgentAuthority | null) | null
   private readonly authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null
+  private readonly stdioPrincipalId: string
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
   private _gate: SecurityGate
@@ -1075,6 +1082,7 @@ export class ProvidentMcpServer {
     this.httpRoles = opts.httpRoles ?? ((): readonly RoleId[] => (this._gate.config.token === null ? GUEST_ROLES : ADMIN_ROLES))
     this.httpAgentRoles = opts.httpAgentRoles ?? null
     this.authCapabilities = opts.authCapabilities ?? null
+    this.stdioPrincipalId = opts.stdioPrincipalId ?? 'operator'
     // `§2.2` item 3 — THE ACCEPTOR'S EPOCH SOURCE IS BOUND TO THE **LIVE** GATE HERE (`PAR-5`
     // forbids any caller-supplied epoch; the stamp therefore comes from the gate this server
     // holds, read through `this`, never from an argument). The backend holds the READER, not a
@@ -1354,9 +1362,20 @@ export class ProvidentMcpServer {
    *  §5): the null-door arm and the delegate are `invokeModuleTool`'s, over `this._modulePort`, so the class and
    *  the free function are ONE shape and there is no second spelling to drift. The two-gate is checked at THIS
    *  side before the door, and a refusal THROWS the error naming the pair (`G-6`'s one-door rule). */
-  invokeTool(toolName: string, args: unknown): unknown | Promise<unknown> {
+  /** The stdio operator's own invocation authority; a test seam may pass its own. */
+  private stdioCaller(): InvocationCaller {
+    return {
+      principalId: this.stdioPrincipalId,
+      roles: [...this.stdioRoles],
+      kind: 'human',
+      transport: 'stdio',
+      correlationId: randomUUID(),
+    }
+  }
+
+  invokeTool(toolName: string, args: unknown, caller?: InvocationCaller): unknown | Promise<unknown> {
     const internal = this.aliasTarget(toolName) ?? toolName
-    return invokeModuleTool(this._modulePort, this._gate, internal, args)
+    return invokeModuleTool(this._modulePort, this._gate, internal, args, caller ?? this.stdioCaller())
   }
 
   /** **THE PUBLIC NAME RESOLVES TO THE INTERNAL ONE AT THE CALL** (`UR-03a`, `D-447`): read from the port's current
@@ -1539,6 +1558,13 @@ export class ProvidentMcpServer {
     registered: Map<string, RegisteredTool> = this.registered,
     roles: readonly RoleId[] = this.stdioRoles,
     scope: ReadonlySet<string> | null = null,
+    /** **THE CONNECTION'S INVOCATION AUTHORITY** (FR-FOUNDATION-01): the kind and the opaque principal the executor mints a
+     *  handle from; the transport is stated with them. A capability token signs this, never a renderer claim. */
+    caller: { readonly kind: 'human' | 'agent'; readonly principalId: string; readonly transport: 'stdio' | 'http' } = {
+      kind: 'human',
+      principalId: this.stdioPrincipalId,
+      transport: 'stdio',
+    },
   ): McpServer {
     const server = new McpServer(
       // **THE ONE SITE THE NUMBER IS PUBLISHED, AND IT SPELLS NO NUMBER** (`docs/L2/mcp-surface/interface.md`
@@ -1569,7 +1595,7 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(scope), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles, scope)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(scope), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles, scope, caller)
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     // **RESOURCES ARE A USER/ADMIN READ** (A5b): the rendered HTML can carry whatever the window session sees, so a guest
@@ -1603,7 +1629,21 @@ export class ProvidentMcpServer {
     authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null,
     roles: readonly RoleId[],
     scope: ReadonlySet<string> | null = null,
+    caller: { readonly kind: 'human' | 'agent'; readonly principalId: string; readonly transport: 'stdio' | 'http' } = {
+      kind: 'human',
+      principalId: 'operator',
+      transport: 'stdio',
+    },
   ): void {
+    /** **A FRESH INVOCATION CALLER PER CALL** (`D-21`): the connection's stable authority (principal/kind/transport/roles)
+     *  plus a new correlation id. The handle itself is minted by the executor; this is the caller it mints from. */
+    const callerOf = (): InvocationCaller => ({
+      principalId: caller.principalId,
+      roles: [...roles],
+      kind: caller.kind,
+      transport: caller.transport,
+      correlationId: randomUUID(),
+    })
     const inScope = (name: string): boolean => {
       if (scope === null) return true
       let internal = name
@@ -1853,7 +1893,7 @@ export class ProvidentMcpServer {
             // **AN ASYNC MODULE TOOL IS AWAITED HERE** (`D-493`): the door returns a value for a sync handler and a
             // settled promise for an async one (rejections are already the door's `handler-threw` refusal), so the SDK
             // handler's body is the same one line for both and `text` never renders a pending thenable.
-            const value = await invokeModuleTool(liveDoor(), liveGate(), tool, args)
+            const value = await invokeModuleTool(liveDoor(), liveGate(), tool, args, callerOf())
             return text(value)
           })))
         }
@@ -1870,7 +1910,7 @@ export class ProvidentMcpServer {
           description: `A module tool's app public name (${alias}) — the same handler as ${internal}, under the module AND code groups.`,
           inputSchema: z.preprocess((carried) => carried ?? {}, z.object({}).passthrough()),
         }, guarded(async (args: unknown) => {
-          const value = await invokeModuleTool(liveDoor(), liveGate(), internal, args)
+          const value = await invokeModuleTool(liveDoor(), liveGate(), internal, args, callerOf())
           return text(value)
         })))
       }
@@ -2362,6 +2402,11 @@ export class ProvidentMcpServer {
         new Map(),
         agentAuthority?.roles ?? connectionRoles,
         agentAuthority?.groups === undefined ? null : new Set(agentAuthority.groups),
+        {
+          kind: agentAuthority === null ? 'human' : 'agent',
+          principalId: agentAuthority?.id ?? (presented === undefined ? 'http-guest' : 'http-operator'),
+          transport: 'http',
+        },
       )
       server = built
       this.httpServers.add(built)

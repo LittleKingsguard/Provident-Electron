@@ -26,7 +26,7 @@ import {
   type LegacyInitialData,
 } from 'provident-ssr'
 import { createIsolatedScope, type GraphScope } from 'provident-ssr/core/registry.js'
-import type { SecuritySettings, RpcRequest, RpcReply, ServicePolicyAnswer, ServicePolicyRequest, ServiceStatusRecord } from '../shared/types.js'
+import type { SecuritySettings, RpcRequest, RpcReply, ServiceCapabilityAnswer, ServiceCapabilityRequest, ServicePolicyAnswer, ServicePolicyRequest, ServiceStatusRecord } from '../shared/types.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 // G3 §1.3 item 4 — the NEW `SecurityWriteReceipt` type lives in
 // `src/main/settings-surface/index.ts` and reaches the pane's bridge DECLARATION by
@@ -73,6 +73,7 @@ declare global {
       services?: {
         status(): Promise<readonly ServiceStatusRecord[]>
         policy(request: ServicePolicyRequest): Promise<ServicePolicyAnswer>
+        capability(request: ServiceCapabilityRequest): Promise<ServiceCapabilityAnswer>
       }
       security?: {
         // PAR-13 / §1.5 item 5 — this re-declaration MUST widen in LOCKSTEP with

@@ -25,7 +25,8 @@ import type {
 import type { ServiceTable } from './services.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import type { ModuleCapabilities, ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceStatusRecord } from '../../shared/types.js'
-import { effectiveService, type EffectiveService, type ServiceConfig, type ServiceEntry } from './service-config.js'
+import { controlKeyState, effectiveService, type EffectiveService, type ServiceConfig, type ServiceEntry } from './service-config.js'
+import { acquireCapabilityRuntime, type CapabilityRuntimeHandle } from './capability-runtime.js'
 
 /** The port token the lifecycle substitutes (`D-599`). */
 const PORT_TOKEN = '${PORT}'
@@ -68,6 +69,9 @@ export interface ServiceSupervisorOptions {
   readonly spawnImpl?: typeof nodeSpawn
   readonly fetchImpl?: typeof fetch
   readonly stopGraceMs?: number
+  /** **THE OPERATOR-PROVISIONED CONTROL KEY'S PRIVATE HALF** (FR-FOUNDATION-01): the service-level runtime signs its
+   *  `controlAuth` with it; absent answers `capability-control-unavailable` and no bridge is spawned. */
+  readonly readControlKey?: (kid: string) => Promise<string | null>
 }
 
 export interface ServiceSupervisor extends ServiceTable {
@@ -101,6 +105,9 @@ interface ServiceRecord {
   stdoutBuffer: string
   /** A line over the bound was dropped and the rest of it is being discarded (`D-605`). */
   stdoutOverlong: boolean
+  /** **THE SERVICE-LEVEL RUNTIME'S CLIENT** (FR-FOUNDATION-01, D-27): present only for an approved capability service;
+   *  the process/control/ring belong to the runtime and this record is one reference-counted client of it. */
+  runtime?: CapabilityRuntimeHandle
 }
 
 /** Every live supervisor, so the app's quit hook can stop every child (the activation's withdraw covers the rest). */
@@ -531,6 +538,18 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
   }
 
   const stopRecord = async (record: ServiceRecord, quiet = false): Promise<void> => {
+    // **THE CLIENT'S RELEASE COMES FIRST** (`D-27`): the last release is what stops the service-level process, control
+    // connection and key ring; a release while other modules still hold the runtime leaves them untouched.
+    if (record.runtime !== undefined) {
+      const held = record.runtime
+      record.runtime = undefined
+      const wasRunning = record.state === 'ready' || record.state === 'starting'
+      record.state = 'stopped'
+      record.reason = undefined
+      await held.release()
+      if (!quiet && wasRunning) emit(record, 'service-stopped', {})
+      return
+    }
     const child = record.child
     if (child === null) {
       clearCapture(record)
@@ -564,11 +583,14 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     names: [...records.keys()],
     handle: (name: string): ServiceHandle => ({
       state: () => supervisor.state(name),
-      request: async (request: ServiceRequest): Promise<ServiceAnswer> => {
+      request: async (request: ServiceRequest, requestOptions?: import('../../shared/module-contract.js').ServiceRequestOptions): Promise<ServiceAnswer> => {
         const record = records.get(name)
         if (record === undefined) return refuse('service-unknown', name, `'${name}' is not a service this module declares`)
         if (controller.signal.aborted) return refuse('service-aborted', name, `'${name}' was aborted: the module was withdrawn`)
         if (record.controller.signal.aborted) return refuse('service-aborted', name, `'${name}' was aborted`)
+        // **THE CAPABILITY DOOR SIGNS** (FR-FOUNDATION-01): the runtime resolves the invocation handle, mints the per-call
+        // capability and sends the three headers; the supervisor's own path never sees a capability service.
+        if (record.runtime !== undefined) return record.runtime.request(request, requestOptions)
         switch (record.state) {
           case 'stopped': return refuse('service-disabled', name, `'${name}' is not enabled by the operator`)
           case 'approval-required': return refuse('service-approval-required', name, `'${name}' needs the operator's approval of digest ${record.effective.digest}`)
@@ -642,6 +664,9 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
     state: (name: string): ServiceStateView => {
       const record = records.get(name)
       if (record === undefined) return { status: 'stopped', reason: 'service-unknown' }
+      // **A CAPABILITY SERVICE'S STATE IS THE SERVICE RUNTIME'S** (D-27): every module client reads the same process/control
+      // state, so one module cannot report a healthy bridge another module's release stopped.
+      if (record.runtime !== undefined) return record.runtime.state()
       return {
         status: record.state,
         ...(record.state === 'ready' ? { endpoint: record.endpoint } : {}),
@@ -657,15 +682,47 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
         if (record.effective.legacy) return
         if (!record.effective.enabled) return
         if (record.effective.approval !== 'approved') return
-        // **THE CAPABILITY MODE'S STARTER IS THE SERVICE RUNTIME** (FR-FOUNDATION-01): the policy must be approved first;
-        // until the runtime/control channel stands in this tree, a capability service is refused fail-closed with a named
-        // reason rather than started without its signed claims. The runtime replaces this arm.
+        // **THE CAPABILITY MODE'S STARTER IS THE SERVICE-LEVEL RUNTIME** (FR-FOUNDATION-01, D-27): one process, one control
+        // connection and one key ring per service; this module's record is a reference-counted client. A missing policy
+        // approval never reaches this arm; a runtime that cannot authenticate its control key refuses by name.
         if (record.effective.capability !== undefined) {
           if (!record.effective.capability.approved) return
-          record.state = 'refused'
-          record.reason = 'capability-control-unavailable'
-          options.log('service-capability-unavailable', { module: options.module, service: record.effective.name })
-          emit(record, 'service-refused', { reason: 'capability-control-unavailable' })
+          const answer = acquireCapabilityRuntime(
+            {
+              roots: options.roots,
+              ...(options.readControlKey === undefined ? {} : { readControlKey: options.readControlKey }),
+              ...(options.spawnImpl === undefined ? {} : { spawnImpl: options.spawnImpl }),
+              ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+              ...(options.stopGraceMs === undefined ? {} : { stopGraceMs: options.stopGraceMs }),
+            },
+            {
+              module: options.module,
+              effective: record.effective,
+              emit: options.emit,
+              log: options.log,
+            },
+          )
+          if ('refusal' in answer) {
+            record.state = 'refused'
+            record.reason = answer.refusal
+            options.log('service-capability-refused', { module: options.module, service: record.effective.name, reason: answer.refusal, message: answer.message })
+            emit(record, 'service-refused', { reason: answer.refusal })
+            return
+          }
+          record.runtime = answer.handle
+          await answer.started
+          const view = answer.handle.state()
+          record.state = view.status
+          record.reason = view.reason
+          // **A RUNTIME THAT NEVER BECAME READY IS RELEASED** so a later operator provisioning (or a policy reload) can
+          // acquire a fresh runtime instead of joining a dead one. A ready runtime stays until the last client releases.
+          if (view.status === 'refused' || view.status === 'exited' || view.status === 'unreachable') {
+            // The runtime's bounded log ring is the operator's evidence; copy it before the client releases the service.
+            record.logs.push(...answer.handle.logs())
+            while (record.logs.length > LOG_LINES) record.logs.shift()
+            record.runtime = undefined
+            await answer.handle.release()
+          }
           return
         }
         if (record.effective.mode === 'remote') await startRemote(record)
@@ -692,15 +749,19 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
       }
       LIVE.delete(supervisor)
     },
-    status: (): readonly ServiceStatusRow[] => [...records.values()].map((record) => ({
+    status: (): readonly ServiceStatusRow[] => [...records.values()].map((record) => {
+      // **THE CAPABILITY ROW IS THE RUNTIME'S** (`D-27`): the operator reads one row per module client (the module's view)
+      // but the state, endpoint, pid, exit code and logs are the shared service runtime's, never a per-module copy.
+      const held = record.runtime?.status()
+      return {
       module: options.module,
       service: record.effective.name,
-      state: record.state,
+      state: held?.state ?? record.state,
       mode: record.effective.mode,
-      ...(record.state === 'ready' ? { endpoint: record.endpoint } : {}),
-      ...(record.child?.pid === undefined ? {} : { pid: record.child.pid }),
-      ...(record.exitCode === undefined ? {} : { exitCode: record.exitCode }),
-      ...(record.reason === undefined ? {} : { reason: record.reason }),
+      ...((held?.state ?? record.state) === 'ready' ? { endpoint: held?.endpoint ?? record.endpoint } : {}),
+      ...(held?.pid === undefined ? (record.child?.pid === undefined ? {} : { pid: record.child.pid }) : { pid: held.pid }),
+      ...(held?.exitCode === undefined ? (record.exitCode === undefined ? {} : { exitCode: record.exitCode }) : { exitCode: held.exitCode }),
+      ...(held?.reason === undefined ? (record.reason === undefined ? {} : { reason: record.reason }) : { reason: held.reason }),
       ...(record.probe === undefined ? {} : { probe: record.probe }),
       digest: record.effective.digest,
       approval: record.effective.approval,
@@ -716,8 +777,34 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
         })()),
       ...(record.effective.lifecycle?.command === undefined ? {} : { command: record.effective.lifecycle.command }),
       ...(record.effective.checks.length === 0 ? {} : { checks: record.effective.checks.map((check) => `${check.kind}:${check.path}`) }),
-      logs: [...record.logs],
-    })),
+      // **THE CAPABILITY SECTION THE PANEL READS** (`D-26`): the policy's fields, the host digest, the module's membership
+      // and the live ring's key ids; a private key never enters a status row.
+      ...(record.effective.capability === undefined ? {} : {
+        capability: {
+          audience: record.effective.capability.policy?.audience ?? '',
+          scope: record.effective.capability.policy?.scope ?? '',
+          keyIdRef: record.effective.capability.policy?.keyIdRef ?? '',
+          allowedModules: [...(record.effective.capability.policy?.allowedModules ?? [])],
+          ...(record.effective.capability.policy?.policyDigest === undefined ? {} : { policyDigest: record.effective.capability.policy.policyDigest }),
+          approved: record.effective.capability.approved,
+          ...(record.effective.capability.reason === undefined ? {} : { reason: record.effective.capability.reason }),
+          controlKeys: controlKeyState(policy, record.effective.name),
+          ...(held === undefined ? {} : {
+            keys: held.keys.map((key) => {
+              const now = Date.now()
+              return {
+                kid: key.kid,
+                notBefore: new Date(key.notBefore).toISOString(),
+                ...(key.notAfter === undefined ? {} : { notAfter: new Date(key.notAfter).toISOString() }),
+                state: now < key.notBefore ? 'pending' as const : now < (key.notAfter ?? Number.POSITIVE_INFINITY) ? 'active' as const : 'ended' as const,
+              }
+            }),
+          }),
+        },
+      }),
+      logs: held?.logs === undefined ? [...record.logs] : [...held.logs],
+      } as ServiceStatusRow
+    }),
   }
   LIVE.add(supervisor)
   return supervisor

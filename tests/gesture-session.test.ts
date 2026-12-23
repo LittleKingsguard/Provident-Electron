@@ -1633,6 +1633,12 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // executor mints and a capability service's door resolves. A new `src/main/**` file this unit does not own; the DENIED
   // predicate is untouched.
   'src/main/modules/invocation.ts',
+  // **ADDED 2026-12-22 (FR-FOUNDATION-01, `D-618`)**: the capability mode's stage-2 main files — the Ed25519 ring/signer,
+  // the fd3/fd4 + external control channel, and the service-level runtime. New `src/main/**` files this unit does not own;
+  // the DENIED predicate is untouched, so a `src/main/` path this list does not name still fails the row.
+  'src/main/modules/capability-signer.ts',
+  'src/main/modules/capability-control.ts',
+  'src/main/modules/capability-runtime.ts',
   // **ADDED 2026-12-21 (`D-605`/`D-607`)**: the unhooked exit's one inverse — `createStopThenExit`, the `0.4.2` FR-27 §2
   // helper. A new `src/main/**` file this unit does not own, excluded BY NAME; the DENIED predicate is untouched, so a
   // `src/main/` path this list does not name still fails the row.

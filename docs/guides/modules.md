@@ -635,10 +635,30 @@ possible; the manifest review is the control.
 
 **A service may also carry a `lifecycle`** (`D-599`, FR-25): `command`, `args`, `cwd`, `env`, `ready`, `stop`, `restart`
 and an allocated `port`. The host starts it only when the operator **enabled and approved** it in
-`provident-services.json`; the override there can replace the command, add checks, or **redirect** the same paths/methods to
-a remote endpoint. The module reads `ctx.service(name).state()` and hears `service-ready`/`service-exited`/
+`provident-services.json`; the override there can replace the checks, redirect the same paths/methods to a remote endpoint,
+or replace the command. The module reads `ctx.service(name).state()` and hears `service-ready`/`service-exited`/
 `service-stopped`/`service-refused` on its own event bus; a request before ready is `service-not-ready`. The operator's
 page is `docs/guides/services.md`.
+
+**A per-call identity (`auth: 'host-capability'`, 0.5.0).** A service that must know *who* called declares
+`auth: 'host-capability'` and the closed request `capability: { audience, scope, keyIdRef }`. The **operator's** service-level
+snapshot carries the allowlist and the host-computed digest; `capture` and the operator's vault `auth` are refused beside
+the mode. The handler receives the invocation as its **additive second argument** and passes it on the request:
+
+```js
+ctx.tool('save', function (args, invocation) {
+  return ctx.service('gnosis').request(
+    { method: 'POST', path: '/documents', body: JSON.stringify(args) },
+    { invocation },                       // the one handle this call may use
+  )
+})
+```
+
+The host signs a short-lived token from that live handle and sends `Authorization`, `X-Provident-Module` and
+`X-Provident-Correlation`; a request with no handle (a listener, a delivery, a client-half call with no window session) is
+refused `service-invocation-required`. The handle is opaque, single-use, module-bound and discarded at the handler's settle —
+never retain, serialize or replay it. The bridge's `401` is an ordinary answer (`code: 401`). `ctx.service(name).state()`
+is still the module's view; the operator's is `window.provident.services.status()`.
 
 ## 6. What a module must never do
 

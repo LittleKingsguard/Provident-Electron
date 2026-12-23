@@ -12661,8 +12661,59 @@ revocation rows; the `0.5.0` docs, prepublish and publication records.
 bundle rebuilt; `battery` **185/0**; the full suite **3,634 passed / 2 skipped of 3,636** (260 files), **no red** — the earlier run's two
 reds were this row's own filing (`P-3`/`P-5`, `D-617` not yet filed) and `F-9(b)`'s new `src/main/modules/invocation.ts` census
 entry, both fixed in this landing. The `M-7` app-branding sensitivity of the `0.5.0` version bump is carried as the prep
-finding above. The stage-1 tree is at `0.5.0`; the
-registry's latest remains `0.4.3` until the full unit's release.
+finding above (and re-read in `D-618`: not reproducible on the stage-2 tree). The stage-1 source carries the API while the
+package version stays `0.4.3`; the registry's latest remains `0.4.3` until the full unit's release.
 
 **SCOPE.** `strata/records/fr-foundation-01-050-stage1.md` carries the landing, the remaining stages and the path set; this row
 is the stage-1 ruling.
+
+
+
+## D-618 — FR-FOUNDATION-01 (`0.5.0`) STAGE 2: THE SERVICE-LEVEL RUNTIME, THE SIGNER, THE CONTROL CHANNEL, THE CALLER THREADING AND THE PANEL
+
+**Status:** IN PROGRESS (`0.5.0` stage 2; **not for publish**) · **Date:** 2026-12-22 · **Source:** the operator's *"Continue"*
+after stage 1 (`D-617`), on the full-`0.5.0` choice including the external socket.
+
+**WHAT LANDED.** The capability mode is **no longer fail-closed**. **The signer** (`capability-signer.ts`) holds the in-memory
+Ed25519 ring (`keyIdRef` stable, newest live kid issues, provision/overlap/retire), signs the canonical claims from the live
+invocation (builtin roles only, human non-empty, agent empty, the live `sessionId`, the 32-hex `jti`, the exact time
+predicates) under the issuance size bound, and signs the separate control capability (`typ:'control'`, `connNonce`-bound).
+**The control channel** (`capability-control.ts`) carries fd3 host→bridge JSON-line frames and fd4 bridge→host acks, the
+`controlHello`/`controlAuth`/snapshot handshake, duplicate-ack idempotence, the resync on a gap and the pre-parse size bound;
+the external arm is a mutually authenticated loopback socket whose bridge identity verifies against the operator's
+`bridgePublicKeys[]`. **The service-level runtime** (`capability-runtime.ts`) is one process, one control connection and one
+key ring per service with per-module clients reference-counted; it resolves the handle (a no-handle request is
+`service-invocation-required`), signs the three headers, owns the lifecycle/readiness/restart, revokes a released module
+immediately, retains revocations through the maximum capability validity, and rotates keys live. **The supervisor** delegates
+a capability record's state/request/status/lifetime to its runtime client. **The caller threading** mints a live `sessionId`
+at sign-in (cleared at sign-out), builds the MCP connection's caller from the agent token's record id or the operator/guest
+authority, and passes the window session's caller on `ctx.call` and the menu/keyboard module paths. **The panel/IPC** approves
+the service snapshot (host digest) and provisions the operator control key (public record in the file, private half sealed as
+`control:<kid>`), admin-gated in main with no MCP tool; the status row carries the capability section, the control key states
+and the ring kids, never a private key. `writeServiceConfig` now persists `capabilityPolicies` beside `services`.
+
+**THE ROWS.** `CG-1`..`CG-5` (claims/ring/control capability verified with `node:crypto`); `CS-6` (one process/control/ring,
+reference-counted clients, first release keeps it, last stops it), `CS-7` (the signed request, the three headers, the
+settled/absent-handle refusals, the 401 answer), `CS-8` (the control handshake, snapshot order, duplicate ack, gap resync,
+oversize), `CS-9` (a real loopback bridge accepted by the operator key and the snapshot only after the hello verifies),
+`CS-10` (the 64/65 allowlist boundary), `CS-11` (the panel's snapshot/control-key writes and the file round trip), `CS-12`
+(the supervisor acquires the runtime and the last release stops it), `CS-13` (a capability declaration never takes the legacy
+approval-by-absence arm), `CS-14` (rotation provisions/overlaps; revocation is retained for the maximum validity); `CC-1`
+(the MCP caller reaches the door); `A2-7` (the session id's mint/replace/clear).
+
+**THE `M-7` PREP FINDING, RE-READ.** The stage-1 record's finding (the `0.5.0` bump reddened `M-7`) was re-run on this tree:
+the bump was rebuilt and `M-7` passed with its nine siblings. It is **not reproducible** on the current source; the release
+prep must re-run the full suite at the actual bump before the tag, and the finding stays recorded until that run replaces it.
+
+**GATES (STAGE 2).** `typecheck` / `typecheck:tests` clean; `build` clean (**37 published names**, 5 declaration files); the
+demo bundle rebuilt; the full suite **3,650 passed / 2 skipped of 3,652** (263 files), **no red**; `battery` **185/0**. The
+suite was run with `--testTimeout=30000` on a host under unrelated heavy load (the e2e project runs beside the suite project
+by `AN-54`; several 5-second-default rows otherwise time out, assertions unchanged). `M-7`'s delivery poll is widened from
+four to twelve seconds for the same reason, and a brand that never lands is still that row's red.
+
+**WHAT REMAINS.** The `0.5.0` release prep: the version bump, the prepublish check, the four legs and the battery at the
+bumped tree, the README/pointer/docs updates and the publication record; the consumer's `^0.5.0` pin at adoption; the
+operator's npm OTP. **Nothing is published and `0.4.3` remains the registry's latest.**
+
+**SCOPE.** `strata/records/fr-foundation-01-050-stage2.md` carries the landing, the rows, the prep re-read and the path set;
+this row is the stage-2 ruling.

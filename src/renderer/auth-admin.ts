@@ -8,7 +8,7 @@ import {
 } from 'provident-ssr'
 import { createIsolatedScope, type GraphScope } from 'provident-ssr/core/registry.js'
 import type { AuthAgentScope, AuthAgentTokenView, AuthProviderSecretState } from '../shared/auth.js'
-import type { ServicePolicyRequest, ServiceStatusRecord } from '../shared/types.js'
+import type { ServiceCapabilityRequest, ServicePolicyRequest, ServiceStatusRecord } from '../shared/types.js'
 
 interface AuthAdminBridge {
   vaultArm(): Promise<'safeStorage' | 'passphrase' | 'unavailable'>
@@ -34,6 +34,7 @@ interface AdminData {
 interface ServiceBridge {
   status(): Promise<readonly ServiceStatusRecord[]>
   policy(request: ServicePolicyRequest): Promise<unknown>
+  capability(request: ServiceCapabilityRequest): Promise<unknown>
 }
 
 const refresh = `window.provident.auth.openAdmin()`
@@ -115,6 +116,38 @@ const serviceAction = (module: string, service: string, action: 'enable' | 'disa
   var s = window.provident && window.provident.services;
   if (!s) return;
   s.policy({ module: ${JSON.stringify(module)}, service: ${JSON.stringify(service)}, action: ${JSON.stringify(action)} }).then(function () {
+    var auth = window.provident && window.provident.auth;
+    if (auth) auth.openAdmin();
+  });
+  void ctx;
+}`
+// **THE CAPABILITY POLICY'S PANEL ACT** (FR-FOUNDATION-01): the fields are the operator's; the host recomputes the digest and
+// the approval is written only behind the admin gate. The key provisioning seals the private half in the vault and shows
+// only the public record's kid/state.
+const capabilityApprove = (service: string, index: number): string => `function (ctx) {
+  var s = window.provident && window.provident.services;
+  if (!s || !s.capability) return;
+  var audit = document.getElementById('auth-admin-cap-audience-${String(index)}');
+  var scope = document.getElementById('auth-admin-cap-scope-${String(index)}');
+  var ring = document.getElementById('auth-admin-cap-ring-${String(index)}');
+  var modules = document.getElementById('auth-admin-cap-modules-${String(index)}');
+  var allowed = modules && typeof modules.value === 'string'
+    ? modules.value.split(',').map(function (part) { return part.trim(); }).filter(function (part) { return part !== ''; })
+    : [];
+  s.capability({
+    service: ${JSON.stringify(service)},
+    action: 'approve',
+    audience: audit && typeof audit.value === 'string' ? audit.value : '',
+    scope: scope && typeof scope.value === 'string' ? scope.value : '',
+    keyIdRef: ring && typeof ring.value === 'string' ? ring.value : '',
+    allowedModules: allowed
+  }).then(function () { var auth = window.provident && window.provident.auth; if (auth) auth.openAdmin(); });
+  void ctx;
+}`
+const capabilityProvision = (service: string): string => `function (ctx) {
+  var s = window.provident && window.provident.services;
+  if (!s || !s.capability) return;
+  s.capability({ service: ${JSON.stringify(service)}, action: 'provision-control-key' }).then(function () {
     var auth = window.provident && window.provident.auth;
     if (auth) auth.openAdmin();
   });
@@ -225,6 +258,41 @@ export class AuthAdminPanels {
             { type: 'button', props: { id: `auth-admin-service-disable-${String(index)}` }, css: { classes: ['btn'] }, content: 'Disable', handlers: [{ name: `auth-admin-service-disable-${String(index)}`, event: 'click', body: serviceAction(row.module, row.service, 'disable') }] },
           ],
         },
+        // **THE SERVICE-LEVEL CAPABILITY POLICY** (`D-26`): the one snapshot every consuming module requests. The fields are
+        // the operator's; Approve writes the host-computed digest. The control key's public record and the ring ids are shown
+        // without any private key material.
+        ...(row.capability === undefined ? [] : [
+          {
+            type: 'p',
+            css: { classes: ['hint'] },
+            content: `Capability: ${row.capability.approved ? 'approved' : `approval-required (${row.capability.reason ?? 'policy'})`} · ring ${row.capability.keyIdRef || '—'}${row.capability.policyDigest === undefined ? '' : ` · digest ${row.capability.policyDigest.slice(0, 16)}…`}`,
+          },
+          {
+            type: 'div',
+            css: { classes: ['auth-row'] },
+            children: [
+              { type: 'input', props: { id: `auth-admin-cap-audience-${String(index)}`, value: row.capability.audience, placeholder: 'audience' } },
+              { type: 'input', props: { id: `auth-admin-cap-scope-${String(index)}`, value: row.capability.scope, placeholder: 'scope' } },
+              { type: 'input', props: { id: `auth-admin-cap-ring-${String(index)}`, value: row.capability.keyIdRef, placeholder: 'key ring id' } },
+              { type: 'input', props: { id: `auth-admin-cap-modules-${String(index)}`, value: row.capability.allowedModules.join(','), placeholder: 'allowed modules (comma separated)' } },
+            ],
+          },
+          {
+            type: 'div',
+            css: { classes: ['auth-row'] },
+            children: [
+              { type: 'span', css: { classes: ['hint'] }, content: (() => {
+                const controls = row.capability!.controlKeys ?? []
+                const ring = row.capability!.keys ?? []
+                const control = controls.length === 0 ? 'control key: none provisioned' : `control: ${controls.map((key) => `${key.kid} ${key.state}`).join(', ')}`
+                const live = ring.length === 0 ? 'ring: no live key' : `ring: ${ring.map((key) => `${key.kid} ${key.state}`).join(', ')}`
+                return `${control} · ${live}`
+              })() },
+              { type: 'button', props: { id: `auth-admin-cap-provision-${String(index)}` }, css: { classes: ['btn'] }, content: 'Provision control key', handlers: [{ name: `auth-admin-cap-provision-${String(index)}`, event: 'click', body: capabilityProvision(row.service) }] },
+              { type: 'button', props: { id: `auth-admin-cap-approve-${String(index)}` }, css: { classes: ['btn'] }, content: 'Approve capability', handlers: [{ name: `auth-admin-cap-approve-${String(index)}`, event: 'click', body: capabilityApprove(row.service, index) }] },
+            ],
+          },
+        ]),
       ]),
       { type: 'h2', content: 'Agent tokens' },
       { type: 'p', css: { classes: ['hint'] }, content: 'Optional scope: tool groups (read, dispatch, graph, data, module, code) and a lifetime in days. Empty means the app\'s enabled groups and no expiry.' },

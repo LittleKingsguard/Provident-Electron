@@ -124,3 +124,70 @@ redacted). The settings panel paints it; `window.provident.services.policy({modu
 - No sandbox: the child runs as the app's user; the enable record and the manifest review are the gate.
 - No orphan-proof quit: a **crash** can outlive the supervisor; a graceful quit, a module withdraw and a disable do not.
 - No protocol adapter: the service door is HTTP; a remote must speak the module's paths and methods.
+
+## 8. Host-capability services (`auth: "host-capability"`)
+
+The lifecycle above answers *who starts the process*. The **host-capability mode** answers *who the caller is*: the host
+signs a short-lived Ed25519 capability per service request from the live invocation, and the bridge verifies it. It is the
+`0.5.0` half of FR-FOUNDATION-01 (the canonical's `hostCapability` / `controlChannel`).
+
+The module's declaration is a **closed request**, and the operator's policy is one snapshot **per service**:
+
+```json
+// manifest — capabilities.services[]
+{ "name": "gnosis", "endpoint": "http://127.0.0.1:${PORT}",
+  "auth": "host-capability",
+  "capability": { "audience": "emerald-gnosis", "scope": "emerald-store:gnosis", "keyIdRef": "gnosis-ring-1" } }
+```
+
+```json
+// <userData>/provident-services.json — additive beside "services"
+"capabilityPolicies": {
+  "services": {
+    "gnosis": {
+      "audience": "emerald-gnosis", "scope": "emerald-store:gnosis", "keyIdRef": "gnosis-ring-1",
+      "allowedModules": ["emerald-editor", "emerald-intelligence", "emerald-refactor", "emerald-tests"],
+      "policyDigest": "<sha256 of the canonical policy JSON>",
+      "approvedAt": "2026-12-22T00:00:00Z", "approvedBy": "operator"
+    }
+  },
+  "_control": {
+    "gnosis": {
+      "controlPublicKeys": [{ "kid": "control-gnosis-1", "publicKey": "-----BEGIN PUBLIC KEY-----\n…",
+        "notBefore": "2026-12-22T00:00:00Z", "approvedBy": "operator", "approvedAt": "2026-12-22T00:00:00Z" }],
+      "controlEndpoint": "http://127.0.0.1:3790/control",
+      "bridgePublicKeys": []
+    }
+  }
+}
+```
+
+- **The manifest requests; the operator approves.** The request is exactly `{audience, scope, keyIdRef}` — a manifest
+  carrying `policyDigest` or `allowedModules` is refused, and so is `auth`/`capture` beside the mode (no precedence). The
+  digest is **host-computed** over the canonical policy (`allowedModules` sorted-unique), and every miss is
+  `approval-required` with a named reason (`policy-missing`, `policy-digest`, `module-not-allowed`, `policy-mismatch`,
+  `control-key`, `control-endpoint`). A module must be in `allowedModules`.
+- **The allowlist is bounded at 64** module names; 65 is refused by field, and a name must match
+  `^[a-z][a-z0-9-]{0,63}$` (capability mode only — other modules are not narrowed).
+- **Two key tiers.** The **control key** is operator-provisioned: its public half is the file's, its private half is sealed
+  in the vault (`control:<kid>`). The **capability ring** is host-only in memory: `keyIdRef` is the stable ring id the
+  digest covers, and rotating kids inside it needs no re-approval. A kid is provisioned/overlapped/retired over the live
+  control channel.
+- **One runtime, many modules.** A capability service is **service-scoped**: one process, one control connection and one
+  key ring per service, with every consuming module reference-counted as a client. The first release leaves it up; the last
+  stops the process, closes the control connection and drops the ring.
+- **The control channel** (`0.5.0`): the spawned bridge reads JSON-line frames on **fd3** and writes acks on **fd4** (stdout
+  and stderr remain log-only pipes); an external service uses the mutually authenticated **loopback socket** named by
+  `controlEndpoint`, where the bridge must present an operator-provisioned `bridgePublicKeys[]` identity. The bridge opens
+  with `controlHello {connNonce}` (and, on the external arm, `{bridgeKid, bridgeSignature}`), the host answers `controlAuth`
+  (a signed control capability bound to that nonce), and only then re-sends the full policy/key/revocation snapshot, each
+  frame acked in `seq` order. The bridge identity's signature is Ed25519 over the UTF-8 string
+  `provident-control-hello.<service>.<connNonce>`, base64url-no-pad, with `bridgeKid` naming the operator key. A restart is
+  new pipes, a new nonce, a new `controlAuth` and a fresh snapshot.
+- **The request** carries `Authorization: Bearer <token>`, `X-Provident-Module` and `X-Provident-Correlation` (audit-only).
+  The host refuses a request with **no live invocation handle** (`service-invocation-required`) before signing; the
+  bridge's own **401 is the answer** (`code: 401`), which a consumer maps to unauthenticated.
+- **The panel** (the isolated “Auth settings…” panel → Services) gains a capability section per service: audience, scope,
+  ring id, the comma-separated module allowlist, **Approve capability** and **Provision control key**; it shows the host
+  digest, the control key ids/states and the live ring kids. Both writes are admin-gated in main and there is **no MCP
+  tool** for them.

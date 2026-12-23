@@ -11,7 +11,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import type { CapabilityControlRecord, CapabilityPolicies, CapabilityPolicyRequest, CapabilityPolicySnapshot, ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
+import type { CapabilityControlKey, CapabilityControlRecord, CapabilityPolicies, CapabilityPolicyRequest, CapabilityPolicySnapshot, ModuleServiceCapture, ModuleServiceDeclaration, ModuleServiceLifecycle, ServiceCwd, ServiceMethod } from '../../shared/types.js'
 import { SERVICE_METHODS } from '../../shared/types.js'
 import { captureProblem, validCapture } from '../../shared/service-capture.js'
 import { CAPABILITY_MODE, capabilityPolicyCanonicalJson, capabilityRequestOf, capabilityRequestProblem, capabilitySnapshotProblem } from '../../shared/capability.js'
@@ -186,7 +186,10 @@ export function effectiveService(
   capabilityPolicies?: CapabilityPolicies,
 ): { readonly effective?: EffectiveService; readonly refusal?: string } {
   const override = entry?.override
-  const legacy = entry === undefined && declaration.lifecycle === undefined
+  // **A CAPABILITY SERVICE IS NEVER THE 0.3.x LEGACY RESOLUTION** (FR-FOUNDATION-01): the legacy arm approves by absence, and
+  // a capability declaration that took it would reach its endpoint without a policy, a runtime or a signed request.
+  const capabilityMode = declaration.auth === CAPABILITY_MODE
+  const legacy = entry === undefined && declaration.lifecycle === undefined && !capabilityMode
   if (override !== undefined && !validOverride(override)) return { refusal: `${declaration.name}:override` }
   const mode = override?.mode ?? (declaration.lifecycle !== undefined ? 'local' : 'remote')
   const lifecycle = mode === 'local'
@@ -211,7 +214,6 @@ export function effectiveService(
   // allowlist, the request's fields must equal it and its host-computed digest must agree; a service the host does not spawn
   // (external) additionally needs the control endpoint and the bridge's public key. Every miss is `approval-required` with a
   // named reason — the module stays active and the service stopped, never a start with a missing approval.
-  const capabilityMode = declaration.auth === CAPABILITY_MODE
   let capability: EffectiveCapability | undefined
   if (capabilityMode) {
     if (overrideAuth !== undefined || override?.capture !== undefined) return { refusal: `${declaration.name}:auth` }
@@ -439,7 +441,14 @@ export function writeServiceConfig(userDataDir: string, config: ServiceConfig): 
   try {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
     const temp = `${path}.${String(process.pid)}.${randomBytes(4).toString('hex')}.tmp`
-    writeFileSync(temp, `${JSON.stringify({ version: 1, services: config.services }, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
+    // **THE CAPABILITY POLICIES RIDE THE SAME FILE** (FR-FOUNDATION-01): the operator's service-level snapshots and the
+    // control-key records are written atomically beside the per-module service entries; the module never writes either.
+    const document = {
+      version: 1,
+      services: config.services,
+      ...(config.capabilityPolicies === undefined ? {} : { capabilityPolicies: config.capabilityPolicies }),
+    }
+    writeFileSync(temp, `${JSON.stringify(document, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 })
     renameSync(temp, path)
     return { ok: true }
   } catch (error) {
@@ -462,7 +471,9 @@ export function servicePolicyAction(
   if (action === 'enable' || action === 'disable') {
     const next: ServiceEntry = { ...entry, enabled: action === 'enable' }
     return {
-      config: { services: { ...config.services, [module]: { ...(config.services[module] ?? {}), [declaration.name]: next } } },
+      // **THE CAPABILITY POLICIES ARE NOT DROPPED BY A LIFECYCLE ACT** (FR-FOUNDATION-01): the config is one file, so the
+      // service entry's write carries the additive key forward unchanged.
+      config: { ...config, services: { ...config.services, [module]: { ...(config.services[module] ?? {}), [declaration.name]: next } } },
     }
   }
   const answer = effectiveService(module, declaration, entry)
@@ -475,7 +486,7 @@ export function servicePolicyAction(
     snapshot: snapshotOf(effective),
   }
   return {
-    config: { services: { ...config.services, [module]: { ...(config.services[module] ?? {}), [declaration.name]: next } } },
+    config: { ...config, services: { ...config.services, [module]: { ...(config.services[module] ?? {}), [declaration.name]: next } } },
     effective,
   }
 }
@@ -499,4 +510,83 @@ function snapshotOf(effective: EffectiveService): unknown {
     methods: [...effective.methods].sort(),
     checks: effective.checks.map((check) => ({ ...check })),
   }
+}
+
+
+/** **THE CAPABILITY POLICY'S ONE OPERATOR ACT** (FR-FOUNDATION-01, D-26): the panel's fields become the service's single
+ *  snapshot — the host recomputes the digest, the allowlist is sorted-unique, and the provenance is the admin principal.
+ *  The caller writes the file and reloads; this function touches no disk and holds no secret. */
+export interface CapabilityPolicyDraft {
+  readonly audience: string
+  readonly scope: string
+  readonly keyIdRef: string
+  readonly allowedModules: readonly string[]
+  readonly approvedBy: string
+  readonly approvedAt: string
+}
+
+export function capabilityPolicyAction(
+  config: ServiceConfig,
+  service: string,
+  draft: CapabilityPolicyDraft,
+): { readonly config?: ServiceConfig; readonly snapshot?: CapabilityPolicySnapshot; readonly refusal?: string } {
+  const allowedModules = [...new Set(draft.allowedModules)].sort()
+  const snapshot: CapabilityPolicySnapshot = {
+    audience: draft.audience,
+    scope: draft.scope,
+    keyIdRef: draft.keyIdRef,
+    allowedModules,
+    policyDigest: capabilityPolicyDigest({ audience: draft.audience, scope: draft.scope, allowedModules, keyIdRef: draft.keyIdRef }),
+    approvedAt: draft.approvedAt,
+    approvedBy: draft.approvedBy,
+  }
+  const problem = capabilitySnapshotProblem(snapshot)
+  if (problem !== null) return { refusal: problem }
+  const held = config.capabilityPolicies ?? {}
+  return {
+    config: {
+      ...config,
+      capabilityPolicies: {
+        ...held,
+        services: { ...(held.services ?? {}), [service]: snapshot },
+        _control: { ...(held._control ?? {}) },
+      },
+    },
+    snapshot,
+  }
+}
+
+/** **ONE CONTROL KEY'S PUBLIC RECORD** (the panel's provisioning arm appends it; the private half is sealed in the vault
+ *  under `control:<kid>` and never enters this file). */
+export function withControlKey(config: ServiceConfig, service: string, key: CapabilityControlKey): ServiceConfig {
+  const held = config.capabilityPolicies ?? {}
+  const control = held._control?.[service] ?? { controlPublicKeys: [] }
+  const keys = (control.controlPublicKeys ?? []).filter((row) => row.kid !== key.kid)
+  return {
+    ...config,
+    capabilityPolicies: {
+      ...held,
+      services: { ...(held.services ?? {}) },
+      _control: {
+        ...(held._control ?? {}),
+        [service]: { ...control, controlPublicKeys: [...keys, key] },
+      },
+    },
+  }
+}
+
+/** The control key's display state (the panel's key id/state row): kid, life and provenance, never the PEM. */
+export function controlKeyState(config: ServiceConfig, service: string): readonly { readonly kid: string; readonly state: 'active' | 'pending' | 'ended'; readonly notBefore: string; readonly notAfter?: string; readonly approvedBy: string }[] {
+  const now = Date.now()
+  return (config.capabilityPolicies?._control?.[service]?.controlPublicKeys ?? []).map((key) => {
+    const before = Date.parse(key.notBefore)
+    const after = key.notAfter === undefined ? Number.POSITIVE_INFINITY : Date.parse(key.notAfter)
+    return {
+      kid: key.kid,
+      state: now < before ? 'pending' : now < after ? 'active' : 'ended',
+      notBefore: key.notBefore,
+      ...(key.notAfter === undefined ? {} : { notAfter: key.notAfter }),
+      approvedBy: key.approvedBy,
+    }
+  })
 }

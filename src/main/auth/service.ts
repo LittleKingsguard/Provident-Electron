@@ -5,6 +5,8 @@
 // MODES. `open` is the unconfigured app: the local owner holds every role, so 0.1.x behaviour is preserved (`D-568`). The
 // first configured admin (or the first account) moves it to `enforced`; a guest is then `[guest]` until a local/OS login.
 // A module that declares `auth.setup: 'required'` is withheld while the app is still open — the per-module setup ask.
+import { randomBytes } from 'node:crypto'
+
 import {
   BUILTIN_ROLES,
   moduleRoleId,
@@ -82,6 +84,9 @@ export interface AuthService {
   setVaultPassphrase(next: Vault): Promise<boolean>
   setupLocal(username: string, password: string): AuthAnswer
   logout(): AuthStatus
+  /** **THE LIVE SESSION ID** (FR-FOUNDATION-01): minted at sign-in and cleared at sign-out; the capability caller's
+   *  `sessionId` is this value, never a renderer claim. */
+  sessionId(): string | undefined
   refresh(): AuthStatus
   /** Re-establish an OIDC session from a sealed refresh token (A4); no stored token is a no-op. */
   restore(): Promise<AuthStatus>
@@ -118,6 +123,10 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   let sessionProviderId: string | null = null
   let vault: Vault | undefined = options.vault
   let revision = 0
+  // **THE LIVE SESSION ID** (FR-FOUNDATION-01): minted at sign-in, replaced on every new session, cleared at sign-out. It is
+  // never a credential; a capability token carries only the current one.
+  const mintSessionId = (): string => randomBytes(16).toString('hex')
+  let sessionId: string | undefined = mode === 'open' ? mintSessionId() : undefined
   const oidc: OidcClient = createOidcClient({
     ...(options.openUrl === undefined ? {} : { openUrl: options.openUrl }),
     ...(options.providerTimeoutMs === undefined ? {} : { timeoutMs: options.providerTimeoutMs }),
@@ -166,12 +175,13 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
 
   const sessionView = (): AuthSessionView => {
     if (mode === 'open') {
-      return { authenticated: true, identity: ownerIdentity, roles: openRoles(), revision }
+      return { authenticated: true, identity: ownerIdentity, roles: openRoles(), revision, ...(sessionId === undefined ? {} : { sessionId }) }
     }
     if (identity === undefined) return { authenticated: false, roles: ['guest'], revision }
     return {
       authenticated: true,
       identity,
+      ...(sessionId === undefined ? {} : { sessionId }),
       roles: userRoles(
         userOf(identity.subject),
         admin || isSeededAdmin(identity.provider, identity.subject),
@@ -231,6 +241,9 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
   }
 
   const status = (): AuthStatus => ({ mode, setupRequired: setupRequired(), session: sessionView(), providers: providers() })
+
+  /** The live session id, read by the capability caller threading (never by the renderer's gates). */
+  const currentSessionId = (): string | undefined => sessionId
 
   // ═══ AGENT CREDENTIALS: HASH-AT-REST, SCOPE, EXPIRY AND THE AUDIT TRAIL (FR-24 P2/P1/P3) ═══
   /** One audit row, appended and never allowed to break the act it records. */
@@ -360,6 +373,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     admin = isAdmin
     extraRoles = [...extra]
     sessionProviderId = providerId
+    sessionId = next === undefined ? undefined : mintSessionId()
     revision += 1
   }
 
@@ -596,7 +610,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     for (const record of agentTokens) {
       if (expired(record)) continue
       if (!verifyAgentToken(record, token)) continue
-      return { roles: record.roles, ...(record.groups === undefined ? {} : { groups: record.groups }) }
+      return { roles: record.roles, ...(record.groups === undefined ? {} : { groups: record.groups }), id: record.id }
     }
     return null
   }
@@ -682,16 +696,19 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
       if (mode === 'open') {
         identity = ownerIdentity
         admin = true
+        sessionId ??= mintSessionId()
       } else if (identity?.provider === 'os' && identity.subject === options.osUser && config.admin?.provider !== 'os') {
         // The open-mode owner is not a login; enforced mode starts as guest unless the seed names the OS user.
         identity = undefined
         admin = false
+        sessionId = undefined
       }
       revision += 1
     }
     if (mode === 'enforced' && identity !== undefined && userOf(identity.subject) === undefined) {
       identity = undefined
       admin = false
+      sessionId = undefined
       revision += 1
     }
     if (sessionView().roles.join('|') !== beforeRoles) revision += 1
@@ -771,6 +788,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     setVaultPassphrase,
     setupLocal,
     logout,
+    sessionId: currentSessionId,
     refresh,
     restore,
     subscribe,

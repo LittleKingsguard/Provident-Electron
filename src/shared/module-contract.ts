@@ -136,6 +136,7 @@ export type RefusalName =
   | 'service-port-unavailable'
   | 'service-check-failed'
   | 'service-auth-unavailable'
+  | 'service-invocation-required'
   | 'service-approval-required'
   | 'service-disabled'
   | 'entry-malformed'
