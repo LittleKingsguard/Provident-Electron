@@ -12683,8 +12683,8 @@ predicates) under the issuance size bound, and signs the separate control capabi
 the external arm is a mutually authenticated loopback socket whose bridge identity verifies against the operator's
 `bridgePublicKeys[]`. **The service-level runtime** (`capability-runtime.ts`) is one process, one control connection and one
 key ring per service with per-module clients reference-counted; it resolves the handle (a no-handle request is
-`service-invocation-required`), signs the three headers, owns the lifecycle/readiness/restart, revokes a released module
-immediately, retains revocations through the maximum capability validity, and rotates keys live. **The supervisor** delegates
+`service-invocation-required`), signs the three headers, owns the lifecycle/readiness/restart, revokes a released module and
+an ended window session across every live service immediately, retains revocations through the maximum capability validity, and rotates keys live. **The supervisor** delegates
 a capability record's state/request/status/lifetime to its runtime client. **The caller threading** mints a live `sessionId`
 at sign-in (cleared at sign-out), builds the MCP connection's caller from the agent token's record id or the operator/guest
 authority, and passes the window session's caller on `ctx.call` and the menu/keyboard module paths. **The panel/IPC** approves
@@ -12698,7 +12698,7 @@ settled/absent-handle refusals, the 401 answer), `CS-8` (the control handshake, 
 oversize), `CS-9` (a real loopback bridge accepted by the operator key and the snapshot only after the hello verifies),
 `CS-10` (the 64/65 allowlist boundary), `CS-11` (the panel's snapshot/control-key writes and the file round trip), `CS-12`
 (the supervisor acquires the runtime and the last release stops it), `CS-13` (a capability declaration never takes the legacy
-approval-by-absence arm), `CS-14` (rotation provisions/overlaps; revocation is retained for the maximum validity); `CC-1`
+approval-by-absence arm), `CS-14` (rotation provisions/overlaps; revocation is retained for the maximum validity), `CS-15` (a real spawned child over fd3/fd4, stdout kept on the log pipe); `CC-1`
 (the MCP caller reaches the door); `A2-7` (the session id's mint/replace/clear).
 
 **THE `M-7` PREP FINDING, RE-READ.** The stage-1 record's finding (the `0.5.0` bump reddened `M-7`) was re-run on this tree:

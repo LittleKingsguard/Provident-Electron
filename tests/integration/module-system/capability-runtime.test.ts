@@ -12,11 +12,14 @@
 
 import { EventEmitter } from 'node:events'
 import { generateKeyPairSync, createPublicKey, verify, sign as signBytes, type KeyObject } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { acquireCapabilityRuntime, capabilityRuntimeStatus, bridgeHelloInput, type CapabilityRuntimeHandle } from '../../../src/main/modules/capability-runtime.js'
+import { acquireCapabilityRuntime, capabilityRuntimeStatus, bridgeHelloInput, revokeCapabilitySubject, type CapabilityRuntimeHandle } from '../../../src/main/modules/capability-runtime.js'
 import { createControlChannel, type ControlTransport } from '../../../src/main/modules/capability-control.js'
 import { generateControlKeyPair, signControlCapability } from '../../../src/main/modules/capability-signer.js'
 import { capabilityPolicyDigest, effectiveService, type EffectiveService } from '../../../src/main/modules/service-config.js'
@@ -277,6 +280,9 @@ describe('capability runtime · the service-level runtime and its control channe
     await expect(handle.revoke({ kind: 'jti', value: '0123456789abcdef0123456789abcdef' }, 'test')).resolves.toBe(true)
     const revoked = bridge.frames.find((frame) => frame['op'] === 'revoke')
     expect(revoked).toMatchObject({ subject: { kind: 'jti', value: '0123456789abcdef0123456789abcdef' }, at: new Date(NOW).toISOString(), retainUntil: new Date(NOW + 330_000).toISOString(), reason: 'test' })
+    // **A SESSION ENDS ACROSS EVERY LIVE SERVICE** (D-22): one call revokes it on the shared runtime.
+    await expect(revokeCapabilitySubject({ kind: 'session', value: 'session-1' }, 'session-ended')).resolves.toBe(1)
+    expect(bridge.frames.some((frame) => frame['op'] === 'revoke' && (frame['subject'] as { kind?: string }).kind === 'session')).toBe(true)
   })
 
   it('CS-8 — the control channel: hello/controlAuth/ack, the snapshot in seq order, duplicate-ack idempotence, a gap resync and the size bound', async () => {
@@ -328,6 +334,85 @@ describe('capability runtime · the service-level runtime and its control channe
     void channel2.start().catch(() => undefined)
     feed2('x'.repeat(70_000))
     expect(reasons2).toContain('control-oversize')
+  })
+
+  it('CS-15 — a REAL spawned child opens fd3/fd4, acks the handshake and snapshot, and its stdout is a log pipe never the control stream', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'provident-cap-child-'))
+    const script = join(dir, 'bridge.mjs')
+    writeFileSync(script, `
+      import fs from 'node:fs';
+      const input = fs.createReadStream(null, { fd: 3 });
+      const output = fs.createWriteStream(null, { fd: 4 });
+      output.write(JSON.stringify({ op: 'controlHello', connNonce: 'e'.repeat(32) }) + '\\n');
+      let buffer = '';
+      input.on('data', (chunk) => {
+        buffer += chunk.toString();
+        let at = buffer.indexOf('\\n');
+        while (at >= 0) {
+          const line = buffer.slice(0, at);
+          buffer = buffer.slice(at + 1);
+          if (line !== '') {
+            const message = JSON.parse(line);
+            process.stdout.write('BRIDGE-LOG ' + message.op + '\\n');
+            if (message.op === 'provisionKey') process.stdout.write('KEY ' + message.kid + ' ' + message.publicKey.replace(/\\n/g, '\\\\n') + '\\n');
+            output.write(JSON.stringify({ seq: message.seq, applied: true }) + '\\n');
+          }
+          at = buffer.indexOf('\\n');
+        }
+      });
+      setInterval(() => {}, 1000);
+    `)
+    try {
+      const control = generateControlKeyPair()
+      const policies = {
+        services: { gnosis: snapshot() },
+        _control: { gnosis: { controlPublicKeys: [{ ...controlKey({ publicKey: control.publicKey }) }] } },
+      }
+      const service = declaration()
+      const effective = effectiveService('m', service, { enabled: true, override: { command: process.execPath, args: [script] } } as never, policies as never).effective
+      if (effective === undefined) throw new Error('effective missing')
+      const ring = new Map<string, string>()
+      const fetchImpl = vi.fn(async (_url: unknown, init?: { readonly headers?: Record<string, string> }) => {
+        const token = init?.headers?.['authorization']?.slice('Bearer '.length) ?? ''
+        const [headerB64, payloadB64, sigB64] = token.split('.')
+        const header = JSON.parse(Buffer.from(headerB64!, 'base64url').toString('utf8')) as Record<string, unknown>
+        const pem = ring.get(String(header['kid']))
+        expect(pem, 'the child printed the provisioned kid and its public key').toBeDefined()
+        expect(verify(null, Buffer.from(`${headerB64}.${payloadB64}`, 'utf8'), createPublicKey(pem!), Buffer.from(sigB64!, 'base64url'))).toBe(true)
+        return { ok: true, status: 200, text: async () => 'ok' }
+      })
+      const answer = acquireCapabilityRuntime(
+        {
+          roots: { app: dir, userData: dir },
+          readControlKey: async () => control.privateKey,
+          fetchImpl: fetchImpl as never,
+          stopGraceMs: 250,
+          controlTimeoutMs: 5_000,
+        },
+        { module: 'm', effective, emit: () => true, log: () => undefined },
+      )
+      if ('refusal' in answer) throw new Error(answer.refusal)
+      handles.push(answer.handle)
+      await answer.started
+      const state = answer.handle.state()
+      expect(state, JSON.stringify({ state, logs: answer.handle.logs() })).toMatchObject({ status: 'ready' })
+      for (const line of answer.handle.logs()) {
+        if (!line.startsWith('KEY ')) continue
+        const first = line.indexOf(' ')
+        const second = line.indexOf(' ', first + 1)
+        if (first < 0 || second < 0) continue
+        ring.set(line.slice(first + 1, second), line.slice(second + 1).replaceAll('\\n', '\n'))
+      }
+      const invocation = mintInvocation(caller(), 'm')
+      const called = await answer.handle.request({ method: 'GET', path: '/x' }, { invocation: invocation.invocation })
+      settleInvocation(invocation.invocation)
+      expect(called, JSON.stringify({ called, logs: answer.handle.logs() })).toMatchObject({ status: 'answered', code: 200, body: 'ok' })
+      expect(answer.handle.logs().some((line) => line.startsWith('BRIDGE-LOG controlAuth')), 'stdout carries the log line; fd4 carried the ack').toBe(true)
+      await answer.handle.release()
+      handles.pop()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('CS-9 — the external arm is mutually authenticated: the operator-provisioned bridge key is accepted, an impostor is refused before the snapshot', async () => {

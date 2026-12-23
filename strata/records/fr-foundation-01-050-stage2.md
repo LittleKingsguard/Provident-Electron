@@ -83,7 +83,7 @@ size/seq rules; `CS-9` stands up a real loopback bridge and drives the external 
 snapshot only after the hello verifies); `CS-10` is the 64/65 allowlist boundary; `CS-11` is the panel's snapshot/key writes
 and the file round trip; `CS-12` proves the supervisor acquires the runtime and the last release stops it; `CS-13` proves a
 capability declaration never takes the legacy approval-by-absence arm; `CS-14` proves rotation and revocation ride the live
-channel. `CC-1` proves the MCP caller reaches the door; `A2-7` proves the session id's life.
+channel; `CS-15` spawns a real child that opens fd3/fd4, acks the handshake/snapshot and keeps its stdout on the log pipe. `CC-1` proves the MCP caller reaches the door; `A2-7` proves the session id's life.
 
 ## The `0.5.0` prep finding, re-read
 
@@ -136,7 +136,7 @@ landing, and a brand that never lands is still the row's red.
 {"path":"docs/guides/services.md","d":"D-618","why":"D-618: the operator's host-capability section"},
 {"path":"docs/guides/modules.md","d":"D-618","why":"D-618: the module author's invocation/service section"},
 {"path":"tests/unit/capability-signer.test.ts","d":"D-618","why":"D-618: CG-1..CG-5, the claims/ring/control rows"},
-{"path":"tests/integration/module-system/capability-runtime.test.ts","d":"D-618","why":"D-618: CS-6..CS-9, the runtime/control/external rows"},
+{"path":"tests/integration/module-system/capability-runtime.test.ts","d":"D-618","why":"D-618: CS-6..CS-9 and CS-15, the runtime/control/external/real-child rows"},
 {"path":"tests/integration/module-system/capability-service.test.ts","d":"D-618","why":"D-618: CS-10..CS-14, the policy boundary/panel/runtime acquisition/legacy exclusion/rotation"},
 {"path":"tests/integration/mcp-surface/capability-caller.test.ts","d":"D-618","why":"D-618: CC-1, the MCP caller"},
 {"path":"tests/integration/auth/session.test.ts","d":"D-618","why":"D-618: A2-7, the session id's life"},

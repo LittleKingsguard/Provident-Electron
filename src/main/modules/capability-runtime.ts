@@ -926,6 +926,20 @@ async function revokeRuntime(
   return ack?.applied === true
 }
 
+/** **ONE SUBJECT'S REVOCATION ACROSS EVERY LIVE SERVICE** (D-22/D-26): a window session that ends (logout or a new sign-in)
+ *  is revoked on every service's control channel before its tokens can expire. Returns the number of live runtimes that
+ *  acked the frame; zero services is zero, not an error. */
+export async function revokeCapabilitySubject(
+  subject: { readonly kind: 'principal' | 'session' | 'module' | 'jti'; readonly value: string },
+  reason?: string,
+): Promise<number> {
+  let acked = 0
+  for (const runtime of [...RUNTIMES.values()]) {
+    if (await revokeRuntime(runtime, subject, reason).catch(() => false)) acked += 1
+  }
+  return acked
+}
+
 /** Every live service runtime's status (the operator's read fans out over the registry, one row per service). */
 export function capabilityRuntimeStatus(): readonly {
   readonly service: string

@@ -33,6 +33,7 @@ import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
 import {capabilityPolicyAction, readServiceConfig, servicePolicyAction, withControlKey, writeServiceConfig} from './modules/service-config.js'
 import {generateControlKeyPair} from './modules/capability-signer.js'
+import {revokeCapabilitySubject} from './modules/capability-runtime.js'
 import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
 import {createStopThenExit} from './quit.js'
 import {storageTable} from './modules/storage.js'
@@ -687,6 +688,7 @@ async function main(): Promise<void> {
   // **THE WINDOW ORIGIN'S CALLER** (FR-FOUNDATION-01): the live session id, the builtin role set and an opaque principal
   // hashed from the provider + subject (never the raw subject). A signed-in session mints the handle; a guest with no
   // session does not, which is exactly the no-handle refusal a listener/delivery also meets.
+  let lastWindowSessionId: string | undefined = authService.status().session.sessionId
   windowSessionCaller = (): InvocationCaller | null => {
     const session = authService.status().session
     if (!session.authenticated || session.sessionId === undefined) return null
@@ -732,6 +734,13 @@ async function main(): Promise<void> {
   // The auth change is the re-drive: the renderer's census is re-read, the tool subscriptions follow the new role set, and
   // the snapshot is pushed to every window. The push is a signal + the snapshot, never a token.
   authService.subscribe((state: AuthStatus) => {
+    // **A WINDOW SESSION THAT ENDS IS REVOKED ON EVERY LIVE SERVICE** (D-22): the old id is gone before the renderer sees
+    // the new snapshot, so a token minted under it cannot outlive the session that authorised it.
+    const nextWindowSession = state.session.sessionId
+    if (lastWindowSessionId !== undefined && nextWindowSession !== lastWindowSessionId) {
+      void revokeCapabilitySubject({ kind: 'session', value: lastWindowSessionId }, 'session-ended')
+    }
+    lastWindowSessionId = nextWindowSession
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed()) win.webContents.send(IPC_AUTH_CHANGED, state)
     }
