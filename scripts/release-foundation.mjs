@@ -39,6 +39,7 @@ const REQUIRED = [
   'docs/guides/auth.md',
   'docs/guides/forking.md',
   'docs/guides/services.md',
+  'docs/guides/capability-bridge.md',
 ]
 const EXCLUDED = ['dist/modules/demo.json']
 // **THE OPERATOR GUIDES ARE PACKED; THE DESIGN SCOPES ARE NOT** (`D-65`, `D-590`): `docs/guides` is the contract a

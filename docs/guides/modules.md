@@ -658,7 +658,9 @@ The host signs a short-lived token from that live handle and sends `Authorizatio
 `X-Provident-Correlation`; a request with no handle (a listener, a delivery, a client-half call with no window session) is
 refused `service-invocation-required`. The handle is opaque, single-use, module-bound and discarded at the handler's settle —
 never retain, serialize or replay it. The bridge's `401` is an ordinary answer (`code: 401`). `ctx.service(name).state()`
-is still the module's view; the operator's is `window.provident.services.status()`.
+is still the module's view; the operator's is `window.provident.services.status()`. **The bridge itself is not a module**:
+it is the host-spawned script (or the external process on the control endpoint); its full contract is
+`docs/guides/capability-bridge.md`.
 
 ## 6. What a module must never do
 

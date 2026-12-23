@@ -191,3 +191,8 @@ The module's declaration is a **closed request**, and the operator's policy is o
   ring id, the comma-separated module allowlist, **Approve capability** and **Provision control key**; it shows the host
   digest, the control key ids/states and the live ring kids. Both writes are admin-gated in main and there is **no MCP
   tool** for them.
+- **A bridge author's contract is published** at `docs/guides/capability-bridge.md`: the exact signing bytes, the claim set
+  and bounds, the fd3/fd4 control-frame grammar, the key-distribution/rotation story, the closed refusal set and the
+  script-vs-module answer. On a **spawned** bridge the OS-private pipe is the authentication and the capability ring keys
+  arrive in `provisionKey` frames; an **external** bridge verifies `controlAuth` with operator-provisioned control public
+  keys.

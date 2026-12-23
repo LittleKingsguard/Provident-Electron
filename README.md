@@ -124,6 +124,12 @@ It is additive — `handler(args, invocation)`, `ServiceRequestOptions`, the `ca
 `CapabilityPolicyRequest` (37 names) — with no new dependency. The operator's page is `docs/guides/services.md` §8; the module
 author's is `docs/guides/modules.md` §5.
 
+**The tree carries `0.5.1` (prepared, unpublished):** FR-30 publishes the **bridge contract** that 0.5.0 implemented —
+`docs/guides/capability-bridge.md`: the exact Ed25519 signing bytes and canonical/base64url rules, the closed claim set and
+bounds, the strict verification order, the fd3/fd4 control-frame grammar and failure vocabulary, the key-distribution and
+rotation/revocation story, the closed refusal set, and the script-vs-module / `mode:'remote'` answers. No wire byte, default
+or API changes; a patch release only because the guide must reach an installed consumer.
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

@@ -12787,3 +12787,37 @@ the shared vector verifies byte for byte.
 `SIGTERM`/`SIGINT` handlers remain out by `D-605`.
 
 **SCOPE.** `strata/records/foundation-050-publication.md` carries the reading and the contents; this row is the ruling.
+
+
+## D-621 — FR-30 ACCEPTED: THE HOST-CAPABILITY BRIDGE CONTRACT IS PUBLISHED (ENCODING, CONTROL GRAMMAR, KEYS, REFUSALS, SHAPE)
+
+**Status:** LANDED (documentation only; `0.5.1` prepared, awaiting publish) · **Date:** 2026-12-23 · **Source:** the
+downstream's `foundation-requests/FR-30-capability-control-contract.md` (P1; its bridge unit is `BLOCKED-ON-UPSTREAM`).
+
+**THE GAP.** The mode publishes a request side and names a bridge as its verifier, but the guides publish no signing bytes,
+claim set/bounds, key-distribution step or control-frame grammar; a consumer can only read the minified bundle. FR-30 asks
+for the contract as **publication**, with no wire change.
+
+**THE RULING.** `docs/guides/capability-bridge.md` is the published contract; `services.md` §8 and `modules.md` §5 link it.
+**Q1** the format is a JWS-shaped private format, **not RFC 7515**: three unpadded base64url segments, header exactly
+`{alg:"Ed25519", kid}`, `alg` pinned, no `typ`. **Q2** mandatory checks are `v`, `aud`, `scope`, `module`, `kid`, the time
+predicates, `jti`, signature, key state and revocation; `sub`/`roles`/`kind`/`transport`/`sessionId` are policy inputs, not
+mandatory rejection predicates. **Q3** `keyIdRef` is the policy's ring id, not a token claim; `kid` selects the key. **Q4**
+`retireKey` refuses at the ack (an already-authenticated request may finish; the next re-verifies), `overlapKey` is the
+window, `revoke` runs from the ack to `retainUntil` (at least 330 000 ms). **Q5** on the **spawned** arm the OS-private
+fd3/fd4 pipe is the authentication; no control key is passed in env/argv/files and a bridge must not read `<userData>`; the
+capability ring keys arrive in `provisionKey` after the auth ack. An **external** bridge has no host-owned pipe and **must**
+verify `controlAuth` with operator-provisioned control public keys. **Q6** `mode:'remote'` + capability is supported and
+needs `controlEndpoint` and `bridgePublicKeys[]`; `capture`/vault `auth` are forbidden beside the mode. **Q7** a bridge is a
+host-spawned script (or the external process on the control endpoint), **never a module**. **Q8** the closed refusal set and
+the control failure vocabulary are the guide's §7/§5.4.
+
+**WHAT LANDED.** The new guide (encoding/canonical JSON/base64url, the closed claim table and bounds, the strict 12-step
+verifier order, the worked `CAP-1` vector with a public key and policy digest, the control-frame grammar and failure names,
+key distribution/rotation/revocation, refusals, and the shape/remote answers), the two guide links, the release check's
+required-artifact entry, and `0.5.1` prepared. **No wire byte, default or API changes.**
+
+**GATES.** The `0.5.1` reading is `strata/records/foundation-051-prepublish.md`; the code is unchanged from the published
+`0.5.0` except the guide/links/check/version.
+
+**SCOPE.** `strata/records/fr30-capability-bridge-contract.md` carries the answers and the path set; this row is the ruling.
