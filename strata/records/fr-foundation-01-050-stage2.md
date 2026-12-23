@@ -1,10 +1,11 @@
 # FR-FOUNDATION-01 — `0.5.0` stage 2: the service-level runtime, the signer, the control channel, the caller threading and the panel
 
-**Status:** IN PROGRESS (`0.5.0` stage 2 of the FR; **not for publish**) · **Date:** 2026-12-22 · **Source:** the operator's
+**Status:** COMPLETE (implementation; the `0.5.0` release is prepared at `strata/records/foundation-050-prepublish.md`,
+awaiting the operator's OTP) · **Date:** 2026-12-22 (release reading 2026-12-23) · **Source:** the operator's
 *"Continue"* after stage 1 (`D-617`), on the full-`0.5.0` choice (including the external socket).
 
-The package version stays **`0.4.3`**; the `0.5.0` bump, the prepublish gates and the publication record are the release
-prep. The capability mode is **no longer fail-closed**: an approved capability service acquires the service-level runtime,
+The package is at **`0.5.0`** (prepared); the release check is GREEN and publish awaits the operator's OTP. The capability
+mode is **no longer fail-closed**: an approved capability service acquires the service-level runtime,
 authenticates its control channel and serves signed requests. A service with no operator-provisioned control key is refused
 `capability-control-unavailable` before a child is spawned.
 
@@ -99,6 +100,9 @@ landing, and a brand that never lands is still the row's red.
 
 ## Gates (stage 2, version `0.4.3`)
 
+The `0.5.0` release reading is `strata/records/foundation-050-prepublish.md`; the rows below are the stage-2 tree before the
+version bump.
+
 - `typecheck` and `typecheck:tests` clean; `build` clean (**37 published names**, 5 declaration files); the demo bundle
   rebuilt; the full suite **3,651 passed / 2 skipped of 3,653** (263 files), **no red**; `battery` **185 checks / 0
   failures**.
@@ -106,13 +110,13 @@ landing, and a brand that never lands is still the row's red.
   suite project by `AN-54`, and several 5-second-default rows otherwise time out); every assertion is unchanged. `M-7`'s
   delivery poll is widened to twelve seconds for the same reason (`D-618`), and it still breaks on the landing.
 
-## What remains — the release
+## What remains — publish
 
-1. The `0.5.0` version bump, the prepublish check, the four legs and the battery at the bumped tree (including the `M-7`
-   re-read), the README/pointer/docs updates and the publication record.
-2. The consumer's `^0.5.0` pin at adoption; the Emerald side verifies the same shared vector and the bridge's own 13-step
+1. The `0.5.0` version bump, prepublish check and gates are landed (`foundation-050-prepublish.md`); the release check is
+   GREEN.
+2. The operator's npm OTP act; then the registry reading, the publication record and the `v0.5.0` tag.
+3. The consumer's `^0.5.0` pin at adoption; the Emerald side verifies the same shared vector and the bridge's own 13-step
    validation.
-3. The operator's npm OTP act; then the registry reading and the `v0.5.0` tag.
 
 ## Scope
 
