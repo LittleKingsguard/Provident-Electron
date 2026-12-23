@@ -12517,3 +12517,56 @@ now.
 
 **SCOPE.** `strata/records/fr-foundation-01-review.md` §7 carries the revised table, the new findings and the answers owed;
 this row is the ruling index.
+
+
+## D-614 — FR-FOUNDATION-01 RECONCILED (EMERALD D-26): THE SEVEN DECISIONS ARE CLOSED; ACCEPTED AS THE 0.5.0 UNIT
+
+**Status:** RECONCILED / ACCEPTED (no code) · **Date:** 2026-12-22 · **Source:** the operator's D-26 reconciliation message:
+the seven foundation RFC items applied to Emerald's canonical contracts, FR-FOUNDATION-01, docs/tests; `docs-generate --check`
+clean and `docs-lint --freeze` exit 0.
+
+**THE CLOSURE.** Emerald's D-26 applies all seven answers: **D1** a single per-service operator snapshot
+(`capabilityPolicies.services[service]`) with the wire `policyUpdate` per service, each module/supervisor requesting the same
+snapshot and listed in `allowedModules` (missing/mismatched/duplicated → `ApprovalRequired`); **D6** the fd3/fd4 OS-private pipe
+pair (host→bridge control, bridge→host acks, logs on 1/2), the bidirectional hello/`controlAuth`/acks, new pipes+nonce+auth+full
+snapshot on restart, and a mutually authenticated loopback socket (bridge identity) for an external service; **D7** the two key
+tiers (control keys operator-provisioned, private in the operator keystore/vault, rotation operator+restart; capability keys
+host-only in memory/keystore, public live over the channel) with `keyIdRef` a **stable ring id** so kid rotation needs no
+re-approval; **D5** the signed `roles` set (`admin`/`user`/`guest`, precedence `admin>user>guest`, `operator` not signed),
+`transport` as the **origin** (`window` an origin), opaque `sub`, live `sessionId`, and the module-name conformity
+`^[a-z][a-z0-9-]{0,63}$` at admission (capability mode); **D4** the additive second handler argument, the per-call
+register/consume, and the no-handle refusal for listeners/deliveries/client-half calls; the **panel/IPC** capability-policy
+section (no MCP tool); and the **real refusal names** (`service-config-malformed`, `service-lifecycle-malformed`, state
+`approval-required`, door `service-approval-required`, 401; no `service-malformed`).
+
+**ACCEPTED.** The reconciliation matches this review's recommendations (the earlier `capability`/`identity` rename is withdrawn
+in favour of the locked `auth:'host-capability'` token now that `capture`/vault `auth` are mutually exclusive; the
+`service-unauthenticated` refusal was already withdrawn in favour of the consumer's 401 mapping). The seven answers are closed;
+the FR is final on the foundation side.
+
+**THE 0.5.0 IMPLEMENTATION BRIEF.** (1) A **service-level runtime**: one process, one control connection and one key ring per
+service, with per-module clients reference-counted (the policy's service scope must not become four spawns/connections). (2)
+Grammar/admission: the locked mode token with the exclusivity rule, the module-name conformity (capability mode only), the
+policy request, and the real refusal words. (3) The Ed25519 signer: canonical JSON/base64url, the closed header/payload
+(`roles`, `kind`, `transport`, `sub`, `sessionId`), the time predicates, the 32-hex `jti`, the issuance size, and a **shared
+canonical token/digest vector** with the consumer (one set of bytes both sides test). (4) The invocation context: the additive
+second argument, the per-call register/consume, the MCP connections' and the window's authority/origin, the no-handle refusal.
+(5) The control channel over fd3/fd4: hello/`controlAuth`/acks/`seq`, replay/restart, the external mutual socket. (6) The key
+tiers: the control key in the vault/0600 store, the capability keys in memory, the ring id, the lifecycle and audit. (7) The
+panel/IPC capability-policy section with Approve and the key id/state. (8) The rows: the foundation conformance (issuance, handle,
+admission/policy, control, keys, panel, status) with a **bridge double** that verifies, and the shared vector.
+
+**RESIDUAL NOTES (not decisions).** The service-level runtime is the one architectural item the policy resolution leaves; the
+`MAX_POLICY_MODULES` value (recommend 64) needs agreement; the FR's "no `service.status()`" should read "no
+`ctx.service().status()`" (the operator `window.provident.services.status()` exists, 0.4.1); the module-name admission rule is
+capability-mode-only.
+
+**GATES.** The downstream's `docs-generate --check` and `docs-lint --freeze` are Emerald's docs gates and are clean as reported.
+No foundation code changed by this review: the four legs are unchanged and the `0.4.3` prepublish gates stand. The 0.5.0
+implementation will run the four legs plus the new rows.
+
+**THE TRANSPORT HALF** remains available today: `0.4.2`'s `capture`/vault `auth` closes the bridge's original Blocker
+independently of the 0.5.0 identity work.
+
+**SCOPE.** `strata/records/fr-foundation-01-review.md` §8 carries the closure table, the acceptance split and the implementation
+notes; this row is the ruling.

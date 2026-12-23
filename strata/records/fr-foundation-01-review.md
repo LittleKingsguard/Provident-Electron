@@ -269,6 +269,56 @@ available now.
 6. **D3**: accept the locked `auth:'host-capability'` (recommended) or rename at Emerald's cost.
 7. **The panel/IPC** for the operator snapshot; the **refusal words** corrected to the tree's names; the **vehicle** `0.5.0`.
 
+## 8. RECONCILED 2026-12-22 — Emerald D-26: the seven decisions are CLOSED
+
+Emerald's **D-26** (FR rev 4) applies all seven: the service-level policy snapshot, the pipe-pair control transport with
+mutual auth, the two key tiers with the stable `keyIdRef` ring, the role-set claims with the origin axis, the additive handler
+argument with the no-handle refusal, the panel/IPC approval, and the real foundation refusal names. The reconciliation is
+**accepted**; the seven answers this review owed are closed. No foundation code changes with this review; the prepared `0.4.3`
+is unaffected.
+
+| Decision | Final resolution (D-26) | Foundation implementation note (0.5.0) |
+|---|---|---|
+| **D1** service policy | one **per-service** snapshot `capabilityPolicies.services[service]`; the wire's `policyUpdate` is per service; each module/supervisor requests `{audience,scope,keyIdRef}`, the module must be in `allowedModules`; missing/mismatched/duplicated/stale → `ApprovalRequired` | The **policy** is service-scoped. The **runtime** must be too: one process, one control connection and one key ring per service, with per-module clients reference-counted — or a documented single-owner row. The per-module supervisors must not spawn four bridges nor open four control connections. **This is the one implementation requirement left, not an open decision.** |
+| **D6** control transport | fd3 host→bridge JSON-line frames, fd4 bridge→host acks, separate from the log-only stdout/stderr; bidirectional `controlHello`/`controlAuth`/acks; restart = new pipes + nonce + auth + full snapshot; external service = mutually authenticated loopback socket with bridge identity | Spawn `['ignore','pipe','pipe','pipe','pipe']` (stdin ignored, 1/2 logs, 3/4 control); close the fds on stop; the bridge opens 3/4; an external service needs the operator-provisioned bridge credential; the log/control interleaving is gone by construction. |
+| **D7** key tiers | control keys operator-provisioned public keys, private key in the operator OS keystore/vault, rotation = operator + bridge restart/overlap; capability keys host-only in memory/OS keystore, public keys live over the channel; `keyIdRef` is a stable ring id (kid rotation needs no re-approval) | The foundation's vault (`safeStorage`/passphrase) or a 0600 store holds the control key; the capability keys are in memory; the policy's ring id; the lifecycle rows for provision/overlap/retire/revoke and the audit lines. |
+| **D5** claim axes | `roles` set (subset of `admin`/`user`/`guest`; precedence `admin>user>guest`; `operator` not signed); `transport` is the trusted **origin** (`window` is an origin); `sub` opaque stable principal; `sessionId` live session id; capability mode requires the module name `^[a-z][a-z0-9-]{0,63}$` at admission | The token's `roles` is the **builtin subset** of the session's roles (module roles excluded); a human is non-empty (ensure `guest`), an agent is empty; the `sub` is a hash of provider+subject or the agent-token id; a session id is minted at login; the module-name check sits in admission **for capability mode only** (a nonconforming module can still install without it). |
+| **D4** handle | additive second argument `handler(args, invocation)`; per-call register/consume at settle; no listener/delivery/client-half call without an active window-session handle | The handler signature widens additively; the executor's `invoke` carries the invocation authority from the MCP connection (roles/kind/origin) and from the window (session/origin) for `ctx.call`; the register's one-shot/consumption. |
+| **Panel/IPC** | the isolated settings panel/IPC capability-policy section edits/approves the service snapshot (fields + Approve, key id/state visible, no MCP tool) | Extend `services.policy`/its IPC and the auth-settings panel; the operator/admin gate; the ring id and the active key/kid visible; no policy write through MCP. |
+| **Refusals** | the real names (`service-config-malformed`, `service-lifecycle-malformed`, state `approval-required`, door `service-approval-required`, 401 unauthenticated); the consumer maps to `SchemaMismatch`/`ApprovalRequired`/`Unauthenticated` | The manifest's capture+mode conflict is admission's `service-lifecycle-malformed`; the override/config conflict is `service-config-malformed`; the approval state/door words stand; no `service-malformed`. |
+
+### The acceptance split and the one cross-project vector
+
+The FR's acceptance mixes the **foundation's** half (issuance: claims, headers, times, token size on issuance, the handle,
+admission/policy/approval, the control channel/keys, the panel, the status) and the **bridge's** (the 13-step validation order,
+`mapAuthorship`, route policy, the jti/revocation caches, the pre-parse size, the 401). The foundation's conformance tests
+cover its half with a **bridge double** (an HTTP server that verifies the signature and the claims); the consumer's fixtures
+cover the bridge's. One artifact is missing and must be **shared, not re-derived**: a **canonical token/digest vector** (a
+fixed header/payload → the exact canonical JSON, base64url, signature bytes, and the policy digest) published by the consumer's
+canonical contracts or by the foundation — a row on each side against the same bytes, or the two serializers drift.
+
+### Residual implementation notes (not decisions)
+
+- **The service-level runtime** (D1 above) is the only architectural item the policy resolution leaves: one process/control
+  channel/key ring per service, per-module clients reference-counted; the per-module supervisor reads the service snapshot.
+- **`MAX_POLICY_MODULES`** is named in the FR but no value is fixed; the foundation needs one (recommend 64) and the consumer's
+  canonical must agree.
+- **The status wording**: `ctx.service().state()` is the module view; the **operator**
+  `window.provident.services.status()` exists (0.4.1) — the FR's "no `service.status()`" should read "no
+  `ctx.service().status()`".
+- **The admission scope**: the module-name conformity is capability-mode-only (a module that declares no capability service is
+  not narrowed); a capability-mode module with a nonconforming name is refused by name at admission.
+- **The gates**: the downstream's `docs-generate --check` and `docs-lint --freeze` are Emerald's docs gates; the foundation's
+  four legs are unchanged by this review (no code), and the `0.4.3` prepublish gates stand. The 0.5.0 implementation will run the
+  four legs plus the new rows.
+
+### Verdict
+
+**Accepted and reconciled.** The seven decisions are closed; the FR is **final** on the foundation side; the 0.5.0
+implementation is now specified (the service-level runtime, the signer/verifier vector, the control channel over fd3/fd4, the
+two key tiers, the invocation context, the panel/IPC, the refusal mapping, the rows). The transport half of the original
+Blocker remains available today via `0.4.2`'s `capture`/vault `auth`; the per-call identity is the 0.5.0 unit.
+
 ## Scope
 
 ```boundary-declared
