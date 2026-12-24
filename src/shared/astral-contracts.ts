@@ -712,6 +712,42 @@ export const ASTRAL_LIMITS = Object.freeze({
   }),
 } as const)
 
+/** **THE PARITY SET'S FAULT POINTS** (canonical `faultPoints`, filtered to the surfaces THIS host implements): the named
+ *  instants a battery — or a later injection seam — may stand at, one per arm, and never a free-form label. The listener and
+ *  TLS points are absent with the listener (`D-632`). */
+export const ASTRAL_FAULT_POINTS: readonly string[] = Object.freeze([
+  'admin.before-panel-register',
+  'admin.before-panel-render',
+  'admin.before-route-dispatch',
+  'admin.before-route-register',
+  'auth.before-guest-session-issue',
+  'auth.before-guest-session-revoke',
+  'auth.before-guest-session-rotate',
+  'auth.before-public-viewer-session-issue',
+  'auth.before-public-viewer-session-rotate',
+  'auth.before-public-viewer-session-revoke',
+  'auth.before-scoped-credential-provision',
+  'auth.before-scoped-credential-revoke',
+  'auth.before-scoped-credential-rotate',
+  'bridge.after-connect',
+  'bridge.after-disconnect',
+  'bridge.after-state-transition',
+  'bridge.before-connect',
+  'bridge.before-disconnect',
+  'bridge.before-state-transition',
+  'bundle.after-artifact-write',
+  'bundle.after-verify-before-commit',
+  'bundle.before-artifact-write',
+  'bundle.before-verify',
+  'content.after-asset-commit',
+  'content.before-asset-commit',
+  'content.before-quarantine-rename',
+  'host.before-ingestion-dispatch',
+  'public.after-projection-render',
+  'public.before-asset-serve',
+  'public.before-projection-render',
+] as const)
+
 /** **ONE ROW OF THE PARITY MATRIX.** `parity` means module-facing and REQUIRED; `exception` means a host-surface
  *  difference this corpus names (never a silent gap); `open` means the operator has not settled it yet. */
 export interface AstralParityRow {

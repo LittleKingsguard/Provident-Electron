@@ -27,6 +27,9 @@ const refuse = (reason: RefusalName, subject: string, message: string): Refusal 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
 
 const MAX_TARGETS = Number(ASTRAL_LIMITS.bridge.maxTargets)
+const BACKOFF_MIN = Number(ASTRAL_LIMITS.bridge.reconnectBackoffMinMs)
+const BACKOFF_MAX = Number(ASTRAL_LIMITS.bridge.reconnectBackoffMaxMs)
+const RECONNECT_MAX = Number(ASTRAL_LIMITS.bridge.reconnectMaxAttempts)
 const TARGET_ID = /^[a-z0-9][a-z0-9._-]{0,127}$/u
 const KINDS: ReadonlySet<string> = new Set(['provident-app', 'local-web-app'])
 
@@ -36,8 +39,10 @@ const TRANSITIONS: Readonly<Record<BridgeState, readonly BridgeState[]>> = {
   offline: ['connecting'],
   connecting: ['connected', 'failed'],
   connected: ['reconnecting', 'disconnected', 'failed'],
-  reconnecting: ['connected', 'failed', 'disconnected'],
-  failed: ['connecting', 'disconnected'],
+  // **A RETRY WITHIN THE RECONNECT WINDOW IS `reconnecting` AGAIN** (`D-642`): the state names the window, and the attempt
+  // count is what bounds it — so `reconnecting` may re-enter itself, and a `failed` connect may begin a reconnect window.
+  reconnecting: ['reconnecting', 'connected', 'failed', 'disconnected'],
+  failed: ['connecting', 'reconnecting', 'disconnected'],
   disconnected: ['connecting'],
   'offline-caching': [],
 }
@@ -53,6 +58,10 @@ export interface BridgeOptions {
 
 export interface HostBridge {
   readonly port: BridgePort
+  /** **THE RECONNECT'S DECISION** (canonical backoff): the attempt's next delay, doubling to the canonical ceiling and
+   *  refusing `bridge-connect-failed` once the canonical attempt count is spent. Pure: no timer, no socket — a host that owns a
+   *  clock schedules the turn this answers. */
+  reconnect(bridgeId: string): Promise<AstralAnswer<{ readonly status: BridgeStatus; readonly nextDelayMs: number }>>
   /** The durable config record for a target, operator-only to write, vault references only. */
   configure(record: unknown, authority: { readonly kind: string }): AstralAnswer<BridgeConfigRecord>
   configOf(bridgeId: string): BridgeConfigRecord | null
@@ -62,6 +71,7 @@ export function createHostBridge(options: BridgeOptions): HostBridge {
   const now = options.now ?? (() => Date.now())
   const statuses = new Map<string, BridgeStatus>()
   const configs = new Map<string, BridgeConfigRecord>()
+  const attempts = new Map<string, number>()
 
   const idFor = (target: BridgeTarget): string => `bridge-${target.targetId}`
   const statusOf = (bridgeId: string): BridgeStatus | undefined => statuses.get(bridgeId)
@@ -148,6 +158,18 @@ export function createHostBridge(options: BridgeOptions): HostBridge {
 
   return {
     port,
+
+    async reconnect(bridgeId) {
+      const held = statusOf(bridgeId)
+      if (held === undefined) return refuse('bridge-id-unknown', bridgeId, 'no bridge stands at that id')
+      const spent = attempts.get(bridgeId) ?? 0
+      if (spent >= RECONNECT_MAX) return refuse('bridge-connect-failed', bridgeId, `the canonical attempt count (${String(RECONNECT_MAX)}) is spent`)
+      const reconnecting = move(held, 'reconnecting')
+      if ('status' in reconnecting) return reconnecting
+      attempts.set(bridgeId, spent + 1)
+      const nextDelayMs = Math.min(BACKOFF_MIN * 2 ** spent, BACKOFF_MAX)
+      return { status: reconnecting, nextDelayMs }
+    },
 
     configure(record, authority) {
       if (authority?.kind !== 'operator-origin' && authority?.kind !== 'stdio-admin') {

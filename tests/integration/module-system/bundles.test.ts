@@ -137,6 +137,22 @@ describe('bundles · the trust store, the signature and the assembly (`D-639`)',
     expect(refusalOf(installer.install({ manifest: second.manifest, artifacts: second.artifacts }, OPERATOR)).reason, 'another assembly at a standing id').toBe('bundle-version-conflict')
   })
 
+  it('BN-8 · THE INSTALL IS STAGED AND THE RECORD SURVIVES A RESTART — no staging directory is left, disable moves the state and a new installer reads it back', () => {
+    answered(installer.addTrustRecord({ publisherKeyId: 'pub-ac', algorithm: 'ed25519', publicKey: publicPem, publicKeyFormat: 'spki-pem', appNamespaces: ['ac-app'] }, OPERATOR))
+    const bundle = bundleOf()
+    answered(installer.install({ manifest: bundle.manifest, artifacts: bundle.artifacts }, OPERATOR))
+    const namespaceDir = join(userData, 'module-artifacts', 'bundles', 'ac-app')
+    expect(readdirSync(namespaceDir).filter((name) => name.includes('.staging-')), 'the staging directory was renamed, not left').toEqual([])
+
+    const disabled = answered(installer.setEnabled('ac-bundle', false, OPERATOR))
+    expect(disabled.state).toBe('disabled')
+    expect(disabled.version).toBe(2)
+    const reopened = createBundleInstaller({ userData })
+    expect(reopened.listInstalls()[0].state, 'a boot reads the state the operator chose').toBe('disabled')
+    expect(answered(reopened.setEnabled('ac-bundle', true, OPERATOR)).state).toBe('installed')
+    expect(refusalOf(reopened.setEnabled('ac-bundle', false, { kind: 'module' })).reason).toBe('admin-forbidden')
+  })
+
   it('BN-7 · TRUSTING AND INSTALLING ARE THE OPERATOR’S — a module authority is `admin-forbidden`, and a namespace that is not a name refuses', () => {
     expect(refusalOf(installer.addTrustRecord({ publisherKeyId: 'pub-ac', algorithm: 'ed25519', publicKey: publicPem, publicKeyFormat: 'spki-pem' }, { kind: 'module' })).reason).toBe('admin-forbidden')
     expect(refusalOf(installer.install({ manifest: bundleOf().manifest, artifacts: [] }, { kind: 'module' })).reason).toBe('admin-forbidden')

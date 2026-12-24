@@ -17,7 +17,7 @@
 // admin. A bundle that fails verification AFTER its artifacts were staged is QUARANTINED (moved, never deleted) and its
 // install record says why.
 import { createHash, verify as cryptoVerify } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { ASTRAL_LIMITS } from '../../shared/astral-contracts.js'
@@ -150,6 +150,8 @@ export interface BundleInstaller {
   /** The same refusal, with the quarantine's record: a battery drives it without staging a whole bundle twice. */
   stageAndQuarantine(manifest: SignedBundleManifest, why: string): AstralAnswer<BundleInstallAnswer>
   listInstalls(): readonly BundleInstallRecord[]
+  /** **ENABLE / DISABLE** (canonical install states): operator/stdio only, and only for a record that stands. */
+  setEnabled(bundleId: string, enabled: boolean, authority: { readonly kind: string }): AstralAnswer<BundleInstallRecord>
 }
 
 interface TrustFile {
@@ -176,6 +178,27 @@ export function createBundleInstaller(options: BundleTrustOptions): BundleInstal
     } catch { /* no file is an empty trust store */ }
   }
   loadTrust()
+
+  /** **THE INSTALL RECORDS ARE THE TREE'S** (`D-642`): a restart keeps what the last run installed, read back from each
+   *  `bundle.json`, so a disabled bundle is not silently re-enabled by a boot. */
+  const loadInstalls = (): void => {
+    let namespaces: string[] = []
+    try { namespaces = readdirSync(bundlesRoot(options.userData)) } catch { return }
+    for (const namespace of namespaces) {
+      let ids: string[] = []
+      try { ids = readdirSync(join(bundlesRoot(options.userData), namespace)) } catch { continue }
+      for (const id of ids) {
+        if (id.includes('.staging-')) continue
+        try {
+          const parsed = JSON.parse(readFileSync(join(bundlesRoot(options.userData), namespace, id, 'bundle.json'), 'utf8')) as unknown
+          if (isObject(parsed) && isObject(parsed['record']) && typeof parsed['record']['bundleId'] === 'string') {
+            installs.set(String(parsed['record']['bundleId']), parsed['record'] as unknown as BundleInstallRecord)
+          }
+        } catch { /* a tree without a record is a partial install, and it is not adopted */ }
+      }
+    }
+  }
+  loadInstalls()
 
   const saveTrust = (): Refusal | null => {
     const body: TrustFile = { schemaVersion: 1, records: trustRecords }
@@ -340,16 +363,23 @@ export function createBundleInstaller(options: BundleTrustOptions): BundleInstal
         artifactDigests: [...manifest.artifactDigests], publisherKeyId: manifest.publisherKeyId, assemblyDigest: assembly,
         verifiedAt: at, state: 'installed', version: (standing?.version ?? 0) + 1, installedAt: at,
       }
+      // **THE TREE IS STAGED AND RENAMED** (`D-642`): the artifacts and the record are written into a sibling staging directory
+      // and moved into place in ONE rename, so a crash mid-write leaves no half-installed bundle and no record that names one.
+      const finalDir = join(bundlesRoot(options.userData), manifest.appNamespace, manifest.bundleId)
+      const staging = `${finalDir}.staging-${String(at)}`
       try {
-        const dir = join(bundlesRoot(options.userData), manifest.appNamespace, manifest.bundleId)
-        mkdirSync(dir, { recursive: true })
+        mkdirSync(staging, { recursive: true })
         for (let index = 0; index < artifacts.length; index += 1) {
-          const target = join(dir, ...artifacts[index].path.split('/'))
+          const target = join(staging, ...artifacts[index].path.split('/'))
           mkdirSync(dirname(target), { recursive: true })
           writeFileSync(target, Buffer.from(artifacts[index].bytes), { mode: 0o600 })
         }
-        writeFileSync(join(dir, 'bundle.json'), JSON.stringify({ manifest, record }, null, 2), { encoding: 'utf8', mode: 0o600 })
+        writeFileSync(join(staging, 'bundle.json'), JSON.stringify({ manifest, record }, null, 2), { encoding: 'utf8', mode: 0o600 })
+        rmSync(finalDir, { recursive: true, force: true })
+        mkdirSync(dirname(finalDir), { recursive: true })
+        renameSync(staging, finalDir)
       } catch (error) {
+        try { rmSync(staging, { recursive: true, force: true }) } catch { /* best effort */ }
         return refuse('bundle-install-refused', manifest.bundleId, `the bundle could not be written (${String((error as { code?: string }).code ?? 'error')})`)
       }
       installs.set(manifest.bundleId, record)
@@ -359,6 +389,30 @@ export function createBundleInstaller(options: BundleTrustOptions): BundleInstal
 
     listInstalls() {
       return [...installs.values()]
+    },
+
+    setEnabled(bundleId, enabled, authority) {
+      const denied = authorityRefuses(authority)
+      if (denied !== null) return denied
+      const held = installs.get(bundleId)
+      if (held === undefined) return refuse('bundle-install-refused', bundleId, 'no bundle stands at that id')
+      if (held.state !== 'installed' && held.state !== 'disabled') {
+        return refuse('bundle-install-refused', bundleId, `a '${held.state}' bundle is not enabled or disabled`)
+      }
+      const next: BundleInstallRecord = {
+        ...held,
+        state: enabled ? 'installed' : 'disabled',
+        version: held.version + 1,
+        ...(enabled ? {} : { disabledAt: now() }),
+      }
+      installs.set(bundleId, next)
+      // The record on disk follows, so a restart reads the state the operator chose.
+      try {
+        const file = join(bundlesRoot(options.userData), next.appNamespace, next.bundleId, 'bundle.json')
+        const parsed = JSON.parse(readFileSync(file, 'utf8')) as { manifest?: unknown }
+        writeFileSync(file, JSON.stringify({ manifest: parsed.manifest, record: next }, null, 2), { encoding: 'utf8', mode: 0o600 })
+      } catch { /* a record that could not be rewritten still answers as the disabled one this run holds */ }
+      return next
     },
 
     /** **A FAILED VERIFICATION AFTER STAGING IS A QUARANTINE, NOT A DELETE** (the canonical

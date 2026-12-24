@@ -22,6 +22,7 @@ import type {
   AstralCookieDescriptor,
   AuthenticatedPublicViewerRef,
   GuestSession,
+  PublicViewerAuthState,
   PublicViewerContext,
   PublicViewerSession,
 } from '../../shared/astral-contracts.js'
@@ -277,6 +278,68 @@ export function createPublicSessions(): PublicSessions {
       }
     },
   }
+}
+
+/** **THE SINGLE-USE AUTHORIZATION FLOW'S STATE** (canonical `PublicViewerAuthState`, `D-642`): the host mints a `state` and a
+ *  `nonce` (and, for PKCE, a verifier), stores their HASHES plus the browser session key, and consumes the record ONCE at the
+ *  callback. No cookie is written by this host (`D-632`); the values are returned for a host that does, and the record never
+ *  carries a raw verifier, a raw nonce or a raw state. */
+export interface ViewerAuthStart {
+  readonly state: string
+  readonly nonce: string
+  readonly codeVerifier: string
+  readonly record: PublicViewerAuthState
+}
+
+export function beginViewerAuth(input: {
+  readonly providerId: string
+  readonly returnPath: string
+  readonly browserSessionKey: string
+  readonly redirectUri?: string
+  readonly now: number
+}): ViewerAuthStart {
+  const stateId = `viewer-auth-${String(input.now)}-${randomBytes(6).toString('hex')}`
+  const state = randomBytes(24).toString('base64url')
+  const nonce = randomBytes(24).toString('base64url')
+  const codeVerifier = randomBytes(32).toString('base64url')
+  const sha = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex')
+  const record: PublicViewerAuthState = {
+    schemaVersion: 1,
+    stateId,
+    stateHash: sha(state),
+    nonceHash: sha(nonce),
+    codeChallenge: createHash('sha256').update(codeVerifier, 'utf8').digest('base64url'),
+    codeChallengeHash: sha(createHash('sha256').update(codeVerifier, 'utf8').digest('base64url')),
+    verifierHash: sha(codeVerifier),
+    browserSessionKey: input.browserSessionKey,
+    providerId: input.providerId,
+    returnPath: input.returnPath.startsWith('/') ? input.returnPath.slice(0, 512) : '/',
+    createdAt: input.now,
+    expiresAt: input.now + VIEWER_TTL,
+    state: 'active',
+    version: 1,
+    ...(input.redirectUri === undefined ? {} : { redirectUri: input.redirectUri }),
+  }
+  return { state, nonce, codeVerifier, record }
+}
+
+/** **THE CONSUMPTION IS ONE USE AND ONE SESSION**: the state, the nonce and (for PKCE) the verifier are compared BY HASH, the
+ *  browser session key must be the one the flow started under, and the record moves to `consumed` — a second call with the same
+ *  values answers `oidc-state-mismatch`, never a silent replay. */
+export function consumeViewerAuth(
+  record: PublicViewerAuthState,
+  input: { readonly state: string; readonly nonce: string; readonly codeVerifier?: string; readonly browserSessionKey: string; readonly now: number },
+): PublicViewerAuthState | Refusal {
+  const sha = (value: string): string => createHash('sha256').update(value, 'utf8').digest('hex')
+  if (record.state !== 'active') return refuse('oidc-state-mismatch', record.stateId, 'the authorization state was already consumed')
+  if (record.expiresAt <= input.now) return refuse('oidc-state-mismatch', record.stateId, 'the authorization state expired')
+  if (record.browserSessionKey !== input.browserSessionKey) return refuse('oidc-state-mismatch', record.stateId, 'the browser session is not the one the flow started under')
+  if (sha(input.state) !== record.stateHash) return refuse('oidc-state-mismatch', 'state', 'the state is not the one this flow issued')
+  if (sha(input.nonce) !== record.nonceHash) return refuse('oidc-state-mismatch', 'nonce', 'the nonce is not the one this flow issued')
+  if (input.codeVerifier !== undefined && sha(input.codeVerifier) !== record.verifierHash) {
+    return refuse('oidc-state-mismatch', 'codeVerifier', 'the verifier is not the one this flow issued')
+  }
+  return { ...record, state: 'consumed', consumedAt: input.now, version: record.version + 1 }
 }
 
 /** **THE COOKIE THE DESCRIPTOR NAMES** (`ASTRAL_PUBLIC_COOKIES`): the session token IS the cookie value, and the `Max-Age` is

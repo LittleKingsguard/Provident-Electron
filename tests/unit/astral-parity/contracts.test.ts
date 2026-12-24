@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ASTRAL_FAULT_POINTS,
   ASTRAL_LIMITS,
   ASTRAL_PARITY_MATRIX,
   ASTRAL_PROFILE_ENTRIES,
@@ -200,6 +201,15 @@ describe('astral-contracts · the parity census (`D-633`)', () => {
     for (const name of PARITY_REFUSALS) {
       expect(name, 'a refusal is a lowercase-hyphenated value').toMatch(/^[a-z][a-z0-9-]*$/u)
     }
+  })
+
+  it('AC-9 · THE FAULT POINTS ARE THE CANONICAL NAMES THIS HOST IMPLEMENTS — one spelling per instant, and none of the listener’s', () => {
+    expect(ASTRAL_FAULT_POINTS.length, 'thirty points: the six families this host placed').toBe(30)
+    expect(new Set(ASTRAL_FAULT_POINTS).size, 'no instant is named twice').toBe(30)
+    for (const point of ASTRAL_FAULT_POINTS) {
+      expect(point, `'${point}' is a canonical family.phase`).toMatch(/^(admin|auth|bridge|bundle|content|host|public)\.(before|after|during)/u)
+    }
+    expect(ASTRAL_FAULT_POINTS.some((point) => point.startsWith('tls.')), 'the listener exception reaches the fault points too').toBe(false)
   })
 
   it('AC-7 · THE ABSENT ARM REFUSES EVERY VERB `content-store-unavailable` — the module is the subject, and nothing is fabricated', async () => {

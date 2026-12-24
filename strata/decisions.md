@@ -13359,3 +13359,31 @@ operator-origin route), and the registry is written so either can mount it.
 
 **SCOPE.** `strata/records/078-stage-g-exposure-admin-host.md` carries the tables, the rows and the readings; this row is the
 landing.
+
+
+## D-642 — THE AC GAPS CLOSED WHERE THEY COULD BE, AND THE 0.7.0 READING TAKEN BEFORE ANY PUBLICATION
+
+**Status:** LANDED (implementation) + PREPUBLISH READING (nothing published) · **Date:** 2026-12-24 · **Source:** the FR's §5
+criteria, `D-632`–`D-641`.
+
+**WHAT CLOSED.** The canonical **30 fault points** this host implements are published (`AC-01`, the listener's points absent
+with the listener). The **single-use `PublicViewerAuthState`** with state/nonce/verifier HASHES, PKCE S256 and the browser
+session key is landed (`AC-03`). Bundles install through a **staging directory renamed into place**, with **enable/disable**
+and a boot that reads the state back (`AC-05`). The bridge gains its **reconnect decision** — backoff doubling to the canonical
+ceiling, attempt bound, `bridge-connect-failed` when spent — and the two retry transitions the window needs (`AC-06`).
+
+**WHAT DID NOT CLOSE, AND WHY.** `AC-07`'s **filter wiring** into the 32 published tools is a change to the one surface every
+consumer sees and is left its own unit; `AC-07`'s **admin cookie/CSRF/re-auth/audit** cannot exist before the operator settles
+the admin TRANSPORT. `AC-09`'s `GET /<slug>` is the operator's accepted break (`D-632`) — **wider than the FR's §4 item 4**,
+which permits a narrow listener exception only — and must be carried to Suite-Design as an operator-accepted deviation or the
+two corpora disagree.
+
+**THE READING.** `AC-01`–`AC-06`, `AC-08` and `AC-09`'s projection stand; `AC-07` is in part; `AC-10` holds except the
+publication. The suite reads **3,721 passed / 2 skipped of 3,723 over 275 files** at the previous commit, and this batch's rows
+read **39 of 39 green** in isolation.
+
+**NO VERSION BUMP AND NO PUBLICATION.** `package.json` stays at `0.6.0`; 0.7.0 publishes only after the operator answers the
+transport question and the filter lands, or accepts the gaps by name. Publishing a minor whose own acceptance criteria are
+part-met would be the one lie this corpus cannot absorb.
+
+**SCOPE.** `strata/records/079-070-parity-status.md` carries the per-criterion table and the owed list; this row is the ruling.

@@ -3,6 +3,7 @@
 // GATING (`D-40`).
 import { describe, expect, it } from 'vitest'
 
+import { ASTRAL_LIMITS } from '../../../src/shared/astral-contracts.js'
 import { createHostBridge } from '../../../src/main/modules/bridge.js'
 import type { BridgeTarget } from '../../../src/shared/astral-contracts.js'
 import type { Refusal } from '../../../src/shared/refusal.js'
@@ -68,6 +69,25 @@ describe('bridge · the port and its state machine (`D-640`)', () => {
     expect(refusalOf(bridge.configure({ target: target(), remoteEndpoint: 'wss://x.example', clientCertSecretRef: 'vault:x' }, { kind: 'module' })).reason).toBe('admin-forbidden')
     expect(refusalOf(bridge.configure({ target: target(), remoteEndpoint: 'wss://x.example', clientCertSecretRef: '-----BEGIN PRIVATE KEY-----' }, OPERATOR)).reason).toBe('secret-ref-invalid')
     expect(refusalOf(bridge.configure({ target: target(), remoteEndpoint: 'http://plain.example', clientCertSecretRef: 'vault:x' }, OPERATOR)).reason).toBe('config-invalid')
+  })
+
+  it('BR-7 · THE RECONNECT DECISION — the delay doubles to the canonical ceiling, and a spent attempt count answers `bridge-connect-failed`', async () => {
+    const bridge = createHostBridge({ connect: async () => false })
+    answered(await bridge.port.connect(target()))
+    const first = answered(await bridge.reconnect('bridge-firmament'))
+    expect(first.nextDelayMs).toBe(Number(ASTRAL_LIMITS.bridge.reconnectBackoffMinMs))
+    expect(first.status.state).toBe('reconnecting')
+    let spent = 1
+    let last = first.nextDelayMs
+    for (let attempt = 1; attempt < Number(ASTRAL_LIMITS.bridge.reconnectMaxAttempts); attempt += 1) {
+      const next = answered(await bridge.reconnect('bridge-firmament'))
+      expect(next.nextDelayMs, 'the ceiling is the canonical maximum').toBeLessThanOrEqual(Number(ASTRAL_LIMITS.bridge.reconnectBackoffMaxMs))
+      expect(next.nextDelayMs, 'and the delay never shrinks').toBeGreaterThanOrEqual(last)
+      last = next.nextDelayMs
+      spent += 1
+    }
+    expect(spent).toBe(Number(ASTRAL_LIMITS.bridge.reconnectMaxAttempts))
+    expect(refusalOf(await bridge.reconnect('bridge-firmament')).reason).toBe('bridge-connect-failed')
   })
 
   it('BR-6 · A CONNECTED BRIDGE CARRIES THE CONFIG’S SESSION BIT — the wire says whether the session is encrypted, and the phase-1 absence is never a state', async () => {

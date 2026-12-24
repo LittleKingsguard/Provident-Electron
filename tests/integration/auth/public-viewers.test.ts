@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { cookieFor, createPublicSessions, validateOidcClaims } from '../../../src/main/auth/public-viewers.js'
+import { beginViewerAuth, consumeViewerAuth, cookieFor, createPublicSessions, validateOidcClaims } from '../../../src/main/auth/public-viewers.js'
 import { createContentStore } from '../../../src/main/content-store/index.js'
 import type { AuthenticatedPublicViewerRef, PublicViewerContext } from '../../../src/shared/astral-contracts.js'
 import type { Refusal } from '../../../src/shared/refusal.js'
@@ -116,6 +116,25 @@ describe('public-viewers · guests, viewers and claims (`D-638`)', () => {
     expect(viewer.descriptor.name).toBe('provident_public_viewer_session')
     expect(viewer.maxAgeSec, 'a partial second is floored, never rounded up').toBe(1)
     expect(refusalOf(cookieFor('guest', '', 1_000)).reason).toBe('auth-required')
+  })
+
+  it('DJ-8 · THE AUTHORIZATION STATE IS SINGLE-USE AND HASHED — the state, the nonce and the verifier match by hash, one browser session key, and a REPLAY refuses', () => {
+    const started = beginViewerAuth({ providerId: 'connector-1', returnPath: '/units/hello', browserSessionKey: 'browser-1', now: clock })
+    expect(started.record.stateHash, 'the record holds hashes, never the values').not.toBe(started.state)
+    expect(started.record.verifierHash).not.toBe(started.codeVerifier)
+    expect(started.record.codeChallenge, 'S256, base64url').toBe(createHash('sha256').update(started.codeVerifier, 'utf8').digest('base64url'))
+
+    const consumed = consumeViewerAuth(started.record, { state: started.state, nonce: started.nonce, codeVerifier: started.codeVerifier, browserSessionKey: 'browser-1', now: clock })
+    expect('status' in consumed, 'a well-formed consumption is a record, not a refusal').toBe(false)
+    if ('status' in consumed) throw new Error('unreachable')
+    expect(consumed.state).toBe('consumed')
+    expect(refusalOf(consumeViewerAuth(consumed, { state: started.state, nonce: started.nonce, codeVerifier: started.codeVerifier, browserSessionKey: 'browser-1', now: clock })).reason, 'a replay refuses').toBe('oidc-state-mismatch')
+
+    const second = beginViewerAuth({ providerId: 'connector-1', returnPath: '/', browserSessionKey: 'browser-1', now: clock })
+    expect(refusalOf(consumeViewerAuth(second.record, { state: second.state, nonce: 'wrong', browserSessionKey: 'browser-1', now: clock })).reason).toBe('oidc-state-mismatch')
+    expect(refusalOf(consumeViewerAuth(second.record, { state: second.state, nonce: second.nonce, browserSessionKey: 'another-browser', now: clock })).reason, 'the browser session key is part of the flow').toBe('oidc-state-mismatch')
+    clock += 3_600_001
+    expect(refusalOf(consumeViewerAuth(second.record, { state: second.state, nonce: second.nonce, browserSessionKey: 'browser-1', now: clock })).reason).toBe('oidc-state-mismatch')
   })
 
   it('DJ-7 · THE SWEEP REMOVES THE DEAD AND KEEPS THE LIVING — expired and revoked sessions leave, a live one stays', () => {
