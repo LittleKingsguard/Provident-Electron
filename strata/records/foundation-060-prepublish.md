@@ -18,6 +18,13 @@
   broker dispatch; the active module and its `events` gate are checked against the MCP caller.
 - **`docs/guides/mcp-streams.md`**: the consumer contract. The layer design scopes remain their layers'.
 
+- **The adjacent-FR batch** (`D-626`..`D-629`): capability-ring rotation is reachable from the panel (**Rotate capability
+  key**); `service-status` carries the operator's bounded service row to the declaring module; the trusted invocation context
+  gains `groups`, `sessionExpiresAt`, `mutatingToolNames`, `localOrigin` and `boundary`; and the renderer forwards a frozen DOM
+  event view as the handler's last argument while a non-applied `layer-apply` emits `render-refused`. **FR-25's
+  target-resolution half is left open** (the first apply-time check refused the app's own initial landing/error pages and was
+  reverted); the consumer's `D-95` row remains its own to re-run.
+
 **No wire/API break.** The new tool and stream endpoint are additive; `0.5.1` clients, the stateless POST path and the
 existing tools/resources are unchanged.
 

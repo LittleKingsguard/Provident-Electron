@@ -12920,7 +12920,9 @@ is the implementation ruling.
 `provident.stream` `status`/`subscribe`/`unsubscribe` tool over `module:<module>.<event>` channels, and
 `notifications/provident/event` hints. Delivery is never authoritative; cursor polling remains the record; slow consumers
 are closed at the bounds; a transport that cannot push answers `stream-unavailable`/`use:"poll"`. The consumer contract is
-`docs/guides/mcp-streams.md`. The tool census moves `ALL_TOOLS` 31→32 and the default subset 10→11.
+`docs/guides/mcp-streams.md`. The tool census moves `ALL_TOOLS` 31→32 and the default subset 10→11. The same release carries
+the adjacent-FR batch: capability rotation from the panel (`D-626`), `service-status` (`D-627`), the trusted context fields
+(`D-628`) and the frozen DOM event view (`D-629`); FR-25's target-resolution half remains open.
 
 **THE ARTIFACT.** `node scripts/release-foundation.mjs` on the finished tree: `provident-electron-0.6.0.tgz`, **27 files,
 1,793,841 bytes packed / 8,013,166 unpacked**, **26/26** required artifacts, **FOUNDATION RELEASE CHECK: GREEN**; published
