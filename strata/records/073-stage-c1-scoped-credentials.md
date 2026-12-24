@@ -53,8 +53,8 @@ authority, so no new principal class reaches it).
 
 - `npm run typecheck` — clean; `npm run typecheck:tests` — clean (both re-run after the revocation correction).
 - The new file's rows in isolation: **7 of 7 green**.
-- The whole-suite reading for this landing is owed with C-2's, and will be taken then — the harness restarts that interrupted
-  B-2's reading are still in play, and this record does not invent a number it did not see.
+- The whole-suite reading for this landing is C-2's, taken at the next commit and recorded there (`074-stage-c2-ingestion.md`):
+  3,692 passed / 2 skipped of 3,696, the two reds being the host's load-sensitive pair.
 
 ## Scope
 

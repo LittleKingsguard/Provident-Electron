@@ -55,8 +55,11 @@ has no `/channel` RPC surface. `AC-6` now reads **82** parity names.
 - The affected files in isolation: **64 of 64 green** (`tests/unit/astral-parity`, `tests/integration/content-store`,
   `tests/integration/auth`).
 - `npm run build` — OK (five artifacts).
-- **The whole-suite reading for C-1 and C-2 together is owed and will be taken at the next landing**; the harness restarts
-  that cut B-2's reading short were still in play, and this record does not invent a number it did not see.
+- **The whole-suite reading for C-1 and C-2 together, taken at the commit after this one: 3,692 passed / 2 skipped of
+  3,696 over 271 files**, with two reds — `M-7` (the in-bar branding row) and `CS-15` (the spawned-child capability row). Both
+  pass **alone on the same tree** (`2 passed | 14 skipped`), and both also red in a full-suite run of the parent commit: they
+  are this host's load-sensitive pair under several Electron boots on one machine, not this unit's rows, and neither is
+  marked, skipped or re-bounded.
 
 ## Scope
 
