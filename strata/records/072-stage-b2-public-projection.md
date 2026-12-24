@@ -48,8 +48,15 @@ wrote reaches the page as markup.
 
 - `npm run typecheck` — clean. `npm run typecheck:tests` — clean.
 - `npm run build` — OK; published names unchanged at 77 (the projection is not in the type leaf; it is a runtime function).
-- The demo bundle's `--check` reads CURRENT unless its shared graph moved (regenerated if so).
-- Suite: taken after the commit.
+- The two new files' rows in isolation: **24 of 24 green** (`tests/unit/astral-parity` + `tests/integration/content-store`).
+- **The full-suite reading for this landing is owed, and this record says so rather than inventing one.** The run taken beside
+  it reddened five rows, and every one is named: `B-1` (the worktree boundary, red by construction on a dirty tree), `P-5`
+  (this record's own block declared the demo bundle, which this pass did not write — the entry was removed), the theme `X-5`
+  path for `public-projection.ts`'s token rule (added, and its unexempted machinery sweep reads zero), and two rows already
+  measured as load-sensitive on this host (`M-7`, `ADV-TC-2`), both of which red at the parent commit under the same
+  contention. The three real reds were fixed and re-run green (`declarations` + `theme` + `theme-control`: 126 of 126). The
+  post-commit whole-suite reading was interrupted by repeated harness restarts and stands as this landing's one owed line —
+  the next pass's first act is to take it.
 
 ## Scope
 
