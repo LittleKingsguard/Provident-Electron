@@ -105,12 +105,35 @@ Where a host places the store, `ctx.content` is live and these rules hold:
 The unit’s **graph** is written through the store’s `putGraph` seam, which is not a canonical port: the operation that
 carries a graph is `pushGraph` ingestion (Stage C), and until it lands the host (and a battery) reaches the seam directly.
 
+### 3.2 The sanitized public projection (B-2, `D-635`)
+
+`projectUnit({ metadata, graph, presentation })` turns a **published** unit into a chrome-less HTML fragment, and
+`store.project(unitIdOrSlug, viewer)` asks the provider’s own visibility gate first. The unit graph is
+`{ "nodes": [ … ] }`, each node `{ type, props?, content?, children? }`, nested.
+
+**A DIFFERENCE NAMED.** Provident-Node’s design reuses the shared render sanitizer. This host **has none to reuse** — the
+app’s HTML comes from a DOM-bound adapter over a live graph — so the projection carries its own closed writer, stated here
+rather than papered over:
+
+| Rule | What it admits |
+|---|---|
+| **Tags** | a fixed set of prose and structure elements (`div`, `span`, `p`, `h1`–`h6`, lists, tables, `a`, `img`, `br`, `hr`, …). No `script`, `style`, `iframe`, `object`, `embed`, `form`, `input`, `button`, `link`, `meta`, `svg`. |
+| **Attributes** | five global (`id`, `class`, `title`, `lang`, `dir`) plus four tags’ own (`a[href,rel]`, `img[src,alt,width,height]`, `ol[start]`, `time[datetime]`, `th/td` spans). An unknown attribute, an `on*` handler or a `css` member refuses the node. |
+| **Text** | escaped — `& < > " '` — so an authored string is never markup. |
+| **URLs** | `https:`, a same-origin path (`/…`, never `//…`) or a fragment (`#…`); an image may be a bounded `data:image/(png|jpeg|gif|webp);base64,…`. Everything else refuses. |
+| **Style** | only the presentation’s `themeTokens`, as one `:root{…}` rule of validated CSS scalars (no `url(`, no declaration, no comment, ≤ 64 tokens). |
+| **Bounds** | depth 16, 2 000 nodes, and `public.maxRenderBytes` for the fragment. |
+| **Modes** | `graph` wraps a `div`, `document` an `article`, `list` a `ul` of one item per top-level node. |
+
+The fragment carries **no four-zone shell, no tabs, no menus and no operator DOM**, and the function returns the CSP a host
+*would* send — carried as a value because no listener here sends one (`D-632`).
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
 |---|---|---|
 | A | contracts, census, bounds, cookie descriptors, refusal names, the eleventh door | **landed** (`D-633`) |
-| B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort` | **B-1 landed** (`D-634`); the sanitized projection is B-2 |
+| B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort`, sanitized public projection | **landed** (`D-634`, `D-635`) |
 | C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | pending |
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | pending |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | pending |

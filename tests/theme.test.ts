@@ -1213,6 +1213,9 @@ describe('§3.5 X-1 / X-2 / X-4 / X-5 + §3.4 R-9 / R-3(config) / R-6(no-importe
       // member (a token map, no attribute write and no media query). Exempted for the `theme` token BY PATH, exactly as the
       // census above; the row's UNEXEMPTED machinery sweep still reads zero over every `src/**` file.
       'src/main/content-store/index.ts',
+      // **`D-635` — THE PUBLIC PROJECTION'S TOKEN RULE**: it validates the PRESENTATION's `themeTokens` into `:root` custom
+      // properties. No attribute write, no media query, no OS read — the row's unexempted machinery sweep still reads zero.
+      'src/shared/public-projection.ts',
     ]
     const X5_EXEMPT_PATHS = X5_NAME_EXEMPT_PATHS
     // A SET CLAIM: a duplicate path inflates the exemption without widening it.

@@ -13152,3 +13152,33 @@ re-derived by name: `F-9(b)` (gesture-session) gains the store's two spellings i
 
 **SCOPE.** `strata/records/071-stage-b-content-store.md` carries the table, the rows and the readings; this row is the
 landing.
+
+
+## D-635 — STAGE B-2 LANDED: THE SANITIZED PUBLIC PROJECTION, AND THE SANITIZER THIS HOST DID NOT HAVE
+
+**Status:** LANDED (implementation; Stage B complete, `0.7.0` open) · **Date:** 2026-12-24 · **Source:** `D-632`–`D-634` and
+the operator's *"Full 0.7.0 in one unit"*.
+
+**THE PROJECTION.** `src/shared/public-projection.ts` turns a PUBLISHED unit's authored graph plus its
+`PublicPresentationConfig` into a chrome-less HTML fragment; `ContentStore.project(unitIdOrSlug, viewer)` asks the
+`PublicContentProviderPort`'s own visibility gate first, so the page and the data can never disagree about who may see a
+unit. The function is pure, and the result carries the CSP a host *would* send — no listener here sends one (`D-632`).
+
+**THE NAMED DIFFERENCE, WHICH IS THE WHOLE REASON THIS ROW EXISTS.** Node's design reuses "the existing shared render
+sanitizer"; **this host has none**. The app's HTML comes from `provident-ssr`'s DOM-bound adapter over a live graph, and no
+shared function turns authored nodes into a public page. The projection therefore carries its OWN closed writer: a fixed tag
+set, a fixed per-tag attribute set, escaped text, a URL grammar (`https:`, a same-origin path that is not `//…`, a fragment;
+raster `data:` for images only), style only from validated presentation tokens, and three bounds (depth 16, 2 000 nodes,
+`public.maxRenderBytes`). A `css` member, an `on*` handler, an unknown attribute or tag, and any other scheme each refuse BY
+NAME (`render-content-refused`, `render-style-refused`, `render-url-refused`, `public-presentation-refused`). The claim "the
+app's renderer and the public projection share a sanitizer" is NOT made: they do not, and a host that adds one owns the
+reconciliation.
+
+**NO CHROME.** The writer has no vocabulary for the four-zone shell, tabs, menus or the operator DOM, so the projection cannot
+carry them even by accident.
+
+**ROWS.** `PJ-1`…`PJ-7` are new and gating in `tests/unit/astral-parity/projection.test.ts`; `CS-9` drives the projection
+through the store's gate.
+
+**SCOPE.** `strata/records/072-stage-b2-public-projection.md` carries the rules, the rows and the readings; this row is the
+landing.

@@ -26,6 +26,7 @@ import { appendFile, mkdir, open, readFile, readdir, rename, rm, stat } from 'no
 import { basename, dirname, join } from 'node:path'
 
 import { containedIn } from '../path-jail.js'
+import { projectUnit } from '../../shared/public-projection.js'
 import { ASTRAL_LIMITS } from '../../shared/astral-contracts.js'
 import type {
   AstralAnswer,
@@ -42,6 +43,7 @@ import type {
   PublicPresentationConfig,
   PublicViewerContext,
 } from '../../shared/astral-contracts.js'
+import type { PublicProjection } from '../../shared/public-projection.js'
 import type { Refusal, RefusalName } from '../../shared/refusal.js'
 
 /** **THE CONTENT JAIL'S OWN BOUNDS** (canonical `contentStore.max*`): ONE reading for every content path, and it is
@@ -133,6 +135,9 @@ export interface ContentStore {
    *  ingestion route's. Until C lands, the host (and a battery) reaches it here, and a module context may only write its
    *  own unit. */
   putGraph(unitId: string, graph: AstralJson, context: ContentStoreContext): Promise<AstralAnswer<{ metadata: HostedUnitMetadata; contentHash: string }>>
+  /** **THE PUBLIC PROJECTION, GATED FIRST** (`D-635`): the unit is found by id or slug, the SAME visibility gate the provider
+   *  answers with is asked, and only then is `projectUnit` run. A hidden unit is `content-store-unknown`. */
+  project(unitIdOrSlug: string, viewer: PublicViewerContext): Promise<AstralAnswer<PublicProjection>>
   /** Re-read the tree, rebuild the index, quarantine a unit whose hash no longer matches. Never throws. */
   reconstruct(): Promise<ReconstructReport>
 }
@@ -654,6 +659,15 @@ export function createContentStore(options: ContentStoreOptions): ContentStore {
     },
   }
 
+  /** The projection's own gate is the provider's, read off the SAME unit lookup: one visibility rule, never two. */
+  const project = async (unitIdOrSlug: string, viewer: PublicViewerContext): Promise<AstralAnswer<PublicProjection>> => {
+    const held = [...units.values()].find((entry) => entry.metadata.unitId === unitIdOrSlug || (entry.metadata.slug === unitIdOrSlug && entry.metadata.state === 'published'))
+    if (held === undefined) return refuse('content-store-unknown', unitIdOrSlug, 'no published unit stands at that name')
+    const hidden = viewerAllows(held.metadata, viewer)
+    if (hidden !== null) return hidden
+    return projectUnit({ metadata: held.metadata, graph: held.graph, ...(held.presentation === undefined ? {} : { presentation: held.presentation }) })
+  }
+
   const doorFor = (module: string): ContentDoor => {
     const context: ContentStoreContext = { callerClass: 'module', principalRef: `module:${module}`, moduleName: module }
     return {
@@ -733,7 +747,7 @@ export function createContentStore(options: ContentStoreOptions): ContentStore {
     return { examined, quarantined, repaired }
   }
 
-  return { port, provider, doorFor, putGraph, reconstruct }
+  return { port, provider, doorFor, putGraph, project, reconstruct }
 }
 
 /** **ONE PAGE OF A LISTING** (`cursor` is the last id of the previous page): a bounded page, never a truncation that lies. */
