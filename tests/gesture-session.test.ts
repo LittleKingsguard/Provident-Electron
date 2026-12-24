@@ -1639,6 +1639,9 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   'src/main/modules/capability-signer.ts',
   'src/main/modules/capability-control.ts',
   'src/main/modules/capability-runtime.ts',
+  // **ADDED 2026-12-23 (FR-PROVIDENT-MCP-01, `D-624`)**: the bounded MCP notification hub. A new `src/main/**` file this
+  // unit does not own; the DENIED predicate is untouched.
+  'src/main/mcp-notifications.ts',
   // **ADDED 2026-12-21 (`D-605`/`D-607`)**: the unhooked exit's one inverse — `createStopThenExit`, the `0.4.2` FR-27 §2
   // helper. A new `src/main/**` file this unit does not own, excluded BY NAME; the DENIED predicate is untouched, so a
   // `src/main/` path this list does not name still fails the row.
@@ -3118,8 +3121,8 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
     const siblingPinned = readArrayLiteral('tests/engine-pin-version.test.ts', /const\s+PINNED_TOOL_SET\s*=\s*\[/)
     expect(
       siblingPinned.length,
-      'R-6(c)/§4.4 S-2 — the sibling name-complete row (`tests/engine-pin-version.test.ts`) pins the 31 tool NAMES (`N-15`/`N-19`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
-    ).toBe(31)
+      'R-6(c)/§4.4 S-2 — the sibling name-complete row (`tests/engine-pin-version.test.ts`) pins the 32 tool NAMES (`N-15`/`N-19`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
+    ).toBe(32)
     expect(
       toolsLive.sort(),
       `R-6(c)/§2.2 P-6 — the LIVE \`ALL_TOOLS\` set equals the pinned 27-NAME set (a tool ADDED or REMOVED fails BY NAME, not by count): ${JSON.stringify(
@@ -5363,8 +5366,8 @@ describe('F — §3.2 the documented fail-states (every outcome is a VALUE)', ()
     // (`src/shared/gesture-session.test.ts` would be a fabricated seam: the six sites are
     // this repo's own, and the five NAME-COMPLETE sets below are theirs).
     const toolsLive = readArrayLiteral('src/main/mcp-server.ts', /static\s+readonly\s+ALL_TOOLS\s*:\s*string\[\]\s*=\s*\[/)
-    expect(toolsLive.length, 'F-9(b)/§0 ruling 9 / `N-15` — `ALL_TOOLS` reads its 31 names (set equality is asserted against the sibling name-complete row in `R-6(c)`)').toBe(31)
-    expect(new Set(toolsLive).size, 'F-9(b) / `N-15` — the tool census is a SET (distinct names), so no name is a duplicate').toBe(31)
+    expect(toolsLive.length, 'F-9(b)/§0 ruling 9 / `N-15` — `ALL_TOOLS` reads its 32 names (set equality is asserted against the sibling name-complete row in `R-6(c)`)').toBe(32)
+    expect(new Set(toolsLive).size, 'F-9(b) / `N-15` — the tool census is a SET (distinct names), so no name is a duplicate').toBe(32)
     const groupsLive = foundationGroupIds()
     expect(groupsLive.sort(), 'F-9(b) — `VALID_GROUPS` keeps its SIX named members').toEqual([
       'code',

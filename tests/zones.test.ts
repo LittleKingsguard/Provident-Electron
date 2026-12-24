@@ -2139,8 +2139,8 @@ describe('R — §3.4 the static rows (the §2.2 prohibition table’s ids)', ()
     const siblingPinned = readArrayLiteral('tests/engine-pin-version.test.ts', /const\s+PINNED_TOOL_SET\s*=\s*\[/)
     expect(
       siblingPinned.length,
-      'R-6/§4.4 S-8 — the sibling name-complete row (`tests/engine-pin-version.test.ts` R-15) pins the 31 tool NAMES (`N-17`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
-    ).toBe(31)
+      'R-6/§4.4 S-8 — the sibling name-complete row (`tests/engine-pin-version.test.ts` R-15) pins the 32 tool NAMES (`N-17`: `provident.focus` joins it in the SAME COMMIT, and the five `provident.data.*` names join it under the declared census exception); this row cites it rather than re-authoring it',
+    ).toBe(32)
     expect(
       toolsLive.sort(),
       `R-6/§2.2 P-5 — the LIVE \`ALL_TOOLS\` set equals the pinned 29-NAME set (a tool ADDED or REMOVED fails by name, not by count): ${JSON.stringify(

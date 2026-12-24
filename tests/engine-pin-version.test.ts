@@ -224,6 +224,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'provident.get_markdown',
       'provident.list_targets',
       'provident.get_node_state',
+      'provident.stream',
       'provident.code.get',
       'provident.code.validate',
       'provident.load',
@@ -263,7 +264,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
     ]
     // S1 — SET equality against the named list (the load-bearing half, AF-9).
     expect([...ProvidentMcpServer.ALL_TOOLS].sort()).toEqual([...PINNED_TOOL_SET].sort())
-    expect(new Set(PINNED_TOOL_SET).size, 'the pinned list itself must not carry a duplicate').toBe(31)
+    expect(new Set(PINNED_TOOL_SET).size, 'the pinned list itself must not carry a duplicate').toBe(32)
     // S2 — no duplicate tool name in the live set.
     expect(new Set(ProvidentMcpServer.ALL_TOOLS).size, 'no duplicate tool name').toBe(ProvidentMcpServer.ALL_TOOLS.length)
 
@@ -280,6 +281,7 @@ describe('U-ENGINE-PIN — the version pin (spec §2.1, §3.7, §4.1)', () => {
       'provident.get_markdown': 'read',
       'provident.list_targets': 'read',
       'provident.get_node_state': 'read',
+      'provident.stream': 'read',
       'provident.code.get': 'read',
       'provident.code.validate': 'read',
       'provident.load': 'graph',

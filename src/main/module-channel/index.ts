@@ -29,6 +29,9 @@ export interface ModuleChannelOptions {
   readonly caller?: () => InvocationCaller | null
   /** The declared page-callable tools of a module, for the door's own allow-list check. */
   readonly requests?: (module: string) => readonly string[]
+  /** **THE MODULE-EVENT TAP** (`FR-PROVIDENT-MCP-01`): every non-quiet `ctx.events.emit` is offered to this observer after
+   *  the broker dispatch. It carries no authority and cannot change delivery; the MCP notification stream is the consumer. */
+  readonly onEvent?: (module: string, name: string, data: unknown, options?: { readonly quiet?: boolean }) => void
   /** **THE MODULE'S LIVE STORAGE TABLE** (`C-18`, `D-426`): the client half's `ctx.storage` is executed against the SAME
    *  per-activation table the main half holds. Absent answers `storage-unavailable` — a node fixture is lawful. */
   readonly storageFor?: (module: string) => StorageTable | undefined
@@ -68,6 +71,7 @@ export interface ModuleChannel {
 const messageOf = (error: unknown): string => error instanceof Error ? error.message : String(error)
 
 export function createModuleChannel(options: ModuleChannelOptions): ModuleChannel {
+  const eventTap = options.onEvent
   const records = new Map<string, BindingRecord>()
   const bindings = options.bindings ?? ((): readonly Activation[] => [])
   const journal = createBrokerJournal(options.journalLimit)
@@ -281,6 +285,13 @@ export function createModuleChannel(options: ModuleChannelOptions): ModuleChanne
             // stays model-only whichever half raised it.
             ...(options?.quiet === true ? { quiet: true as const } : {}),
           })
+          if (options?.quiet !== true) {
+            try {
+              eventTap?.(module, name, data, options)
+            } catch {
+              // a notification tap cannot fail the event delivery
+            }
+          }
           return true
         },
         on: (name, fn) => {

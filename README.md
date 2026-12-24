@@ -136,6 +136,13 @@ control-frame grammar and failure vocabulary, the key-distribution and rotation/
 and the script-vs-module / `mode:'remote'` answers. No wire byte, default or API changes; a patch release only because the
 guide had to reach an installed consumer.
 
+**The tree carries `0.6.0` (prepared, unpublished):** FR-PROVIDENT-MCP-01 adds generic **MCP streamed notification hints**
+— a bounded, authenticated `GET /mcp/stream` SSE arm beside the unchanged stateless POST path, a `provident.stream`
+`status`/`subscribe`/`unsubscribe` tool over `module:<module>.<event>` channels, and `notifications/provident/event`
+hints carrying a subscription id, channel, cursor and payload. Delivery is never authoritative; cursor polling remains the
+record, slow consumers are closed at the bounds, and a transport that cannot push answers `stream-unavailable` with
+`use:"poll"` rather than silently claiming delivery. The consumer's page is `docs/guides/mcp-streams.md`.
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

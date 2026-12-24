@@ -5023,7 +5023,7 @@ describe('S1 §2.6 item 3 THE STATIC CENSUS ROWS', () => {
     const mcpSrc = sourceOf(MCP_SERVER_SRC)
     const allToolsBlock = /static readonly ALL_TOOLS: string\[\] = \[([\s\S]*?)\n  \]/.exec(mcpSrc)?.[1] ?? ''
     const allTools = [...allToolsBlock.matchAll(/'([^']+)'/g)].map((m) => m[1])
-    expect(allTools.length, "§0 ruling 11 — `ALL_TOOLS` reads `31` at this head (counted by MEMBER ENUMERATION of the declared names, never by counting the lines a member list spans — a line-counting method miscounts the opening bracket line as a member and yields `28`, which is NOT the live figure; the move `22 → 27` is the declared census exception's own row)").toBe(31)
+    expect(allTools.length, "§0 ruling 11 — `ALL_TOOLS` reads `32` at this head (counted by MEMBER ENUMERATION of the declared names, never by counting the lines a member list spans — a line-counting method miscounts the opening bracket line as a member and yields `28`, which is NOT the live figure; the move `22 → 27` is the declared census exception's own row)").toBe(32)
     const sharedTypes = sourceOrEmpty(fileURLToPath(new URL('./../src/shared/types.ts', new URL('./', import.meta.url))))
     const rpcBlock = /export type RpcMethod\s*=([\s\S]*?)\n\n/.exec(sharedTypes)?.[1] ?? ''
     const rpc = [...new Set([...rpcBlock.matchAll(/'([a-zA-Z._]+)'/g)].map((m) => m[1]))]

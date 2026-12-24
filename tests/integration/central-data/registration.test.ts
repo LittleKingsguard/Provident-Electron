@@ -54,6 +54,7 @@ const DEFAULT_EIGHT = [
   'provident.focus_node',
   'provident.get_markdown',
   'provident.get_node_state',
+  'provident.stream',
   'provident.get_rendered_html',
   'provident.list_targets',
   'provident.window',
@@ -115,7 +116,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     try {
       const names = await listed(client)
       expect(names).toEqual(DEFAULT_EIGHT)
-      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 31 but the default gate still lists ten').toBe(10)
+      expect(names.length, 'interface §4 — `ALL_TOOLS` grows to 32 and the default gate still lists eleven').toBe(11)
       for (const name of DATA_TOOL_NAMES) {
         expect(names.includes(name), `a disabled group's tools are ABSENT from tools/list, never present-and-refusing: ${name}`).toBe(false)
       }
@@ -129,7 +130,7 @@ describe('central-data · the group, the gate and the registration surface', () 
     const { client, close } = await live(['read', 'dispatch', 'data'], dataSurface)
     try {
       const names = await listed(client)
-      expect(names.length, 'interface §4 — with `data` enabled the listed set is sixteen').toBe(16)
+      expect(names.length, 'interface §4 — with `data` enabled the listed set is seventeen').toBe(17)
       expect(names).toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       // interface §4 — the group is TOOLS ONLY: `ALL_RESOURCES` stays at its three (two fixed
       // URIs + one template), with no `mcp://provident/data/…` mirror, so the resource seam is

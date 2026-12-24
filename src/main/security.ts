@@ -13,6 +13,8 @@ const TOOL_GROUPS: Record<string, ToolGroup> = {
   'provident.get_markdown': 'read',
   'provident.list_targets': 'read',
   'provident.get_node_state': 'read',
+  // **THE GENERIC STREAM TOOL** (`FR-PROVIDENT-MCP-01`): a read of a module event channel; no new group.
+  'provident.stream': 'read',
   'provident.code.get': 'read',
   'provident.code.validate': 'read',
   'provident.dispatch': 'dispatch',

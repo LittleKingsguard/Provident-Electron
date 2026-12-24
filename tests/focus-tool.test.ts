@@ -122,6 +122,7 @@ const RPC_METHOD_CENSUS: Record<RpcMethod, true> = {
 
 /** The default gate's registered subset (`§5.2` item 4 `C-c`: `7 → 8`). */
 const EXPECTED_DEFAULT_GATE_TOOLS: string[] = [
+  'provident.stream',
   'provident.dispatch', 'provident.focus_node', 'provident.get_rendered_html', 'provident.get_markdown',
   'provident.list_targets', 'provident.get_node_state', 'provident.code.get',
   'provident.code.validate', 'provident.focus', 'provident.window',
@@ -895,7 +896,7 @@ describe('§5.2 item 4 — the census as a list: counts (duplicate checks) besid
   it('C-a/E-a `ALL_TOOLS`: the COUNT 31 beside the name-set equality', () => {
     const live = ProvidentMcpServer.ALL_TOOLS
     expect([...live].sort(), 'E-a — the load-bearing half: name-set equality including `provident.focus`.').toEqual([...EXPECTED_ALL_TOOLS].sort())
-    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (31 at D-431).').toBe(31)
+    expect(live.length, 'C-a — the count, retained ONLY as a duplicate check (32 at D-624).').toBe(32)
     expect(live, 'E-a — the NAME, not the count, is what pins the invariant.').toContain(TOOL_NAME)
   })
 

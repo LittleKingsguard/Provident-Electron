@@ -475,6 +475,9 @@ async function main(): Promise<void> {
   /** **THE WINDOW SESSION'S CALLER IS READ AT EACH CALL** (FR-FOUNDATION-01, D-26): assigned once the auth service stands; the
    *  channel's `caller` thunk and the menu/keyboard paths read it at the turn, never a captured session. */
   let windowSessionCaller: (() => InvocationCaller | null) | null = null
+  /** **THE MCP STREAM TAP** (`FR-PROVIDENT-MCP-01`): the server stands after the channel, so the module-event tap reads it
+   *  at the event's turn; a module event emitted before the server exists is simply not streamed. */
+  let streamServer: ProvidentMcpServer | null = null
   const moduleChannel: ModuleChannel = createModuleChannel({
     store: centralStore,
     transport: moduleTransport,
@@ -485,6 +488,7 @@ async function main(): Promise<void> {
     // **A CLIENT-HALF `ctx.call` CARRIES THE LIVE WINDOW SESSION** (`D-26`): with no session the caller is null and the
     // executor mints no handle, so a capability-mode service refuses the call at the door.
     caller: () => windowSessionCaller?.() ?? null,
+    onEvent: (module, name, data) => { streamServer?.publishModuleEvent(module, name, data) },
     requests: (name) => (moduleSurface.get(name)?.capabilities?.requests ?? []).map((request) => request.tool),
     // **THE CLIENT HALF'S STORAGE ROUTE ANSWERS FROM THE SAME TABLE ITS MAIN HALF HOLDS** (`C-18`, `D-426`): the executor's
     // live record is read by name at the call, so no second table stands and a module that was deactivated has none.
@@ -1188,6 +1192,7 @@ async function main(): Promise<void> {
     // `menuRoleAnswer` performs the same operations a person's click does. No key, no synthetic event, no graph node.
     windowAct: (action) => menuRoleAnswer(action, true),
   })
+  streamServer = mcp
   // THE SINK'S OTHER HALF (`D-330`): the ONE re-registration act, named at the site that owns the server.
   publishDynamic = () => {
     mcp.syncPublishedTools()

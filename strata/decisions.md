@@ -12882,3 +12882,57 @@ so B can replace the stream arm later. The transport and the vehicle (`0.6.0`, a
 
 **SCOPE.** `strata/records/fr-provident-mcp-streamed-notifications-review.md` carries the review and the staging; this row
 is the review ruling.
+
+
+## D-624 — FR-PROVIDENT-MCP-01 LANDS: THE BOUNDED HINT HUB, `GET /mcp/stream` (OPTION A), `provident.stream` AND THE CENSUS MOVE
+
+**Status:** LANDED (implementation; `0.6.0` prepared, awaiting publish) · **Date:** 2026-12-23 · **Source:** the Suite-Design
+`foundation-requests`-equivalent spec and the operator's **A** ruling (`D-623`).
+
+**WHAT LANDED.** `src/main/mcp-notifications.ts` is one bounded hub per host: a connection per stdio server or authenticated
+`/mcp/stream`, named `module:<module>.<event>` subscriptions, `notifications/provident/event` hints, 8 subscriptions, 256
+pending hints / 512 KiB / 64 KiB payload, coalescing, slow-consumer close (`channel-busy`/`channel-closed`), non-portable
+refusal, no host-added secret. **`GET /mcp/stream`** is the authenticated SSE arm beside the unchanged stateless POST path:
+the same `httpAuthority` helper, 8 streams, an `event: ready` `streamId`, one `event: message` per hint, keepalive and cleanup.
+**`provident.stream`** (new `ALL_TOOLS` member, read group; default subset 10→11) does `status`/`subscribe`/`unsubscribe`; an
+HTTP subscription must name a live stream bound to the same principal/roles, and a POST without a stream answers
+`stream-unavailable`/`use:"poll"` — no silent downgrade. The module-channel `onEvent` tap forwards non-quiet module/service
+events to the hub; the active module and its `events` gate are checked against the caller's roles. The consumer contract is
+`docs/guides/mcp-streams.md`; the layer design scopes remain their layers'.
+
+**THE CENSUS.** `ALL_TOOLS` moves `31→32`, the default-gate subset `10→11`, and the central-data e2e default set gains
+`provident.stream`; every name-set/count row is updated in the same change (`D-624`).
+
+**GATES.** The `0.6.0` reading is `strata/records/foundation-060-prepublish.md`; the feature is additive and the
+`0.5.1` wire/APIs are unchanged except the new optional tool and stream endpoint.
+
+**SCOPE.** `strata/records/fr-provident-mcp-streamed-notifications.md` carries the landing and the full path set; this row
+is the implementation ruling.
+
+
+## D-625 — `0.6.0` IS PREPARED: THE MCP STREAMED-NOTIFICATION HINTS, THE ARTIFACT AND THE RELEASE READING
+
+**Status:** PREPARED (tree at `0.6.0`; publish awaits the operator's OTP) · **Date:** 2026-12-23 · **Source:** the Suite-Design
+`fr-provident-mcp-streamed-notifications.md` and the operator's **A** ruling (`D-623`/`D-624`).
+
+**WHAT IS PREPARED.** `provident-electron@0.6.0` carries FR-PROVIDENT-MCP-01's option-A stream: the bounded
+`NotificationHub`, the authenticated `GET /mcp/stream` SSE arm beside the unchanged stateless POST path, the
+`provident.stream` `status`/`subscribe`/`unsubscribe` tool over `module:<module>.<event>` channels, and
+`notifications/provident/event` hints. Delivery is never authoritative; cursor polling remains the record; slow consumers
+are closed at the bounds; a transport that cannot push answers `stream-unavailable`/`use:"poll"`. The consumer contract is
+`docs/guides/mcp-streams.md`. The tool census moves `ALL_TOOLS` 31→32 and the default subset 10→11.
+
+**THE ARTIFACT.** `node scripts/release-foundation.mjs` on the finished tree: `provident-electron-0.6.0.tgz`, **27 files,
+1,793,841 bytes packed / 8,013,166 unpacked**, **26/26** required artifacts, **FOUNDATION RELEASE CHECK: GREEN**; published
+types **5 declaration files / 37 names**. One new package file over `0.5.1`: `docs/guides/mcp-streams.md`.
+
+**GATES.** `npm test` **3,657 passed / 2 skipped of 3,659** (265 files), **no red** (with `--testTimeout=30000` under unrelated
+host load); `typecheck`/`typecheck:tests` clean; `build` clean; demo rebuilt; `battery` **185/0**. The release check stands
+last.
+
+**PUBLISH.** `npm publish --access public` awaits the operator's OTP; after it the registry reading is
+`strata/records/foundation-060-publication.md`, the README/pointer move to `0.6.0`, and `v0.6.0` tags the published commit.
+**Nothing is published yet; `0.5.1` remains the registry's latest.**
+
+**SCOPE.** `strata/records/fr-provident-mcp-streamed-notifications.md` carries the landing and the full path set;
+`strata/records/foundation-060-prepublish.md` the artifact/gates; this row is the release-prep ruling.

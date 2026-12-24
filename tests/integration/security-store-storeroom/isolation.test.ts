@@ -383,7 +383,7 @@ describe('security-store-storeroom · the isolation absences (D-18, L1 §6)', ()
       // **THE BROKER JOURNAL IS MAIN-SIDE AND HAS NO RENDERER `RpcMethod`** (`D-374`): it answers from the channel's
       // journal, so it is excluded by name like the four read tools above — a renderer route would be a second source
       // for one record shape.
-      if (name === 'broker.journal') continue
+      if (name === 'broker.journal' || name === 'stream') continue
       expect(members.includes(name), `the server registers a tool the RpcMethod union must carry: ${name}`).toBe(true)
     }
     for (const name of DATA_TOOL_NAMES) {

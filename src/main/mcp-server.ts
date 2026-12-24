@@ -38,6 +38,7 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, presentedToken, 
 // `'0.1.0'` literal that stood in `createServer` retires HERE, into the default of the `versionReader` seam.
 import {appVersion} from '../shared/module-contract.js'
 import type {InvocationCaller, ModuleStatus} from '../shared/module-contract.js'
+import {createNotificationHub, type NotificationHub, type NotificationSink} from './mcp-notifications.js'
 import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
@@ -887,6 +888,30 @@ export function imageResult(dataUri: string, mimeType?: string): { content: Arra
 
 export type McpTransportKind = 'stdio' | 'http'
 
+/** One authenticated `/mcp/stream` SSE stream: its authority (the same principal/roles as the POST that subscribes), the
+ *  hub connection and the keepalive. The stream id is opaque and is the only handle a tool call needs. */
+interface HttpStreamRecord {
+  readonly connectionId: string
+  readonly authorityKey: string
+  readonly roles: readonly RoleId[]
+  readonly res: ServerResponse
+  readonly timer: ReturnType<typeof setInterval>
+}
+
+/** **THE GENERIC STREAM TOOL'S CONNECTION** (`FR-PROVIDENT-MCP-01`): the MCP caller plus the roles the gate applied. */
+export interface StreamConnection {
+  readonly kind: 'human' | 'agent'
+  readonly principalId: string
+  readonly transport: 'stdio' | 'http'
+  readonly roles: readonly RoleId[]
+}
+
+/** **THE GENERIC STREAM TOOL'S PORT**: the server instance supplies the transport-aware implementation at registration,
+ *  so the static tool table never holds a live hub or a stream map. */
+export interface McpStreamPort {
+  call(args: unknown, connection: StreamConnection): unknown | Promise<unknown>
+}
+
 export interface McpServerOptions {
   backend: McpBackend
   transport: McpTransportKind
@@ -1023,6 +1048,11 @@ export class ProvidentMcpServer {
   private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => AgentAuthority | null) | null
   private readonly authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null
   private readonly stdioPrincipalId: string
+  /** **THE BOUNDED NOTIFICATION HUB AND THE HTTP SSE STREAMS** (`FR-PROVIDENT-MCP-01`, `D-623`): one hub per host, one
+   *  connection per stdio session or authenticated `/mcp/stream`; the hub owns the queues and the slow-consumer close. */
+  private readonly notifications: NotificationHub = createNotificationHub()
+  private readonly streams = new Map<string, HttpStreamRecord>()
+  private stdioNotifications = false
   private httpServer: ReturnType<typeof createServer> | null = null
   private readonly httpServers = new Set<McpServer>()
   private _gate: SecurityGate
@@ -1235,6 +1265,7 @@ export class ProvidentMcpServer {
     'provident.get_markdown',
     'provident.list_targets',
     'provident.get_node_state',
+    'provident.stream',
     'provident.code.get',
     'provident.code.validate',
     'provident.load',
@@ -1343,7 +1374,7 @@ export class ProvidentMcpServer {
       const liveGate = (): SecurityGate => this._gate
       const rePublish = (): void => { this.syncPublishedTools() }
       const liveDoor = (): ModulePort | null => this._modulePort
-      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, this.stdioRoles)
+      ProvidentMcpServer.registerTools(liveServer, this.backend, wanted, this.registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, this.stdioRoles, null, undefined, this.streamPort())
     }
     const added = [...this.registered.keys()].filter((name) => !before.has(name))
     return {added, withdrawn}
@@ -1595,7 +1626,7 @@ export class ProvidentMcpServer {
     const liveGate = (): SecurityGate => this._gate
     const rePublish = (): void => { this.syncPublishedTools() }
     const liveDoor = (): ModulePort | null => this._modulePort
-    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(scope), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles, scope, caller)
+    ProvidentMcpServer.registerTools(server, this.backend, this.allowedToolNames(scope), registered, this.moduleStore, this.dataSurface, this.brokerJournal, this.windowAct, liveGate, rePublish, liveDoor, this.authCapabilities, roles, scope, caller, this.streamPort())
     // R3 — register the gated read-group resources in the SAME server build
     // (serves BOTH the stdio long-lived server and the per-POST HTTP server).
     // **RESOURCES ARE A USER/ADMIN READ** (A5b): the rendered HTML can carry whatever the window session sees, so a guest
@@ -1634,6 +1665,7 @@ export class ProvidentMcpServer {
       principalId: 'operator',
       transport: 'stdio',
     },
+    stream: McpStreamPort | null = null,
   ): void {
     /** **A FRESH INVOCATION CALLER PER CALL** (`D-21`): the connection's stable authority (principal/kind/transport/roles)
      *  plus a new correlation id. The handle itself is minted by the executor; this is the caller it mints from. */
@@ -1914,6 +1946,31 @@ export class ProvidentMcpServer {
           return text(value)
         })))
       }
+    }
+
+    // **THE GENERIC STREAM TOOL** (`FR-PROVIDENT-MCP-01`, `D-623`/`D-624`): status, subscribe and unsubscribe over the
+    // `module:<module>.<event>` channels. A stateless HTTP call has no live stream, so subscribe refuses
+    // `stream-unavailable` with `use:'poll'`; it never claims delivery.
+    if (allowed.includes('provident.stream') && stream !== null) {
+      registered.set('provident.stream', server.registerTool('provident.stream', {
+        title: 'MCP streamed notification hints',
+        description:
+          'Status, subscribe or unsubscribe to a generic MCP notification stream. A subscription names a ' +
+          '`module:<module>.<event>` channel and, on HTTP, the live `streamId` from GET /mcp/stream. Notifications are ' +
+          '`notifications/provident/event` hints {subscriptionId, channel, cursor, payload}; the consumer’s cursor polling ' +
+          'remains authoritative. A stateless POST answers stream-unavailable with use:"poll".',
+        inputSchema: {
+          action: z.enum(['status', 'subscribe', 'unsubscribe']).describe('status | subscribe | unsubscribe'),
+          channel: z.string().optional().describe('module:<module>.<event> for subscribe'),
+          streamId: z.string().optional().describe('the streamId from GET /mcp/stream (HTTP only)'),
+          subscriptionId: z.string().optional().describe('the subscription to remove'),
+          cursor: z.number().optional().describe('the last cursor the caller reconciled; a hint, never a replay demand'),
+          coalesceKey: z.string().optional().describe('coalesce pending hints with the same key'),
+        },
+      }, guarded(async (args: unknown) => {
+        const value = await stream.call(args, { ...caller, roles })
+        return text(value)
+      })))
     }
 
     // U-FOCUS-TOOL (`F3`, docs/specs/focus-tool.md §2.1 items 1-5/8/9) — the tool
@@ -2338,12 +2395,303 @@ export class ProvidentMcpServer {
    *  METHOD and URL, so the child names the request it gave up on instead of leaving nothing behind. A body that
    *  completes inside the bound takes the SAME path it always took, byte for byte: same chunk concat, same empty →
    *  `undefined`, same `JSON.parse` and same `invalid JSON body` on a parse failure. */
+  /** **THE HTTP AUTHORITY, READ ONCE** (`FR-24 P10`/`P1`/`D-86`): the same gate the POST path has always applied, factored so
+   *  the stream endpoint and the request path cannot drift. A presented-but-unknown credential is a loud 401; no credential
+   *  on a token-free profile (or an `allowGuest` profile) is the guest tier; a recognized agent token scopes by its groups. */
+  private httpAuthority(req: IncomingMessage): {
+    readonly ok: true
+    readonly roles: readonly RoleId[]
+    readonly kind: 'human' | 'agent'
+    readonly principalId: string
+    readonly groups?: readonly string[]
+  } | { readonly ok: false; readonly status: number; readonly message: string } {
+    const agentAuthority = this.httpAgentRoles?.(req.headers) ?? null
+    const presented = presentedToken(req.headers as never)
+    if (agentAuthority !== null) {
+      return {
+        ok: true,
+        roles: agentAuthority.roles,
+        kind: 'agent',
+        principalId: agentAuthority.id ?? 'agent-token',
+        ...(agentAuthority.groups === undefined ? {} : { groups: agentAuthority.groups }),
+      }
+    }
+    const gateAnswer = this._gate.checkRequest(req.headers as never)
+    if (!gateAnswer.ok) {
+      return {
+        ok: false,
+        status: 401,
+        message: presented === undefined
+          ? 'missing bearer: this profile carries a security token and the request presented none'
+          : 'unknown bearer: the presented credential matches no agent token and not the security token',
+      }
+    }
+    if (this._gate.config.token === null && presented !== undefined) {
+      return {
+        ok: false,
+        status: 401,
+        message: 'unknown bearer: this profile has no shared token and the agent table does not recognize the credential',
+      }
+    }
+    return {
+      ok: true,
+      roles: presented === undefined ? GUEST_ROLES : this.httpRoles(req.headers),
+      kind: 'human',
+      principalId: presented === undefined ? 'http-guest' : 'http-operator',
+    }
+  }
+
+  private authorityKeyOf(connection: { readonly kind: string; readonly principalId: string; readonly roles: readonly RoleId[] }): string {
+    return `${connection.kind}:${connection.principalId}:${[...connection.roles].sort().join(',')}`
+  }
+
+  private closeStream(streamId: string, reason: string): void {
+    const held = this.streams.get(streamId)
+    if (held === undefined) return
+    this.streams.delete(streamId)
+    clearInterval(held.timer)
+    this.notifications.unregisterConnection(held.connectionId, reason)
+    try {
+      held.res.end()
+    } catch {
+      // the peer is already gone
+    }
+  }
+
+  /** **GET /mcp/stream — THE AUTHENTICATED SSE STREAM** (`FR-PROVIDENT-MCP-01`, option A): the same token/agent/exclusion
+   *  gate as POST, a bounded number of live streams, an opaque `streamId` in the first frame, and a keepalive. The POST path
+   *  stays stateless; a subscription names this id and is bound to the stream's authority. */
+  private async handleStream(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
+    if (req.method !== 'GET') {
+      res.writeHead(405, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed.' }, id: null }))
+      return
+    }
+    const authority = this.httpAuthority(req)
+    if (!authority.ok) {
+      res.writeHead(authority.status, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: authority.message }, id: null }))
+      return
+    }
+    if (this._gate.exclusionState() === 'mcp-disabled') {
+      res.writeHead(503, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32003, message: EXCLUSION_CLOSED }, id: null }))
+      return
+    }
+    if (this.streams.size >= 8) {
+      res.writeHead(429, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32005, message: 'stream-capacity' }, id: null }))
+      return
+    }
+    const streamId = randomUUID()
+    const connectionId = `http:${streamId}`
+    const registered = this.notifications.registerConnection(connectionId, this.sseSink(res))
+    if (!registered.ok) {
+      res.writeHead(503, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32005, message: registered.reason }, id: null }))
+      return
+    }
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache, no-transform',
+      connection: 'keep-alive',
+      'x-accel-buffering': 'no',
+    })
+    res.flushHeaders?.()
+    const timer = setInterval(() => {
+      if (res.destroyed) return
+      try {
+        res.write(': keepalive\n\n')
+      } catch {
+        this.closeStream(streamId, 'stream-error')
+      }
+    }, 15_000)
+    timer.unref?.()
+    this.streams.set(streamId, {
+      connectionId,
+      authorityKey: this.authorityKeyOf(authority),
+      roles: authority.roles,
+      res,
+      timer,
+    })
+    try {
+      res.write(`event: ready\ndata: ${JSON.stringify({ streamId, transport: 'http-sse' })}\n\n`)
+    } catch {
+      this.closeStream(streamId, 'stream-error')
+      return
+    }
+    const cleanup = (): void => this.closeStream(streamId, 'stream-closed')
+    res.once('close', cleanup)
+    res.once('error', cleanup)
+    void url
+  }
+
+  /** The SSE sink: one `message` frame per notification; a write that returns false awaits `drain`, so a slow peer fills the
+   *  hub's bounded queue instead of the host's memory. A closed/erroring response rejects, and the hub closes the connection. */
+  private sseSink(res: ServerResponse): NotificationSink {
+    return {
+      send: (message) => new Promise<void>((resolve, reject) => {
+        if (res.destroyed) {
+          reject(new Error('stream-closed'))
+          return
+        }
+        const frame = `event: message\ndata: ${JSON.stringify(message)}\n\n`
+        let accepted = false
+        try {
+          accepted = res.write(frame)
+        } catch {
+          reject(new Error('stream-closed'))
+          return
+        }
+        if (accepted) {
+          resolve()
+          return
+        }
+        const done = (): void => {
+          res.off('drain', onDrain)
+          res.off('close', onClose)
+        }
+        const onDrain = (): void => {
+          done()
+          resolve()
+        }
+        const onClose = (): void => {
+          done()
+          reject(new Error('stream-closed'))
+        }
+        res.once('drain', onDrain)
+        res.once('close', onClose)
+      }),
+      close: () => {
+        try {
+          res.end()
+        } catch {
+          // already closed
+        }
+      },
+    }
+  }
+
+  /** **THE MODULE-EVENT TAP** (`FR-PROVIDENT-MCP-01`): the host forwards a module's `ctx.events.emit` to the hub as the
+   *  `module:<module>.<event>` channel. Quiet (model-only) events are not forwarded; the hub bounds the queue and the
+   *  subscription's `events` gate is checked at subscribe time. */
+  publishModuleEvent(module: string, event: string, data?: unknown): boolean {
+    if (typeof module !== 'string' || typeof event !== 'string') return false
+    const channel = `module:${module}.${event}`
+    if (!/^module:[a-z][a-z0-9-]{0,63}\.[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u.test(channel)) return false
+    return this.notifications.publish({ channel, payload: data }) > 0
+  }
+
+  private streamChannelAllowed(channel: string, roles: readonly RoleId[]): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+    const match = /^module:([a-z][a-z0-9-]{0,63})\.([A-Za-z0-9][A-Za-z0-9._:-]{0,127})$/u.exec(channel)
+    if (match === null) return { ok: false, reason: 'channel-malformed' }
+    const module = match[1] as string
+    const event = match[2] as string
+    const active = this.moduleStore?.status().loaded.includes(module) ?? false
+    if (!active) return { ok: false, reason: 'channel-unavailable' }
+    const capabilities = this.authCapabilities?.(module) ?? this.moduleStore?.get(module)?.capabilities
+    if (capabilities !== undefined && !authAllows(capabilities, 'events', event, roles)) return { ok: false, reason: 'auth-forbidden' }
+    return { ok: true }
+  }
+
+  private ensureStdioNotifications(): boolean {
+    if (this.stdioNotifications) return true
+    const server = this.stdioServer
+    if (server === null || !server.isConnected()) return false
+    const registered = this.notifications.registerConnection('stdio', {
+      send: async (message) => {
+        await server.server.notification(message as never)
+      },
+      close: () => undefined,
+    })
+    if (!registered.ok) return false
+    this.stdioNotifications = true
+    return true
+  }
+
+  /** **THE GENERIC STREAM PORT** (`provident.stream`): status, subscribe, unsubscribe. It sees the caller's roles and the
+   *  transport from the registration frame; an HTTP subscription must name a live stream whose authority matches the POST's
+   *  caller (a guest cannot subscribe to an operator stream, or the reverse). */
+  private streamPort(): McpStreamPort {
+    return {
+      call: (raw, connection): unknown => {
+        const args = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {}
+        const action = args['action']
+        if (action === 'status') {
+          const streamId = typeof args['streamId'] === 'string' ? args['streamId'] : undefined
+          const stream = streamId === undefined ? undefined : this.streams.get(streamId)
+          const bound = stream !== undefined && stream.authorityKey === this.authorityKeyOf(connection)
+          return {
+            transport: connection.transport,
+            push: connection.transport === 'stdio' ? this.stdioServer?.isConnected() === true && this._gate.config.enabled.includes('read') : bound,
+            ...(streamId === undefined ? {} : { streamId }),
+            limits: { maxSubscriptions: 8, maxQueueDepth: 256, maxQueueBytes: 512 * 1024, maxPayloadBytes: 64 * 1024 },
+            hub: this.notifications.status(),
+          }
+        }
+        if (action === 'subscribe') {
+          const channel = typeof args['channel'] === 'string' ? args['channel'] : ''
+          if (channel === '') return { status: 'refused', reason: 'channel-malformed', subject: 'channel', message: 'subscribe names a module:<module>.<event> channel' }
+          const allowed = this.streamChannelAllowed(channel, connection.roles)
+          if (!allowed.ok) return { status: 'refused', reason: allowed.reason, subject: channel, message: `'${channel}' is not a channel this caller may subscribe to` }
+          let connectionId: string
+          if (connection.transport === 'stdio') {
+            if (!this.ensureStdioNotifications()) {
+              return { status: 'refused', reason: 'stream-unavailable', subject: connection.transport, message: 'the stdio server is not connected; use polling', use: 'poll' }
+            }
+            connectionId = 'stdio'
+          } else {
+            const streamId = typeof args['streamId'] === 'string' ? args['streamId'] : ''
+            const stream = this.streams.get(streamId)
+            if (stream === undefined) {
+              return { status: 'refused', reason: 'stream-unavailable', subject: 'stream', message: 'no live /mcp/stream is bound to this call; open GET /mcp/stream and pass its streamId', use: 'poll' }
+            }
+            if (stream.authorityKey !== this.authorityKeyOf(connection)) {
+              return { status: 'refused', reason: 'stream-forbidden', subject: streamId, message: 'the stream belongs to another authority' }
+            }
+            connectionId = stream.connectionId
+          }
+          const cursor = typeof args['cursor'] === 'number' && Number.isFinite(args['cursor']) ? args['cursor'] : undefined
+          const coalesceKey = typeof args['coalesceKey'] === 'string' && args['coalesceKey'] !== '' ? args['coalesceKey'] : undefined
+          const subscribed = this.notifications.subscribe(connectionId, channel, {
+            ...(cursor === undefined ? {} : { cursor }),
+            ...(coalesceKey === undefined ? {} : { coalesceKey }),
+          })
+          if (!subscribed.ok) {
+            return { status: 'refused', reason: subscribed.reason, subject: channel, message: `the subscription was refused: ${subscribed.reason}` }
+          }
+          return { status: 'answered', ...subscribed.subscription, transport: connection.transport }
+        }
+        if (action === 'unsubscribe') {
+          const subscriptionId = typeof args['subscriptionId'] === 'string' ? args['subscriptionId'] : ''
+          if (subscriptionId === '') return { status: 'refused', reason: 'subscription-invalid', subject: 'subscriptionId', message: 'unsubscribe names a subscriptionId' }
+          let connectionId: string
+          if (connection.transport === 'stdio') connectionId = 'stdio'
+          else {
+            const streamId = typeof args['streamId'] === 'string' ? args['streamId'] : ''
+            const stream = this.streams.get(streamId)
+            if (stream === undefined) return { status: 'refused', reason: 'stream-unavailable', subject: 'stream', message: 'no live /mcp/stream is bound to this call', use: 'poll' }
+            if (stream.authorityKey !== this.authorityKeyOf(connection)) return { status: 'refused', reason: 'stream-forbidden', subject: streamId, message: 'the stream belongs to another authority' }
+            connectionId = stream.connectionId
+          }
+          const removed = this.notifications.unsubscribe(connectionId, subscriptionId)
+          return { status: 'answered', removed }
+        }
+        return { status: 'refused', reason: 'stream-action', subject: String(action), message: 'the action is status, subscribe or unsubscribe' }
+      },
+    }
+  }
+
   private async handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
     let server: McpServer | undefined
     let transport: StreamableHTTPServerTransport | undefined
     try {
       const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
       console.error(`[provident-mcp] http ${req.method} ${url.pathname}`)
+      if (url.pathname === '/mcp/stream') {
+        await this.handleStream(req, res, url)
+        return
+      }
       if (url.pathname !== '/mcp') {
         res.writeHead(404)
         res.end('not found')
@@ -2359,32 +2707,14 @@ export class ProvidentMcpServer {
         res.end('method not allowed')
         return
       }
-      // A1-W5 — the HTTP token gate: reject BEFORE any tool runs (fail-closed). **A PER-USER AGENT TOKEN IS THE ONE
-      // ALTERNATIVE AUTHORITY** (A5b), and since 0.2.1 it carries its own tool-group scope (`FR-24 P1`). **A CREDENTIAL
-      // THAT WAS PRESENTED AND NOT RECOGNIZED IS A NAMED 401, NEVER A QUIET GUEST** (`FR-24 P10`): a typo'd bearer must look
-      // like a broken credential, not a broken app. A request with NO credential on a token-free profile is the guest arm.
-      const agentAuthority = this.httpAgentRoles?.(req.headers) ?? null
-      const presented = presentedToken(req.headers as never)
-      // **THE GUEST TIER'S CONNECTION ROLES** (D-86): a credential-less request on an `allowGuest` profile is `guest`, while a
-      // present shared token keeps the operator's roles. `presented` is read once here so the 401 arm and this decision agree.
-      let connectionRoles: readonly RoleId[] = GUEST_ROLES
-      if (agentAuthority === null) {
-        const gateAnswer = this._gate.checkRequest(req.headers as never)
-        if (!gateAnswer.ok) {
-          const message = presented === undefined
-            ? 'missing bearer: this profile carries a security token and the request presented none'
-            : 'unknown bearer: the presented credential matches no agent token and not the security token'
-          res.writeHead(401, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message }, id: null }))
-          return
-        }
-        if (this._gate.config.token === null && presented !== undefined) {
-          res.writeHead(401, { 'content-type': 'application/json' })
-          res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: 'unknown bearer: this profile has no shared token and the agent table does not recognize the credential' }, id: null }))
-          return
-        }
-        // An admitted request is the operator only when it PRESENTED the shared token; an absence is the guest tier.
-        if (presented !== undefined) connectionRoles = this.httpRoles(req.headers)
+      // A1-W5 — the HTTP token gate: reject BEFORE any tool runs (fail-closed). The one helper is shared with the stream
+      // endpoint, so the POST and SSE authorities cannot drift; a presented-but-unknown credential is a loud 401, and a
+      // credential-less request on a token-free (or allowGuest) profile is the guest tier.
+      const authority = this.httpAuthority(req)
+      if (!authority.ok) {
+        res.writeHead(authority.status, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message: authority.message }, id: null }))
+        return
       }
       // `§2.3` item 2 — THE EXCLUSION ARM, placed WHERE THE LANDED TOKEN GATE IS and ORDERED after
       // it: the authorization gate runs FIRST, the exclusion arm SECOND (reversing the order would
@@ -2400,11 +2730,11 @@ export class ProvidentMcpServer {
       // own message rather than an unhandled rejection with no line and no answer.
       const built = this.createServer(
         new Map(),
-        agentAuthority?.roles ?? connectionRoles,
-        agentAuthority?.groups === undefined ? null : new Set(agentAuthority.groups),
+        authority.roles,
+        authority.groups === undefined ? null : new Set(authority.groups),
         {
-          kind: agentAuthority === null ? 'human' : 'agent',
-          principalId: agentAuthority?.id ?? (presented === undefined ? 'http-guest' : 'http-operator'),
+          kind: authority.kind,
+          principalId: authority.principalId,
           transport: 'http',
         },
       )
@@ -2454,6 +2784,9 @@ export class ProvidentMcpServer {
   }
 
   async close(): Promise<void> {
+    for (const streamId of [...this.streams.keys()]) this.closeStream(streamId, 'shutdown')
+    this.notifications.closeAll('shutdown')
+    this.stdioNotifications = false
     await Promise.allSettled([...this.httpServers].map((s) => s.close()))
     this.httpServers.clear()
     if (this.server) {

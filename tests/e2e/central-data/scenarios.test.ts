@@ -76,7 +76,8 @@ const bytesOf = (name: string): Buffer => readFileSync(at(name))
 /** The default grant's eight names — `defaultSecurityConfig()`'s `['read','dispatch']` subset, the
  *  figure L1 §3 records as unmoved by the sixth group (`interface.md` §4). */
 const DEFAULT_EIGHT = ['provident.code.get', 'provident.code.validate', 'provident.dispatch', 'provident.focus', 'provident.window',
-  'provident.focus_node', 'provident.get_markdown', 'provident.get_node_state', 'provident.get_rendered_html', 'provident.list_targets'].sort()
+  'provident.focus_node', 'provident.get_markdown', 'provident.get_node_state', 'provident.get_rendered_html', 'provident.list_targets',
+  'provident.stream'].sort()
 
 /** One declared call per tool, so `tools/list` membership is never confused with answerability. */
 const DECLARED_CALL: Record<string, Record<string, unknown>> = {
@@ -224,7 +225,7 @@ describe('central-data-management · the twelve L1 scenarios through their decla
     const on = await live(['read', 'dispatch', 'data'], surfaceAt())
     try {
       const names = await listed(on.client)
-      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is sixteen').toBe(16)
+      expect(names.length, 'interface.md §4 — with `data` enabled the listed set is seventeen').toBe(17)
       expect(names, 'the ten default names plus the six data tools, and nothing else').toEqual([...DEFAULT_EIGHT, ...DATA_TOOL_NAMES].sort())
       for (const name of DATA_TOOL_NAMES.filter((entry) => entry !== 'provident.data.rollback')) {
         const answered = await call(on.client, name, DECLARED_CALL[name])
