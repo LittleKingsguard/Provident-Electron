@@ -128,13 +128,28 @@ rather than papered over:
 The fragment carries **no four-zone shell, no tabs, no menus and no operator DOM**, and the function returns the CSP a host
 *would* send — carried as a value because no listener here sends one (`D-632`).
 
+### 3.3 The scoped suite credential (C-1, `D-636`)
+
+`src/main/auth/scoped-credentials.ts` holds the canonical `ScopedServiceCredential` at
+`<userData>/auth/scoped-credentials.json` (0600 in a 0700 directory, temp + rename), and it is **not** the agent token:
+
+| Rule | What it means |
+|---|---|
+| **Hash only** | the plaintext token exists in the **provision answer** and nowhere else; the record keeps `tokenHash` = sha256(`credentialId` NUL `token`), compared in constant time. A lookup never returns the token or the hash. |
+| **Closed scope** | `astral:push` and nothing else (`ASTRAL_SCOPED_SERVICE_SCOPES`); a second scope is a parity decision. |
+| **Operator/stdio only** | provision, rotate and revoke take an `operator-origin` or `stdio-admin` authority; a module never mints one. |
+| **Lifetime** | default 30 days, maximum 90 (`scopedService.*`); expired → `auth-required`, revoked → `auth-required` **by name** (never “unknown”). |
+| **Transport** | `Authorization: Bearer …` on the header, or a bridge identity fingerprint for `bridge-mtls`; a `sourceTool` that is not the credential’s `toolId` is `origin-spoof-forbidden`. |
+| **Rotation** | the old record is revoked at `version + 1` and the new one names `rotatedFromCredentialId`; the old token stops answering at once. |
+| **Provisioning bound** | 30 a minute (`scopedService.provisionRatePerMinute`) and 1 024 live records. |
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
 |---|---|---|
 | A | contracts, census, bounds, cookie descriptors, refusal names, the eleventh door | **landed** (`D-633`) |
 | B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort`, sanitized public projection | **landed** (`D-634`, `D-635`) |
-| C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | pending |
+| C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | **C-1 landed** (`D-636`); the ingestion provider and route are C-2 |
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | pending |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | pending |
 | F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | pending |

@@ -13182,3 +13182,32 @@ through the store's gate.
 
 **SCOPE.** `strata/records/072-stage-b2-public-projection.md` carries the rules, the rows and the readings; this row is the
 landing.
+
+
+## D-636 — STAGE C-1 LANDED: THE SCOPED SUITE CREDENTIAL, AND THE REVOKED ARM ANSWERED BY NAME
+
+**Status:** LANDED (implementation; C-2 the ingestion provider/route remains; `0.7.0` open) · **Date:** 2026-12-24 ·
+**Source:** `D-632`–`D-635` and the operator's *"Full 0.7.0 in one unit"*.
+
+**THE RECORD.** `src/main/auth/scoped-credentials.ts` is the canonical `ScopedServiceCredential`: hash-only persistence at
+`<userData>/auth/scoped-credentials.json` (0600 in a 0700 directory, temp + rename), the closed scope registry
+(`astral:push`), the canonical lifetime (30 days default, 90 maximum), and the two transports — `Authorization: Bearer …`
+on the header, or a bridge identity fingerprint for `bridge-mtls`. Provision, rotate and revoke take an `operator-origin` or
+`stdio-admin` authority and nothing else (`admin-forbidden`); a module never mints one.
+
+**IT IS NOT THE AGENT TOKEN**: `auth/agents.ts` answers who may call the MCP surface, this answers which suite tool may push
+into the content store. Different record, scope, lifetime and file, and the hash spelling is the one both files already use.
+
+**THE CORRECTION THE ROWS FORCED.** The first cut SKIPPED revoked records while verifying, so a revoked credential answered
+`unknown-credential` — a lie about a token that exists. The loop now finds the record and `verifyRest` answers
+`auth-required` by name, and the bridge-mTLS lookup is held to the same rule. The rotation row names it.
+
+**ROWS.** `SC-1`…`SC-7` are new and gating in `tests/integration/auth/scoped-credentials.test.ts`: the round trip, the
+hash-only file, the closed scope and grammar, the lifetime and revocation, the rotation's inverse, the two transports with
+the spoof arm, and the provisioning bound.
+
+**OWED.** The whole-suite reading for this landing is taken with C-2's, not invented here; the harness restarts that cut
+B-2's reading short were still in play.
+
+**SCOPE.** `strata/records/073-stage-c1-scoped-credentials.md` carries the rules, the rows and the readings; this row is the
+landing.

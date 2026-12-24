@@ -6,7 +6,8 @@
     "fr-review",
     "stage-a-census",
     "stage-b1-content-store",
-    "stage-b2-public-projection"
+    "stage-b2-public-projection",
+    "stage-c1-scoped-credentials"
   ],
   "assumptions": [
     {
@@ -36,5 +37,5 @@
   ],
   "streaks": {},
   "rebuildEligible": false,
-  "updated": "2026-12-24T04:00:00.000Z"
+  "updated": "2026-12-24T05:00:00.000Z"
 }
