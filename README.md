@@ -58,7 +58,7 @@ in `strata/records/fr20-p1-composed-runtime.md`.
 
 ## Package release
 
-The package is **`provident-electron`**; the current release is **`0.5.1`** (published `2026-12-23T20:59:55Z`). (`0.1.0` was
+The package is **`provident-electron`**; the current release is **`0.6.0`** (published `2026-12-24T01:17:19Z`). (`0.1.0` was
 a broken publish — the whole repository rather than the foundation — so it is deprecated; `0.1.1` was the first installable
 foundation.) `0.1.3` added FR-20 §1a's declarations and P1/P2/P3; `0.1.4` added the D-39 preflight entry-graph fix and the
 guide/doc cleanup; `0.1.5` made the bin shim run the body (D-40); `0.1.6` added the external-Electron boot and the named
@@ -120,6 +120,11 @@ grammar and failure vocabulary, the key-distribution and rotation/revocation sto
 script-vs-module / `mode:'remote'` answers (`D-621`, `D-622`; the reading is
 `strata/records/foundation-051-publication.md`).
 
+`0.6.0` added FR-PROVIDENT-MCP-01's **MCP streamed notification hints** and the adjacent-FR batch: the bounded
+`GET /mcp/stream` SSE arm and `provident.stream`; capability-ring rotation from the panel; `service-status` on the declaring
+module's bus; the trusted invocation-context fields; and the frozen authored DOM event view (`D-623`..`D-629`; the reading is
+`strata/records/foundation-060-publication.md`).
+
 **`0.5.0` adds the authenticated service handle:** a service declares `auth: 'host-capability'` and the closed request
 `capability: { audience, scope, keyIdRef }`; the operator approves one service-level policy snapshot (host-computed digest,
 the module allowlist) in the isolated settings panel; the host signs a short-lived Ed25519 capability per request from the
@@ -136,7 +141,7 @@ control-frame grammar and failure vocabulary, the key-distribution and rotation/
 and the script-vs-module / `mode:'remote'` answers. No wire byte, default or API changes; a patch release only because the
 guide had to reach an installed consumer.
 
-**The tree carries `0.6.0` (prepared, unpublished):** FR-PROVIDENT-MCP-01 adds generic **MCP streamed notification hints**
+**`0.6.0` added FR-PROVIDENT-MCP-01's generic **MCP streamed notification hints**
 — a bounded, authenticated `GET /mcp/stream` SSE arm beside the unchanged stateless POST path, a `provident.stream`
 `status`/`subscribe`/`unsubscribe` tool over `module:<module>.<event>` channels, and `notifications/provident/event`
 hints carrying a subscription id, channel, cursor and payload. Delivery is never authoritative; cursor polling remains the
@@ -146,8 +151,9 @@ record, slow consumers are closed at the bounds, and a transport that cannot pus
 **The same `0.6.0` carries the adjacent-FR batch:** capability-ring rotation is reachable from the panel (**Rotate capability
 key**, `D-626`); `service-status` carries the operator's bounded service row to the declaring module (`D-627`); the trusted
 invocation context gains `groups`, `sessionExpiresAt`, `mutatingToolNames`, `localOrigin` and `boundary` (`D-628`); and the
-renderer forwards a frozen DOM event view as the handler's last argument while an apply whose target no longer stands emits
-`render-refused` instead of minting at the mount root (`D-629`).
+renderer forwards a frozen DOM event view as the handler's last argument, while a non-applied `layer-apply` emits
+`render-refused` (`D-629`). **FR-25's target-resolution half remains open** (the first apply-time check refused the app's own
+initial landing/error pages and was reverted).
 
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
@@ -158,7 +164,7 @@ at profile creation (the file is imported once) and send `Authorization: Bearer 
 
 **The operator guides ship in the tarball** (`node_modules/provident-electron/docs/guides/`, the auth channel's page
 `auth.md` included); the layer design scopes under `docs/L1`–`docs/L3` stay in the source repository at the release's tag —
-`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.5.1/docs`.
+`https://github.com/LittleKingsguard/Provident-Electron/tree/v0.6.0/docs`.
 The publishable tarball is the **foundation** build, never the sample: `files` whitelists `dist`, `docs/guides`,
 `README.md` and `LICENSE`, and `prepack` runs `npm run build:foundation` so a publish cannot carry the demo or the design
 scopes.

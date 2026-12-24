@@ -1,7 +1,8 @@
-# `provident-electron@0.6.0` — MCP streamed notification hints (prepared, not published)
+# `provident-electron@0.6.0` — MCP streamed notification hints (published)
 
-**Status:** PREPARED (tree at `0.6.0`; publish awaits the operator's OTP) · **Date:** 2026-12-23 · **Source:** the Suite-Design
-`fr-provident-mcp-streamed-notifications.md` and the operator's **A** ruling on the HTTP shape (`D-623`, `D-624`).
+**Status:** PUBLISHED (`2026-12-24T01:17:19Z`; tag `v0.6.0` → `e13be2f0`) · **Date:** 2026-12-24 · **Source:** the Suite-Design
+`fr-provident-mcp-streamed-notifications.md` and the operator's **A** ruling on the HTTP shape (`D-623`, `D-624`); the
+registry reading is `strata/records/foundation-060-publication.md`.
 
 ## What 0.6.0 carries
 

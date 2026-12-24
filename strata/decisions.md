@@ -13001,3 +13001,34 @@ apply-turn `render-refused {space, reason}` event remains for a `layer-apply` th
 half awaits a consumer repro on `0.6.0`. The consumer's `D-95` live row is its own to re-run before it closes FR-25.
 
 **SCOPE.** `strata/records/060-batch-rotation-status-context-render.md`; this row is the render-seams ruling.
+
+
+## D-630 — `0.6.0` IS PUBLISHED: THE REGISTRY READING, THE TARBALL AT `e13be2f0` AND THE `v0.6.0` TAG
+
+**Status:** PUBLISHED · **Date:** 2026-12-24 (UTC) · **Source:** the operator's *"provident-electron@0.6.0 is now visible on the
+npm registry (HTTP 200)"*.
+
+**THE READING.** `dist-tags.latest` = **`0.6.0`**, published `2026-12-24T01:17:19.173Z`; the tarball
+(`provident-electron-0.6.0.tgz`, `npm pack`, HTTP 200) is **27 files / 1,795,588 packed / 8,020,962 unpacked**; shasum
+`d51184bfe867e7e7f767170d9116e47bfbf655af`; integrity
+`sha512-MGo9poWQRnBs3mAcm/YFiwWY06JVQgIQZD96u2GKDv8gJADw5gGRThCe/4cAo0ZyrPAvZFOFLeKwIxqZ6kBmfQ==`; `gitHead`
+`e13be2f0fce822088c7535ad663d832fcb2a9aad` (`CH-361`). The registry and the prepared release check agree exactly: 27 files,
+1,795,588 packed / 8,020,962 unpacked, **26/26** required artifacts.
+
+**THE ARTIFACT.** One new package file over `0.5.1`: `docs/guides/mcp-streams.md`. The main/renderer bundles carry the stream
+hub, the `/mcp/stream` arm, `provident.stream`, and the rotation/status/context/render batch; **5 declaration files / 37
+published names**; the five operator guides are packed; the sample, source, tests, scripts, corpus, design scopes and archive
+are absent.
+
+**THE TAG.** `v0.6.0` is annotated at `e13be2f0` and pushed. Every earlier release stays installable.
+
+**WHAT IT CARRIES.** FR-PROVIDENT-MCP-01's bounded, authenticated streamed notification hints (stdio + `/mcp/stream` SSE,
+`provident.stream`, `notifications/provident/event`, cursor-authoritative) and the adjacent-FR batch: capability rotation from
+the panel (`D-626`), `service-status` (`D-627`), the trusted context fields (`D-628`) and the frozen authored event view
+(`D-629`). **FR-25's target-resolution half remains open**; the consumer's `D-95` row is its own to re-run.
+
+**OWED.** The consumer's `^0.6.0` pin at adoption; the Augur/console stream adoption is optional (polling remains mandatory);
+Emerald's FR-FOUNDATION-02/03 and the FR-25 re-measure remain their own or later units; `SIGTERM`/`SIGINT` handlers remain out
+by `D-605`.
+
+**SCOPE.** `strata/records/foundation-060-publication.md` carries the reading and the contents; this row is the ruling.
