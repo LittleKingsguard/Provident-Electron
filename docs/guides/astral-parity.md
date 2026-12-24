@@ -223,6 +223,19 @@ battery drives every transition without a peer and TLS lives in the vault, not i
 The port is landed and driven by its rows; its **injection into the mcp surface is G's**, because G is where a host facility's
 tool exposure is decided.
 
+### 3.8 Exposure, the admin registry and the public host (G, `D-641`)
+
+| Surface | What it is |
+|---|---|
+| **Exposure** | `ToolExposureMetadata` with the canonical defaults (`mcpExposed: true`, `guiOnly: false`, `adminOnly: false`), a filter for a `tools/list` answer, and a **direct-call resolver that answers `tool-unknown` for a hidden name exactly as for an absent one** — no error message may confirm a tool the list hides. “Exposed AND UI-only” refuses `tool-exposure-conflict`; a registry keeps one record per name. |
+| **Admin registry** | `AdminRoutePanelPort` over an in-memory registry: route/panel registration, `admin-route-collision` by path **and** method, per-module and total bounds, operator-surface only (`admin-origin-required`), withdrawal by the declaring module (`admin-forbidden`), `resolveRoute`, and `renderPanel` answering **`panel-unreachable`** because this host mounts no admin transport — the matrix's one OPEN row, said in code. |
+| **Public host** | the canonical defaults (`http://public.localhost:3779`, bind `127.0.0.1`), CLI > env > config > defaults **member by member**, a separation check that the public origin is its own host, and a loopback-only bind (`host-origin-refused` above loopback). |
+| **TLS** | `validateTlsConfig` admits **only** `mode: 'disabled'`; `native` and `trusted-proxy` answer `tls-required` because nothing binds, and an inline certificate or private key is `secret-ref-invalid`. The listener exception, written in code. |
+
+**What G does not do, and why**: the server-side filtering of the 32 published tools and the admin **transport** are not here.
+Filtering is a change to the one surface every consumer sees and needs its own unit; the transport is the operator's open
+decision (IPC/settings dispatch versus an operator-origin route), and the registry above is written so either can mount it.
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
@@ -233,7 +246,7 @@ tool exposure is decided.
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | **landed** (`D-638`) |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | **landed** (`D-639`) |
 | F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | **port landed** (`D-640`); its mcp-surface injection is G's |
-| G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | pending |
+| G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | **contracts landed** (`D-641`); the server-side filter and the admin transport are the open rows |
 | H | parity rows AC-01…AC-10, this guide’s final reading, `0.7.0` | pending |
 
 A stage that lands changes this table in the same commit. A row that moves without a stage is a document defect.

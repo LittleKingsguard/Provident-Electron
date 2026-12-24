@@ -13329,3 +13329,33 @@ registry — a staged gap, said here, not a hidden one.
 
 **SCOPE.** `strata/records/077-stage-f-bridge.md` carries the behaviour table, the rows and the readings; this row is the
 landing.
+
+
+## D-641 — STAGE G LANDED IN PART: EXPOSURE, THE ADMIN REGISTRY, THE PUBLIC HOST, AND THE LISTENER EXCEPTION IN CODE
+
+**Status:** LANDED IN PART (contracts and registry; the server-side filter and the admin transport are open; `0.7.0` open) ·
+**Date:** 2026-12-24 · **Source:** `D-632`–`D-640` and the operator's *"Full 0.7.0 in one unit"*.
+
+**EXPOSURE.** `src/main/modules/exposure.ts` carries the canonical `ToolExposureMetadata`, the canonical defaults, the
+`tools/list` filter, and the DIRECT-CALL resolver that answers `tool-unknown` for a hidden name exactly as for an absent one:
+no error message may confirm a tool the list hides. “Exposed AND UI-only” is `tool-exposure-conflict`, never a silent
+narrowing, and a registry keeps one record per name.
+
+**THE ADMIN REGISTRY.** `src/main/modules/admin-registry.ts` is the `AdminRoutePanelPort` over an in-memory registry — the
+collision is keyed by path AND method, the bounds are the canonical `admin.*` figures, the surface is the operator's only,
+withdrawal belongs to the declaring module, and `renderPanel` answers **`panel-unreachable`** because this host mounts no admin
+transport. That refusal IS the matrix's open row, written rather than hidden.
+
+**THE PUBLIC HOST AND THE TLS EXCEPTION.** `src/main/modules/public-host.ts` publishes the canonical defaults, the CLI > env >
+config > defaults precedence member by member, the separation check and a loopback-only bind; `validateTlsConfig` admits ONLY
+`mode:'disabled'`, answers `tls-required` for `native`/`trusted-proxy` (nothing binds) and `secret-ref-invalid` for an inline
+certificate or key. The exception `D-632` named is now a value in the code.
+
+**WHAT G DOES NOT DO, NAMED.** The server-side filtering of the 32 published tools is a change to the one surface every
+consumer sees and is left its own unit; the admin TRANSPORT remains the operator's open decision (IPC/settings dispatch vs an
+operator-origin route), and the registry is written so either can mount it.
+
+**ROWS.** `GX-1`…`GX-7` are new and gating in `tests/integration/module-system/exposure-admin-host.test.ts`.
+
+**SCOPE.** `strata/records/078-stage-g-exposure-admin-host.md` carries the tables, the rows and the readings; this row is the
+landing.

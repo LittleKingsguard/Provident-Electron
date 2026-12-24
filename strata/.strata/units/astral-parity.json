@@ -11,7 +11,8 @@
     "stage-c2-ingestion",
     "stage-d-public-viewers",
     "stage-e-bundles",
-    "stage-f-bridge"
+    "stage-f-bridge",
+    "stage-g-exposure-admin-host"
   ],
   "assumptions": [
     {
@@ -41,5 +42,5 @@
   ],
   "streaks": {},
   "rebuildEligible": false,
-  "updated": "2026-12-24T09:00:00.000Z"
+  "updated": "2026-12-24T10:00:00.000Z"
 }

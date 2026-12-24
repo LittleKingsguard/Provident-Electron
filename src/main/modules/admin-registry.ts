@@ -1,0 +1,158 @@
+// src/main/modules/admin-registry.ts — **THE ADMIN ROUTE/PANEL REGISTRY** (FR-PROVIDENT-ELECTRON-01, Stage G; `D-641`).
+//
+// WHAT IT IS. The canonical `AdminRoutePanelPort` over an in-memory registry: a module declares an operator-surface route (and
+// optionally the panel it renders), the registry judges the declaration, refuses a collision by name, and resolves a
+// (path, method) to its route. It is NOT an HTTP surface: whether this host ever mounts one is the parity matrix's one OPEN
+// row (`D-632`), and the registry is deliberately usable by an IPC/settings dispatch instead.
+//
+// WHY `renderPanel` REFUSES. A panel's content is authored UI, and this host has no admin transport to render it into. Rather
+// than invent a panel DOM here, the call answers `panel-unreachable` and says why — the arm that will be replaced when the
+// operator settles the transport, and the one that keeps this file honest today.
+import { ASTRAL_LIMITS } from '../../shared/astral-contracts.js'
+import type {
+  AdminPanelRegistration,
+  AdminRoutePanelPort,
+  AdminRouteRegistration,
+  AstralAnswer,
+} from '../../shared/astral-contracts.js'
+import type { Refusal, RefusalName } from '../../shared/refusal.js'
+
+const refuse = (reason: RefusalName, subject: string, message: string): Refusal => ({ status: 'refused', reason, subject, message })
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value)
+const MODULE = /^[a-z][a-z0-9-]{0,63}$/u
+const ID = /^[a-z0-9][a-z0-9._-]{0,95}$/u
+const PATH = /^\/[A-Za-z0-9._~\-/]{0,255}$/u
+const METHOD: ReadonlySet<string> = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
+
+const MAX_ROUTES = Number(ASTRAL_LIMITS.admin.maxRoutes)
+const MAX_PANELS = Number(ASTRAL_LIMITS.admin.maxPanels)
+const MAX_ROUTES_PER_MODULE = Number(ASTRAL_LIMITS.admin.maxRoutesPerModule)
+const MAX_PANELS_PER_MODULE = Number(ASTRAL_LIMITS.admin.maxPanelsPerModule)
+const MAX_METHODS = Number(ASTRAL_LIMITS.admin.routeMaxMethods)
+const MAX_SECTIONS = Number(ASTRAL_LIMITS.admin.panelMaxSections)
+
+function readRoute(input: unknown): AstralAnswer<AdminRouteRegistration> {
+  if (!isObject(input)) return refuse('admin-route-invalid', 'route', 'a route registration is a record')
+  const routeId = input['routeId']
+  if (typeof routeId !== 'string' || !ID.test(routeId)) return refuse('admin-route-invalid', String(routeId ?? '(none)').slice(0, 96), 'a route id is a bounded name')
+  const moduleName = input['moduleName']
+  if (typeof moduleName !== 'string' || !MODULE.test(moduleName)) return refuse('admin-route-invalid', routeId, 'a module name is lowercase and hyphen-separated')
+  const path = input['path']
+  if (typeof path !== 'string' || path.length > Number(ASTRAL_LIMITS.admin.routeMaxPathBytes) || !PATH.test(path)) return refuse('admin-route-invalid', routeId, 'a path is bounded and absolute')
+  const methods = input['methods']
+  if (!Array.isArray(methods) || methods.length === 0 || methods.length > MAX_METHODS) return refuse('admin-route-invalid', routeId, 'a route declares 1…' + String(MAX_METHODS) + ' methods')
+  for (const method of methods) if (typeof method !== 'string' || !METHOD.has(method)) return refuse('admin-route-invalid', routeId, 'a method is a closed HTTP verb')
+  if (input['surface'] !== 'operator') return refuse('admin-origin-required', routeId, 'the admin surface is the OPERATOR origin, never the app’s')
+  if (typeof input['reauthRequired'] !== 'boolean') return refuse('admin-route-invalid', routeId, 're-auth is a boolean')
+  if (typeof input['version'] !== 'number' || !Number.isSafeInteger(input['version']) || input['version'] < 1) return refuse('admin-route-invalid', routeId, 'a version is a positive integer')
+  return input as unknown as AdminRouteRegistration
+}
+
+function readPanel(input: unknown): AstralAnswer<AdminPanelRegistration> {
+  if (!isObject(input)) return refuse('admin-panel-invalid', 'panel', 'a panel registration is a record')
+  const panelId = input['panelId']
+  if (typeof panelId !== 'string' || !ID.test(panelId)) return refuse('admin-panel-invalid', String(panelId ?? '(none)').slice(0, 96), 'a panel id is a bounded name')
+  const moduleName = input['moduleName']
+  if (typeof moduleName !== 'string' || !MODULE.test(moduleName)) return refuse('admin-panel-invalid', panelId, 'a module name is lowercase and hyphen-separated')
+  if (typeof input['routeId'] !== 'string' || typeof input['title'] !== 'string' || input['title'] === '' || input['title'].length > 256) {
+    return refuse('admin-panel-invalid', panelId, 'a panel names its route and a bounded title')
+  }
+  if (input['surface'] !== 'operator') return refuse('admin-origin-required', panelId, 'the admin surface is the OPERATOR origin')
+  if (typeof input['reauthRequired'] !== 'boolean') return refuse('admin-panel-invalid', panelId, 're-auth is a boolean')
+  if (typeof input['version'] !== 'number' || !Number.isSafeInteger(input['version']) || input['version'] < 1) return refuse('admin-panel-invalid', panelId, 'a version is a positive integer')
+  return input as unknown as AdminPanelRegistration
+}
+
+export interface AdminRegistry {
+  readonly port: AdminRoutePanelPort
+  routes(): readonly AdminRouteRegistration[]
+  panels(): readonly AdminPanelRegistration[]
+}
+
+export function createAdminRegistry(): AdminRegistry {
+  const routes = new Map<string, AdminRouteRegistration>()
+  const panels = new Map<string, AdminPanelRegistration>()
+
+  const collision = (path: string, method: string, except?: string): AdminRouteRegistration | undefined =>
+    [...routes.values()].find((route) => route.routeId !== except && route.path === path && route.methods.includes(method))
+
+  const port: AdminRoutePanelPort = {
+    async registerRoute(route) {
+      const judged = readRoute(route)
+      if ('status' in judged) return judged
+      if (routes.has(judged.routeId)) return refuse('admin-route-collision', judged.routeId, 'a route already stands at that id')
+      for (const method of judged.methods) {
+        if (collision(judged.path, method) !== undefined) return refuse('admin-route-collision', `${judged.path} ${method}`, 'another route claims that path and method')
+      }
+      if (routes.size >= MAX_ROUTES) return refuse('admin-route-collision', judged.routeId, 'the route registry is at its bound')
+      if ([...routes.values()].filter((entry) => entry.moduleName === judged.moduleName).length >= MAX_ROUTES_PER_MODULE) {
+        return refuse('admin-route-collision', judged.moduleName, 'this module is at its route bound')
+      }
+      routes.set(judged.routeId, judged)
+      return { registered: true, routeId: judged.routeId }
+    },
+
+    async unregisterRoute(routeId, moduleName) {
+      const held = routes.get(routeId)
+      if (held === undefined) return refuse('admin-route-unknown', routeId, 'no route stands at that id')
+      if (held.moduleName !== moduleName) return refuse('admin-forbidden', routeId, 'a route is withdrawn by the module that declared it')
+      routes.delete(routeId)
+      for (const [id, panel] of panels) if (panel.routeId === routeId) panels.delete(id)
+      return { unregistered: true }
+    },
+
+    async registerPanel(panel) {
+      const judged = readPanel(panel)
+      if ('status' in judged) return judged
+      if (panels.has(judged.panelId)) return refuse('admin-panel-invalid', judged.panelId, 'a panel already stands at that id')
+      if (!routes.has(judged.routeId)) return refuse('admin-route-unknown', judged.routeId, 'a panel names a route that stands')
+      const route = routes.get(judged.routeId)!
+      if (route.moduleName !== judged.moduleName) return refuse('admin-forbidden', judged.panelId, 'a panel belongs to the module that declared its route')
+      if (panels.size >= MAX_PANELS) return refuse('admin-panel-invalid', judged.panelId, 'the panel registry is at its bound')
+      if ([...panels.values()].filter((entry) => entry.moduleName === judged.moduleName).length >= MAX_PANELS_PER_MODULE) {
+        return refuse('admin-panel-invalid', judged.moduleName, 'this module is at its panel bound')
+      }
+      panels.set(judged.panelId, judged)
+      routes.set(route.routeId, { ...route, panelId: judged.panelId })
+      return { registered: true, panelId: judged.panelId }
+    },
+
+    async unregisterPanel(panelId, moduleName) {
+      const held = panels.get(panelId)
+      if (held === undefined) return refuse('admin-panel-unknown', panelId, 'no panel stands at that id')
+      if (held.moduleName !== moduleName) return refuse('admin-forbidden', panelId, 'a panel is withdrawn by the module that declared it')
+      panels.delete(panelId)
+      return { unregistered: true }
+    },
+
+    async listRegistrations() {
+      return { routes: [...routes.values()], panels: [...panels.values()] }
+    },
+
+    async resolveRoute(path, method) {
+      const held = [...routes.values()].find((route) => route.path === path && route.methods.includes(method))
+      if (held === undefined) return refuse('admin-route-unknown', `${path} ${method}`, 'no route stands at that path and method')
+      const panel = held.panelId === undefined ? undefined : panels.get(held.panelId)
+      return { route: held, ...(panel === undefined ? {} : { panel }) }
+    },
+
+    async renderPanel(panelId, context) {
+      const held = panels.get(panelId)
+      if (held === undefined) return refuse('admin-panel-unknown', panelId, 'no panel stands at that id')
+      void context
+      // **THIS HOST HAS NO ADMIN TRANSPORT** (`D-632`'s open row): the panel's content is authored UI, and mounting it is the
+      // question the operator has not answered. The refusal names that, rather than inventing a panel DOM here.
+      return refuse('panel-unreachable', panelId, 'this host mounts no admin transport, so a panel has no renderer yet')
+    },
+  }
+
+  return {
+    port,
+    routes: () => [...routes.values()],
+    panels: () => [...panels.values()],
+  }
+}
+
+/** The panel section bound is published beside the record: a later renderer reads it, and a registry that ignored it would be
+ *  a second authority. */
+export const ADMIN_PANEL_MAX_SECTIONS = MAX_SECTIONS
