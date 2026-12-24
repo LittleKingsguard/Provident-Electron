@@ -13032,3 +13032,30 @@ Emerald's FR-FOUNDATION-02/03 and the FR-25 re-measure remain their own or later
 by `D-605`.
 
 **SCOPE.** `strata/records/foundation-060-publication.md` carries the reading and the contents; this row is the ruling.
+
+
+## D-631 — FR-PROVIDENT-ELECTRON-01 REVIEWED: ACCEPTED IN PRINCIPLE AS THE 0.7.0 UNION, STAGED; THE NODE CORPUS IS DESIGN-ONLY
+
+**Status:** REVIEWED / ACCEPTED IN PRINCIPLE (0.7.0 target; no code changed) · **Date:** 2026-12-24 · **Source:** the
+Suite-Design `fr-provident-electron-01-astral-foundation-parity.md` (`PROVIDENT-HOST-MODULE-PARITY`).
+
+**THE DECISIVE FACT.** Node's D-33…D-44 corpus is **design-only** (the FR says so); the implemented Node features are the
+cross-module event pattern and the MCP stream hints, both already on Electron. A first Electron implementation would make
+Electron the **reference implementation**, not a parity follower, and the Node design may still move when Node implements it.
+That risk is recorded before any code.
+
+**THE SCOPE.** The FR is accepted as the **0.7.0 union** (0.6.0 + the Astral–Firmament parity set), but not as one unit. It is
+staged: **A** shared contracts/census + the 11th `MainHalfCtx.content` door + the exception register; **B** content store,
+visibility, `ContentDoor`/`PublicContentProviderPort` and sanitized public projection; **C** scoped credentials + the non-public
+ingestion provider/route + shared MCP push; **D** guest/viewer sessions + OAuth/OIDC claim mapping; **E** signed bundles/trust;
+**F** `BridgePort`; **G** tool exposure/admin/public host/TLS-proxy (or narrow exceptions); **H** parity rows, docs and 0.7.0
+release.
+
+**HOST-SURFACE EXCEPTIONS, NAMED NOT ASSUMED.** Desktop Electron has no internet-facing listener for the D-34 ACME/SNI/TLS
+mechanics; an explicit narrow exception for the listener mechanics is permitted only if the shared types/validators/refusal
+names/status shape still land. Public projection and all module-facing records/providers/authority remain parity-required. The
+operator must also settle whether a **loopback-only public serving surface** replaces the internet-facing listener, and whether
+the generic admin HTTP route becomes IPC/settings-panel dispatch. No exception may mask module-facing parity.
+
+**SCOPE.** `strata/records/fr-provident-electron-01-astral-foundation-parity-review.md` carries the table, stages and questions;
+this row is the review ruling.
