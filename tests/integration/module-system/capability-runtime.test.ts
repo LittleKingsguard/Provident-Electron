@@ -19,7 +19,7 @@ import { PassThrough } from 'node:stream'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { acquireCapabilityRuntime, capabilityRuntimeStatus, bridgeHelloInput, revokeCapabilitySubject, type CapabilityRuntimeHandle } from '../../../src/main/modules/capability-runtime.js'
+import { acquireCapabilityRuntime, capabilityRuntimeStatus, bridgeHelloInput, revokeCapabilitySubject, rotateCapabilityKey, type CapabilityRuntimeHandle } from '../../../src/main/modules/capability-runtime.js'
 import { createControlChannel, type ControlTransport } from '../../../src/main/modules/capability-control.js'
 import { generateControlKeyPair, signControlCapability } from '../../../src/main/modules/capability-signer.js'
 import { capabilityPolicyDigest, effectiveService, type EffectiveService } from '../../../src/main/modules/service-config.js'
@@ -277,6 +277,8 @@ describe('capability runtime · the service-level runtime and its control channe
     expect(names).toContain('overlapKey')
     const rotated = bridge.frames.find((frame) => frame['op'] === 'overlapKey')
     expect(rotated?.['overlapUntil']).toBe(new Date(NOW + 330_000).toISOString())
+    // **THE PANEL'S ROTATION PATH** (`D-132`): the service-level lookup reaches the same live runtime.
+    await expect(rotateCapabilityKey('gnosis')).resolves.toEqual({ ok: true })
     await expect(handle.revoke({ kind: 'jti', value: '0123456789abcdef0123456789abcdef' }, 'test')).resolves.toBe(true)
     const revoked = bridge.frames.find((frame) => frame['op'] === 'revoke')
     expect(revoked).toMatchObject({ subject: { kind: 'jti', value: '0123456789abcdef0123456789abcdef' }, at: new Date(NOW).toISOString(), retainUntil: new Date(NOW + 330_000).toISOString(), reason: 'test' })

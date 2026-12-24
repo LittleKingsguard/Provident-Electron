@@ -12926,7 +12926,7 @@ are closed at the bounds; a transport that cannot push answers `stream-unavailab
 1,793,841 bytes packed / 8,013,166 unpacked**, **26/26** required artifacts, **FOUNDATION RELEASE CHECK: GREEN**; published
 types **5 declaration files / 37 names**. One new package file over `0.5.1`: `docs/guides/mcp-streams.md`.
 
-**GATES.** `npm test` **3,657 passed / 2 skipped of 3,659** (265 files), **no red** (with `--testTimeout=30000` under unrelated
+**GATES.** `npm test` **3,659 passed / 2 skipped of 3,661** (266 files), **no red** (with `--testTimeout=30000` under unrelated
 host load); `typecheck`/`typecheck:tests` clean; `build` clean; demo rebuilt; `battery` **185/0**. The release check stands
 last.
 
@@ -12936,3 +12936,66 @@ last.
 
 **SCOPE.** `strata/records/fr-provident-mcp-streamed-notifications.md` carries the landing and the full path set;
 `strata/records/foundation-060-prepublish.md` the artifact/gates; this row is the release-prep ruling.
+
+
+## D-626 — D-132 IS ANSWERED: THE OPERATOR PANEL CAN ROTATE THE LIVE CAPABILITY RING
+
+**Status:** ACTIVE · **Date:** 2026-12-23 · **Source:** the adjacent-FR scan and the operator's *"Proceed with recommended
+order and wrap into 0.6.0 minor"*.
+
+**THE GAP.** FR-30's guide published `provisionKey`/`overlapKey`/`retireKey`, but no host actor initiated a rotation: the
+runtime's `rotateRuntime` had no caller, the client handle's `rotate` was unused, and the panel accepted only `approve` and
+`provision-control-key` (a control key, not a ring kid).
+
+**THE ANSWER.** `rotateCapabilityKey(service)` looks up the live service runtime by name and calls `rotateRuntime`; the
+capability IPC gains `rotate-capability-key`, and the isolated panel paints **Rotate capability key** per capability row. The
+next token is signed by the new kid; the old kid is overlapped on the live control channel and retired after the maximum
+validity. A service with no live runtime answers `runtime-unavailable`; nothing is spawned and no control key is touched. The
+action is admin-gated in main and has no MCP tool.
+
+**SCOPE.** `strata/records/060-batch-rotation-status-context-render.md` carries the batch and path set; this row is the D-132
+ruling.
+
+
+## D-627 — FR-26'S STATE ARM LANDS: `service-status` CARRIES THE OPERATOR ROW TO THE DECLARING MODULE
+
+**Status:** ACTIVE · **Date:** 2026-12-23 · **Source:** the adjacent-FR scan's recommended order; FR-26's token/quit arms were
+consumed by `0.4.2`, and only the state arm remained.
+
+**WHAT LANDED.** Every `service-*` transition is followed by `service-status` on the declaring module's own bus, carrying the
+same bounded `ServiceStatusRecord` the operator reads: state, endpoint, pid/exit, digest, approval and the token-redacted log
+ring. It is emitted once at activation for every declared record too (including `approval-required`/`stopped`), so an authored
+row can paint pid/digest/logs without the preload or the isolated panel. No token is ever in it. The existing TOKEN and QUIT
+answers are untouched.
+
+**SCOPE.** `strata/records/060-batch-rotation-status-context-render.md`; this row is the FR-26 state ruling.
+
+
+## D-628 — RUNESTONE FR-FOUNDATION-02'S REMAINING FIELDS JOIN THE TRUSTED CONTEXT
+
+**Status:** ACTIVE · **Date:** 2026-12-23 · **Source:** the adjacent-FR scan's recommended order; Runestone's measured 0.5.0
+recheck named the missing fields.
+
+**WHAT LANDED.** `InvocationCaller`/`HostInvocationContext` gains optional `groups`, `sessionExpiresAt`,
+`mutatingToolNames`, `localOrigin` and `boundary` (`ui`/`mcp`/`internal`/`system`). The MCP caller supplies the recognized agent
+token's groups and `boundary:'mcp'`; the window caller supplies `boundary:'ui'`; the stdio operator is `mcp`. The fields are
+host-trusted, never read from module args, and copied into the per-call register. A composition that requires one the
+foundation cannot supply still fails closed in its resolver; the foundation publishes the door and supplies what it knows.
+
+**SCOPE.** `strata/records/060-batch-rotation-status-context-render.md`; this row is the context-door ruling.
+
+
+## D-629 — FR-25/FR-29: THE APPLY-TURN TARGET REFUSAL AND THE FROZEN DOM EVENT VIEW
+
+**Status:** ACTIVE · **Date:** 2026-12-23 · **Source:** the adjacent-FR scan's recommended order (re-measured against 0.6.0).
+
+**FR-29 R1.** The DOM handler appends a frozen event view (`type`, `key`, `code`, `isComposing`, modifiers, `isTrusted`,
+`defaultPrevented`, a bound `preventDefault()`, and a control's `value`) as the **last** handler argument; a value-bearing
+control keeps its value at `args[0]`. R2 (`when` on `HandlerDef`) stays `provident-ssr`'s; the FR accepts either form.
+
+**FR-25.** **LEFT OPEN IN THIS BATCH.** A first attempt to refuse at apply time when `liveNodeHandle(state.targetId)` was
+null refused the app's own initial landing/error pages (their targets are not live at that turn) and was reverted. The
+apply-turn `render-refused {space, reason}` event remains for a `layer-apply` that answers non-applied; the target-resolution
+half awaits a consumer repro on `0.6.0`. The consumer's `D-95` live row is its own to re-run before it closes FR-25.
+
+**SCOPE.** `strata/records/060-batch-rotation-status-context-render.md`; this row is the render-seams ruling.

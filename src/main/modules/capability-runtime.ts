@@ -926,6 +926,15 @@ async function revokeRuntime(
   return ack?.applied === true
 }
 
+/** **THE PANEL'S RING ROTATION** (`D-132`): the service's runtime is looked up by its service name and a fresh kid is
+ *  provisioned/overlapped on its live control channel. A service with no live runtime answers `runtime-unavailable`; no
+ *  process is started and no control key is touched. */
+export async function rotateCapabilityKey(service: string): Promise<{ readonly ok: boolean; readonly reason?: string }> {
+  const runtime = RUNTIMES.get(service)
+  if (runtime === undefined) return { ok: false, reason: 'runtime-unavailable' }
+  return rotateRuntime(runtime)
+}
+
 /** **ONE SUBJECT'S REVOCATION ACROSS EVERY LIVE SERVICE** (D-22/D-26): a window session that ends (logout or a new sign-in)
  *  is revoked on every service's control channel before its tokens can expire. Returns the number of live runtimes that
  *  acked the frame; zero services is zero, not an error. */

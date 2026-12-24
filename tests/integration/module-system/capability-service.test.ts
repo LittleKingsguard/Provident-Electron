@@ -173,11 +173,24 @@ describe('module-system · the host-capability mode (FR-FOUNDATION-01, 0.5.0)', 
   })
 
   it('CS-5 — the invocation register: a handle binds one module and one live invocation, and is gone at settle', () => {
-    const caller = { principalId: 'principal-1', roles: ['admin'], kind: 'human' as const, transport: 'window' as const, sessionId: 'session-1', correlationId: 'corr-1' }
+    const caller = {
+      principalId: 'principal-1',
+      roles: ['admin'],
+      kind: 'human' as const,
+      transport: 'window' as const,
+      sessionId: 'session-1',
+      correlationId: 'corr-1',
+      groups: ['read'],
+      sessionExpiresAt: '2026-12-24T00:00:00Z',
+      mutatingToolNames: ['provident.dispatch'],
+      localOrigin: 'app://provident',
+      boundary: 'ui' as const,
+    }
     const context = mintInvocation(caller, 'm')
     expect(typeof context.invocation, 'the handle is an opaque symbol').toBe('symbol')
     expect(activeInvocations()).toBe(1)
     expect(resolveInvocation(context.invocation, 'm'), 'the same module resolves the live invocation').toEqual(context)
+    expect(context, 'Runestone FR-FOUNDATION-02: the trusted context fields survive the register').toMatchObject({ groups: ['read'], sessionExpiresAt: '2026-12-24T00:00:00Z', mutatingToolNames: ['provident.dispatch'], localOrigin: 'app://provident', boundary: 'ui' })
     expect(resolveInvocation(context.invocation, 'other'), 'another module cannot use it').toBeNull()
     settleInvocation(context.invocation)
     expect(resolveInvocation(context.invocation, 'm'), 'a settled handle is foreign to every module').toBeNull()

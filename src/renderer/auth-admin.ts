@@ -144,6 +144,15 @@ const capabilityApprove = (service: string, index: number): string => `function 
   }).then(function () { var auth = window.provident && window.provident.auth; if (auth) auth.openAdmin(); });
   void ctx;
 }`
+const capabilityRotate = (service: string): string => `function (ctx) {
+  var s = window.provident && window.provident.services;
+  if (!s || !s.capability) return;
+  s.capability({ service: ${JSON.stringify(service)}, action: 'rotate-capability-key' }).then(function () {
+    var auth = window.provident && window.provident.auth;
+    if (auth) auth.openAdmin();
+  });
+  void ctx;
+}`
 const capabilityProvision = (service: string): string => `function (ctx) {
   var s = window.provident && window.provident.services;
   if (!s || !s.capability) return;
@@ -289,6 +298,7 @@ export class AuthAdminPanels {
                 return `${control} · ${live}`
               })() },
               { type: 'button', props: { id: `auth-admin-cap-provision-${String(index)}` }, css: { classes: ['btn'] }, content: 'Provision control key', handlers: [{ name: `auth-admin-cap-provision-${String(index)}`, event: 'click', body: capabilityProvision(row.service) }] },
+              { type: 'button', props: { id: `auth-admin-cap-rotate-${String(index)}` }, css: { classes: ['btn'] }, content: 'Rotate capability key', handlers: [{ name: `auth-admin-cap-rotate-${String(index)}`, event: 'click', body: capabilityRotate(row.service) }] },
               { type: 'button', props: { id: `auth-admin-cap-approve-${String(index)}` }, css: { classes: ['btn'] }, content: 'Approve capability', handlers: [{ name: `auth-admin-cap-approve-${String(index)}`, event: 'click', body: capabilityApprove(row.service, index) }] },
             ],
           },

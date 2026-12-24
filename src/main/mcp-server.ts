@@ -1400,6 +1400,7 @@ export class ProvidentMcpServer {
       roles: [...this.stdioRoles],
       kind: 'human',
       transport: 'stdio',
+      boundary: 'mcp',
       correlationId: randomUUID(),
     }
   }
@@ -1591,7 +1592,7 @@ export class ProvidentMcpServer {
     scope: ReadonlySet<string> | null = null,
     /** **THE CONNECTION'S INVOCATION AUTHORITY** (FR-FOUNDATION-01): the kind and the opaque principal the executor mints a
      *  handle from; the transport is stated with them. A capability token signs this, never a renderer claim. */
-    caller: { readonly kind: 'human' | 'agent'; readonly principalId: string; readonly transport: 'stdio' | 'http' } = {
+    caller: { readonly kind: 'human' | 'agent'; readonly principalId: string; readonly transport: 'stdio' | 'http'; readonly groups?: readonly string[] } = {
       kind: 'human',
       principalId: this.stdioPrincipalId,
       transport: 'stdio',
@@ -1660,7 +1661,7 @@ export class ProvidentMcpServer {
     authCapabilities: ((name: string) => ModuleCapabilities | undefined) | null,
     roles: readonly RoleId[],
     scope: ReadonlySet<string> | null = null,
-    caller: { readonly kind: 'human' | 'agent'; readonly principalId: string; readonly transport: 'stdio' | 'http' } = {
+    caller: { readonly kind: 'human' | 'agent'; readonly principalId: string; readonly transport: 'stdio' | 'http'; readonly groups?: readonly string[] } = {
       kind: 'human',
       principalId: 'operator',
       transport: 'stdio',
@@ -1674,6 +1675,8 @@ export class ProvidentMcpServer {
       roles: [...roles],
       kind: caller.kind,
       transport: caller.transport,
+      ...(caller.groups === undefined ? {} : { groups: [...caller.groups] }),
+      boundary: 'mcp',
       correlationId: randomUUID(),
     })
     const inScope = (name: string): boolean => {
@@ -2736,6 +2739,7 @@ export class ProvidentMcpServer {
           kind: authority.kind,
           principalId: authority.principalId,
           transport: 'http',
+          ...(authority.groups === undefined ? {} : { groups: authority.groups }),
         },
       )
       server = built

@@ -114,6 +114,48 @@ function copyContainers<T>(value: T, seen: WeakMap<object, unknown> = new WeakMa
   return out as T
 }
 
+/** **THE AUTHORED HANDLER'S EVENT SNAPSHOT** (`FR-29` R1, `D-627`): the real DOM event's read-only facts plus a bound
+ *  `preventDefault` — never the live `Event`, whose target and methods are not portable. It is appended as the LAST member of
+ *  the handler's args, so a value-bearing control's `args[0]` stays the value and a `contenteditable`/key event reaches the body
+ *  as `args[0]`. `isComposing` and `key` are the two facts the live-markdown arm needs. */
+export interface DomEventView {
+  readonly type: string
+  readonly key?: string
+  readonly code?: string
+  readonly isComposing?: boolean
+  readonly keyCode?: number
+  readonly shiftKey?: boolean
+  readonly altKey?: boolean
+  readonly ctrlKey?: boolean
+  readonly metaKey?: boolean
+  readonly repeat?: boolean
+  readonly isTrusted?: boolean
+  readonly defaultPrevented: boolean
+  readonly value?: string
+  preventDefault(): void
+}
+
+export function domEventView(event: Event): DomEventView {
+  const keyboard = event as KeyboardEvent
+  const target = event.target as { readonly value?: unknown } | null
+  return {
+    type: event.type,
+    ...(typeof keyboard.key === 'string' ? { key: keyboard.key } : {}),
+    ...(typeof keyboard.code === 'string' ? { code: keyboard.code } : {}),
+    ...(typeof keyboard.isComposing === 'boolean' ? { isComposing: keyboard.isComposing } : {}),
+    ...(typeof keyboard.keyCode === 'number' ? { keyCode: keyboard.keyCode } : {}),
+    ...(typeof keyboard.shiftKey === 'boolean' ? { shiftKey: keyboard.shiftKey } : {}),
+    ...(typeof keyboard.altKey === 'boolean' ? { altKey: keyboard.altKey } : {}),
+    ...(typeof keyboard.ctrlKey === 'boolean' ? { ctrlKey: keyboard.ctrlKey } : {}),
+    ...(typeof keyboard.metaKey === 'boolean' ? { metaKey: keyboard.metaKey } : {}),
+    ...(typeof keyboard.repeat === 'boolean' ? { repeat: keyboard.repeat } : {}),
+    ...(typeof event.isTrusted === 'boolean' ? { isTrusted: event.isTrusted } : {}),
+    defaultPrevented: event.defaultPrevented,
+    ...(target !== null && target !== undefined && 'value' in target ? { value: String(target.value) } : {}),
+    preventDefault: () => event.preventDefault(),
+  }
+}
+
 export class Runtime {
   private supervisor: Supervisor
   private readonly displayed: boolean
@@ -414,9 +456,9 @@ export class Runtime {
     const node = this.supervisor.getNode(wire)
     if (!node) return
     const eventName = domEvent?.type ?? String(domEvent ?? '')
-    const extra = domEvent?.target && 'value' in domEvent.target
-      ? [String((domEvent.target as HTMLInputElement).value)]
-      : []
+    const extra: unknown[] = []
+    if (domEvent?.target && 'value' in domEvent.target) extra.push(String((domEvent.target as HTMLInputElement).value))
+    if (domEvent !== undefined && domEvent !== null) extra.push(domEventView(domEvent))
     void this.dispatchAndRender(node.id, eventName, extra).catch((error: unknown) => {
       console.error(`[provident-runtime] the DOM event render turn failed: ${error instanceof Error ? error.message : String(error)}`)
     })

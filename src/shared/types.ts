@@ -924,7 +924,7 @@ export const IPC_SERVICE_POLICY = 'provident:services:policy'
 /** **THE CAPABILITY POLICY'S OWN PANEL ROUTE** (`D-26`): the isolated admin panel approves the service snapshot and provisions
  *  the operator control key; no MCP tool reaches it. */
 export const IPC_SERVICE_CAPABILITY = 'provident:services:capability'
-export type ServiceCapabilityAction = 'approve' | 'provision-control-key'
+export type ServiceCapabilityAction = 'approve' | 'provision-control-key' | 'rotate-capability-key'
 export interface ServiceCapabilityRequest {
   readonly service: string
   readonly action: ServiceCapabilityAction

@@ -107,8 +107,11 @@ add a config path check or a binary hash without touching the module.
 - `ctx.service(name).state()` — `stopped | starting | ready | exited | refused | approval-required | unreachable` (plus
   endpoint/code/reason/probe).
 - Events on the module's own bus: `service-ready {service, endpoint}`, `service-exited {service, code}`,
-  `service-stopped`, `service-refused {service, reason}`. The spawn is queued **after** the activation entry returns, so a
-  synchronous `ctx.events.on('service-ready', …)` is installed first. A request before ready answers `service-not-ready`.
+  `service-stopped`, `service-refused {service, reason}`. **`service-status`** carries the operator's full bounded row
+  (`state`, endpoint, pid/exit, digest, approval and the token-redacted log ring) on every transition and once at activation,
+  so an authored module row can paint pid/digest/logs without the preload (`D-627`). The spawn is queued **after** the
+  activation entry returns, so a synchronous `ctx.events.on('service-ready', …)` is installed first. A request before ready
+  answers `service-not-ready`.
 - No event or state carries a token.
 
 ## 6. The operator's status read
@@ -189,8 +192,9 @@ The module's declaration is a **closed request**, and the operator's policy is o
   bridge's own **401 is the answer** (`code: 401`), which a consumer maps to unauthenticated.
 - **The panel** (the isolated “Auth settings…” panel → Services) gains a capability section per service: audience, scope,
   ring id, the comma-separated module allowlist, **Approve capability** and **Provision control key**; it shows the host
-  digest, the control key ids/states and the live ring kids. Both writes are admin-gated in main and there is **no MCP
-  tool** for them.
+  digest, the control key ids/states and the live ring kids. **Rotate capability key** provisions a fresh ring kid and
+  overlaps the old one on the live control channel (`D-626`); the next token is signed by the new kid. Both writes are
+  admin-gated in main and there is **no MCP tool** for them.
 - **A bridge author's contract is published** at `docs/guides/capability-bridge.md`: the exact signing bytes, the claim set
   and bounds, the fd3/fd4 control-frame grammar, the key-distribution/rotation story, the closed refusal set and the
   script-vs-module answer. On a **spawned** bridge the OS-private pipe is the authentication and the capability ring keys

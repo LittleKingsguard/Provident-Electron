@@ -25,7 +25,7 @@ existing tools/resources are unchanged.
 
 Measured by `node scripts/release-foundation.mjs` on the finished tree, after the gates:
 
-- tarball `provident-electron-0.6.0.tgz` — **27 files, 1,793,841 bytes packed / 8,013,166 unpacked**; **26/26** required
+- tarball `provident-electron-0.6.0.tgz` — **27 files, 1,795,588 bytes packed / 8,020,962 unpacked**; **26/26** required
   artifacts; **FOUNDATION RELEASE CHECK: GREEN**; published types **5 declaration files / 37 names**.
 - One new package file over `0.5.1`: `docs/guides/mcp-streams.md`. The sample, source, tests, scripts, corpus, design scopes
   and archive remain absent.
@@ -34,7 +34,7 @@ Measured by `node scripts/release-foundation.mjs` on the finished tree, after th
 
 Measured on the finished tree at `0.6.0`:
 
-- `npm test` — **3,657 passed / 2 skipped of 3,659** (265 files), **no red** (run with `--testTimeout=30000` on a host under
+- `npm test` — **3,659 passed / 2 skipped of 3,661** (266 files), **no red** (run with `--testTimeout=30000` on a host under
   unrelated heavy load; assertions unchanged).
 - `typecheck` and `typecheck:tests` clean; `build` clean (**37 published names**, 5 declaration files); the demo bundle
   rebuilt (`D-118`); `battery` **185 checks / 0 failures**.

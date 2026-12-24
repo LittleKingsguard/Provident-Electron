@@ -143,6 +143,12 @@ hints carrying a subscription id, channel, cursor and payload. Delivery is never
 record, slow consumers are closed at the bounds, and a transport that cannot push answers `stream-unavailable` with
 `use:"poll"` rather than silently claiming delivery. The consumer's page is `docs/guides/mcp-streams.md`.
 
+**The same `0.6.0` carries the adjacent-FR batch:** capability-ring rotation is reachable from the panel (**Rotate capability
+key**, `D-626`); `service-status` carries the operator's bounded service row to the declaring module (`D-627`); the trusted
+invocation context gains `groups`, `sessionExpiresAt`, `mutatingToolNames`, `localOrigin` and `boundary` (`D-628`); and the
+renderer forwards a frozen DOM event view as the handler's last argument while an apply whose target no longer stands emits
+`render-refused` instead of minting at the mount root (`D-629`).
+
 **The auth change's compatibility line, and its one exception (FR-24).** An app that configures no auth keeps working **in the
 window session** — open mode gives the local owner every role. **The MCP HTTP connection does not inherit that grant**: 0.2.0
 is token-or-guest, so a tokenless HTTP caller is `guest`, and the `dispatch`, `data.*`, journal, code, focus, window and

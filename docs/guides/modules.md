@@ -656,11 +656,18 @@ ctx.tool('save', function (args, invocation) {
 
 The host signs a short-lived token from that live handle and sends `Authorization`, `X-Provident-Module` and
 `X-Provident-Correlation`; a request with no handle (a listener, a delivery, a client-half call with no window session) is
-refused `service-invocation-required`. The handle is opaque, single-use, module-bound and discarded at the handler's settle —
+refused `service-invocation-required`. The second argument also carries the trusted `groups`, `sessionExpiresAt`,
+`mutatingToolNames`, `localOrigin` and `boundary` (`ui`/`mcp`/`internal`/`system`) when the composition supplies them; none is
+read from module args (`D-628`). The handle is opaque, single-use, module-bound and discarded at the handler's settle —
 never retain, serialize or replay it. The bridge's `401` is an ordinary answer (`code: 401`). `ctx.service(name).state()`
 is still the module's view; the operator's is `window.provident.services.status()`. **The bridge itself is not a module**:
 it is the host-spawned script (or the external process on the control endpoint); its full contract is
 `docs/guides/capability-bridge.md`.
+
+**Authored DOM handlers see their event** (`D-629`, FR-29): a value-bearing control still receives its value as `args[0]`; the
+renderer appends a frozen event view (`type`, `key`, `code`, `isComposing`, modifiers, `preventDefault()`, …) as the **last**
+argument. A page apply whose target no longer stands emits `render-refused {space, reason:'render-target-unknown', subject}`
+instead of minting at the mount root (`D-629`, FR-25).
 
 ## 6. What a module must never do
 

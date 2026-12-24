@@ -305,6 +305,11 @@ export function createRenderPipeline(options: RenderPipelineOptions): RenderPipe
       const status = typeof minted?.status === 'string' ? minted.status : 'no-answer'
       if (status !== 'applied') {
         log('render-refused', { space, reason: 'render-node-unaddressable', subject: layer, status })
+        try {
+          options.emit(state.owner, 'render-refused', { space, reason: 'render-node-unaddressable', subject: layer, status })
+        } catch {
+          // a refusal delivery cannot fail the apply
+        }
         return
       }
       mintedIds = Array.isArray(minted?.minted) ? (minted.minted as readonly string[]) : []

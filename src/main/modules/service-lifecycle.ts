@@ -200,12 +200,27 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
   }
   buildRecords()
 
+  /** **THE OPERATOR ROW AS THE MODULE'S OWN EVENT** (`FR-26`'s state arm, `D-626`): every `service-*` transition is followed
+   *  by `service-status` carrying the SAME bounded row the operator reads (state, endpoint, pid/exit, digest, approval and
+   *  the token-redacted log ring). It is the declaring module's own bus, not the isolated operator panel; a captured token is
+   *  never in it. A late-bound supervisor avoids the declaration's TDZ. */
+  let supervisorRef: ServiceSupervisor | null = null
+  const emitStatus = (record: ServiceRecord): void => {
+    const row = supervisorRef?.status().find((held) => held.service === record.effective.name)
+    if (row === undefined) return
+    try {
+      options.emit('service-status', row)
+    } catch {
+      // a status delivery that throws is contained like every other module event
+    }
+  }
   const emit = (record: ServiceRecord, name: 'service-ready' | 'service-exited' | 'service-stopped' | 'service-refused', data: Record<string, unknown>): void => {
     try {
       options.emit(name, { service: record.effective.name, ...data })
     } catch {
       // the module's own listener is contained by the channel; a delivery that throws is not the supervisor's failure
     }
+    emitStatus(record)
   }
 
   const pushLog = (record: ServiceRecord, line: string): void => {
@@ -728,6 +743,9 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
         if (record.effective.mode === 'remote') await startRemote(record)
         else await startLocal(record)
       }))
+      // **THE INITIAL ROW** (`FR-26`): a module that just listened sees the full status for every declared record, including one
+      // that stands `approval-required`/`stopped`, without waiting for a transition.
+      for (const record of records.values()) emitStatus(record)
     },
     stopAll: async (): Promise<void> => {
       controller.abort()
@@ -806,6 +824,7 @@ export function createServiceSupervisor(options: ServiceSupervisorOptions): Serv
       } as ServiceStatusRow
     }),
   }
+  supervisorRef = supervisor
   LIVE.add(supervisor)
   return supervisor
 }

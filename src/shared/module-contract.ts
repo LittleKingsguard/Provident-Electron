@@ -294,6 +294,17 @@ export interface InvocationCaller {
   readonly sessionId?: string
   readonly correlationId: string
   readonly requestId?: string
+  /** **THE TRUSTED TOOL-GROUP SET** (`FR-FOUNDATION-02` Runestone): the recognized agent token's groups; absent for a
+   *  window/stdio operator unless the composition supplies it. It is never read from module args. */
+  readonly groups?: readonly string[]
+  /** **THE SESSION'S EXPIRY**, when the composition knows it; absent is not an anonymous fallback. */
+  readonly sessionExpiresAt?: string
+  /** **THE MUTATING TOOLS THIS CALLER MAY REACH**, when the composition pins them; absent leaves the host's gates. */
+  readonly mutatingToolNames?: readonly string[]
+  /** **THE UI APP ORIGIN** for a window-origin call, when the composition knows it; never a renderer claim. */
+  readonly localOrigin?: string
+  /** **THE EXPLICIT SYSTEM BOUNDARY** (`ui`/`mcp`/`internal`/`system`): a trusted field, never accepted from args. */
+  readonly boundary?: 'ui' | 'mcp' | 'internal' | 'system'
 }
 
 /** The handler's second argument: the caller context plus the handle itself. */

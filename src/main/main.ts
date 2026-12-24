@@ -33,7 +33,7 @@ import {registrationFrame} from './modules/handles.js'
 import {createModuleExecutor} from './modules/index.js'
 import {capabilityPolicyAction, readServiceConfig, servicePolicyAction, withControlKey, writeServiceConfig} from './modules/service-config.js'
 import {generateControlKeyPair} from './modules/capability-signer.js'
-import {revokeCapabilitySubject} from './modules/capability-runtime.js'
+import {revokeCapabilitySubject, rotateCapabilityKey} from './modules/capability-runtime.js'
 import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
 import {createStopThenExit} from './quit.js'
 import {storageTable} from './modules/storage.js'
@@ -703,6 +703,7 @@ async function main(): Promise<void> {
       kind: 'human',
       transport: 'window',
       sessionId: session.sessionId,
+      boundary: 'ui',
       correlationId: randomUUID(),
     }
   }
@@ -1376,6 +1377,11 @@ async function main(): Promise<void> {
       if (!wrote.ok) return { status: 'refused', reason: 'service-config-malformed', message: wrote.reason }
       servicePolicy = { config: next }
       void refreshServicePolicy(next)
+      return { status: 'answered', services: serviceStatus() }
+    }
+    if (payload?.action === 'rotate-capability-key') {
+      const rotated = await rotateCapabilityKey(service)
+      if (!rotated.ok) return { status: 'refused', reason: 'capability-control-unavailable', message: rotated.reason ?? 'the live runtime refused the rotation' }
       return { status: 'answered', services: serviceStatus() }
     }
     if (payload?.action === 'approve') {
