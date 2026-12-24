@@ -42,7 +42,14 @@ The check now requires the two new declarations and the parity guide **because a
 | `npm run build` | OK — five artifacts (`main`, `preload`, `standalone`, `battery-host`, `renderer`) |
 | `npm run typecheck` | clean |
 | `npm run typecheck:tests` | clean |
-| `npx vitest run --testTimeout=30000` | stated below, taken at this commit |
+| `npx vitest run --testTimeout=30000` | **3,729 passed / 2 skipped of 3,732 over 277 files**, ONE red: `M-7` |
+
+**`M-7` IS THE ONE RED AND IT IS THE HOST'S, SAID WHOLE.** The in-bar branding row reds intermittently on this tree — three
+readings in a row failed at DIFFERENT arms (the name once, the module's style node once) and one passed — and it reds identically
+in a full-suite run of the parent commit beside another load-sensitive row. The name/icon and style arms are TWO deliveries, and
+the row breaks its poll on the name; under several Electron boots on one machine the later delivery can miss the instant the
+assertion reads. It is **not** marked, skipped or re-bounded here: the fix belongs to the row's own poll (it should wait on the
+style node it asserts) and to the unit that owns it, and this record says so rather than calling the leg green.
 
 ## The act that is not mine
 
