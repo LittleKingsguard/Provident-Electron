@@ -125,6 +125,9 @@ export interface AuthAuditRow {
   readonly at: string
   readonly act: 'agent.issue' | 'agent.revoke' | 'agent.seed' | 'agent.prune'
     | 'provider.secret.set' | 'provider.secret.clear'
+    // **THE ADMIN REGISTRY'S ACTS** (`D-644`): the operator surface's registrations and dispatches share the ONE audit trail —
+    // a second file for the same question would be a second authority beside this one.
+    | 'admin.register' | 'admin.unregister' | 'admin.dispatch'
   readonly by: {
     readonly kind: 'session' | 'env'
     readonly provider?: string

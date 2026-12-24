@@ -4,7 +4,7 @@
 // and replies flow renderer → main (send). Exposed as a minimal `provident`
 // surface (no Node objects leak into the page).
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_SERVICE_CAPABILITY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry, type ServiceStatusRecord, type ServicePolicyAnswer, type ServicePolicyRequest, type ServiceCapabilityRequest, type ServiceCapabilityAnswer } from '../shared/types.js'
+import { IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_SERVICE_CAPABILITY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_ADMIN_LIST, IPC_ADMIN_DISPATCH, IPC_KEY_ACT, type RpcRequest, type RpcReply, type SecuritySettings, type NotifyPayload, type ModuleListEntry, type ServiceStatusRecord, type ServicePolicyAnswer, type ServicePolicyRequest, type ServiceCapabilityRequest, type ServiceCapabilityAnswer } from '../shared/types.js'
 // ⟶ **`STORE_FILE_GET` AND `STORE_FILE_PUT` LEAVE THIS IMPORT** (`D-93`): the `store` member they served is deleted with
 // the renderer's frozen graph store, so the preload reaches the channel file for the secure crossing's two channels and,
 // from `D-181`'s menus route, the role route's one beside them — THREE specifiers off a file that carries three
@@ -15,6 +15,7 @@ import { IPC_AUTH_ADMIN, IPC_AUTH_AGENT_ISSUE, IPC_AUTH_AGENT_LIST, IPC_AUTH_AGE
 import type { AgentTokenAnswer, AuthAgentScope, AuthAgentTokenView, AuthAnswer, AuthProviderSecretState, AuthStatus } from '../shared/auth.js'
 import type { BrokerEvent, BrokerRecord, JournalPage, JournalQuery } from '../shared/module-broker.js'
 import { observeJournal } from '../shared/journal-observer.js'
+import type { AdminPanelRegistration, AdminRouteRegistration } from '../shared/astral-contracts.js'
 import type { KeyActAnswer, TabsRecordRow } from '../shared/types.js'
 import {IPC_TABS_READ, IPC_TABS_COMMIT, IPC_TABS_REMOVE, IPC_TABS_CHANGED} from '../shared/tabs-channels.js'
 import {IPC_VIEW_READ, IPC_VIEW_PANE_COMMIT, IPC_VIEW_ZONES_COMMIT, IPC_VIEW_THEME_COMMIT, IPC_VIEW_DRAG_COMMIT, IPC_VIEW_DRAG_CLEAR, IPC_VIEW_CHANGED} from '../shared/view-channels.js'
@@ -250,6 +251,13 @@ export interface ProvidentBridge {
     journal(query?: JournalQuery): Promise<JournalPage>
     observe(query: JournalQuery | undefined, handler: (record: BrokerRecord) => void,
       opts?: { intervalMs?: number; once?: boolean }): () => void
+  }
+  /** **THE ADMIN REGISTRY'S TWO MEMBERS** (FR-PROVIDENT-ELECTRON-01, `D-644`): the list is the operator's registry, and the
+   *  dispatch names a path and a method — the authority (roles, the re-authentication instant) is MAIN'S, read from the auth
+   *  service at the handler, so the renderer cannot supply one. */
+  admin: {
+    list(): Promise<{ routes: readonly AdminRouteRegistration[]; panels: readonly AdminPanelRegistration[] }>
+    dispatch(input: { readonly path: string; readonly method: string }): Promise<unknown>
   }
 }
 
@@ -691,6 +699,14 @@ const bridge: ProvidentBridge = {
         handler,
         opts,
       )
+    },
+  },
+  admin: {
+    list(): Promise<{ routes: readonly AdminRouteRegistration[]; panels: readonly AdminPanelRegistration[] }> {
+      return ipcRenderer.invoke(IPC_ADMIN_LIST) as Promise<{ routes: readonly AdminRouteRegistration[]; panels: readonly AdminPanelRegistration[] }>
+    },
+    dispatch(input: { readonly path: string; readonly method: string }): Promise<unknown> {
+      return ipcRenderer.invoke(IPC_ADMIN_DISPATCH, input)
     },
   },
   // ⟶ **THE `store` MEMBER'S IMPLEMENTATION IS DELETED** (`D-93`): the three members above are gone with the frozen graph

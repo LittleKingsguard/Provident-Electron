@@ -228,13 +228,17 @@ tool exposure is decided.
 | Surface | What it is |
 |---|---|
 | **Exposure** | `ToolExposureMetadata` with the canonical defaults (`mcpExposed: true`, `guiOnly: false`, `adminOnly: false`), a filter for a `tools/list` answer, and a **direct-call resolver that answers `tool-unknown` for a hidden name exactly as for an absent one** — no error message may confirm a tool the list hides. “Exposed AND UI-only” refuses `tool-exposure-conflict`; a registry keeps one record per name. |
-| **Admin registry** | `AdminRoutePanelPort` over an in-memory registry: route/panel registration, `admin-route-collision` by path **and** method, per-module and total bounds, operator-surface only (`admin-origin-required`), withdrawal by the declaring module (`admin-forbidden`), `resolveRoute`, and `renderPanel` answering **`panel-unreachable`** because this host mounts no admin transport — the matrix's one OPEN row, said in code. |
+| **Admin registry** | `AdminRoutePanelPort` over an in-memory registry: route/panel registration, `admin-route-collision` by path **and** method, per-module and total bounds, operator-surface only (`admin-origin-required`), withdrawal by the declaring module (`admin-forbidden`), `resolveRoute`, and `renderPanel`'s closed chrome writer (title and description as escaped TEXT, no module HTML). **The transport is IPC, not a route** (`D-644`): `dispatch({path, method, principalRef, roles, reauthAt})` carries the three gates — principal (`admin-auth-required`), `admin` role (`admin-forbidden`), fresh re-authentication (`re-auth-required`, `auth.reauthFreshnessMs`) — and every attempt is one row on the ONE audit trail (`auth/audit.jsonl`). The authority is MAIN's: the renderer supplies a path and a method and nothing else. |
 | **Public host** | the canonical defaults (`http://public.localhost:3779`, bind `127.0.0.1`), CLI > env > config > defaults **member by member**, a separation check that the public origin is its own host, and a loopback-only bind (`host-origin-refused` above loopback). |
 | **TLS** | `validateTlsConfig` admits **only** `mode: 'disabled'`; `native` and `trusted-proxy` answer `tls-required` because nothing binds, and an inline certificate or private key is `secret-ref-invalid`. The listener exception, written in code. |
 
-**What G does not do, and why**: the server-side filtering of the 32 published tools and the admin **transport** are not here.
-Filtering is a change to the one surface every consumer sees and needs its own unit; the transport is the operator's open
-decision (IPC/settings dispatch versus an operator-origin route), and the registry above is written so either can mount it.
+**Exposure, wired** (`D-643`): `McpServerOptions.exposure` narrows the published set's **static half** as well as the module
+activations, so a hidden tool is never registered — the SDK's own answer for it is the `unknown tool` an absent name gets, and
+the non-enumeration is by construction rather than a refusal at the door. Absent is the 0.6.0 shape.
+
+**The one open row is now closed** (`D-644`): the operator chose IPC/settings dispatch, so the registry's dispatch carries the
+three gates and the audit, and `window.provident.admin` reads the registry and dispatches a route. The panel's *body* remains
+the panel unit's; the chrome this registry draws is escaped text and nothing else.
 
 ## 4. Where each stage stands
 
@@ -246,7 +250,7 @@ decision (IPC/settings dispatch versus an operator-origin route), and the regist
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | **landed** (`D-638`) |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | **landed** (`D-639`) |
 | F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | **port landed** (`D-640`); its mcp-surface injection is G's |
-| G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | **contracts landed** (`D-641`); the server-side filter and the admin transport are the open rows |
+| G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | **landed** (`D-641`, `D-643`, `D-644`) |
 | H | parity rows AC-01…AC-10, this guide’s final reading, `0.7.0` | pending |
 
 A stage that lands changes this table in the same commit. A row that moves without a stage is a document defect.

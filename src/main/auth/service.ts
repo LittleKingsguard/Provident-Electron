@@ -87,6 +87,10 @@ export interface AuthService {
   /** **THE LIVE SESSION ID** (FR-FOUNDATION-01): minted at sign-in and cleared at sign-out; the capability caller's
    *  `sessionId` is this value, never a renderer claim. */
   sessionId(): string | undefined
+  /** **WHEN THE OPERATOR LAST PROVED ITSELF** (FR-PROVIDENT-ELECTRON-01, `D-644`): set at every session establishment —
+   *  local, OS, provider and the OIDC restore — and cleared at sign-out. The admin dispatch's freshness gate reads THIS
+   *  instant and never a renderer-supplied one. */
+  reauthAt(): number | undefined
   refresh(): AuthStatus
   /** Re-establish an OIDC session from a sealed refresh token (A4); no stored token is a no-op. */
   restore(): Promise<AuthStatus>
@@ -368,8 +372,11 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     return next
   }
 
+  /** **THE RE-AUTHENTICATION INSTANT** (`D-644`): one write, at the one place a session is established or replaced. */
+  let lastReauthAt: number | undefined
   const setSession = (next: AuthIdentity | undefined, isAdmin: boolean, extra: readonly RoleId[] = [], providerId: string | null = null): void => {
     identity = next
+    lastReauthAt = next === undefined ? undefined : Date.now()
     admin = isAdmin
     extraRoles = [...extra]
     sessionProviderId = providerId
@@ -789,6 +796,7 @@ export function createAuthService(options: AuthServiceOptions): AuthService {
     setupLocal,
     logout,
     sessionId: currentSessionId,
+    reauthAt: () => lastReauthAt,
     refresh,
     restore,
     subscribe,

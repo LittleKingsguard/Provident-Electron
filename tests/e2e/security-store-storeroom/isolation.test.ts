@@ -73,7 +73,9 @@ const RPC_METHODS = [
 // is MEASURED — the declared tenth is the ONE member the tree may still be missing, and a member the declaration does not
 // carry reddens in EITHER state.
 const MENUS_BRIDGE_MEMBER = 'menu'
-const BRIDGE_MEMBERS = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view'] as const // ⟶ D-63: eight; D-87: nine; D-93: eight; D-112: nine; D-181: ten; S-12: eleven; D-357: twelve
+// ⟶ **D-644 — THE ADMIN MEMBER**: the operator registry's two channels are a bridge member of their own; the set equality is
+// the row's teeth, so the member is NAMED here rather than counted.
+const BRIDGE_MEMBERS = ['admin', 'auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view'] as const // ⟶ D-63: eight; D-87: nine; D-93: eight; D-112: nine; D-181: ten; S-12: eleven; D-357: twelve; D-644: sixteen
 
 const SRC_DIR = fileURLToPath(new URL('../../../src', import.meta.url))
 const MAIN_DIR = join(SRC_DIR, 'main')
@@ -307,7 +309,8 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
       'the bridge carries NO top-level member the ELEVEN-member declaration does not name — six base plus the tab record\'s crossing (D-63), the view record\'s (D-87), the five `data.*` routes\' member (D-112) and the menus route\'s `menu` (D-181); the `store` namespace left the set at D-93, with its own two members gone (interface.md §5 A-1)',
     ).toEqual([])
     expect(declaredMissing.filter((member) => member !== MENUS_BRIDGE_MEMBER), 'the bridge carries every declared member but the TENTH, which is the menus route\'s `menu` (D-181) and is missing only until that member lands').toEqual([])
-    expect(members.length, 'and the carried count reads FIFTEEN: the widenings named above plus S-12\'s channel member, D-357\'s realm member, the auth unit\'s member and the service-status read (`D-599`), and no other figure').toBe(15)
+    // ⟶ **`D-644` MOVES THE COUNT ONCE**: the admin registry's member is the sixteenth, named in the list above.
+    expect(members.length, 'and the carried count reads SIXTEEN: the widenings named above plus S-12\'s channel member, D-357\'s realm member, the auth unit\'s member, the service-status read (`D-599`) and the admin registry (`D-644`), and no other figure').toBe(16)
     const preloadRoutes = securityRoutesOf(preload, 'src/main/preload.ts')
     /* ⟶ **RE-GRAINED `2026-11-03` (`D-106`): FOUR ROUTES, THREE OF THEM REQUESTS.** The set was exactly the three manual-UI
      * requests. `D-106` gives the record a DELIVERY, so `onChanged` joins it — a `security` member that carries a push and

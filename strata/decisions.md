@@ -13415,3 +13415,30 @@ accident) and `GX-8` (the dispatch's three gates and its five audit rows).
 **WHAT REMAINS BEFORE 0.7.0 PUBLISHES**: the re-auth instant (auth unit) and the IPC handler + panel renderer (panel unit);
 and the AC-09 deviation carried to Suite-Design. `package.json` stays at `0.6.0` until then, or until the operator accepts the
 gaps by name.
+
+
+## D-644 — AC-07 CLOSED: THE RE-AUTHENTICATION INSTANT, THE IPC ARM, AND THE PANEL'S OWN CHROME
+
+**Status:** LANDED (implementation; AC-07 whole; `0.7.0` prepared and NOT published) · **Date:** 2026-12-24 · **Source:** the
+operator's *"Land the last AC-07 unit, then publish"*.
+
+**THE MISSING INPUT, RECORDED.** The admin dispatch's freshness gate needs an instant, and the auth service kept none.
+`reauthAt()` is now set at `setSession` — the ONE place every arm (local, OS, provider, OIDC restore) establishes or replaces a
+session — and cleared at sign-out. It is main's value, never a renderer's claim, and `RA-1` reads it both ways.
+
+**THE IPC ARM.** The operator chose the desktop shape, so the registry is dispatched over IPC: `provident:admin:list` and
+`provident:admin:dispatch`, with `window.provident.admin.{list,dispatch}` on the bridge. The renderer supplies a path and a
+method; the handler reads the identity, the roles and the re-authentication instant from the auth service and hands them to the
+registry's three gates. Every attempt is one row on the ONE audit trail — `AuthAuditRow.act` gained `admin.register`,
+`admin.unregister` and `admin.dispatch` — because a second file for the same question would be a second authority.
+
+**THE PANEL'S CHROME.** `renderPanel` no longer refuses: it draws the frame the registry can honestly draw — a `<section>` with
+the title and description as ESCAPED TEXT — and refuses `admin-auth-required` for an empty principal. A module's authored panel
+BODY stays the renderer unit's; no module HTML is smuggled into this writer.
+
+**THE CENSUS MOVED WHERE IT MUST**: the three bridge-census rows (`ISO-4` twice and the settings-carrier scenarios) gain the
+`admin` member BY NAME and move `15 → 16`, with a dated note. A member those lists do not carry still fails the row.
+
+**ROWS.** `RA-1` new; `GX-5` re-grained; `GX-8` unchanged; the census trio **21 of 21 green**.
+
+**NEXT.** The 0.7.0 prepublish commit, the four legs, and publication on the operator's OTP — theirs alone.

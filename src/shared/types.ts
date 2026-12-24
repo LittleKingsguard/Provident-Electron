@@ -980,3 +980,8 @@ export const IPC_DATA_ROLLBACK = 'provident:data:rollback'
  *  looks it up in the census's own declarations and the foundation table and performs the act. **IT IS NOT AN MCP TOOL
  *  AND NOT AN `RpcMethod`**: an agent has no key press, only the action. */
 export const IPC_KEY_ACT = 'provident:key'
+/** **THE ADMIN REGISTRY'S TWO IPC CHANNELS** (FR-PROVIDENT-ELECTRON-01, `D-644`): the operator window reads the registry and
+ *  dispatches a route; the AUTHORITY is main's (roles and the re-authentication instant come from the auth service, never from
+ *  the renderer), so the payload here is the route's path and method and nothing else. */
+export const IPC_ADMIN_LIST = 'provident:admin:list'
+export const IPC_ADMIN_DISPATCH = 'provident:admin:dispatch'

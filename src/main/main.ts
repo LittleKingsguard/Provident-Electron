@@ -7,7 +7,7 @@ import {dirname, join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {createHash, randomUUID} from 'node:crypto'
 import {userInfo} from 'node:os'
-import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_SERVICE_CAPABILITY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload} from '../shared/types.js'
+import {IPC_INVOKE, IPC_REPLY, IPC_READY, IPC_SECURITY_GET, IPC_SECURITY_SET, IPC_SECURITY_CHANGED, IPC_SERVICE_STATUS, IPC_SERVICE_POLICY, IPC_SERVICE_CAPABILITY, IPC_NOTIFY, IPC_MODULE_GET, IPC_MODULE_SET_DISABLED, IPC_MODULE_CHANGED, IPC_DATA_READ, IPC_DATA_WRITE, IPC_DATA_DELETE, IPC_DATA_LIST, IPC_DATA_JOURNAL, IPC_DATA_ROLLBACK, IPC_KEY_ACT, type RpcReply, type NotifyPayload, IPC_ADMIN_LIST, IPC_ADMIN_DISPATCH } from '../shared/types.js'
 import type {KeyActAnswer, ModuleAppDeclaration} from '../shared/types.js'
 import {ProvidentMcpServer, RendererBackend, type McpTransportKind} from './mcp-server.js'
 import type {SettingsAppStateRow} from './settings-surface/index.js'
@@ -41,6 +41,8 @@ import {createContentStore} from './content-store/index.js'
 import {createScopedCredentialStore} from './auth/scoped-credentials.js'
 import {createIngestionProvider} from './modules/ingestion.js'
 import {createIngestionRoute} from './modules/ingestion-route.js'
+import {createAdminRegistry} from './modules/admin-registry.js'
+import {appendAuthAudit} from './auth/agents.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 import {appRootOf, moduleCensusDigest, rootCarriesPackage} from '../shared/module-census.js'
@@ -522,6 +524,22 @@ async function main(): Promise<void> {
     },
   })
   ipcMain.handle(IPC_CHANNEL_JOURNAL, (_event, query: JournalQuery | undefined) => moduleChannel.journal(query))
+
+  /** **THE ADMIN REGISTRY'S TWO CHANNELS** (`D-644`): the list is the operator's own registry, and the dispatch is answered by
+   *  the registry with MAIN's authority — the session's roles and the re-authentication instant, never the renderer's claim. */
+  ipcMain.handle(IPC_ADMIN_LIST, () => ({ routes: adminRegistry.routes(), panels: adminRegistry.panels() }))
+  ipcMain.handle(IPC_ADMIN_DISPATCH, (_event, input: unknown) => {
+    const asked = (input ?? {}) as { readonly path?: unknown; readonly method?: unknown }
+    const live = authService.status()
+    const reauthAt = authService.reauthAt()
+    return adminRegistry.dispatch({
+      path: typeof asked.path === 'string' ? asked.path : '',
+      method: typeof asked.method === 'string' ? asked.method : '',
+      ...(live.session.identity == null ? {} : { principalRef: live.session.identity.subject }),
+      roles: authService.roles(),
+      ...(reauthAt === undefined ? {} : { reauthAt }),
+    })
+  })
   const appStore = moduleChannel.surface
   storeHolder.current = appStore
   const persisted = settingsSurface.read()
@@ -868,6 +886,25 @@ async function main(): Promise<void> {
   const scopedCredentials = createScopedCredentialStore({ userData: app.getPath('userData') })
   const ingestionProvider = createIngestionProvider({ content: contentStore })
   const ingestionRoute = createIngestionRoute({ credentials: scopedCredentials, provider: ingestionProvider })
+  // **THE ADMIN REGISTRY, ON THIS HOST'S OWN IPC** (FR-PROVIDENT-ELECTRON-01, `D-644`): the operator chose the desktop shape, so
+  // the registry is dispatched over IPC and there is no admin route. Every attempt is one row on the ONE audit trail
+  // (`auth/audit.jsonl`), and the authority — the roles and the re-authentication instant — is read from the auth service at the
+  // handler, so the renderer supplies a path and a method and nothing else.
+  const adminRegistry = createAdminRegistry({
+    audit: (row) => {
+      const act = row.operation === 'dispatch' || row.operation === 'dispatch-refused'
+        ? 'admin.dispatch'
+        : row.operation === 'register-route' || row.operation === 'register-panel' ? 'admin.register' : 'admin.unregister'
+      appendAuthAudit(app.getPath('userData'), {
+        at: new Date(row.at).toISOString(),
+        act,
+        by: { kind: 'session', subject: row.principalRef },
+        outcome: row.outcome === 'committed' ? 'ok' : 'refused',
+        ...(row.refusal === undefined ? {} : { reason: row.refusal }),
+        ...(row.routeId === undefined ? {} : { id: row.routeId }),
+      })
+    },
+  })
   const moduleHost: ModuleHost = {
     store: appStore,
     authFor: authForModule,

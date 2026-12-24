@@ -15,7 +15,8 @@
     "stage-g-exposure-admin-host",
     "ac-parity-batch",
     "ac07-exposure-filter",
-    "ac07-admin-ipc-dispatch"
+    "ac07-admin-ipc-dispatch",
+    "ac07-admin-ipc-arm"
   ],
   "assumptions": [
     {
@@ -45,5 +46,5 @@
   ],
   "streaks": {},
   "rebuildEligible": false,
-  "updated": "2026-12-24T12:00:00.000Z"
+  "updated": "2026-12-24T13:00:00.000Z"
 }

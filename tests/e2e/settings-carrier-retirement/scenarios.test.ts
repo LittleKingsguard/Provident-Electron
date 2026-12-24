@@ -332,7 +332,9 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
     // IT** — the claim this row makes is unchanged (nothing a bridge channel carries can grant the operator's capabilities
     // to an agent, and a `data.*` route reaches the PROFILE store, not the security record: `ISO-1` drives all five tools and
     // asserts no answer of theirs names `provident-operator-settings.json`, the record address or the exclusion address).
-    expect(bridge.length, 'ISO-4: the carried count reads FIFTEEN — nine crossings, the menus member, the channel member, D-357\'s realm member, the auth member and the service-status read (`D-599`) — and no other figure').toBe(15)
+    // ⟶ **`D-644` MOVES THE COUNT ONCE**: the admin registry's two IPC channels are a member of their own (`admin`), so the bridge
+    // reads SIXTEEN — and the row still names every member it counts.
+    expect(bridge.length, 'ISO-4: the carried count reads SIXTEEN — nine crossings, the menus member, the channel member, D-357\'s realm member, the auth member, the service-status read (`D-599`) and the admin registry (`D-644`) — and no other figure').toBe(16)
     /* ⟶ **RE-GRAINED `2026-11-09` (`D-181`, `D-195`): THE BRIDGE'S CENSUS MOVES `9 -> 10` AND THE TENTH MEMBER IS NAMED.**
      * `app-layout`'s `app-shell` route gives the realm a menus member — `window.provident.menu(role)`, ONE preload member
      * behind ONE channel constant (`IPC_MENU_ROLE`, in `src/main/store-channels.ts`, whose own census moves `2 -> 3`) and ONE
@@ -344,7 +346,8 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
      * `data.*` tools and asserts no answer of theirs names `provident-operator-settings.json`, the record address or the
      * exclusion address). **THE BOUND IS KEPT**: a member the declaration does not carry fails in either state, and so does
      * a declared member missing after the route lands. */
-    const declaredBridge = ['auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view']
+    // ⟶ **`D-644`**: the admin registry's two IPC channels are a member of their own, named here so the set comparison keeps its teeth.
+    const declaredBridge = ['admin', 'auth', 'channel', 'data', 'key', 'menu', 'module', 'notify', 'onRequest', 'ready', 'realm', 'security', 'sendReply', 'services', 'tabs', 'view']
     const menusBridgeMember = 'menu'
     expect(
       bridge.filter((member) => !declaredBridge.includes(member)),

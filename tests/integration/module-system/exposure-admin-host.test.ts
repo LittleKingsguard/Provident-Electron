@@ -80,13 +80,16 @@ describe('admin registry · the route and the panel (`D-641`)', () => {
     expect(registry.routes()).toEqual([])
   })
 
-  it('GX-5 · A PANEL NAMES A STANDING ROUTE AND A RENDER REFUSES `panel-unreachable` — the transport is the OPEN row, and the registry says so rather than inventing a panel DOM', async () => {
+  it('GX-5 · A PANEL NAMES A STANDING ROUTE AND ITS CHROME IS WRITTEN BY A CLOSED WRITER — the title and description as TEXT, no module HTML, and an unauthenticated render refuses', async () => {
     const registry = createAdminRegistry()
     expect(refusalOf(await registry.port.registerPanel(panel())).reason, 'no route stands yet').toBe('admin-route-unknown')
     answered(await registry.port.registerRoute(route()))
     expect(answered(await registry.port.registerPanel(panel()))).toEqual({ registered: true, panelId: 'p-1' })
     expect(answered(await registry.port.resolveRoute('/admin/one', 'GET')).panel?.panelId).toBe('p-1')
-    expect(refusalOf(await registry.port.renderPanel('p-1', { panelId: 'p-1', principalRef: 'operator', requestId: 'r' })).reason).toBe('panel-unreachable')
+    const rendered = answered(await registry.port.renderPanel('p-1', { panelId: 'p-1', principalRef: 'operator', requestId: 'r' }))
+    expect(rendered.content).toContain('One')
+    expect(rendered.content).toContain('<section class="provident-admin-panel"')
+    expect(refusalOf(await registry.port.renderPanel('p-1', { panelId: 'p-1', principalRef: '', requestId: 'r' })).reason, 'a panel is not rendered for nobody').toBe('admin-auth-required')
     expect(ADMIN_PANEL_MAX_SECTIONS).toBe(64)
     answered(await registry.port.unregisterRoute('r-1', 'ac-mod'))
     expect(registry.panels(), 'a withdrawn route takes its panel').toEqual([])

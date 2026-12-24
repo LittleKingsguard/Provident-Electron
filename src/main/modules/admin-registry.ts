@@ -175,10 +175,13 @@ export function createAdminRegistry(options: AdminRegistryOptions = {}): AdminRe
     async renderPanel(panelId, context) {
       const held = panels.get(panelId)
       if (held === undefined) return refuse('admin-panel-unknown', panelId, 'no panel stands at that id')
-      void context
-      // **THIS HOST HAS NO ADMIN TRANSPORT** (`D-632`'s open row): the panel's content is authored UI, and mounting it is the
-      // question the operator has not answered. The refusal names that, rather than inventing a panel DOM here.
-      return refuse('panel-unreachable', panelId, 'this host mounts no admin transport, so a panel has no renderer yet')
+      if (typeof context?.principalRef !== 'string' || context.principalRef === '') return refuse('admin-auth-required', panelId, 'a panel is rendered for an authenticated operator')
+      // **THE PANEL'S CHROME IS WRITTEN HERE, IN A CLOSED WRITER** (`D-644`): the title and the description as TEXT, escaped, and
+      // no module-supplied HTML. A module's authored panel BODY is the renderer unit's to mount — until then this is the frame
+      // the registry can honestly draw, and the module's own content is not smuggled in as markup.
+      const escape = (text: string): string => text.replace(/&/gu, '&amp;').replace(/</gu, '&lt;').replace(/>/gu, '&gt;').replace(/"/gu, '&quot;').replace(/'/gu, '&#39;')
+      const content = `<section class="provident-admin-panel" data-panel="${escape(held.panelId)}"><h2>${escape(held.title)}</h2>${typeof held.description === 'string' && held.description !== '' ? `<p>${escape(held.description)}</p>` : ''}</section>`
+      return { panel: held, content }
     },
   }
 
