@@ -710,6 +710,12 @@ export const ASTRAL_LIMITS = Object.freeze({
     maxEventsPerModulePerSec: 100,
     maxEventsPerModuleBurst: 200,
   }),
+  auth: Object.freeze({
+    reauthFreshnessMs: 300000,
+    oidcStateTtlMs: 600000,
+    oidcNonceTtlMs: 600000,
+    clockSkewMaxMs: 60000,
+  }),
 } as const)
 
 /** **THE PARITY SET'S FAULT POINTS** (canonical `faultPoints`, filtered to the surfaces THIS host implements): the named

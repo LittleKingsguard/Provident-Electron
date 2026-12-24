@@ -30,6 +30,7 @@ const MAX_ROUTES_PER_MODULE = Number(ASTRAL_LIMITS.admin.maxRoutesPerModule)
 const MAX_PANELS_PER_MODULE = Number(ASTRAL_LIMITS.admin.maxPanelsPerModule)
 const MAX_METHODS = Number(ASTRAL_LIMITS.admin.routeMaxMethods)
 const MAX_SECTIONS = Number(ASTRAL_LIMITS.admin.panelMaxSections)
+const REAUTH_FRESH = Number(ASTRAL_LIMITS.auth.reauthFreshnessMs)
 
 function readRoute(input: unknown): AstralAnswer<AdminRouteRegistration> {
   if (!isObject(input)) return refuse('admin-route-invalid', 'route', 'a route registration is a record')
@@ -63,13 +64,48 @@ function readPanel(input: unknown): AstralAnswer<AdminPanelRegistration> {
   return input as unknown as AdminPanelRegistration
 }
 
+/** **ONE DISPATCH** — the IPC arm's own entry (`D-643`): the operator window asks for a route by path and method, and the
+ *  answer is the route, its panel, or a named refusal. The three gates are the ones a cookie/CSRF transport would also carry:
+ *  a principal (`admin-auth-required`), the admin role (`admin-forbidden`) and a FRESH re-authentication
+ *  (`re-auth-required`, `auth.reauthFreshnessMs`). Nothing here reads a cookie: the transport is IPC. */
+export interface AdminDispatchInput {
+  readonly path: string
+  readonly method: string
+  readonly principalRef?: string
+  readonly roles?: readonly string[]
+  /** When the operator last proved itself, in ms; the freshness bound is the canonical one. */
+  readonly reauthAt?: number
+}
+
+export interface AdminAuditRow {
+  readonly operation: 'register-route' | 'unregister-route' | 'register-panel' | 'unregister-panel' | 'dispatch' | 'dispatch-refused'
+  readonly outcome: 'committed' | 'refused'
+  readonly principalRef: string
+  readonly routeId?: string
+  readonly panelId?: string
+  readonly path?: string
+  readonly method?: string
+  readonly refusal?: RefusalName
+  readonly at: number
+}
+
+export interface AdminRegistryOptions {
+  readonly now?: () => number
+  /** **ONE AUDIT SINK, INJECTED**: the composition hands `appendAuthAudit` here; a battery hands a recorder. */
+  readonly audit?: (row: AdminAuditRow) => void
+}
+
 export interface AdminRegistry {
   readonly port: AdminRoutePanelPort
   routes(): readonly AdminRouteRegistration[]
   panels(): readonly AdminPanelRegistration[]
+  /** The IPC arm's dispatch: the operator window's one call. */
+  dispatch(input: AdminDispatchInput): AstralAnswer<{ readonly route: AdminRouteRegistration; readonly panel?: AdminPanelRegistration }>
 }
 
-export function createAdminRegistry(): AdminRegistry {
+export function createAdminRegistry(options: AdminRegistryOptions = {}): AdminRegistry {
+  const now = options.now ?? (() => Date.now())
+  const audit = options.audit ?? ((): void => undefined)
   const routes = new Map<string, AdminRouteRegistration>()
   const panels = new Map<string, AdminPanelRegistration>()
 
@@ -148,6 +184,34 @@ export function createAdminRegistry(): AdminRegistry {
 
   return {
     port,
+
+    dispatch(input) {
+      const at = now()
+      const principal = typeof input.principalRef === 'string' && input.principalRef !== '' ? input.principalRef : null
+      const auditRow = (outcome: 'committed' | 'refused', refusal?: RefusalName): void =>
+        audit({ operation: outcome === 'committed' ? 'dispatch' : 'dispatch-refused', outcome, principalRef: principal ?? '(none)', path: input.path, method: input.method, ...(refusal === undefined ? {} : { refusal }), at })
+      if (principal === null) {
+        auditRow('refused', 'admin-auth-required')
+        return refuse('admin-auth-required', String(input.path).slice(0, 256), 'the admin surface answers only an authenticated operator')
+      }
+      if (!Array.isArray(input.roles) || !input.roles.includes('admin')) {
+        auditRow('refused', 'admin-forbidden')
+        return refuse('admin-forbidden', principal, 'the admin surface answers the operator role')
+      }
+      if (typeof input.reauthAt !== 'number' || at - input.reauthAt > REAUTH_FRESH || input.reauthAt > at) {
+        auditRow('refused', 're-auth-required')
+        return refuse('re-auth-required', principal, 'the admin surface asks for a fresh re-authentication')
+      }
+      const route = [...routes.values()].find((entry) => entry.path === input.path && entry.methods.includes(input.method))
+      if (route === undefined) {
+        auditRow('refused', 'admin-route-unknown')
+        return refuse('admin-route-unknown', `${input.path} ${input.method}`, 'no route stands at that path and method')
+      }
+      const panel = route.panelId === undefined ? undefined : panels.get(route.panelId)
+      auditRow('committed')
+      return { route, ...(panel === undefined ? {} : { panel }) }
+    },
+
     routes: () => [...routes.values()],
     panels: () => [...panels.values()],
   }

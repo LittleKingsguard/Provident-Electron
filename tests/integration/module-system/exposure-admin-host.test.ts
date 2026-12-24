@@ -11,6 +11,7 @@ import {
   validateToolExposureMetadata,
 } from '../../../src/main/modules/exposure.js'
 import { ADMIN_PANEL_MAX_SECTIONS, createAdminRegistry } from '../../../src/main/modules/admin-registry.js'
+import type { AdminAuditRow } from '../../../src/main/modules/admin-registry.js'
 import {
   PUBLIC_HOST_DEFAULTS,
   parsePublicHostEnv,
@@ -93,6 +94,20 @@ describe('admin registry · the route and the panel (`D-641`)', () => {
 })
 
 describe('public host · the names, the precedence and the listener exception (`D-641`)', () => {
+  it('GX-8 · THE IPC DISPATCH’S THREE GATES AND ITS AUDIT — no principal, the wrong role and a stale re-authentication each refuse BY NAME, and every attempt is a row', async () => {
+    const rows: AdminAuditRow[] = []
+    const registry = createAdminRegistry({ now: () => 1_700_000_000_000, audit: (row) => rows.push(row) })
+    answered(await registry.port.registerRoute(route()))
+    expect(refusalOf(registry.dispatch({ path: '/admin/one', method: 'GET', roles: ['admin'], reauthAt: 1_700_000_000_000 })).reason, 'no principal').toBe('admin-auth-required')
+    expect(refusalOf(registry.dispatch({ path: '/admin/one', method: 'GET', principalRef: 'operator', roles: ['user'], reauthAt: 1_700_000_000_000 })).reason, 'the operator role is required').toBe('admin-forbidden')
+    expect(refusalOf(registry.dispatch({ path: '/admin/one', method: 'GET', principalRef: 'operator', roles: ['admin'], reauthAt: 1_699_999_000_000 })).reason, 'a stale re-authentication').toBe('re-auth-required')
+    expect(refusalOf(registry.dispatch({ path: '/absent', method: 'GET', principalRef: 'operator', roles: ['admin'], reauthAt: 1_700_000_000_000 })).reason).toBe('admin-route-unknown')
+    expect(answered(registry.dispatch({ path: '/admin/one', method: 'GET', principalRef: 'operator', roles: ['admin'], reauthAt: 1_700_000_000_000 })).route.routeId).toBe('r-1')
+    expect(rows.length, 'every dispatch attempt is audited').toBe(5)
+    expect(rows.filter((row) => row.outcome === 'refused').map((row) => row.refusal)).toEqual(['admin-auth-required', 'admin-forbidden', 're-auth-required', 'admin-route-unknown'])
+    expect(rows[rows.length - 1].outcome).toBe('committed')
+  })
+
   it('GX-6 · CLI BEATS ENV BEATS CONFIG BEATS THE DEFAULTS, MEMBER BY MEMBER — and a public bind or a non-DNS host refuses', () => {
     expect(answered(resolvePublicHostConfig({}))).toMatchObject({ origin: PUBLIC_HOST_DEFAULTS.origin, source: 'default' })
     expect(answered(resolvePublicHostConfig({ env: { PROVIDENT_PUBLIC_PORT: '4000' }, cli: { publicHost: 'suite.local' } }))).toMatchObject({ host: 'suite.local', port: 4000, source: 'cli' })

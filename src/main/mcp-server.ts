@@ -963,6 +963,10 @@ export interface McpServerOptions {
    *  provider live in it, not here — so the server's part is one guarded call and a status. Absent leaves the path a 404, which
    *  is the right answer for a composition that never mounted it (a node fixture, the battery host). */
   ingestion?: (input: IngestionRouteInput) => Promise<IngestionRouteAnswer | null>
+  /** **THE EXPOSURE PREDICATE** (FR-PROVIDENT-ELECTRON-01, `D-643`): a tool the predicate hides is NEVER registered, so the
+   *  SDK's own answer for it is the same `unknown tool` an absent name gets — the non-enumeration is by construction, not by a
+   *  refusal at the door. Absent is every tool exposed, which is the 0.6.0 shape. */
+  exposure?: (toolName: string) => boolean
   /** **THE STDIO CONNECTION'S AUTHORITY** (`D-568`, A5): the process owner, defaulting to admin. */
   stdioRoles?: readonly RoleId[]
   /** **THE HTTP CONNECTION'S AUTHORITY** (A5): token-or-guest. The default reads the security gate's own token; a configured
@@ -1051,6 +1055,7 @@ export class ProvidentMcpServer {
   private readonly brokerJournal: ((query: JournalQuery) => JournalPage) | null
   private readonly windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null
   private readonly ingestion: ((input: IngestionRouteInput) => Promise<IngestionRouteAnswer | null>) | null
+  private readonly exposure: ((toolName: string) => boolean) | null
   private readonly stdioRoles: readonly RoleId[]
   private readonly httpRoles: (headers: IncomingHttpHeaders) => readonly RoleId[]
   private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => AgentAuthority | null) | null
@@ -1117,6 +1122,7 @@ export class ProvidentMcpServer {
     this.brokerJournal = opts.brokerJournal ?? null
     this.windowAct = opts.windowAct ?? null
     this.ingestion = opts.ingestion ?? null
+    this.exposure = opts.exposure ?? null
     this.stdioRoles = opts.stdioRoles ?? ADMIN_ROLES
     this.httpRoles = opts.httpRoles ?? ((): readonly RoleId[] => (this._gate.config.token === null ? GUEST_ROLES : ADMIN_ROLES))
     this.httpAgentRoles = opts.httpAgentRoles ?? null
@@ -1313,7 +1319,9 @@ export class ProvidentMcpServer {
   allowedToolNames(scope: ReadonlySet<string> | null = null): string[] {
     const inScope = (name: string): boolean => scopeAllowsTool(name, scope, this._gate.groupRule.groupOf)
     return composePublishedSet(
-      registeredToolNames(this._gate, ProvidentMcpServer.ALL_TOOLS).filter(inScope),
+      // **THE EXPOSURE FILTER IS ASKED OF THE STATIC HALF TOO** (`D-643`): `composePublishedSet` admits an ACTIVATION through
+      // the predicate but copies the static names as given, so the published set's static half is narrowed here.
+      registeredToolNames(this._gate, ProvidentMcpServer.ALL_TOOLS).filter(inScope).filter((name) => this.exposure === null || this.exposure(name)),
       // THE DOOR'S HALF: the port's activation order, read at THIS instant and never cached.
       this._modulePort === null ? [] : this._modulePort.activations(),
       // THE GROUP PREDICATE, asked ONCE: `groupForTool` is the ONE reader of the group rule, so a name its

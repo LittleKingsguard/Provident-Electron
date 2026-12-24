@@ -13387,3 +13387,31 @@ transport question and the filter lands, or accepts the gaps by name. Publishing
 part-met would be the one lie this corpus cannot absorb.
 
 **SCOPE.** `strata/records/079-070-parity-status.md` carries the per-criterion table and the owed list; this row is the ruling.
+
+
+## D-643 — THE OPERATOR'S TWO ANSWERS: THE ADMIN MOUNTS ON IPC, AND THE EXPOSURE FILTER LANDS NOW
+
+**Status:** LANDED (implementation) · **Date:** 2026-12-24 · **Source:** the operator's answers to the review's two questions.
+
+**THE ADMIN MOUNTS ON IPC/SETTINGS, NOT A ROUTE.** The registry, the authority contract and the non-enumeration stay as they
+are; the transport is the desktop's own. `createAdminRegistry` gains `dispatch({path, method, principalRef, roles, reauthAt})`
+with the three gates a cookie/CSRF transport would also carry — a principal (`admin-auth-required`), the `admin` role
+(`admin-forbidden`) and a FRESH re-authentication (`re-auth-required`, the canonical `auth.reauthFreshnessMs`) — plus an
+INJECTED audit sink, so every attempt is a row. The matrix's open row is CLOSED. The `ipcMain` handler and its preload member
+wait on ONE missing record: the auth service does not keep the instant the operator last re-authenticated, and that instant is
+the auth unit's to add — named, not faked with `Date.now()`.
+
+**THE FILTER LANDS NOW.** `McpServerOptions.exposure` is asked of the PUBLISHED SET's static half as well as of the module
+activations (`composePublishedSet` copies static names as given, so the narrowing sits where the set is built). A hidden tool is
+NEVER REGISTERED, so the SDK's own answer for it is the `unknown tool` an absent name gets: the non-enumeration is by
+construction, never a refusal at the door that would confirm the name. Absent is the 0.6.0 shape, so every existing composition
+is unchanged until it opts in.
+
+**THE CENSUS MOVED ONCE**: `ASTRAL_LIMITS` gains the canonical `auth` group (four bounds), and `AC-4` reads eleven groups.
+
+**ROWS.** `EF-1`…`EF-3` (the set narrows and nothing else moves; the predicate is asked at every build; nothing is hidden by
+accident) and `GX-8` (the dispatch's three gates and its five audit rows).
+
+**WHAT REMAINS BEFORE 0.7.0 PUBLISHES**: the re-auth instant (auth unit) and the IPC handler + panel renderer (panel unit);
+and the AC-09 deviation carried to Suite-Design. `package.json` stays at `0.6.0` until then, or until the operator accepts the
+gaps by name.
