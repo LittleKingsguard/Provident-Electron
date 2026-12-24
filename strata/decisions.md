@@ -13243,3 +13243,33 @@ RPC surface. `AC-6` reads **82** names.
 **64 of 64 green** in isolation; the whole-suite reading for C-1 and C-2 together is OWED and named as owed.
 
 **SCOPE.** `strata/records/074-stage-c2-ingestion.md` carries the table, the rows and the readings; this row is the landing.
+
+
+## D-638 — STAGE D LANDED: GUESTS, PUBLIC VIEWERS, THEIR CLAIMS AND THEIR COOKIES
+
+**Status:** LANDED (implementation; Stage D complete, `0.7.0` open) · **Date:** 2026-12-24 · **Source:** `D-632`–`D-637` and
+the operator's *"Full 0.7.0 in one unit"*.
+
+**THE IDENTITY IS IN MEMORY AND SAYS SO.** `src/main/auth/public-viewers.ts` holds guests and public viewers only for the
+life of the process — a restart logs every public viewer out, and there is no ProfileLayout entry for either. That is the
+canonical decision, not an omission.
+
+**THE THREE ARMS.** GUESTS carry a hash-only token, a host and the canonical `guest.*` lifetime; a revoked guest answers
+`guest-session-revoked`, an expired or idle one `guest-session-expired` — the same correction `D-636` made, applied here
+before it was ever shipped. VIEWERS are validated OIDC principals (`principalRef` = `oidc:<issuer>#<sub>`) whose roles and
+scopes are the PUBLIC host's; rotation revokes the old session and names `rotatedFromTokenHash`; a sweep drops the dead in the
+canonical bounded pages. CLAIMS pass `validateOidcClaims`: issuer, audience, optional `azp`, `exp`/`nbf` with the canonical
+skew, `nonce`/`state` by hash, bounded role/scope lists, `viewer.claimMaxBytes` for the set — and **a privileged role refuses
+the whole set** rather than being filtered, because a public viewer's authority is closed (`D-633`).
+
+**THE COOKIE IS THE CONTRACT'S OTHER HALF.** `cookieFor` returns the canonical `ASTRAL_PUBLIC_COOKIES` descriptor and a
+floored `Max-Age`. This host sends no HTTP response (`D-632`), so nothing here writes a header; the value exists for a host
+that does, and it is derived from the bound rather than spelled.
+
+**IT JOINS THE GATE, NOT BESIDE IT**: a viewer's `PublicViewerContext` is what `ContentStore.provider` takes, so `DJ-3` drives
+claims → ref → session → context → an `authenticated` unit visible to the viewer and `content-store-unknown` to the guest.
+
+**ROWS.** `DJ-1`…`DJ-7` are new and gating in `tests/integration/auth/public-viewers.test.ts`.
+
+**SCOPE.** `strata/records/075-stage-d-public-viewers.md` carries the tables, the rows and the readings; this row is the
+landing.

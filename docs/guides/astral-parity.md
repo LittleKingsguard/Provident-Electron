@@ -161,6 +161,20 @@ The fragment carries **no four-zone shell, no tabs, no menus and no operator DOM
 
 **The MCP-push decision.** A scoped suite credential authorizes **ingestion only**. It does not authenticate `provident.stream`, the MCP tools or any UI act: the stream and the tools stay on the app's own MCP authority (the operator's token or an agent token with its roles), so no new principal class reaches them. A consumer that wants both holds two credentials and two authorities, and this host never conflates them.
 
+### 3.5 Guests, public viewers and their claims (D, `D-638`)
+
+`src/main/auth/public-viewers.ts` is the public identity, **in memory only** — a restart logs every public viewer out, and no ProfileLayout entry exists for it:
+
+| Surface | What it is |
+|---|---|
+| **Guest** | a token, its hash, a host and a lifetime (`guest.*`); it authorizes the public read of published `visibility:'public'` units and nothing else. Revoked and expired answer by name (`guest-session-revoked`, `guest-session-expired`). |
+| **Viewer** | a validated OIDC principal as `AuthenticatedPublicViewerRef`: `principalRef` = `oidc:<issuer>#<sub>`, roles and scopes the PUBLIC host's. A privileged role (`admin`, `operator`, …) **refuses the whole claim set** rather than being filtered. |
+| **Claims** | `validateOidcClaims`: issuer, audience, optional `azp`, `exp`/`nbf` with the canonical skew, `nonce`/`state` by hash, roles/scopes as bounded string lists, `viewer.claimMaxBytes` for the set. |
+| **Sessions** | `verify` slides `lastSeenAt` and answers idle/expired by name; `rotate` mints a new session and revokes the old (`rotatedFromTokenHash`); `sweep` drops the dead in bounded pages. |
+| **Cookies** | `cookieFor(kind, token, ttlMs)` returns the canonical descriptor and a `Max-Age` **floored** from the bound. This host sends no HTTP response (`D-632`), so the value is for a host that does. |
+
+A viewer's context is what `ContentStore.provider` takes: the same gate that hides an `authenticated` unit from a guest shows it to a viewer, and both get the **same** `content-store-unknown` for a unit neither may see.
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
@@ -168,7 +182,7 @@ The fragment carries **no four-zone shell, no tabs, no menus and no operator DOM
 | A | contracts, census, bounds, cookie descriptors, refusal names, the eleventh door | **landed** (`D-633`) |
 | B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort`, sanitized public projection | **landed** (`D-634`, `D-635`) |
 | C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | **landed** (`D-636`, `D-637`) |
-| D | guest and viewer sessions, OIDC claim mapping, public cookies | pending |
+| D | guest and viewer sessions, OIDC claim mapping, public cookies | **landed** (`D-638`) |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | pending |
 | F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | pending |
 | G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | pending |
