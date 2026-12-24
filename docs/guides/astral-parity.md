@@ -175,6 +175,37 @@ The fragment carries **no four-zone shell, no tabs, no menus and no operator DOM
 
 A viewer's context is what `ContentStore.provider` takes: the same gate that hides an `authenticated` unit from a guest shows it to a viewer, and both get the **same** `content-store-unknown` for a unit neither may see.
 
+### 3.6 Signed bundles and the public-key trust store (E, `D-639`)
+
+`src/main/modules/bundles.ts` admits a bundle or refuses it by name. **The private key never enters this host**: the trust store
+(`<userData>/provident-bundle-trust.json`, 0600) holds public halves only, and a record carrying a PRIVATE key is refused.
+
+**What is signed, stated exactly** (the corpus leaves the bytes to the host that lands first):
+
+```
+payload   = canonical JSON of the manifest WITHOUT signature, manifestDigest and assemblyDigest
+manifestDigest = sha256(payload)
+signature = base64url(ed25519(payload))
+assemblyDigest = sha256(canonical {bundleId, appNamespace, manifestDigest, artifactDigests, ownedModules})
+```
+
+| Refusal | When |
+|---|---|
+| `bundle-malformed` | a member is missing or grammatical, the algorithm is not `ed25519`, or a path/name is out of grammar |
+| `bundle-limit-refused` | manifest, signature, artifact count, path or trust-store bytes past the canonical bound |
+| `bundle-namespace-refused` | the app namespace is not a bounded lowercase name |
+| `bundle-publisher-untrusted` | no trusted key for that publisher AND namespace, or the key is past its validity |
+| `bundle-digest-mismatch` | the manifest does not hash to its own `manifestDigest`, or an artifact does not match its digest (**quarantined**, never deleted) |
+| `bundle-signature-invalid` | the signature does not verify with the trusted public key |
+| `bundle-assembly-mismatch` | `assemblyDigest` is not this set of facts |
+| `bundle-version-conflict` | another assembly stands at that bundle id |
+| `bundle-install-refused` | the install rate is past its bound, or the tree could not be written |
+| `admin-forbidden` | the caller is not the operator origin or the stdio admin |
+
+Installs land under `module-artifacts/bundles/<appNamespace>/<bundleId>/` with a `bundle.json` carrying the manifest and the
+install record; a failed verification after staging lands a `refusal.json` under `module-artifacts/quarantine/` and an install
+record whose state is `quarantined`.
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
@@ -183,7 +214,7 @@ A viewer's context is what `ContentStore.provider` takes: the same gate that hid
 | B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort`, sanitized public projection | **landed** (`D-634`, `D-635`) |
 | C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | **landed** (`D-636`, `D-637`) |
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | **landed** (`D-638`) |
-| E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | pending |
+| E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | **landed** (`D-639`) |
 | F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | pending |
 | G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | pending |
 | H | parity rows AC-01…AC-10, this guide’s final reading, `0.7.0` | pending |

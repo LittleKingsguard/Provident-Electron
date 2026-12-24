@@ -13273,3 +13273,34 @@ claims → ref → session → context → an `authenticated` unit visible to th
 
 **SCOPE.** `strata/records/075-stage-d-public-viewers.md` carries the tables, the rows and the readings; this row is the
 landing.
+
+
+## D-639 — STAGE E LANDED: SIGNED BUNDLES, A PUBLIC-KEY TRUST STORE, AND THE BYTES STATED
+
+**Status:** LANDED (implementation; Stage E complete, `0.7.0` open) · **Date:** 2026-12-24 · **Source:** `D-632`–`D-638` and
+the operator's *"Full 0.7.0 in one unit"*.
+
+**THE TRUST STORE HOLDS PUBLIC HALVES ONLY.** `<userData>/provident-bundle-trust.json` (0600, temp + rename) is written by
+the operator origin or the stdio admin and by nobody else (`admin-forbidden`); a record carrying a PRIVATE key is refused
+`bundle-malformed`, and a key is trusted per namespace.
+
+**THE BYTES, STATED BECAUSE THE CORPUS LEAVES THEM TO THE FIRST HOST**: `payload` = canonical JSON of the manifest WITHOUT
+`signature`, `manifestDigest` and `assemblyDigest`; `manifestDigest` = sha256(payload); `signature` =
+base64url(ed25519(payload)); `assemblyDigest` = sha256(canonical {bundleId, appNamespace, manifestDigest, artifactDigests,
+ownedModules}). The assembly is DERIVED and not signed: it is a function of the signed facts, and signing it would make the
+payload depend on its own digest.
+
+**THE ORDER IS THE DEFENCE**: manifest → trusted publisher → self-digest → signature → artifacts → assembly → version. Each
+step answers its own canonical name (`bundle-malformed`, `bundle-publisher-untrusted`, `bundle-digest-mismatch`,
+`bundle-signature-invalid`, `bundle-assembly-mismatch`, `bundle-version-conflict`, `bundle-limit-refused`,
+`bundle-namespace-refused`, `bundle-install-refused`), and **a failed verification after staging QUARANTINES** — a
+`refusal.json` under `module-artifacts/quarantine/`, an install record whose state is `quarantined`, and nothing deleted.
+
+**ROWS.** `BN-1`…`BN-7` are new and gating in `tests/integration/module-system/bundles.test.ts`, over real Ed25519 keys: the
+trust/revoke round trip and the private-key refusal, an install, the forged signature and the self-digest, the untrusted and
+wrong-namespace arms, the tampered artifact and its quarantine, the assembly and version conflicts, and the operator-only arms.
+
+**NO NEW NAME WAS NEEDED**: the Stage A vocabulary already carried all ten bundle refusals, which is the first time a stage
+has landed without moving the union.
+
+**SCOPE.** `strata/records/076-stage-e-bundles.md` carries the table, the rows and the readings; this row is the landing.
