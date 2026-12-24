@@ -13468,3 +13468,31 @@ published; the registry still reads `0.6.0` as `latest` until that code is enter
 this one.
 
 **SCOPE.** `strata/records/081-070-prepublish.md` carries the contents, the figures and the legs; this row is the ruling.
+
+
+## D-646 — `0.7.0` PUBLISHED: THE REGISTRY READING, THE TARBALL AND THE TAG AT THE `gitHead`
+
+**Status:** PUBLISHED · **Date:** 2026-12-24 · **Source:** the operator's *"Published, proceed"*, on `D-631`…`D-645`.
+
+**THE READING.** `provident-electron@0.7.0` is `latest`; published **`2026-12-24T23:00:13.344Z`**; `gitHead`
+**`dfb7489824b24194626d263db0d8370a107cb6d8`** — this repository's `main` at the prepublish commit; **30 files, 8,207,885 bytes
+unpacked**, shasum `2502e90…` and an npm signature. `0.6.0` stays published (`2026-12-24T01:17:19.173Z`), so a consumer pinned to
+the old minor is not stranded.
+
+**THE TARBALL, READ BACK AND NOT ASSUMED**: `npm pack provident-electron@0.7.0` produces `1,843,818` bytes and 30 files, the
+same figures the release check gave before publication — with `dist/types/astral-contracts.d.ts`, `dist/types/refusal.d.ts` and
+`docs/guides/astral-parity.md` IN the pack, `demo.json` out of it, and no source, test, script, corpus, design-scope or archive
+path.
+
+**THE TAG.** `v0.7.0`, annotated, at **`dfb74898`** — the commit `gitHead` names, never a later habit-commit.
+
+**WHAT IT CARRIES.** The union: `0.6.0` unchanged plus stages A–G (records `070`–`080`). The types a module authors against are
+in `provident-electron/types`; the rules are in `docs/guides/astral-parity.md`; the per-criterion reading of AC-01…AC-10 is
+`079`, with AC-07 closed last (`D-644`).
+
+**WHAT IT DOES NOT CLAIM.** `AC-09`'s `GET /<slug>` remains the operator's accepted break (`D-632`) and is WIDER than the FR's
+listener-only exception — it must be named in Suite-Design's parity matrix. `AC-06`'s mTLS dial and keepalive timers are the
+host's. `M-7` is the suite's one red and it is intermittent at different arms; the four legs are stated as measured.
+
+**SCOPE.** `strata/records/082-070-publication.md` carries the registry reading, the tarball's contents, the tag and the
+adoption line; this row is the publication ruling.
