@@ -39,6 +39,8 @@ import {SecurityGate, exclusionAllowsWork, registrationAllowed, presentedToken, 
 import {appVersion} from '../shared/module-contract.js'
 import type {InvocationCaller, ModuleStatus} from '../shared/module-contract.js'
 import {createNotificationHub, type NotificationHub, type NotificationSink} from './mcp-notifications.js'
+import {INGESTION_PREFIX, type IngestionRouteAnswer, type IngestionRouteInput} from './modules/ingestion-route.js'
+import {ASTRAL_LIMITS} from '../shared/astral-contracts.js'
 import type { JournalPage, JournalQuery } from '../shared/module-broker.js'
 // central-data — the module's OWN surface, supplied at the composition site. The server never
 // constructs it: the profile's directory is not a server's to derive (`interface.md` §5; D-13).
@@ -956,6 +958,11 @@ export interface McpServerOptions {
    *  SAME handler the menus route uses. Absent leaves the tool unregistered (a node fixture has no window). **NO KEY AND NO
    *  GRAPH NODE CROSSES**: the agent names the act and the host performs it. */
   windowAct?: (action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown
+  /** **THE NON-PUBLIC INGESTION ROUTE** (FR-PROVIDENT-ELECTRON-01, `D-637`): `POST /channel/ingest/<module>/pushGraph` on THIS
+   *  listener (`D-632`: there is no public one). The composition injects the route — the credential store and the ingestion
+   *  provider live in it, not here — so the server's part is one guarded call and a status. Absent leaves the path a 404, which
+   *  is the right answer for a composition that never mounted it (a node fixture, the battery host). */
+  ingestion?: (input: IngestionRouteInput) => Promise<IngestionRouteAnswer | null>
   /** **THE STDIO CONNECTION'S AUTHORITY** (`D-568`, A5): the process owner, defaulting to admin. */
   stdioRoles?: readonly RoleId[]
   /** **THE HTTP CONNECTION'S AUTHORITY** (A5): token-or-guest. The default reads the security gate's own token; a configured
@@ -1043,6 +1050,7 @@ export class ProvidentMcpServer {
   private readonly dataSurface: DataAnswerSource | null
   private readonly brokerJournal: ((query: JournalQuery) => JournalPage) | null
   private readonly windowAct: ((action: 'resetzoom' | 'zoomin' | 'zoomout' | 'togglefullscreen') => unknown) | null
+  private readonly ingestion: ((input: IngestionRouteInput) => Promise<IngestionRouteAnswer | null>) | null
   private readonly stdioRoles: readonly RoleId[]
   private readonly httpRoles: (headers: IncomingHttpHeaders) => readonly RoleId[]
   private readonly httpAgentRoles: ((headers: IncomingHttpHeaders) => AgentAuthority | null) | null
@@ -1108,6 +1116,7 @@ export class ProvidentMcpServer {
     this.dataSurface = opts.dataSurface ?? null
     this.brokerJournal = opts.brokerJournal ?? null
     this.windowAct = opts.windowAct ?? null
+    this.ingestion = opts.ingestion ?? null
     this.stdioRoles = opts.stdioRoles ?? ADMIN_ROLES
     this.httpRoles = opts.httpRoles ?? ((): readonly RoleId[] => (this._gate.config.token === null ? GUEST_ROLES : ADMIN_ROLES))
     this.httpAgentRoles = opts.httpAgentRoles ?? null
@@ -2685,12 +2694,58 @@ export class ProvidentMcpServer {
     }
   }
 
+  /** **THE INGESTION ROUTE'S ONE TURN** (`D-637`): read the body under the canonical `ingest.maxRequestBytes` (the route
+   *  refuses an oversize body by name), hand it to the injected route and write its answer. The route owns every refusal; this
+   *  method owns the socket and nothing else. */
+  private async handleIngestion(req: IncomingMessage, res: ServerResponse, pathname: string): Promise<void> {
+    const route = this.ingestion
+    if (route === null) {
+      res.writeHead(404, {'content-type': 'application/json'})
+      res.end(JSON.stringify({status: 'refused', reason: 'content-store-unknown', subject: pathname}))
+      return
+    }
+    // **THE BODY IS CAPPED AS IT ARRIVES** (`D-637`): the route refuses an oversize body by name, and a cap at the canonical
+    // bound plus one byte is enough for it to SEE the overflow without the host holding an unbounded stream in memory.
+    const limit = Number(ASTRAL_LIMITS.ingest.maxRequestBytes)
+    const chunks: Buffer[] = []
+    let seen = 0
+    await new Promise<void>((resolve) => {
+      req.on('data', (chunk: Buffer) => {
+        seen += chunk.length
+        if (seen <= limit + 1) chunks.push(chunk)
+      })
+      req.on('end', () => resolve())
+      req.on('error', () => resolve())
+    })
+    const answer = await route({
+      method: req.method ?? 'GET',
+      pathname,
+      ...(typeof req.headers.authorization === 'string' ? {authorizationHeader: req.headers.authorization} : {}),
+      bytes: new Uint8Array(Buffer.concat(chunks)),
+      requestId: randomUUID(),
+    })
+    if (answer === null) {
+      res.writeHead(404, {'content-type': 'application/json'})
+      res.end(JSON.stringify({status: 'refused', reason: 'content-store-unknown', subject: pathname}))
+      return
+    }
+    res.writeHead(answer.status, {'content-type': 'application/json'})
+    res.end(JSON.stringify(answer.body))
+  }
+
   private async handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
     let server: McpServer | undefined
     let transport: StreamableHTTPServerTransport | undefined
     try {
       const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`)
       console.error(`[provident-mcp] http ${req.method} ${url.pathname}`)
+      // **THE INGESTION ROUTE IS DISPATCHED BEFORE THE MCP SURFACE** (`D-637`): it has its own path class, its own
+      // credential (a scoped suite credential, not the MCP authority) and its own bounds, so it never reaches the token gate
+      // or a per-POST transport. A composition that mounted no route leaves the path a 404.
+      if (url.pathname.startsWith(INGESTION_PREFIX)) {
+        await this.handleIngestion(req, res, url.pathname)
+        return
+      }
       if (url.pathname === '/mcp/stream') {
         await this.handleStream(req, res, url)
         return

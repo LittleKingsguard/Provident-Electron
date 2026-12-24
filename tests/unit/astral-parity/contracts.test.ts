@@ -105,6 +105,14 @@ const PARITY_REFUSALS: readonly RefusalName[] = [
   'render-url-refused',
   'value-not-admitted',
   'value-polluted',
+  // **THE INGESTION ROUTE'S SEVEN** (`D-637`): the non-public operation's own bounds and dispatch arms.
+  'channel-payload-invalid',
+  'channel-payload-oversize',
+  'channel-method-unknown',
+  'channel-method-forbidden',
+  'channel-timeout',
+  'channel-busy',
+  'channel-rate-limited',
 ]
 
 const HOST: ModuleHost = {
@@ -187,8 +195,8 @@ describe('astral-contracts · the parity census (`D-633`)', () => {
   })
 
   it('AC-6 · EVERY PARITY REFUSAL NAME IS IN THE CLOSED UNION — 75 names, one per arm, none an alias and none a non-refusal', () => {
-    expect(PARITY_REFUSALS.length).toBe(75)
-    expect(new Set(PARITY_REFUSALS).size, 'a duplicate is a name doing two arms’ work').toBe(75)
+    expect(PARITY_REFUSALS.length).toBe(82)
+    expect(new Set(PARITY_REFUSALS).size, 'a duplicate is a name doing two arms’ work').toBe(82)
     for (const name of PARITY_REFUSALS) {
       expect(name, 'a refusal is a lowercase-hyphenated value').toMatch(/^[a-z][a-z0-9-]*$/u)
     }

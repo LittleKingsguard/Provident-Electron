@@ -143,13 +143,31 @@ The fragment carries **no four-zone shell, no tabs, no menus and no operator DOM
 | **Rotation** | the old record is revoked at `version + 1` and the new one names `rotatedFromCredentialId`; the old token stops answering at once. |
 | **Provisioning bound** | 30 a minute (`scopedService.provisionRatePerMinute`) and 1 024 live records. |
 
+### 3.4 The ingestion route (C-2, `D-637`)
+
+`POST /channel/ingest/<module>/pushGraph`, on **this host's own MCP listener** (loopback; there is no public origin — `D-632`):
+
+```json
+{ "toolId": "astral-suite", "unitId": "u-1", "revision": 3, "graph": { "nodes": [ … ] } }
+```
+
+| Arm | Behaviour |
+|---|---|
+| **Credential** | `Authorization: Bearer <token>` — a scoped suite credential with `astral:push`. No header is 401; an unknown token is 401 (never a 403 oracle); a `toolId` that is not the credential's is 403 `origin-spoof-forbidden`. |
+| **Path** | exactly `/channel/ingest/<module>/<operation>`; another path is not this route, a wrong method is 405, an unknown operation is 404 `channel-method-unknown`. |
+| **Bounds** | `ingest.maxRequestBytes` (413 `channel-payload-oversize`), `ingest.maxConcurrentRequests` (429 `channel-busy`), `ingest.timeoutMs` (504 `channel-timeout`); a body that is not JSON is 400 `channel-payload-invalid`. |
+| **Ownership** | the credential's `toolId` must be the unit's `sourceTool`; another tool's unit answers `content-store-unknown`. |
+| **Revisions** | `revision` equal to the unit's and new bytes → `applied`; the same bytes → `noop`; behind → `stale`; ahead → `conflict`. Only `applied` writes. |
+
+**The MCP-push decision.** A scoped suite credential authorizes **ingestion only**. It does not authenticate `provident.stream`, the MCP tools or any UI act: the stream and the tools stay on the app's own MCP authority (the operator's token or an agent token with its roles), so no new principal class reaches them. A consumer that wants both holds two credentials and two authorities, and this host never conflates them.
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
 |---|---|---|
 | A | contracts, census, bounds, cookie descriptors, refusal names, the eleventh door | **landed** (`D-633`) |
 | B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort`, sanitized public projection | **landed** (`D-634`, `D-635`) |
-| C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | **C-1 landed** (`D-636`); the ingestion provider and route are C-2 |
+| C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | **landed** (`D-636`, `D-637`) |
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | pending |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | pending |
 | F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | pending |

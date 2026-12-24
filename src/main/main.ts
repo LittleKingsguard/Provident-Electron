@@ -38,6 +38,9 @@ import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllSer
 import {createStopThenExit} from './quit.js'
 import {storageTable} from './modules/storage.js'
 import {createContentStore} from './content-store/index.js'
+import {createScopedCredentialStore} from './auth/scoped-credentials.js'
+import {createIngestionProvider} from './modules/ingestion.js'
+import {createIngestionRoute} from './modules/ingestion-route.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 import {appRootOf, moduleCensusDigest, rootCarriesPackage} from '../shared/module-census.js'
@@ -859,6 +862,12 @@ async function main(): Promise<void> {
   // left, rebuilds the index and quarantines a unit whose hash no longer matches, and no boot step waits on a repair.
   const contentStore = createContentStore({ root: join(app.getPath('userData'), 'content') })
   void contentStore.reconstruct()
+  // **THE SCOPED SUITE CREDENTIAL AND THE INGESTION ROUTE** (FR-PROVIDENT-ELECTRON-01, `D-636`/`D-637`): the credential file
+  // lives beside the agent tokens under `<userData>/auth`, the provider writes through the content store's `putGraph`, and
+  // the route is mounted on THIS host's own MCP listener and nowhere else (`D-632`: no public surface exists).
+  const scopedCredentials = createScopedCredentialStore({ userData: app.getPath('userData') })
+  const ingestionProvider = createIngestionProvider({ content: contentStore })
+  const ingestionRoute = createIngestionRoute({ credentials: scopedCredentials, provider: ingestionProvider })
   const moduleHost: ModuleHost = {
     store: appStore,
     authFor: authForModule,
@@ -1203,6 +1212,9 @@ async function main(): Promise<void> {
     // is the MCP arm's own admission — the tool's schema has already narrowed the name to the four non-destructive acts, and
     // `menuRoleAnswer` performs the same operations a person's click does. No key, no synthetic event, no graph node.
     windowAct: (action) => menuRoleAnswer(action, true),
+    // **THE ONE NON-PUBLIC INGESTION ROUTE** (`D-637`): `POST /channel/ingest/<module>/pushGraph`, behind a scoped suite
+    // credential, on the loopback listener this composition already owns.
+    ingestion: ingestionRoute,
   })
   streamServer = mcp
   // THE SINK'S OTHER HALF (`D-330`): the ONE re-registration act, named at the site that owns the server.

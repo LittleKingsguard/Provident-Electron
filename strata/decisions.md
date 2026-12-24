@@ -13211,3 +13211,35 @@ B-2's reading short were still in play.
 
 **SCOPE.** `strata/records/073-stage-c1-scoped-credentials.md` carries the rules, the rows and the readings; this row is the
 landing.
+
+
+## D-637 — STAGE C-2 LANDED: `pushGraph` INGESTION, ITS ROUTE, AND THE MCP-PUSH DECISION
+
+**Status:** LANDED (implementation; Stage C complete, `0.7.0` open) · **Date:** 2026-12-24 · **Source:** `D-632`–`D-636` and
+the operator's *"Full 0.7.0 in one unit"*.
+
+**THE PROVIDER.** `src/main/modules/ingestion.ts` is the `ModuleIngestionProviderPort` over the content store's `putGraph`,
+with the canonical four answers: `applied` (the next revision, new bytes, written), `noop` (the next revision, identical
+bytes), `stale` (behind the unit's revision, not written), `conflict` (ahead by more than one). **THE CREDENTIAL'S TOOL OWNS
+THE UNIT IT PUSHES**: a `pushGraph` for a unit whose `sourceTool` is another tool answers `content-store-unknown`, the same
+non-enumerating answer the door gives.
+
+**THE ROUTE.** `src/main/modules/ingestion-route.ts` is `POST /channel/ingest/<module>/pushGraph` as a PURE dispatcher — path,
+method, `ingest.*` bounds, credential verification, the `toolId` equality, dispatch, timeout — so a battery drives every arm
+without a listener; `src/main/mcp-server.ts` mounts it BEFORE `/mcp` and `/mcp/stream` on the host's own loopback listener,
+capping the body at `ingest.maxRequestBytes + 1` as it arrives. Absent injection leaves the path a 404 (the battery host and a
+node fixture mount nothing), and `src/main/main.ts` composes the store, the provider and the route.
+
+**THE MCP-PUSH DECISION.** A scoped suite credential authorizes INGESTION ONLY. It does not authenticate `provident.stream`,
+the MCP tools or any UI act — those remain the app's own MCP authority (operator token, or an agent token with its roles). A
+consumer wanting both holds two credentials; this host never conflates them.
+
+**THE VOCABULARY MOVED ONCE.** The ingestion contract maps to the canonical `channel-*` names, and Stage A had deliberately
+excluded that family. SEVEN are now published (`channel-payload-invalid`, `-oversize`, `-method-unknown`, `-method-forbidden`,
+`-timeout`, `-busy`, `-rate-limited`) and no others: the wire/transport members stay out because this host has no `/channel`
+RPC surface. `AC-6` reads **82** names.
+
+**ROWS.** `IG-1`…`IG-4` are new and gating in `tests/integration/content-store/ingestion.test.ts`. The affected files read
+**64 of 64 green** in isolation; the whole-suite reading for C-1 and C-2 together is OWED and named as owed.
+
+**SCOPE.** `strata/records/074-stage-c2-ingestion.md` carries the table, the rows and the readings; this row is the landing.

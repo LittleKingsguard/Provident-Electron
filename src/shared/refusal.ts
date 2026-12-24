@@ -245,3 +245,14 @@ export type RefusalName =
   /** **THE EXTENSION CENSUS’S TWO, WHICH EVERY VALIDATOR BELOW ANSWERS** (`D-633`): one name per refusal arm the parity set publishes. */
   | 'value-not-admitted'
   | 'value-polluted'
+
+  /** **THE INGESTION ROUTE'S SEVEN** (`D-637`): the one non-public operation's own bounds and dispatch arms. They are the
+   *  canonical `channel-*` names the ingestion contract maps to, and they are the ONLY members of that family this host
+   *  publishes — the wire and transport names stay out, because this host has no `/channel` RPC surface. */
+  | 'channel-payload-invalid'
+  | 'channel-payload-oversize'
+  | 'channel-method-unknown'
+  | 'channel-method-forbidden'
+  | 'channel-timeout'
+  | 'channel-busy'
+  | 'channel-rate-limited'
