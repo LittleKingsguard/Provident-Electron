@@ -13442,3 +13442,29 @@ BODY stays the renderer unit's; no module HTML is smuggled into this writer.
 **ROWS.** `RA-1` new; `GX-5` re-grained; `GX-8` unchanged; the census trio **21 of 21 green**.
 
 **NEXT.** The 0.7.0 prepublish commit, the four legs, and publication on the operator's OTP — theirs alone.
+
+
+## D-645 — `0.7.0` PREPARED: THE UNION'S ARTIFACT SET IS GREEN, AND PUBLICATION IS THE OPERATOR'S ACT
+
+**Status:** PREPARED — NOT PUBLISHED · **Date:** 2026-12-24 · **Source:** `D-631`…`D-644` and the operator's *"Land the last
+AC-07 unit, then publish"*.
+
+**THE UNION.** `0.7.0` is `0.6.0` **plus** the Astral–Firmament parity set landed stage by stage (`A`…`G`, records `070`–`080`):
+the census and the eleventh door; the content store, its provider and the sanitized projection; the scoped credential and the
+`pushGraph` ingestion; guests, viewers, claims and the authorization state; signed bundles against a public-only trust store;
+the host bridge's port; exposure and its published-set filter; the admin registry on IPC; the public host and the TLS exception
+in code. `079` carries the per-criterion reading of AC-01…AC-10, and AC-07 closed last (`D-644`).
+
+**THE ARTIFACT SET.** `node scripts/release-foundation.mjs` is GREEN: **30 files, 1,843,818 bytes packed / 8,207,885 unpacked**,
+**29 of 29** required artifacts, the sample absent, and no source, test, script, corpus, design-scope or archive path packed.
+The check now REQUIRES the two new declarations (`astral-contracts.d.ts`, `refusal.d.ts`) and `docs/guides/astral-parity.md`: a
+release that shipped 77 published names without the census beside them would be a package whose own types have no source.
+
+**THE FOUR LEGS.** `build` OK (five artifacts), `typecheck` clean, `typecheck:tests` clean, and the suite's reading is stated in
+the record at this commit.
+
+**THE ONE ACT THAT IS NOT THIS CORPUS'S.** `npm publish --access public` is the operator's, with their OTP. Nothing is
+published; the registry still reads `0.6.0` as `latest` until that code is entered. The tag follows the published commit, not
+this one.
+
+**SCOPE.** `strata/records/081-070-prepublish.md` carries the contents, the figures and the legs; this row is the ruling.

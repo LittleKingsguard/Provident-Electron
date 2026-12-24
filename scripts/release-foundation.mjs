@@ -27,6 +27,8 @@ const REQUIRED = [
   'dist/modules/menus.json',
   'dist/modules/tiles.json',
   'dist/modules/workspace.json',
+  'dist/types/astral-contracts.d.ts',
+  'dist/types/refusal.d.ts',
   'dist/types/module-manifest.d.ts',
   'dist/types/types.d.ts',
   'dist/types/module-broker.d.ts',
@@ -41,6 +43,7 @@ const REQUIRED = [
   'docs/guides/services.md',
   'docs/guides/capability-bridge.md',
   'docs/guides/mcp-streams.md',
+  'docs/guides/astral-parity.md',
 ]
 const EXCLUDED = ['dist/modules/demo.json']
 // **THE OPERATOR GUIDES ARE PACKED; THE DESIGN SCOPES ARE NOT** (`D-65`, `D-590`): `docs/guides` is the contract a

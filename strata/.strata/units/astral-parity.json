@@ -1,7 +1,7 @@
 {
   "unit": "astral-parity",
   "layer": "L4",
-  "stage": "implementation",
+  "stage": "release-prepared",
   "artifacts": [
     "fr-review",
     "stage-a-census",
@@ -16,7 +16,8 @@
     "ac-parity-batch",
     "ac07-exposure-filter",
     "ac07-admin-ipc-dispatch",
-    "ac07-admin-ipc-arm"
+    "ac07-admin-ipc-arm",
+    "070-release-prep"
   ],
   "assumptions": [
     {
@@ -46,5 +47,5 @@
   ],
   "streaks": {},
   "rebuildEligible": false,
-  "updated": "2026-12-24T13:00:00.000Z"
+  "updated": "2026-12-24T14:00:00.000Z"
 }
