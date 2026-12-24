@@ -13117,3 +13117,38 @@ lands), and nothing on the key's path reaches it. The row is **not** marked and 
 
 **SCOPE.** `strata/records/070-stage-a-astral-census.md` carries the paths, the rows and the readings; this row is the
 landing.
+
+
+## D-634 — STAGE B-1 LANDED: THE CONTENT STORE BEHIND THE ELEVENTH DOOR
+
+**Status:** LANDED (implementation; B-2 the projection remains; `0.7.0` open) · **Date:** 2026-12-24 · **Source:**
+`D-632`/`D-633` and the operator's *"Full 0.7.0 in one unit"*.
+
+**THE STORE.** `src/main/content-store/index.ts` owns `<userData>/content` — the canonical layout (`units/`, `presentation/`,
+`assets/<unitId>/index.json`, `assets/<unitId>/blobs/<sha256>`, `quarantine/`, `journal.jsonl`) — and implements
+`ContentDoor` (module-bound: stamps `sourceModule`, reads only its own units), `ContentAssetStorePort` (a context per verb),
+and `PublicContentProviderPort` (the visibility gate's ONE home). One host-only seam, `putGraph`, carries a unit's authored
+graph; it is deliberately NOT a canonical port, because the operation that carries one is `pushGraph` ingestion, which is
+Stage C's.
+
+**THE FIVE GUARANTEES, EACH A NAMED REFUSAL.** The jail (relative, dot-free, bounded by `contentStore.maxPathBytes`/`Depth`/
+`SegmentBytes`, contained by REAL path). The bounds (body, unit bytes, assets per unit, content type, metadata, listing).
+The digest (sha256 of canonical JSON for `contentHash`; sha256 of the bytes for an asset, one blob per digest). The write
+(temp + fsync + rename + best-effort directory fsync). The record (one canonical `FileAccessEvent` per mutation, appended
+and ringed at `fileAccess.logMaxEntries`, compacted only when full, never a host path or a body in a row).
+
+**THE RECONSTRUCTION** re-reads the tree at boot and **quarantines** — moves, never deletes — a unit whose file will not
+parse or whose `contentHash` no longer matches its graph; the unit then answers `content-store-unknown`.
+
+**CONTAINMENT WITHOUT A `DoorAuthority`** (`D-633`): a module's door lists/reads only its own units, and another module's
+unit answers the same `content-store-unknown` the public provider gives a hidden unit — no enumeration on either surface.
+
+**THE CENSUS MOVED ONCE**: `ASTRAL_LIMITS` gains the canonical `fileAccess` group (seven bounds), and `AC-4` reads ten
+groups.
+
+**ROWS.** `CS-1`…`CS-8` are new and gating in `tests/integration/content-store/store.test.ts`. Two instruments were
+re-derived by name: `F-9(b)` (gesture-session) gains the store's two spellings in its declared-sibling list, and `X-5`
+(theme) exempts the store's `themeTokens` validator by path while its unexempted machinery sweep still reads zero.
+
+**SCOPE.** `strata/records/071-stage-b-content-store.md` carries the table, the rows and the readings; this row is the
+landing.

@@ -700,7 +700,16 @@ export const ASTRAL_LIMITS = Object.freeze({
     maxConcurrentRequests: 64,
     requestsPerSecPerCredential: 50,
     rateBurst: 100,
-  })
+  }),
+  fileAccess: Object.freeze({
+    maxEventBytes: 4096,
+    logMaxEntries: 10000,
+    logMaxBytes: 8388608,
+    checkpointIntervalEvents: 1000,
+    reconstructionPageEntries: 500,
+    maxEventsPerModulePerSec: 100,
+    maxEventsPerModuleBurst: 200,
+  }),
 } as const)
 
 /** **ONE ROW OF THE PARITY MATRIX.** `parity` means module-facing and REQUIRED; `exception` means a host-surface

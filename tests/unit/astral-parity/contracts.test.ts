@@ -150,7 +150,7 @@ describe('astral-contracts · the parity census (`D-633`)', () => {
   })
 
   it('AC-4 · THE BOUNDS ARE THE CANONICAL DEFAULTS across the nine groups this host reads — and `tls.*` is ABSENT, the listener being the named exception', () => {
-    expect(Object.keys(ASTRAL_LIMITS)).toEqual(['public', 'guest', 'viewer', 'bundle', 'bridge', 'admin', 'contentStore', 'scopedService', 'ingest'])
+    expect(Object.keys(ASTRAL_LIMITS)).toEqual(['public', 'guest', 'viewer', 'bundle', 'bridge', 'admin', 'contentStore', 'scopedService', 'ingest', 'fileAccess'])
     expect(ASTRAL_LIMITS.contentStore.maxAssetBytes, 'contentStore.maxAssetBytes').toBe(4_194_304)
     expect(ASTRAL_LIMITS.contentStore.maxUnitBytes, 'contentStore.maxUnitBytes').toBe(67_108_864)
     expect(ASTRAL_LIMITS.contentStore.maxAssetsPerUnit, 'contentStore.maxAssetsPerUnit').toBe(512)
@@ -166,6 +166,8 @@ describe('astral-contracts · the parity census (`D-633`)', () => {
     expect(ASTRAL_LIMITS.admin.maxRoutes, 'admin.maxRoutes').toBe(64)
     expect(ASTRAL_LIMITS.scopedService.maxLifetimeMs, 'scopedService.maxLifetimeMs').toBe(7_776_000_000)
     expect(ASTRAL_LIMITS.ingest.timeoutMs, 'ingest.timeoutMs').toBe(15_000)
+    expect(ASTRAL_LIMITS.fileAccess.logMaxEntries, 'fileAccess.logMaxEntries — the journal’s ring (`D-634`)').toBe(10_000)
+    expect(ASTRAL_LIMITS.fileAccess.maxEventBytes, 'fileAccess.maxEventBytes').toBe(4_096)
     expect((ASTRAL_LIMITS as Record<string, unknown>).tls, 'no TLS bounds: nothing here binds a listener').toBeUndefined()
   })
 

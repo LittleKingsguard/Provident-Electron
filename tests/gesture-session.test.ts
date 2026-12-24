@@ -1778,6 +1778,11 @@ const SIBLING_UNIT_ARTIFACT_PATHS: readonly string[] = [
   // delay/min-visible/fade state machine the foundation drives from its activity counter. A later unit's declared artifact,
   // excluded BY NAME as the entries above; the `src/renderer/**` positive control is untouched.
   'src/renderer/app-loading.ts', // `strata/decisions.md` D-497 — the loading indicator's one state machine
+  // **ADDED 2026-12-24 (`D-634`)**: the content store behind the parity census's eleventh door — a `src/main/**` path this
+  // unit does not own, excluded BY NAME in BOTH spellings `git status` uses (the untracked directory before the landing, the
+  // file after it). The DENIED predicate is untouched: a `src/main/**` path this list does not name still fails the row.
+  'src/main/content-store/',
+  'src/main/content-store/index.ts',
   // **ADDED 2026-12-07 (`D-499`)**: the per-space loading controller — `src/renderer/space-loading.ts`, the per-target
   // delay/min-visible state machine the render pipeline names. A later unit's declared artifact, excluded BY NAME; the
   // `src/renderer/**` positive control is untouched.

@@ -86,12 +86,31 @@ returns is the door the module holds.
 
 `module-storage` stays **text-only**. The content store is the binary surface, and it is a separate root.
 
+### 3.1 The store behind the door (B-1, `D-634`)
+
+Where a host places the store, `ctx.content` is live and these rules hold:
+
+| Rule | What happens |
+|---|---|
+| **Layout** | `<userData>/content/` with `units/<unitId>/unit.json`, `presentation/<unitId>.json`, `assets/<unitId>/index.json`, `assets/<unitId>/blobs/<sha256>`, `quarantine/`, `journal.jsonl`. Nothing is placed outside `content/`. |
+| **The jail** | An asset path is relative, dot-free, ≤ `contentStore.maxPathBytes` / `maxPathDepth` / `maxSegmentBytes`, and contained by **real** path, so a symlink cannot walk a byte out. A refusal is `content-store-path-refused`. |
+| **The bounds** | Asset body (`contentStore.maxAssetBytes`), unit bytes, assets per unit, content type, unit metadata and listing each refuse **by name**; nothing is truncated. |
+| **The digest** | A unit's `contentHash` is the sha256 of its canonical JSON graph, computed by the store. An asset's bytes are named by their own sha256 and stored **once**: the same bytes twice in a unit are one blob. |
+| **The write** | Temp + fsync + rename inside the target's directory, then a best-effort directory fsync. A crash leaves the old record or the new one. |
+| **The record** | Every mutation appends one canonical `FileAccessEvent` line to `journal.jsonl`, bounded by `fileAccess.logMaxEntries` with the canonical `maxEventBytes` per row. No host path and no body ever enters a row. |
+| **The reconstruction** | `reconstruct()` re-reads the tree at boot, rebuilds the index, and **quarantines** — moves, never deletes — a unit whose file will not parse or whose `contentHash` no longer matches its graph. A quarantined unit reads `content-store-unknown`. |
+| **The door’s containment** | A unit is stamped with the writing module’s name, and a module’s door lists, reads and writes only **its own** units. Another module’s unit answers `content-store-unknown`: the surface never confirms that a draft exists. |
+| **The visibility gate** | The `provider` is where it is asked: a guest sees published `public` units; an authenticated viewer also sees `authenticated`; `draft`/`unpublished`/`deleted` are never public; a context claiming a viewer without its validated ref is `auth-required`. A hidden unit answers the **same** `content-store-unknown` as an absent one — no enumeration. |
+
+The unit’s **graph** is written through the store’s `putGraph` seam, which is not a canonical port: the operation that
+carries a graph is `pushGraph` ingestion (Stage C), and until it lands the host (and a battery) reaches the seam directly.
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
 |---|---|---|
 | A | contracts, census, bounds, cookie descriptors, refusal names, the eleventh door | **landed** (`D-633`) |
-| B | binary `content/` store, digest/CAS, atomic writes, path jail, reconstruction, visibility, `ContentDoor`, `PublicContentProviderPort`, sanitized projection | pending |
+| B | binary `content/` store, digest/CAS, atomic writes, path jail, file-access journal, reconstruction, visibility, `ContentDoor`, `ContentAssetStorePort`, `PublicContentProviderPort` | **B-1 landed** (`D-634`); the sanitized projection is B-2 |
 | C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | pending |
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | pending |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | pending |

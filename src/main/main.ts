@@ -37,6 +37,7 @@ import {revokeCapabilitySubject, rotateCapabilityKey} from './modules/capability
 import {createServiceSupervisor, refreshServicePolicy, serviceStatus, stopAllServices} from './modules/service-lifecycle.js'
 import {createStopThenExit} from './quit.js'
 import {storageTable} from './modules/storage.js'
+import {createContentStore} from './content-store/index.js'
 import {dialogueTable} from './modules/dialogue.js'
 import {appCensusFrom, readModuleArtifacts, seedModuleCensus} from './modules/seed.js'
 import {appRootOf, moduleCensusDigest, rootCarriesPackage} from '../shared/module-census.js'
@@ -853,6 +854,11 @@ async function main(): Promise<void> {
       }
     },
   })
+  // **THE CONTENT STORE** (FR-PROVIDENT-ELECTRON-01, `D-634`): one store under `<userData>/content`, its four canonical
+  // subdirectories created on first write. The reconstruction is STARTED here and NOT awaited: it reads what a previous run
+  // left, rebuilds the index and quarantines a unit whose hash no longer matches, and no boot step waits on a repair.
+  const contentStore = createContentStore({ root: join(app.getPath('userData'), 'content') })
+  void contentStore.reconstruct()
   const moduleHost: ModuleHost = {
     store: appStore,
     authFor: authForModule,
@@ -873,6 +879,11 @@ async function main(): Promise<void> {
     // `<root>/modules/<module>/<name>`. The module never names a path; it names a root the operator reviewed. **THE FACTORY
     // IS HERE, NOT IN `activation.ts`**, so the activation graph (which the renderer's bundle reaches) imports no fs.
     storageFor: (manifest) => storageTable(manifest.capabilities, { root: app.getPath('userData'), module: manifest.name }),
+    // **THE CONTENT DOOR IS THE STORE'S OWN, BOUND TO THE MODULE** (FR-PROVIDENT-ELECTRON-01, `D-634`): one store under
+    // `<userData>/content`, built before the first activation, its index rebuilt from the tree by `reconstruct()` (a unit
+    // whose hash no longer matches is QUARANTINED, never silently served). The door stamps `sourceModule` and reads only the
+    // module's own units; the public projection reaches the same store through `provider`, where the visibility gate is.
+    contentFor: (module) => contentStore.doorFor(module),
     // **THE HOST'S ONE PICKER** (`C-23`, `D-413`): Electron's own dialog, shown over the app — the module names the dialogue, the
     // operator picks, and the table holds the grant. A cancel answers an empty list, which is a CANCEL and not an error.
     dialogueFor: (manifest) => dialogueTable(manifest.capabilities, {

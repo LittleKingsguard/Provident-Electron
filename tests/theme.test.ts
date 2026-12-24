@@ -1209,6 +1209,10 @@ describe('§3.5 X-1 / X-2 / X-4 / X-5 + §3.4 R-9 / R-3(config) / R-6(no-importe
       // which the row's UNEXEMPTED machinery sweep still measures over every `src/**` file. Exempted for the `theme` token
       // BY PATH, exactly as the entry above it is.
       'src/shared/astral-contracts.ts',
+      // **`D-634` — THE STORE'S PRESENTATION VALIDATOR**: it judges `PublicPresentationConfig`'s canonical `themeTokens`
+      // member (a token map, no attribute write and no media query). Exempted for the `theme` token BY PATH, exactly as the
+      // census above; the row's UNEXEMPTED machinery sweep still reads zero over every `src/**` file.
+      'src/main/content-store/index.ts',
     ]
     const X5_EXEMPT_PATHS = X5_NAME_EXEMPT_PATHS
     // A SET CLAIM: a duplicate path inflates the exemption without widening it.
