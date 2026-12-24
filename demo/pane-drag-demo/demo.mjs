@@ -7,7 +7,7 @@
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
 // @source-count 119
-// @body-sha256 d68aba00ed582368e78a2951c3dca409e591880dd3fed97db4d728d7be5ae2cb
+// @body-sha256 0e5b0df1d87de108fc792db72735cb9769353a2ebe953ff25f062737e209e0e3
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -92,7 +92,7 @@
 // @source b51722564fb5a2c8833e63503162ff1eaba897ad50e0e8ee12c905c5f973ff68 src/renderer/view-client.ts
 // @source 208e5fa3c44318bfb6270e4d6bc844ea1ee3962baba57f9972f72d7d1dbf5672 src/shared/app-branding.ts
 // @source ce72632dbe77c4f0d3d58da33690acfa350f78327781b67fab62d5bd70c613a0 src/shared/app-namespace.ts
-// @source 30221b790371b349e3aad0902e91a1fd39c6df11dd84c0f9b6ae86126674d64e src/shared/astral-contracts.ts
+// @source 3b6cd6e4401e9722363dc13b271e3a15865a1d298b4727ffcd5a95773eb10425 src/shared/astral-contracts.ts
 // @source 4879f56f58c30837513488639292aac7ce00a0f40f9af6059c6850e74de948b0 src/shared/auth-panel.ts
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source edd1c25f009fb348d9ee2311b899e2b119e9b51cad6232bb0ccc5fd30b1eaea3 src/shared/capability.ts
@@ -4797,6 +4797,12 @@ var ASTRAL_LIMITS = Object.freeze({
     reconstructionPageEntries: 500,
     maxEventsPerModulePerSec: 100,
     maxEventsPerModuleBurst: 200
+  }),
+  auth: Object.freeze({
+    reauthFreshnessMs: 3e5,
+    oidcStateTtlMs: 6e5,
+    oidcNonceTtlMs: 6e5,
+    clockSkewMaxMs: 6e4
   })
 });
 var ASTRAL_FAULT_POINTS = Object.freeze([
