@@ -13304,3 +13304,28 @@ wrong-namespace arms, the tampered artifact and its quarantine, the assembly and
 has landed without moving the union.
 
 **SCOPE.** `strata/records/076-stage-e-bundles.md` carries the table, the rows and the readings; this row is the landing.
+
+
+## D-640 — STAGE F LANDED: THE HOST BRIDGE'S PORT, AN INJECTED TRANSPORT, AND NO PHASE-1 CACHE
+
+**Status:** LANDED (the port and its rows; its mcp-surface injection is G's; `0.7.0` open) · **Date:** 2026-12-24 ·
+**Source:** `D-632`–`D-639` and the operator's *"Full 0.7.0 in one unit"*.
+
+**THE PORT.** `src/main/modules/bridge.ts` is the canonical `BridgePort`: `connect`/`disconnect`/`getStatus`/`getStaticAddress`/
+`getPhase1CacheStatus` over a CLOSED transition table (`offline-caching` is a wire value this host refuses
+`bridge-cache-unsupported` and never stores), two target kinds, a bounded target set, and a static address for a local web app
+whose `provisioned` bit follows the connection.
+
+**THE TRANSPORT IS INJECTED**, which is the whole reason the port is testable without a peer and the reason TLS lives in the
+vault: `configure` takes a VAULT REFERENCE for the client certificate, refuses an inline PEM (`secret-ref-invalid`), requires
+`https:`/`wss:` for the endpoint, and is operator/stdio only (`admin-forbidden`). `encryptedSessionDisabled` rides the wire
+status.
+
+**THE STAGED GAP, NAMED.** Node's design injects the port into mcp-surface. This host has the port and no consumer yet, and
+inventing one now would settle a tool's exposure before G settles exposure at all. **G composes it** with the exposure
+registry — a staged gap, said here, not a hidden one.
+
+**ROWS.** `BR-1`…`BR-6` are new and gating in `tests/integration/module-system/bridge.test.ts`.
+
+**SCOPE.** `strata/records/077-stage-f-bridge.md` carries the behaviour table, the rows and the readings; this row is the
+landing.

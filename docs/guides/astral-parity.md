@@ -206,6 +206,23 @@ Installs land under `module-artifacts/bundles/<appNamespace>/<bundleId>/` with a
 install record; a failed verification after staging lands a `refusal.json` under `module-artifacts/quarantine/` and an install
 record whose state is `quarantined`.
 
+### 3.7 The host bridge (F, `D-640`)
+
+`src/main/modules/bridge.ts` is the canonical `BridgePort`. Firmament stays external: the **transport is injected**, so a
+battery drives every transition without a peer and TLS lives in the vault, not in this file.
+
+| Surface | Behaviour |
+|---|---|
+| `connect(target)` | `offline` → `connecting` → `connected` or `failed`; a target is `provident-app` or `local-web-app`, its id a bounded name, and the set is bounded by `bridge.maxTargets`. |
+| `getStatus(id?, target?)` | the wire status (`bridgeId`, `state`, `target`, `encryptedSession`), by id or by target; a stranger is `bridge-id-unknown`. |
+| `disconnect(id)` | the transport's close, then `disconnected`. |
+| `getStaticAddress(id)` | a `local-web-app`'s address with `provisioned` following the connection; a `provident-app` answers `bridge-static-address-unavailable`. |
+| `getPhase1CacheStatus` | `bridge-cache-unsupported` — **`offline-caching` is a wire value this host refuses and never stores**. |
+| `configure(record, authority)` | operator origin or stdio admin only; `remoteEndpoint` is `https:`/`wss:`, `clientCertSecretRef` is a **vault reference** (an inline PEM — let alone a private key — is `secret-ref-invalid`), and `encryptedSessionDisabled` rides the wire status. |
+
+The port is landed and driven by its rows; its **injection into the mcp surface is G's**, because G is where a host facility's
+tool exposure is decided.
+
 ## 4. Where each stage stands
 
 | Stage | Surface | State |
@@ -215,7 +232,7 @@ record whose state is `quarantined`.
 | C | scoped credentials, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion | **landed** (`D-636`, `D-637`) |
 | D | guest and viewer sessions, OIDC claim mapping, public cookies | **landed** (`D-638`) |
 | E | signed bundles: Ed25519, public-key trust store, assembly, quarantine, operator/stdio installer | **landed** (`D-639`) |
-| F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | pending |
+| F | `BridgePort`, outbound mTLS by vault reference, no phase-1 cache | **port landed** (`D-640`); its mcp-surface injection is G's |
 | G | exposure metadata and filtering, admin registry, public host config, TLS/proxy types | pending |
 | H | parity rows AC-01…AC-10, this guide’s final reading, `0.7.0` | pending |
 
