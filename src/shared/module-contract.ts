@@ -12,6 +12,7 @@
 // (`C-16`, `D-312`).
 import type { CapabilityKind, CapabilityTransport, ModuleAppDeclaration, ModuleCapabilities, ModuleDependency, ModuleListenerDeclaration, ModuleManifest, ModuleRequires, ServiceMethod, ServiceStatusRecord, TabsRecordRow } from './types.js'
 import type { HandlerContext } from 'provident-ssr'
+import type { ContentDoor } from './astral-contracts.js'
 import type { BrokerEvent, CallPolicy, ConstraintDeclaration, ModuleEvents, PolicyBinding, RequestDeclaration } from './module-broker.js'
 import type { ChannelEntry } from './module-channels.js'
 import type {
@@ -101,156 +102,12 @@ export type ContributionHandle = string
 /** The FULL published name, `module:<name>.<tool>` — never the declaration mint. */
 export type ToolHandle = string
 
-/** Every refusal is a VALUE carrying its SUBJECT; no numeric code stands beside it (`D-105`, `ASM-MS-3`). */
-export interface Refusal {
-  readonly status: 'refused'
-  readonly reason: RefusalName
-  readonly subject: string
-  readonly message: string
-}
+/** **THE REFUSAL VALUE AND ITS CLOSED NAME UNION ARE `refusal.ts`’S AND RE-EXPORTED HERE** (`D-632`): the parity census
+ *  publishes ports that answer refusals, and only a pure file can be in the published declaration closure — this file
+ *  imports `provident-ssr`, `provident-storeroom` and the package manifest. One declaration, two readers. */
+import type { Refusal, RefusalName } from './refusal.js'
+export type { Refusal, RefusalName }
 
-export type RefusalName =
-  | 'host-api-token'
-  | 'declaration-overstated'
-  | 'foundation-tool'
-  | 'declaration-undeclared'
-  /** THE DOOR's two (`L2` §11): a name no standing record publishes, and a body that threw. */
-  | 'tool-unknown'
-  | 'handler-threw'
-  /** THE SERVICE DOOR's (`C-17`, `D-350`): admission's three and the runtime's six, each naming its subject. */
-  | 'service-malformed'
-  | 'service-endpoint-refused'
-  | 'service-unknown'
-  | 'service-method-refused'
-  | 'service-path-refused'
-  | 'service-timeout'
-  | 'service-aborted'
-  | 'service-unreachable'
-  | 'service-body-refused'
-  /** **THE SERVICE LIFECYCLE'S** (`D-599`, FR-25): admission's one, and the supervisor's states as named answers. */
-  | 'service-lifecycle-malformed'
-  | 'service-config-malformed'
-  | 'service-not-ready'
-  | 'service-start-failed'
-  | 'service-exited'
-  | 'service-port-unavailable'
-  | 'service-check-failed'
-  | 'service-auth-unavailable'
-  | 'service-invocation-required'
-  | 'service-approval-required'
-  | 'service-disabled'
-  | 'entry-malformed'
-  /** **THE BROKER'S ADMISSION** (Stage 0, `D-366`/`D-367`): a request must name a declared tool; a constraint row is
-   *  one edge, its id unique, its own handles declared, a foreign handle required, and no cycle across the graph. */
-  | 'request-malformed'
-  | 'request-undeclared'
-  | 'constraint-malformed'
-  | 'constraint-duplicate'
-  | 'constraint-unknown'
-  | 'constraint-unrequired'
-  | 'constraint-cycle'
-  | 'constraint-ambiguous'
-  /** **THE STORE-CONSTRAINT SCOPE'S TWO** (`D-466`): a pair outside the caller's own data, and a pair id in a
-   *  foundation-owned handle namespace (`module:` listener handles, `family-` host repairs). */
-  | 'constraint-foreign'
-  | 'constraint-id-refused'
-  /** **A MAIN HALF'S LISTENER VERB** (`D-467`): listener registration is the declaration path (`capabilities.listeners`
-   *  or `ctx.declare`), never a store `listen`/`register` from a module body. */
-  | 'listener-declaration-required'
-  /** **THE DECLARED-ADDRESS SCOPE** (`D-468`): a store address outside the module's own or its dependencies' declared
-   *  addresses, and a malformed address declaration. */
-  | 'store-foreign'
-  | 'addresses-malformed'
-  /** **A STORE LISTENER'S HANDLE** (`D-470`): a direct store listener must name `module:<name>:store:<key>`; another
-   *  module's namespace, a declaration handle (`module:<name>#<key>`) or a family repair is not its to take. */
-  | 'listener-handle-refused'
-  | 'entry-threw'
-  | 'dependency-cycle'
-  | 'dependency-unsatisfied'
-  | 'application-version-unsatisfied'
-  | 'reentrant-call'
-  | 'no-store-host'
-  /** THE WIRE ARM's one (`D-470`): a client with no direct store cannot carry a listener body across the wire, so its four
-   *  listener verbs answer this name. A direct store (the app's) installs the listener instead, scoped (`D-466`/`D-470`). */
-  | 'client-registration-refused'
-  /** **THE CALL'S** (Stage 2, `D-371`): the name is not in the caller's `requests`, is not the caller's own module, the
-   *  route is not standing, or the answer cannot cross. Each is a VALUE naming its subject. */
-  /** **THE STORAGE DOOR's** (`C-18`, `D-403`): admission's one and the runtime's six, each naming its subject — the
-   *  declaration, the name at the call, the path the jail refused, the body past its bound, the handle after a deactivate,
-   *  the host with no root, and the fs error the host contained. */
-  /** **A DELIVERY CARRIED TWO MANIFESTS UNDER ONE NAME** (`D-414`): the gate refuses the name, never the last entry. */
-  | 'module-duplicate'
-  /** **THE APP NAMESPACE'S TWO** (`UR-03a`, `D-447`): no boot namespace stood, or a second owner claimed one. */
-  | 'app-namespace-unset'
-  | 'app-namespace-claimed'
-  | 'app-namespace-malformed'
-  /** **THE APP BRANDING'S** (`D-497`): a malformed name, icon data URL or loading configuration. */
-  | 'app-malformed'
-  /** **THE TILE TREE'S** (`D-510`): a malformed id, kind, axis, size, nesting or duplicate id in `capabilities.tiles`. */
-  | 'tiles-malformed'
-  /** **THE PUBLIC ALIAS'S TWO** (`UR-03a`, `D-447`): the mapping is malformed, or two modules claim one public name. */
-  | 'public-tool-malformed'
-  | 'public-tool-claimed'
-  /** **THE DIALOGUE DOOR's** (`C-23`, `D-413`): admission's one, and the runtime's five — the name, the host, a path outside
-   *  the operator's pick, a file past its bound, and the handle after a deactivate. */
-  | 'dialogue-malformed'
-  | 'dialogue-unknown'
-  | 'dialogue-unavailable'
-  | 'dialogue-path-refused'
-  | 'dialogue-body-refused'
-  | 'dialogue-withdrawn'
-  | 'dialogue-failed'
-  /** **A VERB THE DECLARED KIND DOES NOT CARRY** (`D-420`/`D-421`): `write` on a `file` dialogue, `read` on a `save` one. */
-  | 'dialogue-kind-refused'
-  /** **ONE LISTING'S BOUND** (`D-421`): a picked directory's entries past the door's cap are refused by name, never truncated. */
-  | 'dialogue-limit-refused'
-  | 'tabs-unavailable'
-  | 'tabs-foreign'
-  | 'tabs-unknown'
-  /** **THE RUNTIME TARGET'S TWO** (`D-503`): the module-supplied target/label/id is malformed, or the declared template
-   *  carries no constraint to authorize a runtime row. */
-  | 'tabs-runtime-malformed'
-  | 'tabs-runtime-unvalidated'
-  | 'settings-malformed'
-  | 'style-malformed'
-  | 'family-malformed'
-  | 'storage-malformed'
-  | 'storage-unknown'
-  | 'storage-unavailable'
-  | 'storage-path-refused'
-  | 'storage-body-refused'
-  | 'storage-limit-refused'
-  | 'storage-withdrawn'
-  | 'storage-failed'
-  | 'call-undeclared'
-  | 'call-foreign'
-  | 'call-unavailable'
-  | 'call-timeout'
-  | 'call-policy-refused'
-  | 'call-not-retryable'
-  | 'not-transport-safe'
-  /** **THE RUNTIME FOREST SURFACE'S** (`D-464`): a target the caller does not own, a target that does not stand, a forest
-   *  node without its own id, a render whose code threw, and a realm with no render host at all. Each names its subject. */
-  | 'render-foreign'
-  | 'render-target-unknown'
-  | 'render-node-unaddressable'
-  | 'render-threw'
-  | 'render-unavailable'
-  /** **THE AUTH GRAMMAR'S** (`D-567`): a malformed block/role/gate/provider, a reserved or duplicate role, a role no
-   *  declaration makes reachable, a foreign role outside `requires`, an unknown gate surface/key, and a bad setup ask. */
-  | 'auth-malformed'
-  | 'auth-role-malformed'
-  | 'auth-role-reserved'
-  | 'auth-role-duplicate'
-  | 'auth-role-unknown'
-  | 'auth-role-unrequired'
-  | 'auth-gate-malformed'
-  | 'auth-gate-unknown'
-  | 'auth-provider-malformed'
-  | 'auth-provider-duplicate'
-  | 'auth-setup-malformed'
-  /** **A CONNECTION OR CLIENT ACT THE SESSION'S ROLES DO NOT ADMIT** (`D-579`/A5). */
-  | 'auth-forbidden'
 
 /** THE DOOR's TWO answers, each a VALUE naming its subject (`L2` §11, `ASM-MS-4`): `tool-unknown` for a
  *  name that does not stand — its `subject` the requested `module:<name>.<tool>` — and `handler-threw`
@@ -516,6 +373,11 @@ export interface MainHalfCtx {
   events: ModuleEvents
   /** **THE SESSION'S AUTH VIEW** (`D-581`): the roles, `has`, and the change subscription. UI only; the doors enforce. */
   auth: ModuleAuth
+  /** **THE CONTENT DOOR — `MainHalfCtx`'s ELEVENTH KEY** (FR-PROVIDENT-ELECTRON-01, `D-633`): the module authors units,
+   *  presentations and assets, and the HOST's store holds them. The door is the parity census's `ContentDoor`
+   *  (`astral-contracts.ts`); a host that places no store answers the absent arm, which refuses every verb
+   *  `content-store-unavailable` — an absence named by a value, never an inert member. */
+  content: ContentDoor
   log(line: string, detail?: unknown): void
 }
 
@@ -784,6 +646,10 @@ export interface ModuleHost {
    *  activation graph imports no filesystem. **OPTIONAL**, so a node fixture stays lawful — absent, the activation hands the
    *  pure `unavailableStorageTable`, which resolves the declared names and refuses every verb (`D-129`). */
   readonly storageFor?: (manifest: ModuleManifest) => StorageTable
+  /** **THE HOST'S CONTENT DOOR FACTORY** (FR-PROVIDENT-ELECTRON-01, `D-633`): the store is the host's, so the door is too.
+   *  **OPTIONAL**, so a node fixture stays lawful — absent, the activation hands the pure `unavailableContentDoor`, which
+   *  names the module and refuses every verb. Stage B replaces this absence with the real store. */
+  readonly contentFor?: (module: string) => ContentDoor
   /** **THE ACTIVATION SINK** (`D-330`) — called after EVERY change to the activator set: an install's activations, a
    *  `deactivate`, a move. The composition wires it to the transport's ONE re-publication (`syncPublishedTools`), so the
    *  live surface follows the set **at its own instant** instead of an unrelated composition's. **OPTIONAL**, so a node

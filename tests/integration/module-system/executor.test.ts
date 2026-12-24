@@ -250,11 +250,13 @@ describe('module-system — U1: the contract, the two halves, admission, the res
     }
   })
 
-  it('I-3 — S-1/S-2: the MAIN half\'s ctx is exactly nine members, and activation RUNS the entry it compiled (§3, §6)', async () => {
+  it('I-3 — S-1/S-2: the MAIN half\'s ctx is exactly eleven members, and activation RUNS the entry it compiled (§3, §6)', async () => {
     const { executor, logs } = await harness()
     verdictsOf('I-3 install', () => callOn(executor, 'install', { kind: 'source', source: manifestOf('ctx-probe', '1.0.0', CTX_ENTRY, declares('answer')) }))
-    expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, auth, log}, read off the entry\'s own log line')
-      .toEqual(['auth', 'declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
+    // **THE TENTH KEY** (`D-633`): `content`, the parity census's door, is the one member this unit adds; the row's claim —
+    // the ctx is a CLOSED set read off the entry's own log line — is unmoved.
+    expect(detailFor(logs, 'main-ctx'), '§3 — the MAIN ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, auth, log, content}, read off the entry\'s own log line')
+      .toEqual(['auth', 'content', 'declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
     expect(toolNamesOf(activationNamed(executor, 'ctx-probe')), '§6 — the tool exists because the ENTRY registered it, not because the manifest declared it')
       .toEqual(['module:ctx-probe.answer'])
   })

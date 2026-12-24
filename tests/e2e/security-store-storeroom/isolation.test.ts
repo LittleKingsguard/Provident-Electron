@@ -358,7 +358,9 @@ describe('security-store-storeroom · the isolation absences through the MCP sta
     // from `['provident-profile.json', 'provident-settings.json']` to `['provident-profile.json']` —
     // tier 1's carrier retired and its literal left the tree with the writer (L1 §3) — and the claim is
     // unmoved. The retirement is asserted beside it, so the shrink is falsifiable rather than assumed.
-    const allowedForeignLiterals = ['provident-profile.json', 'provident-services.json']
+    // **AND THE PARITY CENSUS'S THIRD NAME (`D-633`)**: `provident-bundle-trust.json` is Stage E's carrier, spelled in
+    // `ASTRAL_PROFILE_ENTRIES` as DATA — another module's file, never composed here.
+    const allowedForeignLiterals = ['provident-profile.json', 'provident-services.json', 'provident-bundle-trust.json']
     expect(
       [...literals].filter((name) => !allowedForeignLiterals.includes(name)).sort(),
       'every `provident-*.json` literal in the stack names another module’s carrier; a path composed at run time would be invisible to a byte scan, which this row names rather than pretends otherwise',

@@ -6,8 +6,8 @@
 // generated body itself. A source that moved, an import that appeared, or a hand-edited body makes --check exit 1
 // and the suite's DB-1 row red.
 // @generated-by demo/pane-drag-demo/build.mjs
-// @source-count 118
-// @body-sha256 3c6dea9781f03d6abdf072ad0743e92dc57fdda5f5c3747a527ca20c1e1820aa
+// @source-count 119
+// @body-sha256 7f0d7323c4d2ac7a9c79f49cfd5c261cf6f86acb68c54795123d177cfcc06e4d
 // @source 547e8ab0f4eb379923446566e4876164139398741d412116e333bf0fa7e530d2 demo/pane-drag-demo/build.mjs
 // @source b6d243f4ee16061a333055125d803a4b5ceef5c116a9c6a71d17e3849dff8aa5 demo/pane-drag-demo/demo.ts
 // @source e7f3564e5831beabef16930462d25d124e30ba710b9a34d1d81e4a8d5bdc5c9c demo/pane-drag-demo/stub-view.ts
@@ -63,7 +63,7 @@
 // @source 06035289c9c2291a5b56ca8a421cc943a81682b32ee6bbc2a417294ba1270e8a src/main/data/journal.ts
 // @source 9c86dc714256b21e8a1a58cad6d28996f2769c0b59a2e371208e8081cadb13cb src/main/data/mapper.ts
 // @source 14aa557ea8d16e8046d27b3d78fc0c2b87cd97e501dba7a4d3dcd9e8fc9c3733 src/main/data/surface.ts
-// @source 33396245db3ed0ef497fabf232e84b1ead91075f891277ee20d5c15126cae1ad src/main/modules/activation.ts
+// @source 944a63f2b512c030d8a71cc74716bc48215d5a6f81db96e6a260b30ae6675f10 src/main/modules/activation.ts
 // @source 9782b54de002877ad74318927f61fb8e084cf731f29eddd9a4e05e07b5f729ba src/main/modules/admission.ts
 // @source f0cb013c61efe9b971378402baf04926a023e2abff19f7ae1814283d72477453 src/main/modules/handles.ts
 // @source 29bfe2942d470cc0350ae4e783f7b8a0a9a2dfa956f7681b79cc01913e3b4051 src/main/modules/services.ts
@@ -92,6 +92,7 @@
 // @source b51722564fb5a2c8833e63503162ff1eaba897ad50e0e8ee12c905c5f973ff68 src/renderer/view-client.ts
 // @source 208e5fa3c44318bfb6270e4d6bc844ea1ee3962baba57f9972f72d7d1dbf5672 src/shared/app-branding.ts
 // @source ce72632dbe77c4f0d3d58da33690acfa350f78327781b67fab62d5bd70c613a0 src/shared/app-namespace.ts
+// @source 78fa225f6824d5a4e15a948a7c9e91823e1721eb096a349a31eecacd5b3dd60d src/shared/astral-contracts.ts
 // @source 4879f56f58c30837513488639292aac7ce00a0f40f9af6059c6850e74de948b0 src/shared/auth-panel.ts
 // @source 9945fcdafdff90abf32b0e88e2c4bce6b4ad6cc1babbce40ff45054941be4008 src/shared/broker-router.ts
 // @source edd1c25f009fb348d9ee2311b899e2b119e9b51cad6232bb0ccc5fd30b1eaea3 src/shared/capability.ts
@@ -105,7 +106,7 @@
 // @source 260559b259261d0a6826037788a74ed5b1180bac213c9ac459f8acbd0c7a6ab3 src/shared/gutter.ts
 // @source b7c523a51143f308f45e880bd61c55343e7317e3fc1335aaef331085837627ef src/shared/key-door.ts
 // @source 5b89eff83146539fea52566ebea862ace8edf92785fe97d99a2455f870ab0735 src/shared/module-broker.ts
-// @source 3f7d24f738689374c1a06932a6359d1817f1bc52f5b0f08bab58a7c9d872b670 src/shared/module-contract.ts
+// @source 0b25bbc71e9bb290f1ae666d324774694716142009eb5aaa6fb43d69e28de826 src/shared/module-contract.ts
 // @source 40138fcc97cf13306712cc8ebf36a081302915b240ec87ff76cbafb83f898194 src/shared/overlay.ts
 // @source debec9bf32b4938ad07c7d01b49027cdc8e81689484be420a1ada409165c6ab7 src/shared/placeholders.ts
 // @source 7c744b50857a33596b6de62c01ced8f7d10b81c42a3f61b3864a4b1c52efad33 src/shared/refusal-printable.ts
@@ -4617,6 +4618,258 @@ var DIALOGUE_TEXT_LIMIT = 1024 * 1024;
 
 // src/main/modules/services.ts
 var SERVICE_BODY_LIMIT = 1024 * 1024;
+
+// src/shared/astral-contracts.ts
+var ASTRAL_PUBLIC_COOKIES = Object.freeze([
+  {
+    name: "provident_guest_session",
+    origin: "public",
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: "under TLS",
+    path: "/",
+    domain: null,
+    maxAge: "floor(guest.sessionTtlMs/1000)"
+  },
+  {
+    name: "provident_public_viewer_session",
+    origin: "public",
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: "under TLS",
+    path: "/",
+    domain: null,
+    maxAge: "floor(viewer.sessionTtlMs/1000)"
+  }
+]);
+var ASTRAL_SCOPED_SERVICE_SCOPES = Object.freeze(["astral:push"]);
+var ASTRAL_PROFILE_ENTRIES = Object.freeze([
+  "content/",
+  "content/units/",
+  "content/assets/",
+  "content/presentation/",
+  "content/quarantine/",
+  "module-artifacts/bundles/",
+  "module-artifacts/bundles/<appNamespace>/<bundleId>/",
+  "module-artifacts/quarantine/",
+  "provident-bundle-trust.json"
+]);
+var ASTRAL_LIMITS = Object.freeze({
+  public: Object.freeze({
+    maxRequestBytes: 1048576,
+    maxResponseBytes: 4194304,
+    maxSlugBytes: 128,
+    maxPathBytes: 1024,
+    maxPathDepth: 16,
+    maxAssetBytes: 4194304,
+    maxUnitBytes: 67108864,
+    maxAssetsPerUnit: 512,
+    maxContentTypeBytes: 128,
+    maxRenderBytes: 4194304,
+    renderTimeoutMs: 1e4,
+    maxPresentationBytes: 65536,
+    allowedHostsMax: 64,
+    maxConcurrentRequests: 128,
+    requestsPerSecPerIp: 100,
+    rateBurst: 200,
+    assetCacheMaxAgeSec: 86400
+  }),
+  guest: Object.freeze({
+    sessionTtlMs: 36e5,
+    sessionIdleTtlMs: 9e5,
+    sessionRotationIntervalMs: 9e5,
+    sessionMaxActive: 1024,
+    sessionMaxPerIp: 64,
+    sessionOutstandingMax: 1,
+    sessionIssueRatePerMinutePerIp: 60,
+    sessionIssueBurst: 120,
+    requestsPerSecPerSession: 50,
+    rateBurst: 100,
+    sessionStoreMaxBytes: 4194304,
+    sessionRecordMaxBytes: 16384,
+    sweepIntervalMs: 6e4,
+    sweepLimitMax: 256
+  }),
+  viewer: Object.freeze({
+    sessionTtlMs: 36e5,
+    sessionIdleTtlMs: 9e5,
+    sessionRotationIntervalMs: 9e5,
+    sessionMaxActive: 1024,
+    sessionMaxPerHost: 64,
+    sessionOutstandingMax: 1,
+    sessionIssueRatePerMinutePerIp: 60,
+    sessionIssueBurst: 120,
+    requestsPerSecPerSession: 50,
+    rateBurst: 100,
+    sessionStoreMaxBytes: 4194304,
+    sessionRecordMaxBytes: 16384,
+    sweepIntervalMs: 6e4,
+    sweepLimitMax: 256,
+    claimMaxBytes: 16384
+  }),
+  bundle: Object.freeze({
+    maxBundleBytes: 67108864,
+    maxManifestBytes: 1048576,
+    maxSignatureBytes: 65536,
+    maxArtifacts: 256,
+    maxFiles: 4096,
+    maxPathBytes: 1024,
+    maxPathDepth: 16,
+    maxAppNamespaceBytes: 128,
+    maxPublisherKeys: 256,
+    maxTrustRecords: 256,
+    trustStoreMaxBytes: 1048576,
+    verifyTimeoutMs: 3e4,
+    installRatePerMinute: 10
+  }),
+  bridge: Object.freeze({
+    connectTimeoutMs: 15e3,
+    handshakeTimeoutMs: 1e4,
+    keepaliveIntervalMs: 3e4,
+    keepaliveTimeoutMs: 9e4,
+    reconnectBackoffMinMs: 1e3,
+    reconnectBackoffMaxMs: 6e4,
+    reconnectJitterRatio: 0.2,
+    reconnectMaxAttempts: 10,
+    maxTargets: 16,
+    maxMessageBytes: 1048576,
+    maxQueuedFrames: 256,
+    maxStaticAddressBytes: 512,
+    certRefreshIntervalMs: 3e5
+  }),
+  admin: Object.freeze({
+    maxRoutes: 64,
+    maxPanels: 64,
+    maxRoutesPerModule: 16,
+    maxPanelsPerModule: 8,
+    routeMaxPathBytes: 256,
+    routeMaxMethods: 8,
+    panelMaxBytes: 262144,
+    panelRegistrationMaxBytes: 65536,
+    panelRenderTimeoutMs: 5e3,
+    routeRatePerMinute: 120,
+    panelMaxSections: 64
+  }),
+  contentStore: Object.freeze({
+    maxAssetBytes: 4194304,
+    maxUnitBytes: 67108864,
+    maxAssetsPerUnit: 512,
+    maxHostedUnits: 1e4,
+    maxPathBytes: 1024,
+    maxPathDepth: 16,
+    maxSegmentBytes: 255,
+    maxListingEntries: 1e4,
+    maxListingBytes: 2097152,
+    maxContentTypeBytes: 128,
+    maxUnitMetadataBytes: 1048576,
+    writeRatePerSec: 50,
+    writeBurst: 100,
+    globalTempMaxBytes: 16777216,
+    perUnitTempMaxBytes: 8388608,
+    quotaPolicy: "none-monitored",
+    usageReportIntervalMs: 3e5,
+    usageAlertBytes: 1073741824,
+    freeSpaceReserveBytes: 268435456,
+    optionalQuotaBytes: 0
+  }),
+  scopedService: Object.freeze({
+    tokenMinBytes: 32,
+    tokenMaxBytes: 512,
+    maxCredentials: 1024,
+    credentialRecordMaxBytes: 8192,
+    defaultLifetimeMs: 2592e6,
+    maxLifetimeMs: 7776e6,
+    provisionRatePerMinute: 30
+  }),
+  ingest: Object.freeze({
+    maxRequestBytes: 1048576,
+    maxResponseBytes: 1048576,
+    timeoutMs: 15e3,
+    maxConcurrentRequests: 64,
+    requestsPerSecPerCredential: 50,
+    rateBurst: 100
+  })
+});
+var ASTRAL_PARITY_MATRIX = Object.freeze([
+  {
+    area: "shared contracts/census",
+    reading: "parity",
+    surface: "records, ports, cookie descriptors, bounds, profile entries and refusal names in this file",
+    stillRequired: "the whole file; `MainHalfCtx` carries the eleventh door"
+  },
+  {
+    area: "content store",
+    reading: "parity",
+    surface: "binary `content/` store, digest/CAS, atomic writes, path jail, file-access events, reconstruction",
+    stillRequired: "Stage B"
+  },
+  {
+    area: "content door and visibility",
+    reading: "parity",
+    surface: "`ContentDoor` on every main half; `public`/`authenticated` gate",
+    stillRequired: "the door answers `content-store-unavailable` until Stage B lands the store"
+  },
+  {
+    area: "scoped credentials and ingestion",
+    reading: "parity",
+    surface: "hash-only credential store, Bearer and bridge-mTLS equivalence, non-public `pushGraph` ingestion",
+    stillRequired: "Stage C"
+  },
+  {
+    area: "guest and viewer sessions",
+    reading: "parity",
+    surface: "guest session, viewer auth state/session/cookies, OIDC claim mapping",
+    stillRequired: "Stage D; no operator arm is ever reachable from them"
+  },
+  {
+    area: "signed bundles",
+    reading: "parity",
+    surface: "Ed25519 manifest/trust/install records, assembly identity, quarantine, operator/stdio-only installer",
+    stillRequired: "Stage E; the host holds public keys only"
+  },
+  {
+    area: "host bridge",
+    reading: "parity",
+    surface: "`BridgePort` status/connect/disconnect, outbound mTLS by vault reference",
+    stillRequired: "Stage F; no phase-1 cache"
+  },
+  {
+    area: "tool exposure and admin registry",
+    reading: "parity",
+    surface: "exposure metadata and filtering, admin route/panel registry, re-auth and CSRF",
+    stillRequired: "Stage G"
+  },
+  {
+    area: "admin transport",
+    reading: "open",
+    surface: "the operator-origin HTTP route",
+    stillRequired: "the operator has not settled IPC/settings-panel dispatch versus a route; the registry contract is parity either way"
+  },
+  {
+    area: "public host configuration",
+    reading: "parity",
+    surface: "naming, validation, precedence and a secret-free status shape",
+    stillRequired: "Stage G; the LISTENER is the exception below"
+  },
+  {
+    area: "public HTTP serving",
+    reading: "exception",
+    surface: "no public origin, no `GET /<slug>`, no asset serving, no rate/concurrency arm at a listener",
+    stillRequired: "the projection contract, sanitizer, visibility gate and `PublicContentProviderPort` (Stage B); `D-632`"
+  },
+  {
+    area: "TLS/ACME/SNI and trusted proxy",
+    reading: "exception",
+    surface: "no certificate lifecycle, no SNI swap, no ACME order, no proxy trust decision at a listener",
+    stillRequired: "the shared config/status types and the refusal names above, published even though nothing binds (`D-632`)"
+  },
+  {
+    area: "app and operator cookies",
+    reading: "exception",
+    surface: "no `provident_app_session`, no `provident_operator_admin`: Electron has no app-origin HTTP surface",
+    stillRequired: "the window/OS session remains the app authority; the public cookies above are still defined (`D-632`)"
+  }
+]);
 
 // src/main/tabs-record/index.ts
 var TABS_ORDER_ADDRESS = ["tabs", "order"];

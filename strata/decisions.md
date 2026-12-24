@@ -13059,3 +13059,61 @@ the generic admin HTTP route becomes IPC/settings-panel dispatch. No exception m
 
 **SCOPE.** `strata/records/fr-provident-electron-01-astral-foundation-parity-review.md` carries the table, stages and questions;
 this row is the review ruling.
+
+
+## D-632 — THE PUBLIC SERVING SURFACE IS AN ACCEPTED PARITY BREAK; THE CONTRACT IS NOT
+
+**Status:** SETTLED BY THE OPERATOR · **Date:** 2026-12-24 · **Source:** *"Electron does not have to implement the http
+public serving, that is an accepted parity break"*, on `D-631`'s review.
+
+**THE BREAK.** Desktop Electron binds **no public origin**, serves **no `GET /<slug>`**, serves **no asset over HTTP**, and
+sets **no app or operator cookie**. Three rows of `ASTRAL_PARITY_MATRIX` say so by name: *public HTTP serving*, *TLS/ACME/SNI
+and trusted proxy*, *app and operator cookies*. There is no fourth exception and no silent one.
+
+**WHAT THE BREAK DOES NOT COVER.** The module-facing contract stays required: the content records, the visibility gate, the
+sanitizer, `PublicContentProviderPort`, the projection, the public-host naming/validation/status shape, and every refusal
+name — including `tls-required`, `tls-certificate-unavailable`, `tls-domain-conflict`, `tls-acme-failed`,
+`trusted-proxy-refused`, `host-origin-*` and `secret-ref-*`, which are published although nothing binds. **No `tls.*` bound
+is carried**: a number with no listener has no reader.
+
+**STILL OPEN.** The admin **transport** — operator-origin HTTP route or IPC/settings dispatch — is the matrix's one `open`
+row. The registry/authority contract is parity either way (Stage G).
+
+**SCOPE.** `docs/guides/astral-parity.md` §1 publishes the break to consumers;
+`strata/records/fr-provident-electron-01-astral-foundation-parity-review.md` carries the re-grained rows and the settled/open
+split; this row is the ruling.
+
+
+## D-633 — STAGE A OF THE 0.7.0 PARITY UNION LANDED: THE CENSUS, THE ELEVENTH DOOR, THE THREE BREAKS
+
+**Status:** LANDED (implementation; `0.7.0` open, Stages B–G remain) · **Date:** 2026-12-24 · **Source:** the operator's
+*"Full 0.7.0 in one unit"* and `D-632`.
+
+**THE SHAPE.** The refusal value and its closed union moved to a **pure** `src/shared/refusal.ts` (`module-contract.ts`
+re-exports both, one declaration and two readers) and gained the parity set's **75** names, each in its own block. A new
+**pure** `src/shared/astral-contracts.ts` carries the canonical records, the eight ports, the two public cookie descriptors,
+the closed scope registry, the nine bounds groups this host reads, the profile entries it places, a **thirteen-row** parity
+matrix and the absent arm. `MainHalfCtx` gained its **eleventh** key, `content`, threaded through `ModuleHost.contentFor`;
+a host that places no store hands `unavailableContentDoor`, which refuses all six verbs `content-store-unavailable`. The
+published leaf grew from **37 to 77** names; `dist/types` is 7 declaration files / 9 relative imports / 77 names.
+
+**WHAT IS PUBLISHED AND WHAT IS NOT.** Types and frozen tables are in the source; the forty type names are in
+`provident-electron/types`. The census's runtime tables are **not** a second package entry point — that is a decision this
+stage does not take.
+
+**THE CORRECTION.** `D-631` spoke of keeping `DoorAuthority`/`CallerClass` closed. They do not exist here; the requirement is
+discharged by **not introducing one**, and the public viewer's authority is its own closed literal that widens no module
+door.
+
+**THE ROWS.** `AC-1`…`AC-8` are new and gating in `tests/unit/astral-parity/contracts.test.ts`. Four instruments were
+re-derived **by name** with their reasons in the line: `X-5` (theme) exempts the census's `themeTokens` record field while its
+unexempted machinery sweep still reads zero; `X-5` (overlay) admits the moved refusal file for the `dialog` token only; the
+three isolation rows admit `provident-bundle-trust.json` as Stage E's carrier spelled as data; `I-3`/`MS-2` read the ctx's
+eleven members. The demo bundle was regenerated (`D-118`).
+
+**A MEASUREMENT NAMED RATHER THAN SMOOTHED.** The in-bar branding row (`M-7`) read red beside the eleventh key at first, and
+was green **5 of 5** when run alone; instrumentation showed the row is load-sensitive (its delivery lands in ~1s when it
+lands), and nothing on the key's path reaches it. The row is **not** marked and not weakened.
+
+**SCOPE.** `strata/records/070-stage-a-astral-census.md` carries the paths, the rows and the readings; this row is the
+landing.

@@ -600,7 +600,11 @@ describe('security-store-storeroom · the isolation absences (D-18, L1 §6)', ()
     // foreign literal to allow and the retired name has none. The retirement is ASSERTED below rather
     // than assumed: a set that shrank because a name silently reappeared elsewhere would be a finding,
     // and shrinking the list without checking would make the shrink unfalsifiable.
-    const allowedForeignLiterals = ['provident-profile.json']
+    // ⟶ **AND THE PARITY CENSUS'S OWN CARRIER (`D-633`)**: `ASTRAL_PROFILE_ENTRIES` names the bundle trust store's file
+    // because the census is where a ProfileLayout entry is declared, and Stage E's trust store is the module that owns it —
+    // the SAME category as the two above (another module's carrier, spelled as data). It composes no path at run time and
+    // the store's own name is still spelled in no reachable file.
+    const allowedForeignLiterals = ['provident-profile.json', 'provident-bundle-trust.json']
     const foreign = [...literals].filter((name) => !allowedForeignLiterals.includes(name)).sort()
     expect(foreign, 'every `provident-*.json` literal in the stack names another module’s carrier; a third name is a finding, and a path so composed at run time would be invisible to a byte scan — which this row names rather than pretends otherwise').toEqual([])
     expect(literals.has('provident-settings.json'), 'and the RETIRED carrier’s literal stands in NO file the stack reaches — the name left the tree with the writer (L1 §3), so its absence is exactly why the allowed set could shrink').toBe(false)

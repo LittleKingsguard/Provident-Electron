@@ -27,8 +27,8 @@ several of which (content store, public serving, TLS/ACME, signed bundles, bridg
 | **BridgePort** | **Parity-required** port/state/status; Firmament remains external. |
 | **Tool exposure metadata + admin registry** | **Parity-required** metadata/defaults/non-enumeration; the operator-origin admin **transport** may use IPC/settings instead of an HTTP route, with the shared registry/dispatch contract preserved. |
 | **Public host config** | Shared naming/validation/status contract required; an Electron **desktop** public listener is a host-surface question. |
-| **TLS/ACME/SNI + trusted proxy** | **Narrow host-specific exception candidate**: desktop Electron has no internet-facing public listener to bind/ACME. If no local public listener is introduced, record the exception for listener/ACME/SNI mechanics while still publishing shared types/validators/refusal names/status shape. |
-| **Public projection (`GET /<slug>`, assets)** | **Parity-required** projection contract and module-provider behaviour; serving it on a loopback-only local public origin is the natural Electron shape if the listener exception is taken. No four-zone chrome/tabs/menus in the projection. |
+| **TLS/ACME/SNI + trusted proxy** | **Accepted break** (`D-632`): desktop Electron binds no public listener, so the ACME/SNI/TLS mechanics are not implemented; the shared config/status **types and refusal names** are published anyway, and no `tls.*` bound is carried. |
+| **Public projection (`GET /<slug>`, assets)** | **Contract required, serving accepted as a break** (`D-632`): the projection contract, sanitizer, visibility gate and `PublicContentProviderPort` land (Stage B); the HTTP route, asset serving and the public origin do not. No four-zone chrome/tabs/menus in the projection. |
 
 No silent exception is allowed: every exception must be named in this corpus and in Suite-Design’s parity matrix, and cannot
 cover module-facing records, providers, validators, refusals or authority rules.
@@ -55,15 +55,20 @@ cover module-facing records, providers, validators, refusals or authority rules.
 **Recommended first unit: Stage A only.** It is the cheapest way to expose the contract risk before any subsystem lands, and
 it produces the parity matrix/exceptions the next stages need.
 
-## Questions the operator must settle before Stage B
+## Settled, and what remains open
 
-1. Does desktop Electron introduce a **loopback-only public serving surface** for `GET /<slug>`/viewer cookies, or take the
-   narrow listener exception and keep public projection module-facing only?
-2. Does the generic admin **HTTP route** become IPC/settings-panel dispatch (desktop shape), with the shared registry/authority
-   contract unchanged?
-3. Is Electron willing to be the **first implementation** of the Node design corpus, given Node may still move it?
+1. **Settled 2026-12-24 (`D-632`):** desktop Electron introduces **no public serving surface** at all — no loopback public
+   origin, no `GET /<slug>`, no asset serving, no viewer cookies over HTTP. That is an **accepted parity break**, recorded as
+   three rows of `ASTRAL_PARITY_MATRIX` (serving, TLS/ACME/SNI, app/operator cookies). The module-facing contract — records,
+   ports, sanitizer, visibility gate, projection provider, refusal names — stays required.
+2. **Still open (Stage G):** whether the generic admin route is an operator-origin HTTP route or IPC/settings-panel dispatch.
+3. **Answered by the operator:** the 0.7.0 parity union is taken as **one unit**, implemented stage by stage.
 
-No code has changed by this review. The next act is the operator’s stage choice.
+**A correction this review owed.** It said to keep `DoorAuthority`/`CallerClass` closed. Electron has no such union — its
+authority is `InvocationCaller`'s `kind`/`transport` plus each door's own declaration — so the requirement is discharged by
+**not introducing one**: the public viewer's authority class is its own closed literal and widens no module door (`D-633`).
+
+No code had changed at review time. Stage A has since landed: `strata/records/070-stage-a-astral-census.md`.
 
 ## Scope
 

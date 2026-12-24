@@ -28,6 +28,7 @@ import { listenerHandle, registrationFrame } from './handles.js'
 import { serviceTable, type ServiceTable } from './services.js'
 import { unavailableStorageTable } from '../../shared/storage-door.js'
 import { unavailableDialogueTable } from '../../shared/dialogue-door.js'
+import { unavailableContentDoor } from '../../shared/astral-contracts.js'
 import { addressWithinScope, foundationPairId, ownsStoreListenerHandle, pairOf, type StoreAddress } from '../../shared/store-scope.js'
 import type { LoadedModule } from './loader.js'
 
@@ -139,6 +140,9 @@ export function activate(module: LoadedModule, host: ModuleHost, scope: readonly
       on: (name, fn) => host.events?.on(manifest.name, name, fn) ?? (() => undefined),
     },
     auth: host.authFor?.(manifest.name) ?? absentModuleAuth(),
+    // **THE ELEVENTH KEY** (FR-PROVIDENT-ELECTRON-01, `D-633`): the host places the content door; absent, the pure arm
+    // names the module and refuses every verb `content-store-unavailable`. Stage B lands the store behind this seam.
+    content: host.contentFor?.(manifest.name) ?? unavailableContentDoor(manifest.name),
   }
 
   const entry = manifest.entry

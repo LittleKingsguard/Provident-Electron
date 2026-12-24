@@ -124,9 +124,11 @@ describe('module-system — unit grain: `createModuleExecutor` over a DECLARED s
     expect(Object.keys(loose(alpha)).sort(), `§2 — ONE activation shape: ${JSON.stringify(alpha)} vs ${JSON.stringify(beta)}`).toEqual(Object.keys(loose(beta)).sort())
   })
 
-  it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY nine members (the render handle, C-17’s service, C-18’s storage and C-23’s dialogue join the core), activation RUNS the entry, and the tool NAME is published', async () => {
+  it('MS-2 — §3/§6/§11: the MAIN ctx is EXACTLY eleven members (the render handle, C-17’s service, C-18’s storage, C-23’s dialogue and the parity census’s content door join the core), activation RUNS the entry, and the tool NAME is published', async () => {
     const { executor, logs } = await harness(); install(executor, 'MS-2', 'ms-ctx', '1.0.0', CTX_ENTRY, declares('answer'))
-    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, auth, log}, off the entry\'s own log line').toEqual(['auth', 'declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
+    // **THE ELEVENTH KEY** (`D-633`): FR-PROVIDENT-ELECTRON-01's `MainHalfCtx` member `content`, the parity census's door, is
+    // the one member this unit adds to the ten below; the row keeps its claim — every member is DECLARED and none is inert.
+    expect(detailFor(logs, 'main-ctx'), '§3 — the main ctx is EXACTLY {store, node, declare, tool, service, storage, dialogue, events, auth, log, content}, off the entry\'s own log line').toEqual(['auth', 'content', 'declare', 'dialogue', 'events', 'log', 'node', 'service', 'storage', 'store', 'tool'])
     const handle = str(detailFor(logs, 'tool-handle'))
     expect(handle, '§11 — `tool()` answers the name the composition publishes: `module:<name>.<tool>`').toBe('module:ms-ctx.answer')
     expect(toolsOf(activationNamed(executor, 'ms-ctx')), '§6 — the tool is there because the ENTRY registered it, and that is the name `activations()` carries').toEqual([handle])

@@ -64,3 +64,51 @@ export type {
 // The tile tree is part of a manifest's `capabilities.tiles` (`D-510`), so the published unit
 // carries the declaration too. `tiles.ts` is pure (no imports), so the closure stays clean.
 export type { TileAxis, TileDeclaration, TileKind } from './tiles.js'
+
+// **THE ASTRAL–FIRMAMENT PARITY CENSUS** (FR-PROVIDENT-ELECTRON-01, `D-633`): a module authors content units, exposure
+// metadata and admin registrations against these records and ports, so a consumer that is asked to write one against this
+// foundation must be able to name the type it writes. The file imports only `refusal.ts` (which imports nothing), and its
+// two FROZEN TABLES and its absent-arm factory are runtime values a type-only leaf does not carry — the numbers live in
+// `docs/guides/astral-parity.md` and in the source.
+export type {
+  AdminPanelRegistration,
+  AdminRoutePanelPort,
+  AdminRouteRegistration,
+  AstralAnswer,
+  AstralCookieDescriptor,
+  AstralHostSubsystem,
+  AstralJson,
+  AstralParityRow,
+  AstralReceipt,
+  AstralVerifiedCaller,
+  AuthenticatedPublicViewerRef,
+  BridgeConfigRecord,
+  BridgePort,
+  BridgeState,
+  BridgeStatus,
+  BridgeTarget,
+  BundleInstallRecord,
+  BundleTrustPort,
+  BundleTrustRecord,
+  ContentAssetMetadata,
+  ContentAssetStorePort,
+  ContentAssetWriteRequest,
+  ContentDoor,
+  ContentStoreContext,
+  ContentVisibility,
+  GuestSession,
+  HostedUnitMetadata,
+  ModuleIngestionProviderPort,
+  ModuleIngestionRequest,
+  ModuleIngestionResult,
+  OAuthOidcConnectorPort,
+  PublicContentProviderPort,
+  PublicPresentationConfig,
+  PublicViewerAuthState,
+  PublicViewerContext,
+  PublicViewerSession,
+  ScopedServiceCredential,
+  ScopedServiceScope,
+  SignedBundleManifest,
+  ToolExposureMetadata,
+} from './astral-contracts.js'

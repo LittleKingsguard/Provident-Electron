@@ -1,0 +1,38 @@
+{
+  "unit": "astral-parity",
+  "layer": "L4",
+  "stage": "implementation",
+  "artifacts": [
+    "fr-review",
+    "stage-a-census"
+  ],
+  "assumptions": [
+    {
+      "id": "ASM-AP-1",
+      "text": "The Node corpus is design-only, so this host publishes the design's contracts and becomes their first implementation; a later Node divergence is a parity decision, never a silent edit.",
+      "alternative": "Waiting for a running Node implementation to follow, which the FR does not offer and which would leave the consumer's parity push blocked indefinitely.",
+      "status": "reviewed"
+    },
+    {
+      "id": "ASM-AP-2",
+      "text": "The public serving surface is an accepted break (D-632) while every module-facing record, port, validator, refusal name and status shape stays required.",
+      "alternative": "A loopback public origin serving GET /<slug>, which buys an HTTP surface desktop Electron has no client for.",
+      "status": "reviewed"
+    },
+    {
+      "id": "ASM-AP-3",
+      "text": "The eleventh door lands before its store: the absent arm refuses by name, so a module can author against the shape today and no fabricated root exists.",
+      "alternative": "Holding the key until Stage B, which would leave the published contract and the runtime ctx disagreeing for a whole stage.",
+      "status": "reviewed"
+    },
+    {
+      "id": "ASM-AP-4",
+      "text": "The census publishes TYPES through provident-electron/types and keeps its runtime tables in src plus the guide; no second package entry point is invented.",
+      "alternative": "A runtime export subpath, which is a packaging decision with its own gate and its own consumer contract.",
+      "status": "reviewed"
+    }
+  ],
+  "streaks": {},
+  "rebuildEligible": false,
+  "updated": "2026-12-24T00:00:00.000Z"
+}

@@ -1203,6 +1203,12 @@ describe('§3.5 X-1 / X-2 / X-4 / X-5 + §3.4 R-9 / R-3(config) / R-6(no-importe
       'src/renderer/realm-view.ts',
       'src/renderer/realm-data.ts',
       'src/shared/data-channels.ts',
+      // **`D-633` — THE PARITY CENSUS'S ONE RECORD FIELD**: `PublicPresentationConfig` carries the canonical
+      // `themeTokens` member, a map of TOKEN REFERENCE STRINGS the public projection may render. It is a record field and
+      // no surface: this file writes no attribute, reads no OS preference, names no media query and reaches no stylesheet,
+      // which the row's UNEXEMPTED machinery sweep still measures over every `src/**` file. Exempted for the `theme` token
+      // BY PATH, exactly as the entry above it is.
+      'src/shared/astral-contracts.ts',
     ]
     const X5_EXEMPT_PATHS = X5_NAME_EXEMPT_PATHS
     // A SET CLAIM: a duplicate path inflates the exemption without widening it.

@@ -364,7 +364,7 @@ describe('settings-carrier-retirement · the twelve L1 scenarios through their d
     expect(MCP_CLOSURE.filter((file) => [INSTANCE_FILE, CARRIER_FILE, SECURITY_SEED].some((name) => textOf(file).includes(name))).map(rel), 'ISO-6: and no reachable file spells either retired name or the instance’s own file').toEqual([])
     const literals = new Set<string>()
     for (const file of MCP_CLOSURE) for (const match of textOf(file).matchAll(/provident-[a-z0-9-]+\.json/g)) literals.add(match[0])
-    expect([...literals].sort(), 'ISO-6 re-grained (L1 §6): the allowed literal set is the profile store’s own plus the service policy’s (`D-599`), and no retired carrier').toEqual([PROFILE_FILE, 'provident-services.json'])
+    expect([...literals].sort(), 'ISO-6 re-grained (L1 §6): the allowed literal set is the profile store’s own, the service policy’s (`D-599`) and the parity census’s declared trust-store entry (`D-633`), and no retired carrier').toEqual(['provident-bundle-trust.json', PROFILE_FILE, 'provident-services.json'])
     expect(literals.has(CARRIER_FILE), 'and the retired carrier’s literal stands in no reachable file').toBe(false)
 
     // RQ-1 — the group cannot gate a route: each route spelling resolves to no group.
