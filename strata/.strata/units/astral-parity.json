@@ -18,7 +18,8 @@
     "ac07-admin-ipc-dispatch",
     "ac07-admin-ipc-arm",
     "070-release-prep",
-    "070-publication"
+    "070-publication",
+    "session-handoff"
   ],
   "assumptions": [
     {
@@ -48,5 +49,5 @@
   ],
   "streaks": {},
   "rebuildEligible": false,
-  "updated": "2026-12-24T23:10:00.000Z"
+  "updated": "2026-12-26T00:00:00.000Z"
 }

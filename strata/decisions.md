@@ -13496,3 +13496,27 @@ host's. `M-7` is the suite's one red and it is intermittent at different arms; t
 
 **SCOPE.** `strata/records/082-070-publication.md` carries the registry reading, the tarball's contents, the tag and the
 adoption line; this row is the publication ruling.
+
+
+## D-647 — SESSION HANDOFF: THE UNION IS PUBLISHED AT `0.7.0`, AND THE NEXT PASS INHERITS FOUR NAMED ITEMS
+
+**Status:** HANDOFF · **Date:** 2026-12-26 · **Source:** the operator's *"Draft session handoff and commit"*.
+
+**THE TREE.** `main` = `release/foundation` = **`798f1597`**; `package.json` **0.7.0**; registry `latest` with `gitHead`
+**`dfb74898`** and the tag **`v0.7.0`** at it; the tarball **30 files, 1,843,818 packed / 8,207,885 unpacked**; the unit
+`astral-parity` reads **`done`**; the suite at the published commit (after a full build) reads **3,730 passed / 2 skipped of
+3,732 over 277 files, zero failures**, with `build`, both typechecks and the release check green.
+
+**WHAT THE NEXT PASS INHERITS, EACH WITH ITS OWNER.** (1) Suite-Design's parity matrix must name the `GET /<slug>` break —
+the operator's ruling is WIDER than the FR's listener-only exception, and the two corpora disagree until it is written there.
+(2) `AC-06`'s mTLS dial and keepalive timers are the host's; the port, state machine, backoff and vault-only config are landed.
+(3) `M-7`'s poll breaks on the name and asserts the style node — a second delivery; it is unmarked, un-skipped and un-re-bounded,
+and it reds at the parent commit too. (4) The consumer's `^0.7.0` pin move, additive by `AC-10`.
+
+**THE TRAPS, RECORDED SO THEY ARE NOT RE-LEARNED.** `dist/` is the FOUNDATION set after a release check (rebuild before a local
+suite); the demo bundle's provenance includes `package.json` (a version bump stales it); the declaration grammar refuses
+pre-filed paths, leftovers and duplicate paths across in-flight records; `M-7` and `CS-15` are this host's load-sensitive pair
+and are named, never smoothed; and the corpus's own instruments (`X-5`, `F-9(b)`, the three bridge-census rows, the isolation
+literal sets) must be re-derived BY NAME with a `D-n`, which is why the suite is believable when it is green.
+
+**SCOPE.** `strata/records/083-session-handoff-2026-12-26.md` carries the state, the four items, the traps and the reading.
